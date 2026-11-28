@@ -17,12 +17,18 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
+import org.springframework.jdbc.core.JdbcTemplate
+import java.time.LocalDateTime
 
 @DisplayName("LikeBoardPersistenceAdapter 통합 테스트")
 class LikeBoardPersistenceAdapterTest : BaseRepositoryTest() {
 
     @Autowired
     private lateinit var likeBoardPort: LikeBoardPort
+
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
 
     private lateinit var savedMember: MemberJpaEntity
     private lateinit var savedBoard: BoardJpaEntity
@@ -168,15 +174,21 @@ class LikeBoardPersistenceAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("회원이 좋아요한 게시판 정보를 페이징 조회한다")
         fun `좋아요한 게시판 정보 조회 - 정상 케이스`() {
-            val board2 = createAndSaveBoard(title = "테스트 게시판 2")
-            likeBoardPort.save(LikeBoardEntity.create(savedMember.id, savedBoard.id!!))
-            likeBoardPort.save(LikeBoardEntity.create(savedMember.id, board2.id!!))
-            val pageable = PageRequest.of(0, 10)
+            val otherMember = createAndSaveMember(memberId = "testMember2", email = "test2@example.com", socialId = "2")
+            val board2 = createAndSaveBoard(title = "게시판 2", logo = "logo_2.png")
+            val board3 = createAndSaveBoard(title = "게시판 3", logo = "logo_3.png")
+            saveLikeAt(otherMember.id, board2.id!!, hours = 4)
+            val board3LikeId = saveLikeAt(savedMember.id, board3.id!!, hours = 2)
+            val savedBoardLikeId = saveLikeAt(savedMember.id, savedBoard.id!!, hours = 1)
+            val board2LikeId = saveLikeAt(savedMember.id, board2.id!!, hours = 3)
+            val pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "createdAt"))
 
             val page = likeBoardPort.findAllByMemberIdWithBoardInfo(savedMember.id, pageable)
 
-            assertThat(page.content).hasSize(2)
-            assertThat(page.content[0].title).isNotBlank()
+            assertThat(page.content.map { it.id }).containsExactly(board2LikeId, board3LikeId, savedBoardLikeId)
+            assertThat(page.content.map { it.title }).containsExactly("게시판 2", "게시판 3", "테스트 게시판")
+            assertThat(page.content.map { it.logo }).containsExactly("logo_2.png", "logo_3.png", "test_logo.png")
+            assertThat(page.totalElements).isEqualTo(3)
         }
 
         @Test
@@ -195,5 +207,17 @@ class LikeBoardPersistenceAdapterTest : BaseRepositoryTest() {
             assertThat(page.totalElements).isEqualTo(3)
             assertThat(page.totalPages).isEqualTo(2)
         }
+
+        private fun saveLikeAt(memberId: Long, boardId: Long, hours: Long): Long {
+            val likeId = likeBoardPort.save(LikeBoardEntity.create(memberId, boardId)).id!!.value
+            flushAndClear()
+            jdbcTemplate.update(UPDATE_LIKE_BOARD_CREATED_AT, BASE_TIME.plusHours(hours), likeId)
+            return likeId
+        }
+    }
+
+    private companion object {
+        val BASE_TIME: LocalDateTime = LocalDateTime.of(2026, 1, 1, 9, 0)
+        const val UPDATE_LIKE_BOARD_CREATED_AT = "UPDATE like_board SET created_at = ? WHERE id = ?"
     }
 }
