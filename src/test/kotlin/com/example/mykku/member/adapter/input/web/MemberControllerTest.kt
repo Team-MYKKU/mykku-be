@@ -80,11 +80,7 @@ class MemberControllerTest : BaseControllerTest() {
             .body("message", equalTo("프로필 조회 성공"))
             .body("data.nickname", equalTo("테스터"))
             .body("data.email", equalTo("test@example.com"))
-            .body("data.role.id", equalTo(role.id!!.toInt()))
-            .body("data.role.name", equalTo("일반 덕후"))
-            .body("data.role.description", equalTo("테스트용 칭호"))
-            .body("data.provider", equalTo("GOOGLE"))
-            .body("data.emailVerified", equalTo(false))
+            .hasAccountFields(role = role, provider = "GOOGLE", emailVerified = false)
     }
 
     @Test
@@ -121,15 +117,7 @@ class MemberControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("message", equalTo("프로필이 수정되었습니다"))
             .body("data.nickname", equalTo("새닉네임"))
-            .body("data.profileImage", equalTo("https://example.com/new-image.jpg"))
-            .body("data.role", nullValue())
-            .body("data.provider", equalTo("GOOGLE"))
-            .body("data.emailVerified", equalTo(false))
-
-        val saved = reloaded(member)
-        assertThat(saved.nickname).isEqualTo("새닉네임")
-        assertThat(saved.profileImage).isEqualTo("https://example.com/new-image.jpg")
-        assertThat(reloaded(other).nickname).isEqualTo(OTHER_NICKNAME)
+            .assertStoredProfile(member, other, nickname = "새닉네임", profileImage = "https://example.com/new-image.jpg")
     }
 
     @Test
@@ -472,11 +460,7 @@ class MemberControllerTest : BaseControllerTest() {
             .then()
             .statusCode(200)
             .body("message", equalTo("비밀번호가 변경되었습니다"))
-
-        val savedPassword = reloaded(member).password
-        assertThat(passwordEncoder.matches("newPassword123!", savedPassword)).isTrue()
-        assertThat(passwordEncoder.matches("oldPassword123!", savedPassword)).isFalse()
-        assertThat(passwordEncoder.matches("oldPassword123!", reloaded(other).password)).isTrue()
+        assertPasswordChanged(member, other, from = "oldPassword123!", to = "newPassword123!")
     }
 
     @Test
@@ -592,14 +576,7 @@ class MemberControllerTest : BaseControllerTest() {
             .body("message", equalTo("프로필 설정이 완료되었습니다"))
             .body("data.memberId", equalTo("newuser1"))
             .body("data.nickname", equalTo("새닉네임"))
-            .body("data.role", nullValue())
-            .body("data.provider", equalTo("GOOGLE"))
-            .body("data.emailVerified", equalTo(false))
-
-        val saved = reloaded(member)
-        assertThat(saved.memberId).isEqualTo("newuser1")
-        assertThat(saved.nickname).isEqualTo("새닉네임")
-        assertThat(reloaded(other).memberId).isEqualTo(OTHER_MEMBER_ID)
+            .assertStoredMemberId(member, other, memberId = "newuser1", nickname = "새닉네임")
     }
 
     @Test
@@ -794,15 +771,7 @@ class MemberControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("message", equalTo("아이디가 변경되었습니다"))
             .body("data.memberId", equalTo("newuserid"))
-            .body("data.nickname", equalTo("아이디변경유저"))
-            .body("data.role", nullValue())
-            .body("data.provider", equalTo("GOOGLE"))
-            .body("data.emailVerified", equalTo(false))
-
-        val saved = reloaded(member)
-        assertThat(saved.memberId).isEqualTo("newuserid")
-        assertThat(saved.nickname).isEqualTo("아이디변경유저")
-        assertThat(reloaded(other).memberId).isEqualTo(OTHER_MEMBER_ID)
+            .assertStoredMemberId(member, other, memberId = "newuserid", nickname = "아이디변경유저")
     }
 
     @Test
@@ -1002,6 +971,52 @@ class MemberControllerTest : BaseControllerTest() {
         body("data.role.id", equalTo(role.id!!.toInt()))
             .body("data.role.name", equalTo(role.name))
             .body("data.role.description", equalTo(role.description))
+
+    private fun ValidatableResponse.hasAccountFields(
+        role: RoleJpaEntity?,
+        provider: String,
+        emailVerified: Boolean
+    ): ValidatableResponse {
+        val withRole = if (role == null) body("data.role", nullValue()) else hasRole(role)
+        return withRole
+            .body("data.provider", equalTo(provider))
+            .body("data.emailVerified", equalTo(emailVerified))
+    }
+
+    private fun ValidatableResponse.assertStoredProfile(
+        member: MemberJpaEntity,
+        untouched: MemberJpaEntity,
+        nickname: String,
+        profileImage: String
+    ) {
+        body("data.profileImage", equalTo(profileImage))
+            .hasAccountFields(role = null, provider = "GOOGLE", emailVerified = false)
+        val saved = reloaded(member)
+        assertThat(saved.nickname).isEqualTo(nickname)
+        assertThat(saved.profileImage).isEqualTo(profileImage)
+        assertMemberUnchanged(untouched)
+    }
+
+    private fun ValidatableResponse.assertStoredMemberId(
+        member: MemberJpaEntity,
+        untouched: MemberJpaEntity,
+        memberId: String,
+        nickname: String
+    ) {
+        body("data.nickname", equalTo(nickname))
+            .hasAccountFields(role = null, provider = "GOOGLE", emailVerified = false)
+        val saved = reloaded(member)
+        assertThat(saved.memberId).isEqualTo(memberId)
+        assertThat(saved.nickname).isEqualTo(nickname)
+        assertMemberUnchanged(untouched)
+    }
+
+    private fun assertPasswordChanged(member: MemberJpaEntity, untouched: MemberJpaEntity, from: String, to: String) {
+        val savedPassword = reloaded(member).password
+        assertThat(passwordEncoder.matches(to, savedPassword)).isTrue()
+        assertThat(passwordEncoder.matches(from, savedPassword)).isFalse()
+        assertMemberUnchanged(untouched)
+    }
 
     private fun assertMemberUnchanged(member: MemberJpaEntity) {
         assertThat(reloaded(member).updatableFields()).isEqualTo(member.updatableFields())
