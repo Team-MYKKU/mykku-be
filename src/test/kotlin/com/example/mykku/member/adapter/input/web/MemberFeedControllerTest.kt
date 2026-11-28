@@ -150,7 +150,7 @@ class MemberFeedControllerTest : BaseControllerTest() {
             .body("code", equalTo(CommonErrorCode.INVALID_PAGE_NUMBER.code))
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "내가 쓴 피드 목록 조회 - size={0}이면 400 C104")
     @ValueSource(ints = [0, 1001])
     @DisplayName("내가 쓴 피드 목록 조회 - size가 1 미만이거나 1000을 넘으면 400 C104")
     fun `getMyFeeds - size가 1 미만이거나 1000을 넘으면 400 C104를 반환한다`(size: Int) {

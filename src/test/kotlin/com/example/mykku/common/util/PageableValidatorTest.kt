@@ -22,7 +22,7 @@ class PageableValidatorTest {
         assertThat(pageable.sort.isUnsorted).isTrue()
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "size 경계값 {0}은 그대로 쓴다")
     @ValueSource(ints = [1, 1000])
     fun `size 경계값 1과 1000은 그대로 쓴다`(size: Int) {
         val pageable = PageableValidator.validateAndCreate(0, size)
@@ -30,7 +30,7 @@ class PageableValidatorTest {
         assertThat(pageable).isEqualTo(PageRequest.of(0, size))
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "page={0}이면 INVALID_PAGE_NUMBER로 거부한다")
     @ValueSource(ints = [-1, Int.MIN_VALUE])
     fun `page가 음수면 INVALID_PAGE_NUMBER로 거부한다`(page: Int) {
         val exception = assertThrows<CommonException> { PageableValidator.validateAndCreate(page, 20) }
@@ -38,7 +38,7 @@ class PageableValidatorTest {
         assertThat(exception.errorCode).isEqualTo(CommonErrorCode.INVALID_PAGE_NUMBER)
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "size={0}이면 INVALID_PAGE_SIZE로 거부한다")
     @ValueSource(ints = [0, -1, 1001, Int.MAX_VALUE])
     fun `size가 1 미만이거나 1000을 넘으면 INVALID_PAGE_SIZE로 거부한다`(size: Int) {
         val exception = assertThrows<CommonException> { PageableValidator.validateAndCreate(0, size) }
