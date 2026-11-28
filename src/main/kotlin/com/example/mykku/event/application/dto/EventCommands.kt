@@ -59,6 +59,15 @@ data class AttendEventCommand(
     val eventId: Long
 )
 
+data class GetMyEventStatusQuery(
+    val eventId: Long,
+    val memberId: Long
+)
+
+data class GetEventGoogleFormQuery(
+    val eventId: Long
+)
+
 data class UpdateEventCommand(
     val eventId: Long,
     val content: EventContent,

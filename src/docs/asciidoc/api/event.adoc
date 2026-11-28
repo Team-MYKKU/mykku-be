@@ -28,6 +28,7 @@ operation::event/list/200[snippets='http-request,request-headers,query-parameter
 * ``status``는 목록 조회와 같은 기준으로 조회 시점에 정해집니다. ``WINNER_SELECTED``가 되기 전에는 <<event-winner-my-status,내 당첨 여부 조회>>가 `WINNER_NOT_ANNOUNCED`(400) 에러를 반환합니다.
 * ``isWinner``는 당첨자 발표 전에는 항상 ``false``입니다. 미당첨과 발표 전은 ``status``가 ``WINNER_SELECTED``인지로 구분합니다. 이벤트 참여 여부와는 관계없습니다.
 * 존재하지 않는 ``eventId``(0 이하 포함)는 `EVENT_NOT_FOUND`(404), 숫자가 아닌 ``eventId``는 400 `C106` (<<overview-error-response,공통 에러>> 참고)
+* 이벤트 유형(출석체크·구글폼 등)과 참여 버튼 상태는 이 응답에 없습니다. <<event-type-my-status,내 이벤트 상태 조회>>를 함께(병렬로) 부르세요.
 
 operation::event/detail/200[snippets='http-request,request-headers,path-parameters,http-response,response-fields']
 

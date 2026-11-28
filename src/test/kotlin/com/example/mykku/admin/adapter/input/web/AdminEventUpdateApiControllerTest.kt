@@ -250,6 +250,43 @@ class AdminEventUpdateApiControllerTest : BaseControllerTest() {
         assertThat(testImageUploadService.deletedUrls).containsExactlyElementsOf(testImageUploadService.uploadedUrls)
     }
 
+    @Test
+    @DisplayName("어드민 API로 만든 GOOGLE_FORM 이벤트는 수정에서 링크를 바꿀 수 있고, 링크를 빼면 EV109이며 저장값은 그대로다")
+    fun `update - 어드민 API로 만든 GOOGLE_FORM 이벤트`() {
+        val eventId = createGoogleFormEventByApi()
+
+        putEvent(eventId, basicParts() + keepParts(emptyList()) + text("googleFormUrl", OTHER_FORM_URL)).statusCode(200)
+        assertTypeSettingRejected(eventId, basicParts(title = "바뀌면 안 되는 제목") + keepParts(emptyList()))
+
+        val saved = eventJpaRepository.findById(eventId).get()
+        assertThat(saved.type).isEqualTo(EventType.GOOGLE_FORM)
+        assertThat(saved.googleFormUrl).isEqualTo(OTHER_FORM_URL)
+        assertThat(saved.title).isEqualTo("이벤트")
+    }
+
+    @Test
+    @DisplayName("GOOGLE_FORM 이벤트 수정에서 링크가 앞뒤 공백을 자른 뒤 501자면 생성과 같은 EV109이고 저장값은 그대로다")
+    fun `update - GOOGLE_FORM 501자 링크는 EV109`() {
+        val event = saveEvent(type = EventType.GOOGLE_FORM, googleFormUrl = FORM_URL)
+        val tooLong = "https://forms.gle/" + "a".repeat(501 - "https://forms.gle/".length)
+
+        val parts = basicParts() + keepParts(emptyList()) + text("googleFormUrl", " $tooLong ")
+
+        assertTypeSettingRejected(event.id!!, parts)
+
+        assertThat(eventJpaRepository.findById(event.id!!).get().googleFormUrl).isEqualTo(FORM_URL)
+    }
+
+    private fun createGoogleFormEventByApi(): Long {
+        var spec = RestAssured.given()
+            .sessionId(adminSessionId)
+            .contentType("multipart/form-data")
+        val parts = basicParts() + text("type", EventType.GOOGLE_FORM.name) + text("googleFormUrl", FORM_URL) +
+            image("thumbnailImage")
+        parts.forEach { spec = spec.multiPart(it) }
+        return spec.`when`().post("/admin/api/v1/events").then().statusCode(200).extract().jsonPath().getLong("data.id")
+    }
+
     private fun assertTypeSettingRejected(eventId: Long, parts: List<MultiPartSpecification>) {
         putEvent(eventId, parts)
             .statusCode(400)

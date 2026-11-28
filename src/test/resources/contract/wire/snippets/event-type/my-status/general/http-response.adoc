@@ -1,0 +1,16 @@
+[source,http,options="nowrap"]
+----
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "message" : "내 이벤트 상태를 성공적으로 조회했습니다.",
+  "data" : {
+    "eventId" : 11,
+    "type" : "GENERAL",
+    "isInProgress" : true,
+    "attendance" : null,
+    "entry" : null
+  }
+}
+----

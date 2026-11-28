@@ -188,3 +188,8 @@ data class EventEditResult(
     val type: EventType,
     val googleFormUrl: String?
 )
+
+data class EventGoogleFormResult(
+    val eventId: Long,
+    val googleFormUrl: String
+)

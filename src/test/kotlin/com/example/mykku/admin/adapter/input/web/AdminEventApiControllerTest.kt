@@ -33,6 +33,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.provider.NullSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
@@ -159,12 +160,63 @@ class AdminEventApiControllerTest : BaseControllerTest() {
     }
 
     @ParameterizedTest(name = "{displayName} [{0}]")
-    @EnumSource(value = EventType::class, names = ["GOOGLE_FORM", "ENTRY"])
+    @ValueSource(strings = [FORM_URL, FORMS_GLE_URL, PREFILLED_FORM_URL])
+    @DisplayName("이벤트 생성 - GOOGLE_FORM과 규칙에 맞는 구글폼 링크를 보내면 앞뒤 공백을 잘라 저장하고 응답 모양은 그대로다")
+    fun `create - GOOGLE_FORM 생성 허용`(googleFormUrl: String) {
+        val parts = createParts() + text("type", "GOOGLE_FORM") + text("googleFormUrl", "  $googleFormUrl ")
+
+        val response = postEvent(parts)
+            .statusCode(200)
+            .body("data", not(hasKey("type")))
+            .body("data", not(hasKey("googleFormUrl")))
+
+        assertThat(storedTypeColumns(createdId(response))).isEqualTo("GOOGLE_FORM" to googleFormUrl)
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @NullSource
+    @ValueSource(strings = ["", "   ", HTTP_FORM_URL, EDIT_FORM_URL, "javascript:alert(1)"])
+    @DisplayName("이벤트 생성 - GOOGLE_FORM에 구글폼 링크가 없거나 규칙 밖이면 EV109이고 이미지를 올리지 않는다")
+    fun `create - GOOGLE_FORM 링크 누락과 규칙 위반은 EV109`(googleFormUrl: String?) {
+        val urlParts = listOfNotNull(googleFormUrl).map { text("googleFormUrl", it) }
+
+        postEvent(createParts() + text("type", "GOOGLE_FORM") + urlParts)
+            .statusCode(400)
+            .body("code", equalTo(EventErrorCode.INVALID_EVENT_TYPE_SETTING.code))
+
+        assertThat(testImageUploadService.uploadedUrls).isEmpty()
+        assertThat(eventJpaRepository.count()).isZero()
+    }
+
+    @Test
+    @DisplayName("이벤트 생성 - GOOGLE_FORM 링크는 앞뒤 공백을 자른 뒤 500자면 그대로 저장한다(DTO에는 길이 제한이 없다)")
+    fun `create - GOOGLE_FORM 500자 링크는 저장`() {
+        val url = formsGleUrlOfLength(500)
+
+        val response = postEvent(createParts() + text("type", "GOOGLE_FORM") + text("googleFormUrl", "  $url  "))
+            .statusCode(200)
+
+        assertThat(storedTypeColumns(createdId(response))).isEqualTo("GOOGLE_FORM" to url)
+    }
+
+    @Test
+    @DisplayName("이벤트 생성 - GOOGLE_FORM 링크가 앞뒤 공백을 자른 뒤 501자면 C101이 아니라 EV109이고 이미지를 올리지 않는다")
+    fun `create - GOOGLE_FORM 501자 링크는 EV109`() {
+        val parts = createParts() + text("type", "GOOGLE_FORM") + text("googleFormUrl", " ${formsGleUrlOfLength(501)} ")
+
+        postEvent(parts)
+            .statusCode(400)
+            .body("code", equalTo(EventErrorCode.INVALID_EVENT_TYPE_SETTING.code))
+
+        assertThat(testImageUploadService.uploadedUrls).isEmpty()
+        assertThat(eventJpaRepository.count()).isZero()
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(value = EventType::class, names = ["ENTRY"])
     @DisplayName("이벤트 생성 - 아직 생성을 열지 않은 유형은 EV109이고 이미지를 올리지 않는다")
     fun `create - 생성 허용 목록 밖 유형은 EV109`(type: EventType) {
-        val googleFormUrl = listOfNotNull(FORM_URL.takeIf { type == EventType.GOOGLE_FORM })
-
-        postEvent(createParts() + text("type", type.name) + googleFormUrl.map { text("googleFormUrl", it) })
+        postEvent(createParts() + text("type", type.name))
             .statusCode(400)
             .body("code", equalTo(EventErrorCode.INVALID_EVENT_TYPE_SETTING.code))
 
@@ -607,6 +659,10 @@ class AdminEventApiControllerTest : BaseControllerTest() {
         postEvent(parts).statusCode(400).body("code", equalTo(errorCode.code))
     }
 
+    private fun formsGleUrlOfLength(length: Int): String {
+        return FORMS_GLE_PREFIX + "a".repeat(length - FORMS_GLE_PREFIX.length)
+    }
+
     private fun createdId(response: ValidatableResponse): Long {
         return response.extract().jsonPath().getLong("data.id")
     }
@@ -731,6 +787,11 @@ class AdminEventApiControllerTest : BaseControllerTest() {
     companion object {
         private const val BUCKET_URL = "https://test-bucket.s3.amazonaws.com"
         private const val FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSc_example/viewform"
+        private const val FORMS_GLE_PREFIX = "https://forms.gle/"
+        private const val FORMS_GLE_URL = "${FORMS_GLE_PREFIX}abc123"
+        private const val PREFILLED_FORM_URL = "$FORM_URL?usp=pp_url&entry.1234567=mykku"
+        private const val EDIT_FORM_URL = "https://docs.google.com/forms/d/x/edit"
+        private const val HTTP_FORM_URL = "http://docs.google.com/forms/d/e/x/viewform"
         private val EVENT_CHILD_TABLES = listOf(
             "event_participation",
             "event_winner",
