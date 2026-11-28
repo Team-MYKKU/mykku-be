@@ -421,6 +421,10 @@ src/main/kotlin/com/example/mykku/
 - 테스트는 자기 fork 밖을 건드리지 않는다. Redis `flushall`은 쓰지 않고 인증 키 패턴 삭제를 쓴다(`RedisFlushGuardTest`). MySQL 서버 전역 상태는 `DATABASE()`로 좁혀 읽고 스키마 이름을 하드코딩하지 않는다(예외: 동률 진단 `StatementLog`의 performance_schema consumer 전환은 진단 파일에만 영향). `document()` 식별자는 `BaseDocumentTest`를 상속한 클래스 하나에서 리터럴로 쓰고, 문서 테스트는 서로 상속하지 않는다(`SnippetIdentifierOwnershipTest`)
 - worktree 하나에서는 Gradle을 한 번에 하나만 돌린다(`cleanTest`·`clean`이 다른 빌드의 `build/`를 지운다). fork 구성은 클래스를 추가하거나 직전 실행이 실패하면(실패 클래스를 먼저 배정) 바뀐다. fork 구성에 따라 달라 보이는 실패는 `./gradlew test --rerun -PtestForks=1`(필요하면 `--tests`)로 다시 확인한다. `-PtestForks=1`도 슬롯 스키마·Redis DB n·위 Hikari 설정을 그대로 쓰므로 fork 배정의 영향만 걸러진다
 
+#### 6. DB 정리 (DatabaseCleaner)
+- `DatabaseCleaner`(BaseControllerTest·BaseDocumentTest는 테스트마다, BaseRepositoryTest는 `ClassLevelDatabaseCleaner`로 클래스 시작 때)는 현재 스키마(`DATABASE()`)에서 지난 정리 뒤 더러워진 테이블만 `TRUNCATE`한다. 행이 있거나, 다음 AUTO_INCREMENT가 1을 넘었거나(`information_schema_stats_expiry = 0` 세션에서 읽는다), performance_schema `table_io_waits_summary_by_table`의 `COUNT_WRITE`가 지난 정리 때와 다르거나 기록이 없으면 더러운 테이블이다. JVM에서 스키마마다 첫 정리와 AUTO_INCREMENT 열이 없는 테이블은 늘 TRUNCATE한다. 서버 상태와 서버 쓰기 기록으로 판별하므로 쓰기 경로(JPA·JdbcTemplate·픽스처 SQL·다른 컨텍스트·다른 연결)와 상관없이 각 테스트는 모든 테이블이 비고 다음 AUTO_INCREMENT가 1인 상태로 시작한다. 쓰지 않은 테이블은 TRUNCATE하지 않으므로 `INNODB_TABLES.TABLE_ID`가 그대로다. 테스트 MySQL은 performance_schema가 켜져 있고 읽을 수 있어야 한다(꺼져 있으면 매번 전체 TRUNCATE로 돌아가고 `DatabaseCleanerTest`가 실패한다). 테스트에서 세션의 `information_schema_stats_expiry`나 performance_schema 계측 설정을 바꾸지 않고, 정리는 테스트 트랜잭션 밖에서만 돈다(BaseControllerTest·BaseDocumentTest 하위 테스트에 `@Transactional`을 달지 않는다)
+- `-PdbCleanerVerify=true`(검증 모드)는 정리할 때마다 새 트랜잭션에서 판별과 다른 질의로 모든 테이블을 다시 보고(`COUNT(*)`, `SHOW CREATE TABLE`의 AUTO_INCREMENT, 마지막 TRUNCATE 뒤 커밋된 쓰기를 뜻하는 `UPDATE_TIME`, performance_schema 기록 누락, 정리 중 다른 연결의 쓰기, 캐시 밖 테이블) 하나라도 어긋나면 그 테스트를 실패시킨다. 정리 방식·MySQL 버전과 설정·테이블 구조를 바꾸면 이 모드로 전체를 한 번 돌린다
+
 ### 테스트 작성 체크리스트
 - [ ] ControllerTest로 엔드포인트 검증
 - [ ] DocumentTest로 API 문서 생성 (Admin 제외)
