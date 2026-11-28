@@ -11,10 +11,12 @@ import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntit
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
+import com.example.mykku.util.MultipartParts
 import io.restassured.RestAssured
 import io.restassured.builder.MultiPartSpecBuilder
 import io.restassured.http.ContentType
 import io.restassured.response.ValidatableResponse
+import io.restassured.specification.MultiPartSpecification
 import io.restassured.specification.RequestSpecification
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.equalTo
@@ -55,12 +57,7 @@ class MemberControllerTest : BaseControllerTest() {
         return memberJpaRepository.save(member)
     }
 
-    private fun nicknamePart(nickname: String) =
-        MultiPartSpecBuilder("""{"nickname":"$nickname"}""")
-            .controlName("request")
-            .mimeType("application/json")
-            .charset("UTF-8")
-            .build()
+    private fun nicknamePart(nickname: String) = requestPart("""{"nickname":"$nickname"}""")
 
     @Test
     @DisplayName("내 프로필 조회 - 정상 케이스")
@@ -287,6 +284,57 @@ class MemberControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("프로필 수정(multipart) - 빈 이미지 파일과 request 파트의 이미지 URL")
+    fun `updateProfileWithImage - 빈 이미지 파일은 무시하고 request 파트의 profileImage URL을 적용한다`() {
+        val member = createAndSaveMember(nickname = "빈파일", profileImage = "https://example.com/old-image.jpg")
+        val urlPart = requestPart("""{"profileImage":"https://example.com/from-request.jpg"}""")
+
+        multipartRequest(member.id, urlPart, MultipartParts.emptyImage("profileImage"))
+            .`when`()
+            .patch("/api/v1/members/me")
+            .then()
+            .statusCode(200)
+            .body("data.nickname", equalTo("빈파일"))
+            .body("data.profileImage", equalTo("https://example.com/from-request.jpg"))
+
+        assertThat(reloaded(member).profileImage).isEqualTo("https://example.com/from-request.jpg")
+        assertThat(testImageUploadService.uploadedUrls).isEmpty()
+    }
+
+    @Test
+    @DisplayName("프로필 수정(multipart) - request 파트 닉네임 10자 초과")
+    fun `updateProfileWithImage - request 파트 닉네임이 10자를 넘으면 업로드 없이 C101로 거부한다`() {
+        val member = createAndSaveMember(nickname = "원래닉네임")
+
+        multipartRequest(member.id, nicknamePart("가".repeat(11)), MultipartParts.image("profileImage", "new.jpg"))
+            .`when`()
+            .patch("/api/v1/members/me")
+            .then()
+            .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+
+        assertThat(reloaded(member).nickname).isEqualTo("원래닉네임")
+        assertThat(testImageUploadService.uploadedUrls).isEmpty()
+    }
+
+    @Test
+    @DisplayName("프로필 수정(multipart) - request 파트 Content-Type이 text/plain")
+    fun `updateProfileWithImage - request 파트 Content-Type이 JSON이 아니면 업로드 없이 415 C203으로 거부한다`() {
+        val member = createAndSaveMember(nickname = "원래닉네임")
+        val textPart = requestPart("""{"nickname":"새닉네임"}""", "text/plain")
+
+        multipartRequest(member.id, textPart, MultipartParts.image("profileImage", "new.jpg"))
+            .`when`()
+            .patch("/api/v1/members/me")
+            .then()
+            .statusCode(415)
+            .body("code", equalTo(CommonErrorCode.UNSUPPORTED_MEDIA_TYPE.code))
+
+        assertThat(reloaded(member).nickname).isEqualTo("원래닉네임")
+        assertThat(testImageUploadService.uploadedUrls).isEmpty()
+    }
+
+    @Test
     @DisplayName("프로필 수정 - 프로필 이미지 URL 길이 초과")
     fun `updateProfile - 프로필 이미지 URL이 255자를 초과하면 수정할 수 없다`() {
         val member = createAndSaveMember(
@@ -361,6 +409,43 @@ class MemberControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("data.nickname", equalTo("빈이미지"))
             .body("data.profileImage", equalTo(""))
+    }
+
+    @Test
+    @DisplayName("프로필 수정 - 현재 닉네임 그대로와 새 이미지 URL")
+    fun `updateProfile - 현재 닉네임을 그대로 보내면 중복 검사 없이 닉네임을 유지하고 이미지 URL만 바꾼다`() {
+        val member = createAndSaveMember(nickname = "그대로닉", profileImage = "https://example.com/old-image.jpg")
+        val request = UpdateProfileRequest(nickname = "그대로닉", profileImage = "https://example.com/new-image.jpg")
+
+        jsonRequest(member.id, request)
+            .`when`()
+            .patch("/api/v1/members/me")
+            .then()
+            .statusCode(200)
+            .body("data.nickname", equalTo("그대로닉"))
+            .body("data.profileImage", equalTo("https://example.com/new-image.jpg"))
+
+        val saved = reloaded(member)
+        assertThat(saved.nickname).isEqualTo("그대로닉")
+        assertThat(saved.profileImage).isEqualTo("https://example.com/new-image.jpg")
+    }
+
+    @Test
+    @DisplayName("프로필 수정 - 허용 외 문자가 있는 닉네임")
+    fun `updateProfile - 닉네임에 허용 외 문자가 있으면 MB102로 거부하고 회원 행을 바꾸지 않는다`() {
+        val member = createAndSaveMember(nickname = "원래닉네임", profileImage = "https://example.com/old-image.jpg")
+        val request = UpdateProfileRequest(nickname = "닉네임!", profileImage = "https://example.com/new-image.jpg")
+
+        jsonRequest(member.id, request)
+            .`when`()
+            .patch("/api/v1/members/me")
+            .then()
+            .statusCode(400)
+            .body("code", equalTo(MemberErrorCode.MEMBER_NICKNAME_INVALID_FORMAT.code))
+
+        val saved = reloaded(member)
+        assertThat(saved.nickname).isEqualTo("원래닉네임")
+        assertThat(saved.profileImage).isEqualTo("https://example.com/old-image.jpg")
     }
 
     @Test
@@ -804,6 +889,20 @@ class MemberControllerTest : BaseControllerTest() {
             .header("Authorization", getBearerToken(memberPk))
             .contentType(ContentType.JSON)
             .body(body)
+
+    private fun multipartRequest(memberPk: Long, vararg parts: MultiPartSpecification): RequestSpecification =
+        parts.fold(
+            RestAssured.given()
+                .header("Authorization", getBearerToken(memberPk))
+                .contentType(ContentType.MULTIPART)
+        ) { spec, part -> spec.multiPart(part) }
+
+    private fun requestPart(json: String, mimeType: String = "application/json"): MultiPartSpecification =
+        MultiPartSpecBuilder(json)
+            .controlName("request")
+            .mimeType(mimeType)
+            .charset("UTF-8")
+            .build()
 
     private fun ValidatableResponse.hasRole(role: RoleJpaEntity): ValidatableResponse =
         body("data.role.id", equalTo(role.id!!.toInt()))

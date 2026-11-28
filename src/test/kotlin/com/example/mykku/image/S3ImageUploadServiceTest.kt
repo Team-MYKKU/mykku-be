@@ -118,6 +118,19 @@ class S3ImageUploadServiceTest {
         verify(s3Client, never()).putObject(any<PutObjectRequest>(), any<RequestBody>())
     }
 
+    @Test
+    @DisplayName("단건 업로드는 허용하지 않은 bmp 확장자면 실제 BMP 이미지여도 IM103으로 거부하고 올리지 않는다")
+    fun `단건 업로드 bmp 확장자 - IM103`() {
+        val bmp = MockMultipartFile("image", "photo.bmp", "image/bmp", imageBytes("bmp"))
+
+        val error = assertThrows<ImageException> {
+            s3ImageUploadService.uploadImage(bmp, "profile-images")
+        }
+
+        assertThat(error.errorCode).isEqualTo(ImageErrorCode.IMAGE_INVALID_FORMAT)
+        verify(s3Client, never()).putObject(any<PutObjectRequest>(), any<RequestBody>())
+    }
+
     private fun capturedKeys(): List<String> {
         val captor = argumentCaptor<PutObjectRequest>()
         verify(s3Client, atLeastOnce()).putObject(captor.capture(), any<RequestBody>())
@@ -133,9 +146,11 @@ class S3ImageUploadServiceTest {
 
     private fun truncatedPng(): ByteArray = pngBytes().let { it.copyOf(it.size / 2) }
 
-    private fun pngBytes(): ByteArray {
+    private fun pngBytes(): ByteArray = imageBytes("png")
+
+    private fun imageBytes(format: String): ByteArray {
         val output = ByteArrayOutputStream()
-        ImageIO.write(BufferedImage(10, 20, BufferedImage.TYPE_INT_RGB), "png", output)
+        ImageIO.write(BufferedImage(10, 20, BufferedImage.TYPE_INT_RGB), format, output)
         return output.toByteArray()
     }
 }
