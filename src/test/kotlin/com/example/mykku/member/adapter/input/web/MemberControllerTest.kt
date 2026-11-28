@@ -14,8 +14,11 @@ import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import io.restassured.RestAssured
 import io.restassured.builder.MultiPartSpecBuilder
 import io.restassured.http.ContentType
+import io.restassured.response.ValidatableResponse
+import io.restassured.specification.RequestSpecification
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.equalTo
+import org.hamcrest.Matchers.nullValue
 import org.hamcrest.Matchers.startsWith
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -27,6 +30,8 @@ class MemberControllerTest : BaseControllerTest() {
     companion object {
         private const val UPLOADED_PROFILE_IMAGE_URL_PREFIX =
             "https://test-bucket.s3.amazonaws.com/profile-images/test-image"
+        private const val OTHER_MEMBER_ID = "othermember"
+        private const val OTHER_NICKNAME = "다른회원"
     }
 
     private val passwordEncoder = BCryptPasswordEncoder()
@@ -60,6 +65,7 @@ class MemberControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("내 프로필 조회 - 정상 케이스")
     fun `getMyProfile - 정상적으로 내 프로필을 조회한다`() {
+        saveOtherMember(role = saveRole("다른 칭호"))
         val role = roleJpaRepository.save(RoleJpaEntity(name = "일반 덕후", description = "테스트용 칭호"))
         val member = createAndSaveMember(
             nickname = "테스터",
@@ -77,6 +83,11 @@ class MemberControllerTest : BaseControllerTest() {
             .body("message", equalTo("프로필 조회 성공"))
             .body("data.nickname", equalTo("테스터"))
             .body("data.email", equalTo("test@example.com"))
+            .body("data.role.id", equalTo(role.id!!.toInt()))
+            .body("data.role.name", equalTo("일반 덕후"))
+            .body("data.role.description", equalTo("테스트용 칭호"))
+            .body("data.provider", equalTo("GOOGLE"))
+            .body("data.emailVerified", equalTo(false))
     }
 
     @Test
@@ -92,6 +103,7 @@ class MemberControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("프로필 수정 - 정상 케이스")
     fun `updateProfile - 정상적으로 프로필을 수정한다`() {
+        val other = saveOtherMember()
         val member = createAndSaveMember(
             nickname = "원래닉네임",
             email = "member2@example.com"
@@ -112,6 +124,31 @@ class MemberControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("message", equalTo("프로필이 수정되었습니다"))
             .body("data.nickname", equalTo("새닉네임"))
+            .body("data.profileImage", equalTo("https://example.com/new-image.jpg"))
+            .body("data.role", nullValue())
+            .body("data.provider", equalTo("GOOGLE"))
+            .body("data.emailVerified", equalTo(false))
+
+        val saved = reloaded(member)
+        assertThat(saved.nickname).isEqualTo("새닉네임")
+        assertThat(saved.profileImage).isEqualTo("https://example.com/new-image.jpg")
+        assertThat(reloaded(other).nickname).isEqualTo(OTHER_NICKNAME)
+    }
+
+    @Test
+    @DisplayName("프로필 수정 - 대표 칭호가 있는 회원의 응답 role")
+    fun `updateProfile - 대표 칭호가 있는 회원이 수정하면 응답 role에 그 회원의 대표 칭호를 담는다`() {
+        saveOtherMember(role = saveRole("다른 칭호"))
+        val role = saveRole("대표 칭호")
+        val member = createAndSaveMember(nickname = "칭호회원", role = role)
+
+        jsonRequest(member.id, UpdateProfileRequest(nickname = "칭호새닉", profileImage = null))
+            .`when`()
+            .patch("/api/v1/members/me")
+            .then()
+            .statusCode(200)
+            .body("data.nickname", equalTo("칭호새닉"))
+            .hasRole(role)
     }
 
     @Test
@@ -329,6 +366,7 @@ class MemberControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("비밀번호 변경 - 정상 케이스")
     fun `changePassword - 정상적으로 비밀번호를 변경한다`() {
+        val other = createMemberWithPassword(memberId = "pwdother", email = "pwdother@example.com")
         val member = createMemberWithPassword(
             memberId = "pwdtester1",
             nickname = "비밀번호테스터",
@@ -350,6 +388,11 @@ class MemberControllerTest : BaseControllerTest() {
             .then()
             .statusCode(200)
             .body("message", equalTo("비밀번호가 변경되었습니다"))
+
+        val savedPassword = reloaded(member).password
+        assertThat(passwordEncoder.matches("newPassword123!", savedPassword)).isTrue()
+        assertThat(passwordEncoder.matches("oldPassword123!", savedPassword)).isFalse()
+        assertThat(passwordEncoder.matches("oldPassword123!", reloaded(other).password)).isTrue()
     }
 
     @Test
@@ -415,6 +458,7 @@ class MemberControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("프로필 설정 - 정상 케이스")
     fun `setupProfile - 정상적으로 프로필을 설정한다`() {
+        val other = saveOtherMember()
         val member = createMemberWithoutProfile(email = "setup1@example.com")
         val authHeader = getBearerToken(member.id)
         val request = SetupProfileRequest(
@@ -433,6 +477,31 @@ class MemberControllerTest : BaseControllerTest() {
             .body("message", equalTo("프로필 설정이 완료되었습니다"))
             .body("data.memberId", equalTo("newuser1"))
             .body("data.nickname", equalTo("새닉네임"))
+            .body("data.role", nullValue())
+            .body("data.provider", equalTo("GOOGLE"))
+            .body("data.emailVerified", equalTo(false))
+
+        val saved = reloaded(member)
+        assertThat(saved.memberId).isEqualTo("newuser1")
+        assertThat(saved.nickname).isEqualTo("새닉네임")
+        assertThat(reloaded(other).memberId).isEqualTo(OTHER_MEMBER_ID)
+    }
+
+    @Test
+    @DisplayName("프로필 설정 - 대표 칭호가 있는 회원의 응답 role")
+    fun `setupProfile - 대표 칭호가 있는 회원이 설정하면 응답 role에 그 회원의 대표 칭호를 담는다`() {
+        saveOtherMember(role = saveRole("다른 칭호"))
+        val role = saveRole("대표 칭호")
+        val member = createAndSaveEmailMember(email = "rolesetup@example.com", password = "encoded", role = role)
+
+        jsonRequest(member.id, SetupProfileRequest(memberId = "rolesetup", nickname = "칭호설정"))
+            .`when`()
+            .post("/api/v1/members/setup-profile")
+            .then()
+            .statusCode(200)
+            .body("data.memberId", equalTo("rolesetup"))
+            .body("data.provider", equalTo("EMAIL"))
+            .hasRole(role)
     }
 
     @Test
@@ -525,6 +594,7 @@ class MemberControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("아이디 변경 - 정상 케이스")
     fun `changeMemberId - 정상적으로 아이디를 변경한다`() {
+        val other = saveOtherMember()
         val member = createAndSaveMember(
             memberId = "olduserid",
             nickname = "아이디변경유저",
@@ -544,6 +614,31 @@ class MemberControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("message", equalTo("아이디가 변경되었습니다"))
             .body("data.memberId", equalTo("newuserid"))
+            .body("data.nickname", equalTo("아이디변경유저"))
+            .body("data.role", nullValue())
+            .body("data.provider", equalTo("GOOGLE"))
+            .body("data.emailVerified", equalTo(false))
+
+        val saved = reloaded(member)
+        assertThat(saved.memberId).isEqualTo("newuserid")
+        assertThat(saved.nickname).isEqualTo("아이디변경유저")
+        assertThat(reloaded(other).memberId).isEqualTo(OTHER_MEMBER_ID)
+    }
+
+    @Test
+    @DisplayName("아이디 변경 - 대표 칭호가 있는 회원의 응답 role")
+    fun `changeMemberId - 대표 칭호가 있는 회원이 변경하면 응답 role에 그 회원의 대표 칭호를 담는다`() {
+        saveOtherMember(role = saveRole("다른 칭호"))
+        val role = saveRole("대표 칭호")
+        val member = createAndSaveMember(nickname = "칭호회원", role = role)
+
+        jsonRequest(member.id, ChangeMemberIdRequest(memberId = "rolechanged"))
+            .`when`()
+            .patch("/api/v1/members/me/member-id")
+            .then()
+            .statusCode(200)
+            .body("data.memberId", equalTo("rolechanged"))
+            .hasRole(role)
     }
 
     @Test
@@ -690,4 +785,28 @@ class MemberControllerTest : BaseControllerTest() {
     }
 
     private fun reloaded(member: MemberJpaEntity): MemberJpaEntity = memberJpaRepository.findById(member.id).get()
+
+    private fun saveOtherMember(memberId: String = OTHER_MEMBER_ID, role: RoleJpaEntity? = null): MemberJpaEntity {
+        return createAndSaveMember(
+            memberId = memberId,
+            nickname = OTHER_NICKNAME,
+            email = "other@example.com",
+            socialId = "other123",
+            role = role
+        )
+    }
+
+    private fun saveRole(name: String): RoleJpaEntity =
+        roleJpaRepository.save(RoleJpaEntity(name = name, description = "$name 설명"))
+
+    private fun jsonRequest(memberPk: Long, body: Any): RequestSpecification =
+        RestAssured.given()
+            .header("Authorization", getBearerToken(memberPk))
+            .contentType(ContentType.JSON)
+            .body(body)
+
+    private fun ValidatableResponse.hasRole(role: RoleJpaEntity): ValidatableResponse =
+        body("data.role.id", equalTo(role.id!!.toInt()))
+            .body("data.role.name", equalTo(role.name))
+            .body("data.role.description", equalTo(role.description))
 }
