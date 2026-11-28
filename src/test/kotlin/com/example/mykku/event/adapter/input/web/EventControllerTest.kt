@@ -1,6 +1,7 @@
 package com.example.mykku.event.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
 import com.example.mykku.event.adapter.output.persistence.repository.EventJpaRepository
@@ -124,6 +125,7 @@ class EventControllerTest : BaseControllerTest() {
             .get("/api/v1/events")
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
     }
 
     @Test
@@ -140,6 +142,7 @@ class EventControllerTest : BaseControllerTest() {
             .get("/api/v1/events/{eventId}", event.id)
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
     }
 
     @ParameterizedTest(name = "{displayName} [{0}]")
