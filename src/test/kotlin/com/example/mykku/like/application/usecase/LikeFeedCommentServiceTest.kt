@@ -1,0 +1,109 @@
+package com.example.mykku.like.application.usecase
+
+import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
+import com.example.mykku.like.application.dto.LikeFeedCommentCommand
+import com.example.mykku.like.application.dto.LikeFeedCommentResult
+import com.example.mykku.like.application.dto.UnlikeFeedCommentCommand
+import com.example.mykku.like.application.port.output.LikeFeedCommentPort
+import com.example.mykku.like.domain.entity.LikeFeedCommentEntity
+import com.example.mykku.like.exception.LikeErrorCode
+import com.example.mykku.like.exception.LikeException
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
+import org.mockito.kotlin.verifyNoMoreInteractions
+import org.mockito.kotlin.whenever
+import java.time.LocalDateTime
+
+@ExtendWith(MockitoExtension::class)
+@DisplayName("피드 댓글 좋아요 서비스 단위 테스트")
+class LikeFeedCommentServiceTest {
+
+    @Mock
+    private lateinit var likeFeedCommentPort: LikeFeedCommentPort
+
+    @Mock
+    private lateinit var activityEventPublisher: ActivityEventPublisher
+
+    @InjectMocks
+    private lateinit var likeFeedCommentService: LikeFeedCommentService
+
+    @Test
+    @DisplayName("피드 댓글 좋아요 - 좋아요가 없으면 저장한다")
+    fun `likeFeedComment - 좋아요가 없으면 회원 ID와 댓글 ID를 담아 save하고 저장된 id를 돌려준다`() {
+        whenever(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)).thenReturn(false)
+        whenever(likeFeedCommentPort.save(any())).thenReturn(savedLike())
+
+        val result = likeFeedCommentService.likeFeedComment(likeCommand())
+
+        val saved = argumentCaptor<LikeFeedCommentEntity>().apply { verify(likeFeedCommentPort).save(capture()) }
+            .firstValue
+        assertThat(saved.memberId to saved.feedCommentId).isEqualTo(MEMBER_ID to COMMENT_ID)
+        assertThat(result)
+            .isEqualTo(LikeFeedCommentResult(id = LIKE_ID, memberId = MEMBER_ID, feedCommentId = COMMENT_ID))
+    }
+
+    @Test
+    @DisplayName("피드 댓글 좋아요 - 이미 좋아요한 댓글")
+    fun `likeFeedComment - 이미 좋아요했으면 LIKE_FEED_COMMENT_ALREADY_LIKED이고 save와 이벤트 발행을 하지 않는다`() {
+        whenever(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)).thenReturn(true)
+
+        val exception = assertThrows<LikeException> { likeFeedCommentService.likeFeedComment(likeCommand()) }
+
+        assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_FEED_COMMENT_ALREADY_LIKED)
+        verify(likeFeedCommentPort, never()).save(any())
+        verifyNoInteractions(activityEventPublisher)
+    }
+
+    @Test
+    @DisplayName("피드 댓글 좋아요 취소 - 좋아요하지 않은 댓글")
+    fun `unlikeFeedComment - 좋아요가 없으면 LIKE_FEED_COMMENT_NOT_FOUND이고 deleteByMemberIdAndFeedCommentId를 부르지 않는다`() {
+        whenever(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)).thenReturn(false)
+
+        val exception = assertThrows<LikeException> { likeFeedCommentService.unlikeFeedComment(unlikeCommand()) }
+
+        assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_FEED_COMMENT_NOT_FOUND)
+        verify(likeFeedCommentPort, never()).deleteByMemberIdAndFeedCommentId(any(), any())
+    }
+
+    @Test
+    @DisplayName("피드 댓글 좋아요 취소 - 정상 케이스")
+    fun `unlikeFeedComment - 좋아요가 있으면 회원 ID와 댓글 ID로 deleteByMemberIdAndFeedCommentId를 부른다`() {
+        whenever(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)).thenReturn(true)
+
+        likeFeedCommentService.unlikeFeedComment(unlikeCommand())
+
+        verify(likeFeedCommentPort).deleteByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)
+        verifyNoMoreInteractions(likeFeedCommentPort)
+    }
+
+    private fun likeCommand() = LikeFeedCommentCommand(memberId = MEMBER_ID, feedCommentId = COMMENT_ID)
+
+    private fun unlikeCommand() = UnlikeFeedCommentCommand(memberId = MEMBER_ID, feedCommentId = COMMENT_ID)
+
+    private fun savedLike(): LikeFeedCommentEntity =
+        LikeFeedCommentEntity.reconstitute(
+            id = LIKE_ID,
+            memberId = MEMBER_ID,
+            feedCommentId = COMMENT_ID,
+            createdAt = SAVED_AT,
+            updatedAt = SAVED_AT
+        )
+
+    private companion object {
+        const val MEMBER_ID = 7L
+        const val COMMENT_ID = 43L
+        const val LIKE_ID = 101L
+        val SAVED_AT: LocalDateTime = LocalDateTime.of(2026, 1, 15, 12, 0)
+    }
+}

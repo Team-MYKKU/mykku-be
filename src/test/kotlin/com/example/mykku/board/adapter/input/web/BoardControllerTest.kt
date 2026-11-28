@@ -217,32 +217,17 @@ class BoardControllerTest : BaseControllerTest() {
     fun `getFeedsByBoard - 좋아요 삭제 후 likeCount가 실시간으로 반영된다`() {
         val author = createFeedMember(memberId = "cancelauthor", socialId = "cancel1", email = "cancel1@example.com")
         val liker = createFeedMember(memberId = "cancelliker", socialId = "cancel2", email = "cancel2@example.com")
-        val board = boardJpaRepository.save(
-            BoardJpaEntity(
-                title = "좋아요 취소 게시판",
-                logo = "test_logo.png"
-            )
-        )
+        val board = boardJpaRepository.save(BoardJpaEntity(title = "좋아요 취소 게시판", logo = "test_logo.png"))
         val feed = feedJpaRepository.save(
-            FeedJpaEntity(
-                title = "좋아요 취소 피드",
-                content = "좋아요 취소 피드 내용",
-                member = author,
-                board = board
-            )
+            FeedJpaEntity(title = "좋아요 취소 피드", content = "좋아요 취소 피드 내용", member = author, board = board)
         )
-        likeFeedJpaRepository.save(LikeFeedJpaEntity(member = author, feed = feed))
-        val likerLike = likeFeedJpaRepository.save(LikeFeedJpaEntity(member = liker, feed = feed))
-        likeFeedJpaRepository.deleteById(likerLike.id!!)
+        listOf(author, liker).forEach { likeFeedJpaRepository.save(LikeFeedJpaEntity(member = it, feed = feed)) }
+        RestAssured.given().headers(createAuthHeaders(liker.id))
+            .`when`().delete("/api/v1/likes/feeds/{feedId}", feed.id).then().statusCode(200)
 
-        RestAssured.given()
-            .headers(createAuthHeaders(liker.id))
-            .queryParam("page", 0)
-            .queryParam("size", 10)
-            .`when`()
-            .get("/api/v1/boards/{boardId}/feeds", board.id)
-            .then()
-            .statusCode(200)
+        RestAssured.given().headers(createAuthHeaders(liker.id)).queryParam("page", 0).queryParam("size", 10)
+            .`when`().get("/api/v1/boards/{boardId}/feeds", board.id)
+            .then().statusCode(200)
             .body("data.feeds[0].likeCount", equalTo(1))
             .body("data.feeds[0].isLiked", equalTo(false))
     }

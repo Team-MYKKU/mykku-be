@@ -1,0 +1,121 @@
+package com.example.mykku.like.application.usecase
+
+import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
+import com.example.mykku.like.application.dto.LikeDailyMessageCommentCommand
+import com.example.mykku.like.application.dto.LikeDailyMessageCommentResult
+import com.example.mykku.like.application.dto.UnlikeDailyMessageCommentCommand
+import com.example.mykku.like.application.port.output.LikeDailyMessageCommentPort
+import com.example.mykku.like.domain.entity.LikeDailyMessageCommentEntity
+import com.example.mykku.like.exception.LikeErrorCode
+import com.example.mykku.like.exception.LikeException
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
+import org.mockito.kotlin.verifyNoMoreInteractions
+import org.mockito.kotlin.whenever
+import java.time.LocalDateTime
+
+@ExtendWith(MockitoExtension::class)
+@DisplayName("하루 덕담 댓글 좋아요 서비스 단위 테스트")
+class LikeDailyMessageCommentServiceTest {
+
+    @Mock
+    private lateinit var likeDailyMessageCommentPort: LikeDailyMessageCommentPort
+
+    @Mock
+    private lateinit var activityEventPublisher: ActivityEventPublisher
+
+    @InjectMocks
+    private lateinit var likeDailyMessageCommentService: LikeDailyMessageCommentService
+
+    @Test
+    @DisplayName("하루 덕담 댓글 좋아요 - 좋아요가 없으면 저장한다")
+    fun `likeDailyMessageComment - 좋아요가 없으면 회원 ID와 댓글 ID를 담아 save하고 저장된 id를 돌려준다`() {
+        stubExists(false)
+        whenever(likeDailyMessageCommentPort.save(any())).thenReturn(savedLike())
+
+        val result = likeDailyMessageCommentService.likeDailyMessageComment(likeCommand())
+
+        val saved = argumentCaptor<LikeDailyMessageCommentEntity>()
+            .apply { verify(likeDailyMessageCommentPort).save(capture()) }.firstValue
+        assertThat(saved.memberId to saved.dailyMessageCommentId).isEqualTo(MEMBER_ID to COMMENT_ID)
+        assertThat(result).isEqualTo(
+            LikeDailyMessageCommentResult(id = LIKE_ID, memberId = MEMBER_ID, dailyMessageCommentId = COMMENT_ID)
+        )
+    }
+
+    @Test
+    @DisplayName("하루 덕담 댓글 좋아요 - 이미 좋아요한 댓글")
+    fun `likeDailyMessageComment - 이미 좋아요했으면 LIKE_DAILY_MESSAGE_COMMENT_ALREADY_LIKED이고 save와 이벤트 발행을 하지 않는다`() {
+        stubExists(true)
+
+        val exception = assertThrows<LikeException> {
+            likeDailyMessageCommentService.likeDailyMessageComment(likeCommand())
+        }
+
+        assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_DAILY_MESSAGE_COMMENT_ALREADY_LIKED)
+        verify(likeDailyMessageCommentPort, never()).save(any())
+        verifyNoInteractions(activityEventPublisher)
+    }
+
+    @Test
+    @DisplayName("하루 덕담 댓글 좋아요 취소 - 좋아요하지 않은 댓글")
+    fun `unlikeDailyMessageComment - 좋아요가 없으면 LIKE_DAILY_MESSAGE_COMMENT_NOT_FOUND이고 삭제를 부르지 않는다`() {
+        stubExists(false)
+
+        val exception = assertThrows<LikeException> {
+            likeDailyMessageCommentService.unlikeDailyMessageComment(unlikeCommand())
+        }
+
+        assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_DAILY_MESSAGE_COMMENT_NOT_FOUND)
+        verify(likeDailyMessageCommentPort, never()).deleteByMemberIdAndDailyMessageCommentId(any(), any())
+    }
+
+    @Test
+    @DisplayName("하루 덕담 댓글 좋아요 취소 - 정상 케이스")
+    fun `unlikeDailyMessageComment - 좋아요가 있으면 회원 ID와 댓글 ID로 deleteByMemberIdAndDailyMessageCommentId를 부른다`() {
+        stubExists(true)
+
+        likeDailyMessageCommentService.unlikeDailyMessageComment(unlikeCommand())
+
+        verify(likeDailyMessageCommentPort).deleteByMemberIdAndDailyMessageCommentId(MEMBER_ID, COMMENT_ID)
+        verifyNoMoreInteractions(likeDailyMessageCommentPort)
+    }
+
+    private fun stubExists(exists: Boolean) {
+        whenever(likeDailyMessageCommentPort.existsByMemberIdAndDailyMessageCommentId(MEMBER_ID, COMMENT_ID))
+            .thenReturn(exists)
+    }
+
+    private fun likeCommand() =
+        LikeDailyMessageCommentCommand(memberId = MEMBER_ID, dailyMessageCommentId = COMMENT_ID)
+
+    private fun unlikeCommand() =
+        UnlikeDailyMessageCommentCommand(memberId = MEMBER_ID, dailyMessageCommentId = COMMENT_ID)
+
+    private fun savedLike(): LikeDailyMessageCommentEntity =
+        LikeDailyMessageCommentEntity.reconstitute(
+            id = LIKE_ID,
+            memberId = MEMBER_ID,
+            dailyMessageCommentId = COMMENT_ID,
+            createdAt = SAVED_AT,
+            updatedAt = SAVED_AT
+        )
+
+    private companion object {
+        const val MEMBER_ID = 7L
+        const val COMMENT_ID = 44L
+        const val LIKE_ID = 102L
+        val SAVED_AT: LocalDateTime = LocalDateTime.of(2026, 1, 15, 12, 0)
+    }
+}
