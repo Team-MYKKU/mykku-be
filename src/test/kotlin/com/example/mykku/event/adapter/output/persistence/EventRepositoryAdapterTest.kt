@@ -1,7 +1,6 @@
 package com.example.mykku.event.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
-import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
 import com.example.mykku.event.adapter.output.persistence.repository.EventJpaRepository
 import com.example.mykku.event.application.port.output.EventRepository
 import com.example.mykku.event.domain.entity.Event

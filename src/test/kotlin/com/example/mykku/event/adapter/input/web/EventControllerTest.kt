@@ -208,8 +208,7 @@ class EventControllerTest : BaseControllerTest() {
         subTitle: String? = "테스트 부제목",
         description: String? = "테스트 이벤트 설명",
         startedAt: LocalDateTime,
-        expiredAt: LocalDateTime,
-        status: EventStatusType = EventStatusType.ACTIVE
+        expiredAt: LocalDateTime
     ): EventJpaEntity {
         val event = EventJpaEntity(
             title = title,
@@ -217,8 +216,7 @@ class EventControllerTest : BaseControllerTest() {
             description = description,
             startedAt = startedAt,
             expiredAt = expiredAt,
-            thumbnailUrl = "https://example.com/thumbnail.jpg",
-            status = status
+            thumbnailUrl = "https://example.com/thumbnail.jpg"
         )
         return eventJpaRepository.save(event)
     }
