@@ -100,7 +100,7 @@ class EventControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("이벤트 목록 조회 - ACTIVE, EXPIRED, ALL 이외의 status는 400을 반환한다")
+    @DisplayName("이벤트 목록 조회 - status=WINNER_SELECTED는 400 C106을 반환한다")
     fun `getEvents - WINNER_SELECTED 필터는 400을 반환한다`() {
         val member = createAndSaveMember()
         val authHeader = getBearerToken(member.id)
