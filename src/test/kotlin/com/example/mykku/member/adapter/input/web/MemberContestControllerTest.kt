@@ -1,6 +1,7 @@
 package com.example.mykku.member.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestParticipationJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestWinnerJpaEntity
@@ -20,7 +21,10 @@ import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.notNullValue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDateTime
 
 @DisplayName("MemberContestController 통합 테스트")
@@ -38,59 +42,24 @@ class MemberContestControllerTest : BaseControllerTest() {
     @Autowired
     private lateinit var feedJpaRepository: FeedJpaRepository
 
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
+
     @Test
     @DisplayName("내가 참여한 콘테스트 목록 조회 - 정상 케이스")
     fun `getMyParticipatedContests - 참여한 콘테스트 목록을 조회한다`() {
-        // given
         val member = createAndSaveMember()
-        val board = createAndSaveBoard()
-        val authHeader = getBearerToken(member.id)
+        val contest1 = saveContest(title = "콘테스트1", subTitle = "부제1", description = "설명1")
+        val contest2 = saveContest(title = "콘테스트2", subTitle = "부제2", description = "설명2")
+        spreadParticipatedAt(listOf(participate(member, contest1), participate(member, contest2)), listOf(1L, 2L))
 
-        val contest1 = contestJpaRepository.save(
-            ContestJpaEntity(
-                title = "콘테스트1",
-                subTitle = "부제1",
-                description = "설명1",
-                startedAt = LocalDateTime.now(),
-                expiredAt = LocalDateTime.now().plusDays(7),
-                thumbnailUrl = "https://example.com/thumbnail.jpg"
-            )
-        )
-        val contest2 = contestJpaRepository.save(
-            ContestJpaEntity(
-                title = "콘테스트2",
-                subTitle = "부제2",
-                description = "설명2",
-                startedAt = LocalDateTime.now(),
-                expiredAt = LocalDateTime.now().plusDays(7),
-                thumbnailUrl = "https://example.com/thumbnail.jpg"
-            )
-        )
-
-        val feed1 = feedJpaRepository.save(
-            FeedJpaEntity(title = "피드1", content = "내용1", board = board, member = member)
-        )
-        val feed2 = feedJpaRepository.save(
-            FeedJpaEntity(title = "피드2", content = "내용2", board = board, member = member)
-        )
-
-        contestParticipationJpaRepository.save(ContestParticipationJpaEntity(member = member, contest = contest1, feed = feed1))
-        contestParticipationJpaRepository.save(ContestParticipationJpaEntity(member = member, contest = contest2, feed = feed2))
-
-        // when & then
-        RestAssured.given()
-            .header("Authorization", authHeader)
-            .queryParam("page", 0)
-            .queryParam("size", 20)
-        .`when`()
-            .get("/api/v1/members/me/contests")
-        .then()
+        requestMyContests(member.id, page = 0, size = 20)
             .statusCode(200)
             .body("message", equalTo("참여한 콘테스트 목록을 성공적으로 조회했습니다."))
             .body("data", notNullValue())
             .body("data.totalElements", equalTo(2))
-            .body("data.content.subTitle", containsInAnyOrder("부제1", "부제2"))
-            .body("data.content.description", containsInAnyOrder("설명1", "설명2"))
+            .body("data.content.subTitle", contains("부제2", "부제1"))
+            .body("data.content.description", contains("설명2", "설명1"))
     }
 
     @Test
@@ -366,6 +335,39 @@ class MemberContestControllerTest : BaseControllerTest() {
             .body("data.isLast", equalTo(true))
     }
 
+    @Test
+    @DisplayName("내가 참여한 콘테스트 목록 조회 - 콘테스트 생성 순서가 아니라 참여 기록 생성 시각 최신순으로 페이지를 나눈다")
+    fun `getMyParticipatedContests - 참여 기록 createdAt 최신순으로 size 2씩 page 0·1·2를 나눈다`() {
+        val member = createAndSaveMember()
+        val contests = (1..5).map { saveContest(title = "콘테스트$it") }
+        spreadParticipatedAt(contests.map { participate(member, it) }, listOf(3L, 1L, 5L, 2L, 4L))
+
+        assertContestPage(member.id, page = 0, expected = listOf(contests[2], contests[4]), isLast = false)
+        assertContestPage(member.id, page = 1, expected = listOf(contests[0], contests[3]), isLast = false)
+        assertContestPage(member.id, page = 2, expected = listOf(contests[1]), isLast = true)
+    }
+
+    @Test
+    @DisplayName("내가 참여한 콘테스트 목록 조회 - page가 음수면 400 C103")
+    fun `getMyParticipatedContests - page가 음수면 400 C103을 반환한다`() {
+        val member = createAndSaveMember()
+
+        requestMyContests(member.id, page = -1, size = 20)
+            .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_PAGE_NUMBER.code))
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = [0, 1001])
+    @DisplayName("내가 참여한 콘테스트 목록 조회 - size가 1 미만이거나 1000을 넘으면 400 C104")
+    fun `getMyParticipatedContests - size가 1 미만이거나 1000을 넘으면 400 C104를 반환한다`(size: Int) {
+        val member = createAndSaveMember()
+
+        requestMyContests(member.id, page = 0, size = size)
+            .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_PAGE_SIZE.code))
+    }
+
     private fun createOtherMember(): MemberJpaEntity {
         return createAndSaveMember(
             memberId = "othermember",
@@ -421,6 +423,17 @@ class MemberContestControllerTest : BaseControllerTest() {
         return contestWinnerJpaRepository.save(winner)
     }
 
+    private fun spreadParticipatedAt(participations: List<ContestParticipationJpaEntity>, hours: List<Long>) {
+        val createdAts = hours.map { BASE_TIME.plusHours(it) }
+        participations.zip(createdAts).forEach { (participation, createdAt) ->
+            jdbcTemplate.update(UPDATE_PARTICIPATED_AT, createdAt, participation.id)
+        }
+        val stored = participations.map {
+            jdbcTemplate.queryForObject(SELECT_PARTICIPATED_AT, LocalDateTime::class.java, it.id)
+        }
+        assertThat(stored).doesNotHaveDuplicates().containsExactlyElementsOf(createdAts)
+    }
+
     private fun requestMyContests(memberPk: Long, page: Int, size: Int): ValidatableResponse {
         return RestAssured.given()
             .header("Authorization", getBearerToken(memberPk))
@@ -429,6 +442,16 @@ class MemberContestControllerTest : BaseControllerTest() {
         .`when`()
             .get("/api/v1/members/me/contests")
         .then()
+    }
+
+    private fun assertContestPage(memberPk: Long, page: Int, expected: List<ContestJpaEntity>, isLast: Boolean) {
+        requestMyContests(memberPk, page, size = 2)
+            .statusCode(200)
+            .body("data.content.id", contains(*idsOf(expected)))
+            .body("data.page", equalTo(page))
+            .body("data.totalElements", equalTo(5))
+            .body("data.totalPages", equalTo(3))
+            .body("data.isLast", equalTo(isLast))
     }
 
     private fun ValidatableResponse.hasContestItem(
@@ -444,4 +467,10 @@ class MemberContestControllerTest : BaseControllerTest() {
     }
 
     private fun idsOf(contests: List<ContestJpaEntity>): Array<Int> = contests.map { it.id!!.toInt() }.toTypedArray()
+
+    private companion object {
+        val BASE_TIME: LocalDateTime = LocalDateTime.of(2026, 1, 1, 9, 0)
+        const val UPDATE_PARTICIPATED_AT = "UPDATE contest_participation SET created_at = ? WHERE id = ?"
+        const val SELECT_PARTICIPATED_AT = "SELECT created_at FROM contest_participation WHERE id = ?"
+    }
 }

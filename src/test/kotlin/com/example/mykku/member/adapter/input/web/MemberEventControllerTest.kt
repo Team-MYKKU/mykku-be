@@ -1,6 +1,7 @@
 package com.example.mykku.member.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
 import com.example.mykku.event.adapter.output.persistence.entity.EventParticipationJpaEntity
 import com.example.mykku.event.adapter.output.persistence.entity.EventWinnerJpaEntity
@@ -22,7 +23,9 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDateTime
 
 @DisplayName("MemberEventController 통합 테스트")
@@ -36,6 +39,9 @@ class MemberEventControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var eventWinnerJpaRepository: EventWinnerJpaRepository
+
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
 
     @Test
     @DisplayName("내가 참여한 이벤트 목록 조회 - 당첨된 이벤트는 winnerStatus가 WON이다")
@@ -128,42 +134,19 @@ class MemberEventControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("내가 참여한 이벤트 목록 조회 - 정상 케이스")
     fun `getMyParticipatedEvents - 참여한 이벤트 목록을 조회한다`() {
-        // given
         val member = createAndSaveMember()
-        val authHeader = getBearerToken(member.id)
+        val event1 = saveEvent(title = "이벤트1")
+        val event2 = saveEvent(title = "이벤트2")
+        spreadParticipatedAt(listOf(participate(member, event1), participate(member, event2)), listOf(1L, 2L))
 
-        val event1 = eventJpaRepository.save(
-            EventJpaEntity(
-                title = "이벤트1",
-                startedAt = LocalDateTime.now(),
-                expiredAt = LocalDateTime.now().plusDays(7),
-                thumbnailUrl = "https://example.com/thumbnail.jpg"
-            )
-        )
-        val event2 = eventJpaRepository.save(
-            EventJpaEntity(
-                title = "이벤트2",
-                startedAt = LocalDateTime.now(),
-                expiredAt = LocalDateTime.now().plusDays(7),
-                thumbnailUrl = "https://example.com/thumbnail.jpg"
-            )
-        )
-
-        eventParticipationJpaRepository.save(EventParticipationJpaEntity(member = member, event = event1))
-        eventParticipationJpaRepository.save(EventParticipationJpaEntity(member = member, event = event2))
-
-        // when & then
-        RestAssured.given()
-            .header("Authorization", authHeader)
-            .queryParam("page", 0)
-            .queryParam("size", 20)
-        .`when`()
-            .get("/api/v1/members/me/events")
-        .then()
+        requestMyEvents(member.id, page = 0, size = 20)
             .statusCode(200)
             .body("message", equalTo("참여한 이벤트 목록을 성공적으로 조회했습니다."))
             .body("data", notNullValue())
             .body("data.totalElements", equalTo(2))
+            .body("data.content.id", contains(*idsOf(listOf(event2, event1))))
+            .body("data.content.title", contains("이벤트2", "이벤트1"))
+            .body("data.content.winnerStatus", contains("PENDING", "PENDING"))
     }
 
     @Test
@@ -335,6 +318,39 @@ class MemberEventControllerTest : BaseControllerTest() {
             .hasEventItem(event, status = "EXPIRED", winnerStatus = "WON")
     }
 
+    @Test
+    @DisplayName("내가 참여한 이벤트 목록 조회 - 이벤트 생성 순서가 아니라 참여 기록 생성 시각 최신순으로 페이지를 나눈다")
+    fun `getMyParticipatedEvents - 참여 기록 createdAt 최신순으로 size 2씩 page 0·1·2를 나눈다`() {
+        val member = createAndSaveMember()
+        val events = (1..5).map { saveEvent(title = "이벤트$it") }
+        spreadParticipatedAt(events.map { participate(member, it) }, listOf(3L, 1L, 5L, 2L, 4L))
+
+        assertEventPage(member.id, page = 0, expected = listOf(events[2], events[4]), isLast = false)
+        assertEventPage(member.id, page = 1, expected = listOf(events[0], events[3]), isLast = false)
+        assertEventPage(member.id, page = 2, expected = listOf(events[1]), isLast = true)
+    }
+
+    @Test
+    @DisplayName("내가 참여한 이벤트 목록 조회 - page가 음수면 400 C103")
+    fun `getMyParticipatedEvents - page가 음수면 400 C103을 반환한다`() {
+        val member = createAndSaveMember()
+
+        requestMyEvents(member.id, page = -1, size = 20)
+            .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_PAGE_NUMBER.code))
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = [0, 1001])
+    @DisplayName("내가 참여한 이벤트 목록 조회 - size가 1 미만이거나 1000을 넘으면 400 C104")
+    fun `getMyParticipatedEvents - size가 1 미만이거나 1000을 넘으면 400 C104를 반환한다`(size: Int) {
+        val member = createAndSaveMember()
+
+        requestMyEvents(member.id, page = 0, size = size)
+            .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_PAGE_SIZE.code))
+    }
+
     private fun createOtherMember(): MemberJpaEntity {
         return createAndSaveMember(
             memberId = "othermember",
@@ -373,6 +389,17 @@ class MemberEventControllerTest : BaseControllerTest() {
         )
     }
 
+    private fun spreadParticipatedAt(participations: List<EventParticipationJpaEntity>, hours: List<Long>) {
+        val createdAts = hours.map { BASE_TIME.plusHours(it) }
+        participations.zip(createdAts).forEach { (participation, createdAt) ->
+            jdbcTemplate.update(UPDATE_PARTICIPATED_AT, createdAt, participation.id)
+        }
+        val stored = participations.map {
+            jdbcTemplate.queryForObject(SELECT_PARTICIPATED_AT, LocalDateTime::class.java, it.id)
+        }
+        assertThat(stored).doesNotHaveDuplicates().containsExactlyElementsOf(createdAts)
+    }
+
     private fun requestMyEvents(memberPk: Long, page: Int, size: Int): ValidatableResponse {
         return RestAssured.given()
             .header("Authorization", getBearerToken(memberPk))
@@ -381,6 +408,16 @@ class MemberEventControllerTest : BaseControllerTest() {
         .`when`()
             .get("/api/v1/members/me/events")
         .then()
+    }
+
+    private fun assertEventPage(memberPk: Long, page: Int, expected: List<EventJpaEntity>, isLast: Boolean) {
+        requestMyEvents(memberPk, page, size = 2)
+            .statusCode(200)
+            .body("data.content.id", contains(*idsOf(expected)))
+            .body("data.page", equalTo(page))
+            .body("data.totalElements", equalTo(5))
+            .body("data.totalPages", equalTo(3))
+            .body("data.isLast", equalTo(isLast))
     }
 
     private fun ValidatableResponse.hasEventItem(
@@ -394,4 +431,10 @@ class MemberEventControllerTest : BaseControllerTest() {
     }
 
     private fun idsOf(events: List<EventJpaEntity>): Array<Int> = events.map { it.id!!.toInt() }.toTypedArray()
+
+    private companion object {
+        val BASE_TIME: LocalDateTime = LocalDateTime.of(2026, 1, 1, 9, 0)
+        const val UPDATE_PARTICIPATED_AT = "UPDATE event_participation SET created_at = ? WHERE id = ?"
+        const val SELECT_PARTICIPATED_AT = "SELECT created_at FROM event_participation WHERE id = ?"
+    }
 }
