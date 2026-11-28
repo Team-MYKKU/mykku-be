@@ -66,21 +66,40 @@ class EventDetailControllerTest : BaseControllerTest() {
         getDetail(winnerMember, event).body("data.isWinner", equalTo(true))
     }
 
+    @Test
+    @DisplayName("이벤트 상세 조회 - 다른 이벤트에서만 당첨된 회원은 이 이벤트의 isWinner가 false다(당첨된 이벤트에서만 true)")
+    fun `getEventDetail - 다른 이벤트의 당첨은 이 이벤트의 isWinner에 들어가지 않는다`() {
+        saveMember("padding")
+        val me = saveMember("me")
+        val wonByMe = saveEvent(EventStatusType.WINNER_SELECTED, PAST)
+        saveWinner(wonByMe, me)
+        val notAnnounced = saveEvent(EventStatusType.ACTIVE, FUTURE)
+        val wonByOther = saveEvent(EventStatusType.WINNER_SELECTED, PAST)
+        saveWinner(wonByOther, saveMember("other"))
+
+        getDetail(me, notAnnounced).body("data.isWinner", equalTo(false))
+        getDetail(me, wonByOther).body("data.isWinner", equalTo(false))
+        getDetail(me, wonByMe).body("data.isWinner", equalTo(true))
+    }
+
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(value = EventStatusType::class, names = ["ACTIVE", "EXPIRED"])
     @DisplayName("이벤트 상세 조회 - 당첨자 발표 전(당첨 행 없음)에는 진행 중이든 종료됐든 isWinner가 false다")
-    fun `getEventDetail - 당첨 행이 없는 발표 전 이벤트는 isWinner가 false다`(status: EventStatusType) {
+    fun `getEventDetail - 당첨 행이 없는 발표 전 이벤트는 isWinner가 false다`(expectedStatus: EventStatusType) {
         val me = saveMember("me")
-        val event = saveEvent(EventStatusType.ACTIVE, if (status == EventStatusType.EXPIRED) PAST else FUTURE)
+        val event = saveEvent(EventStatusType.ACTIVE, if (expectedStatus == EventStatusType.EXPIRED) PAST else FUTURE)
 
         getDetail(me, event)
-            .body("data.status", equalTo(status.name))
+            .body("data.status", equalTo(expectedStatus.name))
             .body("data.isWinner", equalTo(false))
     }
 
     @Test
-    @DisplayName("이벤트 상세 조회 - images는 저장 순서와 관계없이 orderIndex 오름차순이고 썸네일·다른 이벤트 이미지는 들어가지 않는다")
-    fun `getEventDetail - images는 orderIndex 오름차순이다`() {
+    @DisplayName(
+        "이벤트 상세 조회 - 현재 동작(지금 API 쓰기 경로로는 생기지 않는 상태): " +
+            "저장 순서가 orderIndex 역순이어도 images는 orderIndex 오름차순이고 썸네일·다른 이벤트 이미지는 들어가지 않는다"
+    )
+    fun `getEventDetail - 현재 동작 - 지금 API 쓰기 경로로는 생기지 않는 상태 - images는 orderIndex 오름차순이다`() {
         val me = saveMember("me")
         val event = saveEvent(EventStatusType.ACTIVE, FUTURE)
         val otherEvent = saveEvent(EventStatusType.ACTIVE, FUTURE)
