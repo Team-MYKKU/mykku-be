@@ -11,15 +11,19 @@ import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import io.restassured.response.ValidatableResponse
 import org.assertj.core.api.Assertions.assertThat
+import org.awaitility.Awaitility.await
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInfo
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import org.redisson.api.RBucket
 import org.redisson.api.RedissonClient
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.security.crypto.password.PasswordEncoder
+import java.time.Duration
 
 class EmailAuthContractCharacterizationTest : BaseControllerTest() {
 
@@ -166,6 +170,64 @@ class EmailAuthContractCharacterizationTest : BaseControllerTest() {
         login(email, NEW_PASSWORD).assertError(401, EmailAuthErrorCode.INVALID_EMAIL_OR_PASSWORD)
     }
 
+    @ParameterizedTest
+    @EnumSource(VerificationPurpose::class)
+    fun `코드를 발송하면 그 이메일·목적 키에 3분 TTL로 저장된다`(purpose: VerificationPurpose) {
+        issueCode(email, purpose)
+
+        assertFreshTtl(email, purpose)
+    }
+
+    @ParameterizedTest
+    @EnumSource(VerificationPurpose::class)
+    fun `같은 이메일·목적으로 다시 발송하면 새 코드로 바뀌고 TTL이 3분으로 다시 시작되며 이전 코드는 400 EM102다`(
+        purpose: VerificationPurpose
+    ) {
+        val firstCode = issueCode(email, purpose)
+        assertThat(bucket(email, purpose).expire(SHORTENED_TTL)).isTrue()
+        assertThat(bucket(email, purpose).remainTimeToLive()).isLessThanOrEqualTo(SHORTENED_TTL.toMillis())
+
+        val secondCode = issueCode(email, purpose)
+
+        assertFreshTtl(email, purpose)
+        assertThat(secondCode).isNotEqualTo(firstCode)
+        verifyCode(email, firstCode, purpose).assertError(400, EmailAuthErrorCode.INVALID_VERIFICATION_CODE)
+        assertThat(bucket(email, purpose).get()).isEqualTo(secondCode)
+    }
+
+    @Test
+    fun `코드 검증 - 받은 정답 코드면 200이고 코드를 바로 지워 같은 코드로 다시 검증하면 400 EM101이다`() {
+        val code = issueCode(email, VerificationPurpose.SIGNUP)
+
+        verifyCode(email, code, VerificationPurpose.SIGNUP).statusCode(200)
+
+        assertThat(bucket(email, VerificationPurpose.SIGNUP).isExists).isFalse()
+        verifyCode(email, code, VerificationPurpose.SIGNUP)
+            .assertError(400, EmailAuthErrorCode.VERIFICATION_CODE_EXPIRED)
+    }
+
+    @Test
+    fun `회원가입용 코드가 만료되면 받은 정답 코드로 검증해도 400 EM101이다`() {
+        val code = issueCode(email, VerificationPurpose.SIGNUP)
+
+        expireCode(email, VerificationPurpose.SIGNUP)
+
+        verifyCode(email, code, VerificationPurpose.SIGNUP)
+            .assertError(400, EmailAuthErrorCode.VERIFICATION_CODE_EXPIRED)
+    }
+
+    @Test
+    fun `비밀번호 재설정용 코드가 만료되면 받은 정답 코드로 재설정해도 400 EM101이고 비밀번호가 그대로다`() {
+        val member = saveEmailMember(email, OLD_PASSWORD)
+        val code = issueCode(email, VerificationPurpose.PASSWORD_RESET)
+
+        expireCode(email, VerificationPurpose.PASSWORD_RESET)
+
+        resetPassword(email, code, NEW_PASSWORD)
+            .assertError(400, EmailAuthErrorCode.VERIFICATION_CODE_EXPIRED)
+        assertThat(storedPassword(member)).isEqualTo(member.password)
+    }
+
     private fun deleteOwnVerificationKeys() {
         listOf(email, otherEmail).forEach { address ->
             VerificationPurpose.entries.forEach { bucket(address, it).delete() }
@@ -189,6 +251,18 @@ class EmailAuthContractCharacterizationTest : BaseControllerTest() {
     }
 
     private fun wrongCodeFor(code: String): String = ((code.toInt() + 1) % 1_000_000).toString().padStart(6, '0')
+
+    private fun assertFreshTtl(address: String, purpose: VerificationPurpose) {
+        assertThat(bucket(address, purpose).remainTimeToLive())
+            .isGreaterThan(CODE_TTL.minus(TTL_SLACK).toMillis())
+            .isLessThanOrEqualTo(CODE_TTL.toMillis())
+    }
+
+    private fun expireCode(address: String, purpose: VerificationPurpose) {
+        val bucket = bucket(address, purpose)
+        assertThat(bucket.expire(EXPIRING_TTL)).isTrue()
+        await().atMost(EXPIRY_WAIT).pollInterval(EXPIRY_POLL).until { !bucket.isExists }
+    }
 
     private fun sendCode(address: String, purpose: VerificationPurpose): ValidatableResponse =
         post("send-code", mapOf("email" to address, "purpose" to purpose.name))
@@ -223,5 +297,11 @@ class EmailAuthContractCharacterizationTest : BaseControllerTest() {
         private const val VERIFICATION_KEY_PREFIX = "email:verification:"
         private const val OLD_PASSWORD = "oldPassword123!"
         private const val NEW_PASSWORD = "newPassword123!"
+        private val CODE_TTL: Duration = Duration.ofMinutes(3)
+        private val TTL_SLACK: Duration = Duration.ofSeconds(10)
+        private val SHORTENED_TTL: Duration = Duration.ofSeconds(30)
+        private val EXPIRING_TTL: Duration = Duration.ofMillis(300)
+        private val EXPIRY_WAIT: Duration = Duration.ofSeconds(5)
+        private val EXPIRY_POLL: Duration = Duration.ofMillis(50)
     }
 }
