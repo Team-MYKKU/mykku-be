@@ -14,7 +14,7 @@ class MemberForeignKeyDeleteRuleTest : BaseRepositoryTest() {
     private lateinit var jdbcTemplate: JdbcTemplate
 
     @Test
-    fun `member를 참조하는 FK 23개의 ON DELETE 규칙은 SET NULL 8개와 CASCADE 15개다`() {
+    fun `member를 참조하는 FK 24개의 ON DELETE 규칙은 SET NULL 9개와 CASCADE 15개다`() {
         val rules = jdbcTemplate.query(MEMBER_FOREIGN_KEY_RULES) { rs, _ ->
             "${rs.getString(1)}.${rs.getString(2)} ${rs.getString(3)}"
         }
@@ -33,6 +33,7 @@ class MemberForeignKeyDeleteRuleTest : BaseRepositoryTest() {
         val EXPECTED_RULES = listOf(
             "contest_participation.member_id SET NULL",
             "daily_message_comment.member_id SET NULL",
+            "event_attendance.member_id SET NULL",
             "event_participation.member_id SET NULL",
             "feed.member_id SET NULL",
             "feed_comment.member_id SET NULL",
