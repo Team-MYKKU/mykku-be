@@ -45,6 +45,29 @@ class ContestUpdateRuleTest {
         }
 
         @Test
+        @DisplayName("저장된 기간 안에서 새 시작이 새 종료보다 늦으면 CN117이고 값은 그대로다")
+        fun `기간 검사 - 새 시작과 새 종료를 비교해 CN117`() {
+            val contest = contestOf(ContestStatusType.ACTIVE)
+            val inverted = contentOf("새 제목", startedAt = STARTED_AT.plusDays(2), expiredAt = STARTED_AT.plusDays(1))
+
+            assertErrorCode(INVALID_PERIOD) { contest.update(inverted, NEW_THUMBNAIL, tagsChanged = false) }
+
+            assertUnchanged(contest)
+        }
+
+        @Test
+        @DisplayName("선정 전에는 새 시작이 저장된 종료보다 늦은 기간으로도 옮길 수 있다")
+        fun `기간 검사 - 저장된 종료 뒤로 기간을 옮기면 통과`() {
+            val contest = contestOf(ContestStatusType.ACTIVE)
+            val later = contentOf(startedAt = EXPIRED_AT.plusDays(1), expiredAt = EXPIRED_AT.plusDays(10))
+
+            assertThatCode { contest.update(later, null, tagsChanged = false) }.doesNotThrowAnyException()
+
+            assertThat(contest.startedAt).isEqualTo(EXPIRED_AT.plusDays(1))
+            assertThat(contest.expiredAt).isEqualTo(EXPIRED_AT.plusDays(10))
+        }
+
+        @Test
         @DisplayName("수상자를 선정한 뒤 기간을 뒤집고 태그도 바꾸면 CN116보다 CN117이 먼저 난다")
         fun `기간 검사 - 선정 후에도 CN117이 CN116보다 먼저`() {
             val contest = contestOf(ContestStatusType.WINNER_SELECTED)
@@ -149,7 +172,7 @@ class ContestUpdateRuleTest {
             assertThat(contest.description).isNull()
             assertThat(contest.startedAt).isEqualTo(STARTED_AT.minusDays(1))
             assertThat(contest.expiredAt).isEqualTo(EXPIRED_AT.plusDays(1))
-            assertThat(contest.updatedAt).isAfterOrEqualTo(before)
+            assertThat(contest.updatedAt).isBetween(before, LocalDateTime.now())
         }
 
         @Test

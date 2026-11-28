@@ -32,7 +32,7 @@ class ContestWinnerAnnouncementUpdateTest {
 
         val updated = announcement().update(title = "수정한 발표", content = "수정한 내용", announcedAt = NEW_ANNOUNCED_AT)
 
-        assertThat(updated.updatedAt).isAfterOrEqualTo(before)
+        assertThat(updated.updatedAt).isBetween(before, LocalDateTime.now())
     }
 
     private fun announcement(): ContestWinnerAnnouncement {

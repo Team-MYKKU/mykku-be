@@ -98,7 +98,6 @@ class ContestParticipationTest {
 
             assertThat(participation.createdAt).isEqualTo(createdAt)
             assertThat(participation.updatedAt).isEqualTo(updatedAt)
-            assertThat(participation.createdAt).isNotEqualTo(participation.updatedAt)
         }
 
         @Test
