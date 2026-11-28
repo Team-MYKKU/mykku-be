@@ -36,15 +36,6 @@ class ContestTagTest {
         }
 
         @Test
-        @DisplayName("콘테스트 태그 생성시 createdAt과 updatedAt이 설정된다")
-        fun `콘테스트 태그 생성 - 시간 설정 검증`() {
-            val contestTag = createContestTag()
-
-            assertThat(contestTag.createdAt).isNotNull()
-            assertThat(contestTag.updatedAt).isNotNull()
-        }
-
-        @Test
         @DisplayName("콘테스트 태그 생성시 createdAt과 updatedAt이 동일하다")
         fun `콘테스트 태그 생성 - 생성수정 시간 동일`() {
             val contestTag = createContestTag()

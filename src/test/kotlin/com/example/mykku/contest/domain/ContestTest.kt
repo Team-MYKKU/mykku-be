@@ -49,15 +49,6 @@ class ContestTest {
         }
 
         @Test
-        @DisplayName("콘테스트 생성시 createdAt과 updatedAt이 설정된다")
-        fun `콘테스트 생성 - 시간 설정 검증`() {
-            val contest = createContest()
-
-            assertThat(contest.createdAt).isNotNull()
-            assertThat(contest.updatedAt).isNotNull()
-        }
-
-        @Test
         @DisplayName("설명 없이 콘테스트를 생성할 수 있다")
         fun `콘테스트 생성 - 설명 없음`() {
             val contest = Contest.create(

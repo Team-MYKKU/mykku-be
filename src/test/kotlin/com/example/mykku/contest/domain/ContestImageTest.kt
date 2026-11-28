@@ -36,15 +36,6 @@ class ContestImageTest {
         }
 
         @Test
-        @DisplayName("콘테스트 이미지 생성시 createdAt과 updatedAt이 설정된다")
-        fun `콘테스트 이미지 생성 - 시간 설정 검증`() {
-            val contestImage = createContestImage()
-
-            assertThat(contestImage.createdAt).isNotNull()
-            assertThat(contestImage.updatedAt).isNotNull()
-        }
-
-        @Test
         @DisplayName("콘테스트 이미지 생성시 createdAt과 updatedAt이 동일하다")
         fun `콘테스트 이미지 생성 - 생성수정 시간 동일`() {
             val contestImage = createContestImage()

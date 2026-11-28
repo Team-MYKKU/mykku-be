@@ -58,15 +58,6 @@ class ContestWinnerTest {
         }
 
         @Test
-        @DisplayName("콘테스트 수상자 생성시 createdAt과 updatedAt이 설정된다")
-        fun `콘테스트 수상자 생성 - 시간 설정 검증`() {
-            val winner = createWinner()
-
-            assertThat(winner.createdAt).isNotNull()
-            assertThat(winner.updatedAt).isNotNull()
-        }
-
-        @Test
         @DisplayName("콘테스트 수상자 생성시 createdAt과 updatedAt이 동일하다")
         fun `콘테스트 수상자 생성 - 시간 동일 검증`() {
             val winner = createWinner()

@@ -22,6 +22,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.RowMapper
 import java.time.LocalDateTime
 
 @DisplayName("AdminContestApiController 수상자 선정 검증 통합 테스트")
@@ -149,6 +150,20 @@ class AdminContestWinnerValidationTest : BaseControllerTest() {
             .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
     }
 
+    @Test
+    @DisplayName("수상자 재선정 - 남은 수상자의 순위·수상명을 바꿔도 contest_winner의 id와 created_at(내 수상 정렬 기준인 처음 선정 시각)은 그대로다")
+    fun `setWinners - 재선정해도 남은 수상자의 id와 created_at이 그대로다`() {
+        val contest = saveExpiredContest("대상 공모전")
+        val added = participate(contest, "added")
+        val kept = participate(contest, "kept")
+        postWinners(contest.id!!, listOf(winner(kept, 1, "대상"))).statusCode(200)
+        val before = backdateWinner(kept, FIRST_SELECTED_AT)
+
+        postWinners(contest.id!!, listOf(winner(kept, 2, "우수상"), winner(added, 1, "대상"))).statusCode(200)
+
+        assertThat(winnerRowOf(kept)).isEqualTo(before.copy(winnerRank = 2, awardTitle = "우수상"))
+    }
+
     private fun saveExpiredContest(title: String): ContestJpaEntity {
         val contest = ContestJpaEntity(
             title = title,
@@ -199,9 +214,39 @@ class AdminContestWinnerValidationTest : BaseControllerTest() {
         }
     }
 
+    private fun backdateWinner(participationId: Long, createdAt: LocalDateTime): WinnerRow {
+        jdbcTemplate.update(UPDATE_CREATED_AT, createdAt, winnerRowOf(participationId).id)
+        val row = winnerRowOf(participationId)
+        assertThat(row.createdAt).isEqualTo(createdAt)
+        return row
+    }
+
+    private fun winnerRowOf(participationId: Long): WinnerRow {
+        val rowMapper = RowMapper { rs, _ ->
+            WinnerRow(
+                id = rs.getLong("id"),
+                createdAt = rs.getObject("created_at", LocalDateTime::class.java),
+                winnerRank = rs.getInt("winner_rank"),
+                awardTitle = rs.getString("award_title")
+            )
+        }
+        return jdbcTemplate.queryForObject(SELECT_WINNER, rowMapper, participationId)!!
+    }
+
+    private data class WinnerRow(
+        val id: Long,
+        val createdAt: LocalDateTime,
+        val winnerRank: Int,
+        val awardTitle: String?
+    )
+
     private companion object {
         const val MISSING_ID = 999999L
         const val SELECT_STATUS = "SELECT status FROM contest WHERE id = ?"
+        const val SELECT_WINNER =
+            "SELECT id, created_at, winner_rank, award_title FROM contest_winner WHERE participation_id = ?"
+        const val UPDATE_CREATED_AT = "UPDATE contest_winner SET created_at = ? WHERE id = ?"
         val EXPIRED_AT: LocalDateTime = LocalDateTime.of(2026, 1, 31, 23, 59, 59)
+        val FIRST_SELECTED_AT: LocalDateTime = LocalDateTime.of(2026, 2, 1, 12, 0, 0, 123_456_000)
     }
 }
