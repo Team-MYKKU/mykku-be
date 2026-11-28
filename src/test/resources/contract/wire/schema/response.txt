@@ -25,6 +25,19 @@ $.data.id integer non-null
 $.data.title string non-null
 $.data.logo string non-null
 
+## POST /admin/api/v1/boards/{boardId}/feeds/bulk-delete
+$ object non-null
+$.message string non-null
+$.data object non-null
+$.data.deletedCount integer non-null
+$.data.remainingCount integer non-null
+
+## GET /admin/api/v1/boards/{boardId}/feeds/count
+$ object non-null
+$.message string non-null
+$.data object non-null
+$.data.count integer non-null
+
 ## POST /admin/api/v1/contests consumes=multipart/form-data
 $ object non-null
 $.message string non-null
@@ -286,6 +299,12 @@ $ view
 $ view
 
 ## GET /admin/board/{boardId}/edit
+$ view
+
+## GET /admin/board/{boardId}/feeds
+$ view
+
+## GET /admin/board/{boardId}/feeds/{feedId}
 $ view
 
 ## GET /admin/contest
