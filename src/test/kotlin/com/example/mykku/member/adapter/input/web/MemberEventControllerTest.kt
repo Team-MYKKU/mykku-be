@@ -12,7 +12,10 @@ import com.example.mykku.event.domain.vo.EventType
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.util.ResponseMaps
 import io.restassured.RestAssured
+import io.restassured.response.ValidatableResponse
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.contains
+import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.notNullValue
 import org.junit.jupiter.api.DisplayName
@@ -278,4 +281,117 @@ class MemberEventControllerTest : BaseControllerTest() {
             )
         )
     }
+
+    @Test
+    @DisplayName("내가 참여한 이벤트 목록 조회 - 다른 회원의 참여는 목록과 totalElements에 들어가지 않는다")
+    fun `getMyParticipatedEvents - 다른 회원의 참여는 빼고 내가 참여한 이벤트만 반환한다`() {
+        val member = createAndSaveMember()
+        val other = createOtherMember()
+        val shared = saveEvent(title = "함께 참여한 이벤트")
+        val mine = saveEvent(title = "나만 참여한 이벤트")
+        val othersOnly = saveEvent(title = "다른 회원만 참여한 이벤트")
+        listOf(shared, mine).forEach { participate(member, it) }
+        listOf(shared, othersOnly).forEach { participate(other, it) }
+
+        requestMyEvents(member.id, page = 0, size = 20)
+            .statusCode(200)
+            .body("data.totalElements", equalTo(2))
+            .body("data.content.id", containsInAnyOrder(*idsOf(listOf(shared, mine))))
+    }
+
+    @Test
+    @DisplayName("내가 참여한 이벤트 목록 조회 - 현재 동작(지금 API 쓰기 경로로는 생기지 않는 상태): WINNER_SELECTED 이벤트에서 다른 회원만 당첨되면 LOST")
+    fun `getMyParticipatedEvents - 현재 동작 - 지금 API 쓰기 경로로는 생기지 않는 상태 - WINNER_SELECTED 이벤트에서 다른 회원만 당첨되면 내 항목은 LOST다`() {
+        val member = createAndSaveMember()
+        val other = createOtherMember()
+        val event = saveEndedEvent(title = "다른 회원 당첨 이벤트", status = EventStatusType.WINNER_SELECTED)
+        participate(member, event)
+        saveWinner(participate(other, event))
+
+        requestMyEvents(member.id, page = 0, size = 20)
+            .statusCode(200)
+            .body("data.content.id", contains(event.id!!.toInt()))
+            .hasEventItem(event, status = "WINNER_SELECTED", winnerStatus = "LOST")
+        requestMyEvents(other.id, page = 0, size = 20)
+            .statusCode(200)
+            .hasEventItem(event, status = "WINNER_SELECTED", winnerStatus = "WON")
+    }
+
+    @Test
+    @DisplayName("내가 참여한 이벤트 목록 조회 - 현재 동작(지금 API 쓰기 경로로는 생기지 않는 상태): 저장된 status가 WINNER_SELECTED가 아니면 PENDING")
+    fun `getMyParticipatedEvents - 현재 동작 - 지금 API 쓰기 경로로는 생기지 않는 상태 - WINNER_SELECTED가 아닌 이벤트는 다른 회원이 당첨돼도 PENDING`() {
+        val member = createAndSaveMember()
+        val other = createOtherMember()
+        val event = saveEndedEvent(title = "상태 미반영 당첨 이벤트", status = EventStatusType.ACTIVE)
+        participate(member, event)
+        saveWinner(participate(other, event))
+
+        requestMyEvents(member.id, page = 0, size = 20)
+            .statusCode(200)
+            .body("data.content.id", contains(event.id!!.toInt()))
+            .hasEventItem(event, status = "EXPIRED", winnerStatus = "PENDING")
+        requestMyEvents(other.id, page = 0, size = 20)
+            .statusCode(200)
+            .hasEventItem(event, status = "EXPIRED", winnerStatus = "WON")
+    }
+
+    private fun createOtherMember(): MemberJpaEntity {
+        return createAndSaveMember(
+            memberId = "othermember",
+            nickname = "다른유저",
+            email = "other@example.com",
+            socialId = "67890"
+        )
+    }
+
+    private fun saveEvent(
+        title: String,
+        status: EventStatusType = EventStatusType.ACTIVE,
+        expiredAt: LocalDateTime = LocalDateTime.now().plusDays(7)
+    ): EventJpaEntity {
+        val event = EventJpaEntity(
+            title = title,
+            startedAt = expiredAt.minusDays(8),
+            expiredAt = expiredAt,
+            status = status,
+            thumbnailUrl = "https://example.com/thumbnail.jpg"
+        )
+        return eventJpaRepository.save(event)
+    }
+
+    private fun saveEndedEvent(title: String, status: EventStatusType): EventJpaEntity {
+        return saveEvent(title = title, status = status, expiredAt = LocalDateTime.now().minusDays(1))
+    }
+
+    private fun participate(member: MemberJpaEntity, event: EventJpaEntity): EventParticipationJpaEntity {
+        return eventParticipationJpaRepository.save(EventParticipationJpaEntity(member = member, event = event))
+    }
+
+    private fun saveWinner(participation: EventParticipationJpaEntity): EventWinnerJpaEntity {
+        return eventWinnerJpaRepository.save(
+            EventWinnerJpaEntity(event = participation.event, participation = participation)
+        )
+    }
+
+    private fun requestMyEvents(memberPk: Long, page: Int, size: Int): ValidatableResponse {
+        return RestAssured.given()
+            .header("Authorization", getBearerToken(memberPk))
+            .queryParam("page", page)
+            .queryParam("size", size)
+        .`when`()
+            .get("/api/v1/members/me/events")
+        .then()
+    }
+
+    private fun ValidatableResponse.hasEventItem(
+        event: EventJpaEntity,
+        status: String,
+        winnerStatus: String
+    ): ValidatableResponse {
+        val item = "data.content.find { it.id == ${event.id} }"
+        return body("$item.status", equalTo(status))
+            .body("$item.winnerStatus", equalTo(winnerStatus))
+    }
+
+    private fun idsOf(events: List<EventJpaEntity>): Array<Int> = events.map { it.id!!.toInt() }.toTypedArray()
 }

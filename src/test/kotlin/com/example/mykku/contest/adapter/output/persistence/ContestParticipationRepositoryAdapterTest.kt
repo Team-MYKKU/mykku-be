@@ -229,6 +229,28 @@ class ContestParticipationRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(page.content).isEmpty()
         }
+
+        @Test
+        @DisplayName("다른 회원의 참여는 회원 참여 콘테스트 목록과 totalElements에 들어가지 않는다")
+        fun `회원 참여 콘테스트 조회 - 다른 회원의 참여는 제외한다`() {
+            val member = createAndSaveMember(memberId = "member1")
+            val otherMember = createAndSaveMember(memberId = "member2", email = "other@example.com", socialId = "67890")
+            val shared = createAndSaveContest(title = "함께 참여한 콘테스트")
+            val mine = createAndSaveContest(title = "나만 참여한 콘테스트")
+            val othersOnly = createAndSaveContest(title = "다른 회원만 참여한 콘테스트")
+            listOf(shared, mine).forEach { participateWithNewFeed(it, member) }
+            listOf(shared, othersOnly).forEach { participateWithNewFeed(it, otherMember) }
+            flushAndClear()
+
+            val page = contestParticipationRepository.findContestsByMemberId(member.id, PageRequest.of(0, 10))
+
+            assertThat(page.content.map { it.id.value }).containsExactlyInAnyOrder(shared.id!!, mine.id!!)
+            assertThat(page.totalElements).isEqualTo(2)
+        }
+
+        private fun participateWithNewFeed(contest: ContestJpaEntity, member: MemberJpaEntity) {
+            createAndSaveParticipation(contest, member, createAndSaveFeed(member = member))
+        }
     }
 
     @Nested

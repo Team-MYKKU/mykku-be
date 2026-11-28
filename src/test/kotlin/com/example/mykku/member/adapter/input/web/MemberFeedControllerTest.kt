@@ -1,10 +1,15 @@
 package com.example.mykku.member.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import io.restassured.RestAssured
+import io.restassured.response.ValidatableResponse
+import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.equalTo
+import org.hamcrest.Matchers.everyItem
 import org.hamcrest.Matchers.notNullValue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -106,4 +111,50 @@ class MemberFeedControllerTest : BaseControllerTest() {
         .then()
             .statusCode(401)
     }
+
+    @Test
+    @DisplayName("내가 쓴 피드 목록 조회 - 같은 게시판의 다른 회원 피드는 목록과 totalElements에 들어가지 않는다")
+    fun `getMyFeeds - 다른 회원의 피드는 빼고 내가 쓴 피드만 반환한다`() {
+        val member = createAndSaveMember()
+        val other = createOtherMember()
+        val board = createAndSaveBoard()
+        val myFeeds = listOf("내 피드1", "내 피드2").map { saveFeed(member, board, it) }
+        listOf("다른 회원 피드1", "다른 회원 피드2").forEach { saveFeed(other, board, it) }
+
+        requestMyFeeds(member.id, page = 0, size = 20)
+            .statusCode(200)
+            .body("data.totalElements", equalTo(2))
+            .body("data.feeds.id", containsInAnyOrder(*idsOf(myFeeds)))
+            .body("data.feeds.author.memberId", everyItem(equalTo(member.memberId)))
+    }
+
+    private fun createOtherMember(): MemberJpaEntity {
+        return createAndSaveMember(
+            memberId = "othermember",
+            nickname = "다른유저",
+            email = "other@example.com",
+            socialId = "67890"
+        )
+    }
+
+    private fun saveFeed(
+        member: MemberJpaEntity,
+        board: BoardJpaEntity,
+        title: String,
+        content: String = "내용"
+    ): FeedJpaEntity {
+        return feedJpaRepository.save(FeedJpaEntity(title = title, content = content, board = board, member = member))
+    }
+
+    private fun requestMyFeeds(memberPk: Long, page: Int, size: Int): ValidatableResponse {
+        return RestAssured.given()
+            .header("Authorization", getBearerToken(memberPk))
+            .queryParam("page", page)
+            .queryParam("size", size)
+        .`when`()
+            .get("/api/v1/members/me/feeds")
+        .then()
+    }
+
+    private fun idsOf(feeds: List<FeedJpaEntity>): Array<Int> = feeds.map { it.id!!.toInt() }.toTypedArray()
 }

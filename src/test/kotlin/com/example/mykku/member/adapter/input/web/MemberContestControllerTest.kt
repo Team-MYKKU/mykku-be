@@ -10,7 +10,11 @@ import com.example.mykku.contest.adapter.output.persistence.repository.ContestWi
 import com.example.mykku.contest.domain.vo.ContestStatusType
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import io.restassured.RestAssured
+import io.restassured.response.ValidatableResponse
+import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.notNullValue
@@ -308,4 +312,136 @@ class MemberContestControllerTest : BaseControllerTest() {
         .then()
             .statusCode(401)
     }
+
+    @Test
+    @DisplayName("내가 참여한 콘테스트 목록 조회 - 다른 회원의 참여는 목록과 totalElements에 들어가지 않는다")
+    fun `getMyParticipatedContests - 다른 회원의 참여는 빼고 내가 참여한 콘테스트만 반환한다`() {
+        val member = createAndSaveMember()
+        val other = createOtherMember()
+        val shared = saveContest(title = "함께 참여한 콘테스트")
+        val mine = saveContest(title = "나만 참여한 콘테스트")
+        val othersOnly = saveContest(title = "다른 회원만 참여한 콘테스트")
+        listOf(shared, mine).forEach { participate(member, it) }
+        listOf(shared, othersOnly).forEach { participate(other, it) }
+
+        requestMyContests(member.id, page = 0, size = 20)
+            .statusCode(200)
+            .body("data.totalElements", equalTo(2))
+            .body("data.content.id", containsInAnyOrder(*idsOf(listOf(shared, mine))))
+    }
+
+    @Test
+    @DisplayName("내가 참여한 콘테스트 목록 조회 - 발표 완료 콘테스트에서 다른 회원만 수상하면 내 항목은 LOST, winnerRank null이다")
+    fun `getMyParticipatedContests - WINNER_SELECTED 콘테스트에서 다른 회원만 수상하면 내 항목은 LOST이고 winnerRank는 null이다`() {
+        val member = createAndSaveMember()
+        val other = createOtherMember()
+        val contest = saveAnnouncedContest(title = "다른 회원 수상 콘테스트")
+        participate(member, contest)
+        saveWinner(participate(other, contest), winnerRank = 1)
+
+        requestMyContests(member.id, page = 0, size = 20)
+            .statusCode(200)
+            .body("data.content.id", contains(contest.id!!.toInt()))
+            .hasContestItem(contest, status = "EXPIRED", winnerStatus = "LOST", winnerRank = null)
+        requestMyContests(other.id, page = 0, size = 20)
+            .statusCode(200)
+            .hasContestItem(contest, status = "EXPIRED", winnerStatus = "WON", winnerRank = 1)
+    }
+
+    @Test
+    @DisplayName("내가 참여한 콘테스트 목록 조회 - 현재 동작: 피드 2건으로 참여한 콘테스트는 페이지 안에서 한 번만 나오고 totalElements는 content 수다")
+    fun `getMyParticipatedContests - 현재 동작 - 내 피드 2건으로 참여해 1건이 수상한 콘테스트는 한 번만 나오고 WON이며 totalElements는 1이다`() {
+        val member = createAndSaveMember()
+        val contest = saveAnnouncedContest(title = "두 피드로 참여한 콘테스트")
+        saveWinner(participate(member, contest), winnerRank = 2)
+        participate(member, contest)
+        assertThat(contestParticipationJpaRepository.countByContest(contest)).isEqualTo(2)
+
+        requestMyContests(member.id, page = 0, size = 20)
+            .statusCode(200)
+            .body("data.content.id", contains(contest.id!!.toInt()))
+            .hasContestItem(contest, status = "EXPIRED", winnerStatus = "WON", winnerRank = 2)
+            .body("data.totalElements", equalTo(1))
+            .body("data.totalPages", equalTo(1))
+            .body("data.isLast", equalTo(true))
+    }
+
+    private fun createOtherMember(): MemberJpaEntity {
+        return createAndSaveMember(
+            memberId = "othermember",
+            nickname = "다른유저",
+            email = "other@example.com",
+            socialId = "67890"
+        )
+    }
+
+    private fun saveContest(
+        title: String,
+        subTitle: String? = null,
+        description: String? = null,
+        status: ContestStatusType = ContestStatusType.ACTIVE,
+        expiredAt: LocalDateTime = LocalDateTime.now().plusDays(7)
+    ): ContestJpaEntity {
+        val contest = ContestJpaEntity(
+            title = title,
+            subTitle = subTitle,
+            description = description,
+            startedAt = expiredAt.minusDays(8),
+            expiredAt = expiredAt,
+            status = status,
+            thumbnailUrl = "https://example.com/thumbnail.jpg"
+        )
+        return contestJpaRepository.save(contest)
+    }
+
+    private fun saveAnnouncedContest(title: String): ContestJpaEntity {
+        return saveContest(
+            title = title,
+            status = ContestStatusType.WINNER_SELECTED,
+            expiredAt = LocalDateTime.now().minusDays(1)
+        )
+    }
+
+    private fun participate(member: MemberJpaEntity, contest: ContestJpaEntity): ContestParticipationJpaEntity {
+        val feed = feedJpaRepository.save(
+            FeedJpaEntity(title = "참여작", content = "내용", board = createAndSaveBoard(), member = member)
+        )
+        return contestParticipationJpaRepository.save(
+            ContestParticipationJpaEntity(member = member, contest = contest, feed = feed)
+        )
+    }
+
+    private fun saveWinner(participation: ContestParticipationJpaEntity, winnerRank: Int): ContestWinnerJpaEntity {
+        val winner = ContestWinnerJpaEntity(
+            winnerRank = winnerRank,
+            description = "수상 설명",
+            contest = participation.contest,
+            participation = participation
+        )
+        return contestWinnerJpaRepository.save(winner)
+    }
+
+    private fun requestMyContests(memberPk: Long, page: Int, size: Int): ValidatableResponse {
+        return RestAssured.given()
+            .header("Authorization", getBearerToken(memberPk))
+            .queryParam("page", page)
+            .queryParam("size", size)
+        .`when`()
+            .get("/api/v1/members/me/contests")
+        .then()
+    }
+
+    private fun ValidatableResponse.hasContestItem(
+        contest: ContestJpaEntity,
+        status: String,
+        winnerStatus: String,
+        winnerRank: Int?
+    ): ValidatableResponse {
+        val item = "data.content.find { it.id == ${contest.id} }"
+        return body("$item.status", equalTo(status))
+            .body("$item.winnerStatus", equalTo(winnerStatus))
+            .body("$item.winnerRank", equalTo(winnerRank))
+    }
+
+    private fun idsOf(contests: List<ContestJpaEntity>): Array<Int> = contests.map { it.id!!.toInt() }.toTypedArray()
 }

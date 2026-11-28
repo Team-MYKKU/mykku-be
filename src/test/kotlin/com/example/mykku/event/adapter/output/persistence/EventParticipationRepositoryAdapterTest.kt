@@ -198,6 +198,26 @@ class EventParticipationRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(page.content).isEmpty()
         }
+
+        @Test
+        @DisplayName("다른 회원의 참여는 회원 참여 이벤트 목록과 totalElements에 들어가지 않는다")
+        fun `회원 참여 이벤트 조회 - 다른 회원의 참여는 제외한다`() {
+            val otherMember = createAndSaveMember(
+                memberId = "otherMember1",
+                email = "other@example.com",
+                socialId = "67890"
+            )
+            val myEvent = eventJpaRepository.save(createEventJpaEntity())
+            val othersEvent = eventJpaRepository.save(createEventJpaEntity())
+            listOf(savedEvent, myEvent).forEach { saveParticipation(it, savedMember) }
+            listOf(savedEvent, othersEvent).forEach { saveParticipation(it, otherMember) }
+            flushAndClear()
+
+            val page = eventParticipationRepository.findEventsByMemberId(savedMember.id, PageRequest.of(0, 10))
+
+            assertThat(page.content.map { it.id.value }).containsExactlyInAnyOrder(savedEvent.id!!, myEvent.id!!)
+            assertThat(page.totalElements).isEqualTo(2)
+        }
     }
 
     @Nested
