@@ -1,5 +1,8 @@
 package com.example.mykku.util
 
+import com.example.mykku.util.dbclean.NativeSql
+import com.example.mykku.util.dbclean.SchemaTables
+import com.example.mykku.util.dbclean.TableTruncation
 import jakarta.persistence.EntityManager
 import org.junit.jupiter.api.extension.BeforeEachCallback
 import org.junit.jupiter.api.extension.ExtensionContext
@@ -8,11 +11,6 @@ import org.springframework.test.context.junit.jupiter.SpringExtension
 import org.springframework.transaction.support.TransactionTemplate
 
 class DatabaseCleaner : BeforeEachCallback {
-
-    companion object {
-        @Volatile
-        private var cachedTableNames: List<String>? = null
-    }
 
     override fun beforeEach(extensionContext: ExtensionContext) {
         val context = SpringExtension.getApplicationContext(extensionContext)
@@ -25,36 +23,12 @@ class DatabaseCleaner : BeforeEachCallback {
 
         transactionTemplate.execute {
             em.clear()
-            truncateTables(em)
+            truncateTables(NativeSql(em))
             null
         }
     }
 
-    private fun truncateTables(em: EntityManager) {
-        em.createNativeQuery("SET FOREIGN_KEY_CHECKS = 0").executeUpdate()
-
-        val tableNames = findTableNames(em)
-        tableNames.forEach { tableName ->
-            em.createNativeQuery("TRUNCATE TABLE $tableName").executeUpdate()
-        }
-
-        em.createNativeQuery("SET FOREIGN_KEY_CHECKS = 1").executeUpdate()
-    }
-
-    private fun findTableNames(em: EntityManager): List<String> {
-        cachedTableNames?.let { return it }
-
-        val tableNameSelectQuery = """
-            SELECT TABLE_NAME
-            FROM INFORMATION_SCHEMA.TABLES
-            WHERE TABLE_SCHEMA = DATABASE()
-            AND TABLE_TYPE = 'BASE TABLE'
-            AND TABLE_NAME NOT LIKE 'flyway_%'
-        """.trimIndent()
-
-        val results = em.createNativeQuery(tableNameSelectQuery).resultList
-        val names = results.map { it.toString() }
-        cachedTableNames = names
-        return names
+    private fun truncateTables(sql: NativeSql) {
+        TableTruncation(sql).truncate(SchemaTables.current(sql).names)
     }
 }
