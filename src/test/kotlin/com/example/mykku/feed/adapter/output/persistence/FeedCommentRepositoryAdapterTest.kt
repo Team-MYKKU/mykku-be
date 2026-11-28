@@ -130,6 +130,30 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(savedComment.likeCount).isEqualTo(0)
         }
+
+        @Test
+        @DisplayName("기존 id로 저장하면 flush 뒤 DB의 content가 바뀌고 createdAt·부모 댓글·작성자·피드는 그대로다")
+        fun `피드 댓글 저장 - 기존 id로 저장하면 content가 바뀌고 createdAt·부모·작성자·피드가 유지된다`() {
+            val feedId = FeedId.of(feed.id!!)
+            val parent = feedCommentRepository.save(FeedComment.create("부모 댓글", feedId, member.id), feedId, member.id)
+            val stored = saveAndReload(FeedComment.create("원래 답글", feedId, member.id, parent.id))
+
+            feedCommentRepository.save(stored.updateContent("수정된 답글"), feedId, member.id)
+            flushAndClear()
+
+            val reloaded = feedCommentRepository.findById(stored.id!!)!!
+            assertThat(reloaded.content).isEqualTo("수정된 답글")
+            assertThat(reloaded.createdAt).isEqualTo(stored.createdAt)
+            assertThat(reloaded.parentCommentId).isEqualTo(parent.id)
+            assertThat(reloaded.memberId).isEqualTo(member.id)
+            assertThat(reloaded.feedId).isEqualTo(feedId)
+        }
+
+        private fun saveAndReload(comment: FeedComment): FeedComment {
+            val savedId = feedCommentRepository.save(comment, comment.feedId, member.id).id!!
+            flushAndClear()
+            return feedCommentRepository.findById(savedId)!!
+        }
     }
 
     @Nested

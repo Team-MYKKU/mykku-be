@@ -10,12 +10,14 @@ import com.example.mykku.feed.adapter.output.persistence.FeedCommentJpaRepositor
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberErrorCode
 import com.fasterxml.jackson.databind.ObjectMapper
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
+import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.notNullValue
 import org.junit.jupiter.api.DisplayName
@@ -364,6 +366,9 @@ class FeedCommentControllerTest : BaseControllerTest() {
             .body("data.replyCount", equalTo(1))
             .body("data.replies[0].content", equalTo("기존 답글"))
             .body("data.isLiked", equalTo(false))
+        val saved = feedCommentJpaRepository.findById(comment.id!!).orElseThrow()
+        assertThat(saved.content).isEqualTo("수정된 댓글")
+        assertThat(saved.member?.id).isEqualTo(member.id)
     }
 
     @Test
@@ -461,6 +466,8 @@ class FeedCommentControllerTest : BaseControllerTest() {
             .put("/api/v1/feeds/comments/{commentId}", comment.id)
         .then()
             .statusCode(403)
+            .body("code", equalTo(FeedErrorCode.FEED_COMMENT_FORBIDDEN_ACCESS.code))
+        assertCommentUnchanged(comment.id!!, "원본 댓글", member1.id)
     }
 
     @Test
@@ -507,6 +514,7 @@ class FeedCommentControllerTest : BaseControllerTest() {
         .then()
             .statusCode(200)
             .body("message", equalTo("댓글이 성공적으로 삭제되었습니다."))
+        assertThat(feedCommentJpaRepository.existsById(comment.id!!)).isFalse()
     }
 
     @Test
@@ -563,6 +571,8 @@ class FeedCommentControllerTest : BaseControllerTest() {
             .delete("/api/v1/feeds/comments/{commentId}", comment.id)
         .then()
             .statusCode(403)
+            .body("code", equalTo(FeedErrorCode.FEED_COMMENT_FORBIDDEN_ACCESS.code))
+        assertCommentUnchanged(comment.id!!, "삭제할 댓글", member1.id)
     }
 
     @Test
@@ -606,5 +616,11 @@ class FeedCommentControllerTest : BaseControllerTest() {
             .delete("/api/v1/feeds/comments/{commentId}", comment.id)
         .then()
             .statusCode(401)
+    }
+
+    private fun assertCommentUnchanged(commentId: Long, content: String, authorPk: Long) {
+        val saved = feedCommentJpaRepository.findById(commentId).orElseThrow()
+        assertThat(saved.content).isEqualTo(content)
+        assertThat(saved.member?.id).isEqualTo(authorPk)
     }
 }
