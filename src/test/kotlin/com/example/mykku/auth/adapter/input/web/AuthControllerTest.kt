@@ -5,11 +5,15 @@ import com.example.mykku.auth.adapter.input.web.dto.LogoutRequest
 import com.example.mykku.auth.adapter.input.web.dto.RefreshTokenRequest
 import com.example.mykku.auth.application.port.output.TokenProvider
 import com.example.mykku.auth.exception.AuthErrorCode
+import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.domain.vo.SocialProvider
+import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
+import com.example.mykku.util.JwtTestTokens
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
+import io.restassured.response.ValidatableResponse
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.notNullValue
@@ -63,6 +67,7 @@ class AuthControllerTest : BaseControllerTest() {
         assertThat(tokenProvider.isRefreshToken(rotatedRefreshToken)).isTrue()
         assertThat(tokenProvider.getMemberIdFromToken(rotatedRefreshToken)).isEqualTo(member.id)
         assertThat(tokenProvider.isRefreshToken(response.path<String>("data.accessToken"))).isFalse()
+        assertUsableAccessToken(response.path("data.accessToken"), member)
     }
 
     @Test
@@ -146,6 +151,7 @@ class AuthControllerTest : BaseControllerTest() {
             .post("/api/v1/auth/refresh")
             .then()
             .statusCode(404)
+            .body("code", equalTo(MemberErrorCode.MEMBER_NOT_FOUND.code))
     }
 
     @Test
@@ -188,68 +194,67 @@ class AuthControllerTest : BaseControllerTest() {
             .post("/api/v1/auth/logout")
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
     }
 
-    // NOTE: AuthController tests are commented out due to external OAuth API dependencies
-    // These tests require actual OAuth provider validation which causes 500 errors in test environment
-    // TODO: Consider mocking OAuth clients for proper unit testing
-
-    /*
     @Test
     @DisplayName("모바일 로그인 - Google accessToken 누락")
     fun `mobileLogin - Google 로그인 시 accessToken이 없으면 실패`() {
-        // given
-        val request = mapOf(
-            "provider" to "GOOGLE",
-            "accessToken" to null
-        )
-
-        // when & then
-        RestAssured.given()
-            .contentType(ContentType.JSON)
-            .body(request)
-        .`when`()
-            .post("/api/v1/auth/mobile/login")
-        .then()
+        postMobileLogin(mapOf("provider" to "GOOGLE", "accessToken" to null))
             .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+
+        assertThat(memberJpaRepository.findAll()).isEmpty()
     }
 
     @Test
     @DisplayName("모바일 로그인 - Apple idToken 누락")
     fun `mobileLogin - Apple 로그인 시 idToken이 없으면 실패`() {
-        // given
-        val request = mapOf(
-            "provider" to "APPLE",
-            "idToken" to null
-        )
-
-        // when & then
-        RestAssured.given()
-            .contentType(ContentType.JSON)
-            .body(request)
-        .`when`()
-            .post("/api/v1/auth/mobile/login")
-        .then()
+        postMobileLogin(mapOf("provider" to "APPLE", "idToken" to null))
             .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+
+        assertThat(memberJpaRepository.findAll()).isEmpty()
     }
 
     @Test
     @DisplayName("모바일 로그인 - 잘못된 provider 값")
     fun `mobileLogin - 잘못된 provider 값으로 실패`() {
-        // given
-        val request = mapOf(
-            "provider" to "INVALID_PROVIDER",
-            "accessToken" to "token"
-        )
+        postMobileLogin(mapOf("provider" to "INVALID_PROVIDER", "accessToken" to "token"))
+            .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
 
-        // when & then
+        assertThat(memberJpaRepository.findAll()).isEmpty()
+    }
+
+    @Test
+    @DisplayName("모바일 로그인 - EMAIL 제공자")
+    fun `mobileLogin - EMAIL 제공자로 요청하면 AU102로 실패`() {
+        postMobileLogin(mapOf("provider" to "EMAIL", "accessToken" to "token"))
+            .statusCode(400)
+            .body("code", equalTo(AuthErrorCode.MOBILE_LOGIN_NOT_SUPPORTED.code))
+
+        assertThat(memberJpaRepository.findAll()).isEmpty()
+    }
+
+    private fun assertUsableAccessToken(accessToken: String, member: MemberJpaEntity) {
+        assertThat(tokenProvider.isAccessToken(accessToken)).isTrue()
+        assertThat(tokenProvider.getMemberIdFromToken(accessToken)).isEqualTo(member.id)
+        assertThat(tokenProvider.getEmailFromToken(accessToken)).isEqualTo(member.email)
+        RestAssured.given()
+            .header("Authorization", JwtTestTokens.bearer(accessToken))
+            .`when`()
+            .get("/api/v1/members/me")
+            .then()
+            .statusCode(200)
+            .body("data.memberId", equalTo(member.memberId))
+    }
+
+    private fun postMobileLogin(request: Map<String, String?>): ValidatableResponse =
         RestAssured.given()
             .contentType(ContentType.JSON)
             .body(request)
-        .`when`()
+            .`when`()
             .post("/api/v1/auth/mobile/login")
-        .then()
-            .statusCode(400)
-    }
-    */
+            .then()
 }
