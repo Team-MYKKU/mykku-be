@@ -7,11 +7,14 @@ import com.example.mykku.feed.adapter.output.persistence.FeedCommentJpaRepositor
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.like.adapter.output.persistence.LikeFeedCommentJpaRepository
+import com.example.mykku.like.adapter.output.persistence.entity.LikeFeedCommentJpaEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import io.restassured.RestAssured
 import io.restassured.response.ValidatableResponse
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.contains
+import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -27,6 +30,9 @@ class FeedCommentListControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var feedCommentJpaRepository: FeedCommentJpaRepository
+
+    @Autowired
+    private lateinit var likeFeedCommentJpaRepository: LikeFeedCommentJpaRepository
 
     @Autowired
     private lateinit var memberBlockJpaRepository: MemberBlockJpaRepository
@@ -78,6 +84,37 @@ class FeedCommentListControllerTest : BaseControllerTest() {
             .body("data.comments.id", contains(parent.id!!.toInt()))
             .body("data.comments[0].replies.id", contains(*idsOf(expected)))
             .body("data.comments[0].replyCount", equalTo(4))
+    }
+
+    @Test
+    @DisplayName("피드 댓글 조회 - likeCount는 차단 관계 회원을 포함한 좋아요 행 수이고 isLiked는 조회자 본인 좋아요만 반영한다")
+    fun `getComments - likeCount는 차단 관계 회원의 좋아요도 세고 isLiked는 조회자 본인 좋아요만 반영한다`() {
+        val scenario = saveLikeScenario()
+        val expected = idsOf(listOf(scenario.popular, scenario.plain))
+
+        requestComments(scenario.feed.id!!, viewer = scenario.viewer)
+            .statusCode(200)
+            .body("data.comments.id", containsInAnyOrder(*expected))
+            .hasLikes(commentPath(scenario.popular), count = 4, liked = true)
+            .hasLikes(replyPath(scenario.popular, scenario.othersLikedReply), count = 2, liked = false)
+            .hasLikes(replyPath(scenario.popular, scenario.viewerLikedReply), count = 1, liked = true)
+            .hasLikes(commentPath(scenario.plain), count = 0, liked = false)
+    }
+
+    @Test
+    @DisplayName("피드 댓글 조회 - 비로그인 조회도 likeCount는 같고 댓글·답글의 isLiked는 모두 false다")
+    fun `getComments - 비로그인 조회도 likeCount는 같고 isLiked는 모두 false다`() {
+        val scenario = saveLikeScenario()
+        val expected = idsOf(listOf(scenario.popular, scenario.plain, scenario.hidden))
+
+        requestComments(scenario.feed.id!!)
+            .statusCode(200)
+            .body("data.comments.id", containsInAnyOrder(*expected))
+            .hasLikes(commentPath(scenario.popular), count = 4, liked = false)
+            .hasLikes(replyPath(scenario.popular, scenario.othersLikedReply), count = 2, liked = false)
+            .hasLikes(replyPath(scenario.popular, scenario.viewerLikedReply), count = 1, liked = false)
+            .hasLikes(commentPath(scenario.plain), count = 0, liked = false)
+            .hasLikes(commentPath(scenario.hidden), count = 1, liked = false)
     }
 
     private fun assertTopLevelPage(
@@ -133,8 +170,84 @@ class FeedCommentListControllerTest : BaseControllerTest() {
     private fun idsOf(comments: List<FeedCommentJpaEntity>): Array<Int> =
         comments.map { it.id!!.toInt() }.toTypedArray()
 
+    private fun saveLikeScenario(): LikeScenario {
+        val members = saveLikeMembers()
+        val scenario = saveLikeComments(members)
+        like(scenario.popular, members.viewer, members.liker, members.blocked, members.blocker)
+        like(scenario.othersLikedReply, members.blocked, members.blocker)
+        like(scenario.viewerLikedReply, members.viewer)
+        like(scenario.hidden, members.liker)
+        return scenario
+    }
+
+    private fun saveLikeMembers(): LikeMembers {
+        val members = LikeMembers(
+            viewer = saveMember("likeviewer"),
+            author = saveMember("likeauthor"),
+            liker = saveMember("likeliker"),
+            blocked = saveMember("likeblocked"),
+            blocker = saveMember("likeblocker")
+        )
+        memberBlockJpaRepository.save(MemberBlockJpaEntity(blocker = members.viewer, blocked = members.blocked))
+        memberBlockJpaRepository.save(MemberBlockJpaEntity(blocker = members.blocker, blocked = members.viewer))
+        return members
+    }
+
+    private fun saveLikeComments(members: LikeMembers): LikeScenario {
+        val feed = saveFeed(members.author)
+        val popular = saveComment(feed, members.author, "좋아요 많은 댓글")
+        return LikeScenario(
+            feed = feed,
+            viewer = members.viewer,
+            popular = popular,
+            othersLikedReply = saveComment(feed, members.liker, "다른 회원들이 좋아요한 답글", popular),
+            viewerLikedReply = saveComment(feed, members.author, "조회자가 좋아요한 답글", popular),
+            plain = savePlainComment(feed, members.author),
+            hidden = saveComment(feed, members.blocked, "조회자가 차단한 회원의 댓글")
+        )
+    }
+
+    private fun savePlainComment(feed: FeedJpaEntity, author: MemberJpaEntity): FeedCommentJpaEntity {
+        val comment = FeedCommentJpaEntity(content = "좋아요 없는 댓글", feed = feed, member = author)
+        comment.likeCount = UNUSED_LIKE_COUNT_COLUMN
+        return feedCommentJpaRepository.save(comment)
+    }
+
+    private fun like(comment: FeedCommentJpaEntity, vararg members: MemberJpaEntity) {
+        members.forEach { member ->
+            likeFeedCommentJpaRepository.save(LikeFeedCommentJpaEntity(member = member, feedComment = comment))
+        }
+    }
+
+    private fun ValidatableResponse.hasLikes(path: String, count: Int, liked: Boolean): ValidatableResponse =
+        body("$path.likeCount", equalTo(count)).body("$path.isLiked", equalTo(liked))
+
+    private fun commentPath(comment: FeedCommentJpaEntity): String = "data.comments.find { it.id == ${comment.id} }"
+
+    private fun replyPath(parent: FeedCommentJpaEntity, reply: FeedCommentJpaEntity): String =
+        "${commentPath(parent)}.replies.find { it.id == ${reply.id} }"
+
+    private data class LikeMembers(
+        val viewer: MemberJpaEntity,
+        val author: MemberJpaEntity,
+        val liker: MemberJpaEntity,
+        val blocked: MemberJpaEntity,
+        val blocker: MemberJpaEntity
+    )
+
+    private data class LikeScenario(
+        val feed: FeedJpaEntity,
+        val viewer: MemberJpaEntity,
+        val popular: FeedCommentJpaEntity,
+        val othersLikedReply: FeedCommentJpaEntity,
+        val viewerLikedReply: FeedCommentJpaEntity,
+        val plain: FeedCommentJpaEntity,
+        val hidden: FeedCommentJpaEntity
+    )
+
     private companion object {
         const val UPDATE_CREATED_AT = "UPDATE feed_comment SET created_at = ? WHERE id = ?"
+        const val UNUSED_LIKE_COUNT_COLUMN = 7
         val BASE_TIME: LocalDateTime = LocalDateTime.of(2026, 1, 1, 9, 0)
     }
 }
