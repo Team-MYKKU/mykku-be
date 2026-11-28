@@ -66,6 +66,18 @@ class AcceptanceSpeechControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("수상 소감 수정 - 앞뒤 공백·줄바꿈이 있는 소감도 다듬지 않고 그대로 저장하고 응답한다")
+    fun `updateAcceptanceSpeech - 앞뒤 공백과 줄바꿈도 그대로 저장한다`() {
+        val fixture = saveWinnerFixture()
+        val speech = "  새 수상 소감\n"
+
+        patchSpeech(fixture.winnerId, fixture.owner.id, speech)
+            .statusCode(200)
+            .body("data.acceptanceSpeech", equalTo(speech))
+        assertThat(storedSpeech(fixture.winnerId)).isEqualTo(speech)
+    }
+
+    @Test
     @DisplayName("수상 소감 수정 - 수상자가 아닌 회원(같은 콘테스트 참여자 포함)이 보내면 403 CN201이고 DB의 소감은 그대로다")
     fun `updateAcceptanceSpeech - 수상자가 아닌 회원이 보내면 403 CN201이고 소감은 바뀌지 않는다`() {
         val fixture = saveWinnerFixture()
