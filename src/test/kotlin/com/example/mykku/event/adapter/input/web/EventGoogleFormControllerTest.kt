@@ -74,6 +74,16 @@ class EventGoogleFormControllerTest : BaseControllerTest() {
             .body("code", equalTo(EventErrorCode.EVENT_TYPE_MISMATCH.code))
     }
 
+    @Test
+    @DisplayName("구글폼이 아닌 이벤트에 링크가 남아 있어도(데이터 불일치) 링크를 주지 않고 400 EV108이다")
+    fun `링크가 남은 다른 유형`() {
+        val event = saveEvent(EventType.GENERAL, FORM_URL)
+
+        googleForm(event.id!!, former())
+            .statusCode(400)
+            .body("code", equalTo(EventErrorCode.EVENT_TYPE_MISMATCH.code))
+    }
+
     @ParameterizedTest(name = "{displayName} [시작 {0}일, 종료 {1}일]")
     @CsvSource("1, 8", "-8, -1")
     @DisplayName("시작 전이거나 종료된 구글폼 이벤트는 400 EV102이다")

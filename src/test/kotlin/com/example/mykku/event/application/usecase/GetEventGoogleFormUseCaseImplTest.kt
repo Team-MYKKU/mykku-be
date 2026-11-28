@@ -14,6 +14,7 @@ import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.member.exception.MemberException
 import com.example.mykku.util.DefaultTimeZone
+import com.example.mykku.util.TickingClock
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -31,7 +32,6 @@ import org.mockito.kotlin.whenever
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
-import java.time.ZoneId
 import java.time.ZoneOffset
 
 @ExtendWith(MockitoExtension::class)
@@ -65,9 +65,9 @@ class GetEventGoogleFormUseCaseImplTest {
 
         @ParameterizedTest(name = "{displayName} [{0}]")
         @EnumSource(value = EventType::class, names = ["GOOGLE_FORM"], mode = EnumSource.Mode.EXCLUDE)
-        @DisplayName("유형이 GOOGLE_FORM이 아니면 기간·프로필보다 먼저 EV108")
+        @DisplayName("유형이 GOOGLE_FORM이 아니면 저장된 링크가 있어도 기간·프로필보다 먼저 EV108")
         fun `유형 불일치`(type: EventType) {
-            givenEvent(event(type, googleFormUrl = null))
+            givenEvent(event(type, googleFormUrl = FORM_URL))
 
             assertEventError(EventErrorCode.EVENT_TYPE_MISMATCH) { googleFormAt(ENDED_AT, member(null)) }
         }
@@ -101,6 +101,16 @@ class GetEventGoogleFormUseCaseImplTest {
             val exception = assertThrows<MemberException> { googleFormAt(IN_PROGRESS_AT, member(null)) }
             assertThat(exception.errorCode).isEqualTo(MemberErrorCode.PROFILE_NOT_COMPLETED)
         }
+    }
+
+    @Test
+    @DisplayName("저장된 링크는 다시 검증하지 않고 그대로 준다(D15: 링크 규칙은 어드민 입력 경로에서만 검사)")
+    fun `저장된 링크는 다시 검증하지 않는다`() {
+        givenEvent(googleFormEvent(OUT_OF_RULE_URL))
+
+        val result = googleFormAt(IN_PROGRESS_AT)
+
+        assertThat(result.googleFormUrl).isEqualTo(OUT_OF_RULE_URL)
     }
 
     @Nested
@@ -210,20 +220,6 @@ class GetEventGoogleFormUseCaseImplTest {
         )
     }
 
-    private class TickingClock(private var next: Instant) : Clock() {
-        var reads = 0
-            private set
-
-        override fun getZone(): ZoneId = ZoneOffset.UTC
-
-        override fun withZone(zone: ZoneId?): Clock = this
-
-        override fun instant(): Instant {
-            reads++
-            return next.also { next = it.plusMillis(1) }
-        }
-    }
-
     companion object {
         private const val EVENT_ID = 13L
         private const val MEMBER_PK = 7L
@@ -232,6 +228,7 @@ class GetEventGoogleFormUseCaseImplTest {
         private const val PERIOD_END = "2026-12-02T00:00"
         private const val FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSc_example/viewform"
         private const val PREFILLED_URL = "$FORM_URL?usp=pp_url&entry.1234567=mykku"
+        private const val OUT_OF_RULE_URL = "https://docs.google.com/forms/d/e/1FAIpQLSc_example/edit"
         private val QUERY = GetEventGoogleFormQuery(eventId = EVENT_ID)
         private val IN_PROGRESS_AT: Instant = Instant.parse("2026-11-28T01:00:00Z")
         private val ENDED_AT: Instant = Instant.parse("2026-12-01T15:00:00Z")

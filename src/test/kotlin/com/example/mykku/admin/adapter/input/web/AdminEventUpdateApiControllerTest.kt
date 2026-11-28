@@ -264,6 +264,19 @@ class AdminEventUpdateApiControllerTest : BaseControllerTest() {
         assertThat(saved.title).isEqualTo("이벤트")
     }
 
+    @Test
+    @DisplayName("GOOGLE_FORM 이벤트 수정에서 링크가 앞뒤 공백을 자른 뒤 501자면 생성과 같은 EV109이고 저장값은 그대로다")
+    fun `update - GOOGLE_FORM 501자 링크는 EV109`() {
+        val event = saveEvent(type = EventType.GOOGLE_FORM, googleFormUrl = FORM_URL)
+        val tooLong = "https://forms.gle/" + "a".repeat(501 - "https://forms.gle/".length)
+
+        val parts = basicParts() + keepParts(emptyList()) + text("googleFormUrl", " $tooLong ")
+
+        assertTypeSettingRejected(event.id!!, parts)
+
+        assertThat(eventJpaRepository.findById(event.id!!).get().googleFormUrl).isEqualTo(FORM_URL)
+    }
+
     private fun createGoogleFormEventByApi(): Long {
         var spec = RestAssured.given()
             .sessionId(adminSessionId)

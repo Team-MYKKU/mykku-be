@@ -117,7 +117,8 @@ class MyEventStatusDocumentTest : BaseDocumentTest() {
             fieldWithPath("data.isInProgress").type(JsonFieldType.BOOLEAN)
                 .description(
                     "서버 기준(KST) 지금이 참여 가능 구간인지 (startedAt ≤ 지금 < expiredAt). " +
-                        "목록·상세의 status=ACTIVE는 시작 전도 포함하므로 이 값과 다를 수 있음. 버튼을 열지 판단할 때 이 값을 씀"
+                        "목록·상세의 status=ACTIVE는 시작 전도 포함하므로 이 값과 다를 수 있어 기간 판단은 이 값을 씀. " +
+                        "구글폼 버튼은 이 값으로, 출석 버튼은 attendance.isAttendable, 응모 버튼은 entry.isEnterable로 엶"
                 ),
             fieldWithPath("data.attendance").type(JsonFieldType.OBJECT)
                 .description("내 출석 현황. 출석체크(ATTENDANCE) 이벤트에서만 값이 있고 그 밖의 유형은 null")
@@ -148,7 +149,8 @@ class MyEventStatusDocumentTest : BaseDocumentTest() {
             fieldWithPath("data.attendance.consecutiveAttendanceDays").type(JsonFieldType.NUMBER)
                 .description(
                     "연속 출석 일수. 진행 중에는 오늘 출석했으면 오늘까지, 아직이면 어제까지 끊김 없이 이어진 날짜 수" +
-                        "(오늘 출석하면 이어질 값). 시작 전에는 0, 종료 뒤에는 마지막 날까지 이어진 날짜 수(마지막 날을 빠졌으면 0)"
+                        "(오늘 출석하면 1 늘고, 오늘을 빠지면 다음 날 0). " +
+                        "시작 전에는 0, 종료 뒤에는 마지막 날까지 이어진 날짜 수(마지막 날을 빠졌으면 0)"
                 ),
             fieldWithPath("data.entry").type(JsonFieldType.OBJECT)
                 .description("내 응모 상태. 응모(ENTRY) 유형 이벤트에서만 값이 있고 그 밖의 유형은 null(응모 기능 출시 후)")

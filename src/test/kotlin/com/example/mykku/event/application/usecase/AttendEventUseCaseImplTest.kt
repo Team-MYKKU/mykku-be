@@ -17,6 +17,7 @@ import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.member.exception.MemberException
 import com.example.mykku.util.DefaultTimeZone
+import com.example.mykku.util.TickingClock
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -39,7 +40,6 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.ZoneId
 import java.time.ZoneOffset
 
 @ExtendWith(MockitoExtension::class)
@@ -348,20 +348,6 @@ class AttendEventUseCaseImplTest {
             createdAt = LocalDateTime.parse(PERIOD_START),
             updatedAt = LocalDateTime.parse(PERIOD_START)
         )
-    }
-
-    private class TickingClock(private var next: Instant) : Clock() {
-        var reads = 0
-            private set
-
-        override fun getZone(): ZoneId = ZoneOffset.UTC
-
-        override fun withZone(zone: ZoneId?): Clock = this
-
-        override fun instant(): Instant {
-            reads++
-            return next.also { next = it.plusMillis(1) }
-        }
     }
 
     companion object {
