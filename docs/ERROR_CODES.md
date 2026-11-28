@@ -13,6 +13,8 @@
 
 예외로, 관리자 이벤트 당첨자 저장 API(`PUT /admin/api/v1/events/{eventId}/winners`)의 EV106 응답에는 저장할 수 없는 입력값 목록 `invalidMemberIds`(문자열 배열, 입력 순서, 중복 없음)가 더 붙습니다.
 
+관리자 게시판 글 일괄 삭제 API(`POST /admin/api/v1/boards/{boardId}/feeds/bulk-delete`)가 `feedIds`에 그 게시판 글이 아닌 ID(다른 게시판 글이나 없는 글)가 있어 아무것도 지우지 않고 거절할 때도 C101 응답에 그 ID 목록 `invalidFeedIds`(숫자 배열, 입력 순서, 중복 없음)가 더 붙고, `message`는 "이 게시판의 글이 아닌 ID가 있어 아무것도 지우지 않았습니다"입니다.
+
 ## 에러 코드 체계
 
 | Prefix | 도메인 | 설명 |
