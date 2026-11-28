@@ -49,6 +49,8 @@ class MyContestAwardsControllerTest : BaseControllerTest() {
         requestAs(awards.me, MY_AWARDS)
             .statusCode(200)
             .body("data.content.contestId", contains(*contestIdsOf(awardsNewestFirst)))
+            .body("data.content.contestTitle", contains(*awardsNewestFirst.map { it.contestTitle }.toTypedArray()))
+            .body("data.content.thumbnailUrl", contains(*awardsNewestFirst.map { it.thumbnailUrl }.toTypedArray()))
             .body("data.content.feedId", contains(*idsOf(feedsOfThoseAwards)))
             .body("data.page", equalTo(0))
             .body("data.size", equalTo(20))
@@ -105,6 +107,25 @@ class MyContestAwardsControllerTest : BaseControllerTest() {
         assertFeedPage(awards.me, FeedPage(1, listOf(feeds.twiceAwarded), hasNext = false, hasPrevious = true))
     }
 
+    @Test
+    @DisplayName("내 수상 피드 목록 조회 - size가 고유 피드 수를 나누어떨어지게 하면 totalPages에 빈 페이지를 더하지 않고 마지막 페이지의 hasNext는 false다")
+    fun `getMyAwardFeeds - 고유 피드 수가 size의 배수여도 totalPages와 hasNext는 남는 페이지를 세지 않는다`() {
+        val awards = saveAwards()
+        val feeds = awards.feeds
+
+        requestAs(awards.me, MY_AWARD_FEEDS, mapOf("size" to 3))
+            .statusCode(200)
+            .body("data.feeds.id", contains(*idsOf(listOf(feeds.newest, feeds.middle, feeds.twiceAwarded))))
+            .body("data.totalPages", equalTo(1))
+            .body("data.hasNext", equalTo(false))
+        requestAs(awards.me, MY_AWARD_FEEDS, mapOf("page" to 2, "size" to 1))
+            .statusCode(200)
+            .body("data.feeds.id", contains(*idsOf(listOf(feeds.twiceAwarded))))
+            .body("data.totalPages", equalTo(3))
+            .body("data.hasNext", equalTo(false))
+            .body("data.hasPrevious", equalTo(true))
+    }
+
     private fun assertAwardPage(me: MemberJpaEntity, page: Int, expected: List<Award>, isLast: Boolean) {
         requestAs(me, MY_AWARDS, mapOf("page" to page, "size" to 2))
             .statusCode(200)
@@ -145,6 +166,7 @@ class MyContestAwardsControllerTest : BaseControllerTest() {
         val other = saveMember("other", "다른회원")
         val me = saveMember("me", "요청자")
         val feeds = saveMyFeeds(me)
+        saveContest("no-entry")
         val otherEntry = enter(other, saveFeed(other, "다른 회원 수상 피드", hoursBeforeBase = 12), "other")
         val awards = saveMyAwards(me, feeds)
         win(otherEntry, awardHour = 5)
@@ -181,8 +203,8 @@ class MyContestAwardsControllerTest : BaseControllerTest() {
         return feed
     }
 
-    private fun enter(member: MemberJpaEntity, feed: FeedJpaEntity, slug: String): ContestParticipationJpaEntity {
-        val contest = contestJpaRepository.save(
+    private fun saveContest(slug: String): ContestJpaEntity {
+        return contestJpaRepository.save(
             ContestJpaEntity(
                 title = "$slug 콘테스트",
                 startedAt = BASE_TIME.minusDays(30),
@@ -191,8 +213,11 @@ class MyContestAwardsControllerTest : BaseControllerTest() {
                 thumbnailUrl = "https://example.com/contests/$slug.jpg"
             )
         )
+    }
+
+    private fun enter(member: MemberJpaEntity, feed: FeedJpaEntity, slug: String): ContestParticipationJpaEntity {
         return contestParticipationJpaRepository.save(
-            ContestParticipationJpaEntity(member = member, contest = contest, feed = feed)
+            ContestParticipationJpaEntity(member = member, contest = saveContest(slug), feed = feed)
         )
     }
 
@@ -206,14 +231,15 @@ class MyContestAwardsControllerTest : BaseControllerTest() {
             )
         )
         jdbcTemplate.update(UPDATE_WINNER_CREATED_AT, BASE_TIME.plusHours(awardHour), winner.id)
-        return Award(contestId = participation.contest.id!!.toInt(), thumbnailUrl = participation.contest.thumbnailUrl)
+        val contest = participation.contest
+        return Award(contest.id!!.toInt(), contestTitle = contest.title, thumbnailUrl = contest.thumbnailUrl)
     }
 
     private fun contestIdsOf(awards: List<Award>): Array<Int> = awards.map { it.contestId }.toTypedArray()
 
     private fun idsOf(feeds: List<FeedJpaEntity>): Array<Int> = feeds.map { it.id!!.toInt() }.toTypedArray()
 
-    private data class Award(val contestId: Int, val thumbnailUrl: String)
+    private data class Award(val contestId: Int, val contestTitle: String, val thumbnailUrl: String)
 
     private data class MyFeeds(val twiceAwarded: FeedJpaEntity, val newest: FeedJpaEntity, val middle: FeedJpaEntity)
 

@@ -1,6 +1,7 @@
 package com.example.mykku.contest.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestParticipationJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestWinnerAnnouncementJpaEntity
@@ -280,6 +281,7 @@ class ContestWinnerControllerTest : BaseControllerTest() {
             .get("/api/v1/contests/my-awards")
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
     }
 
     @Test
