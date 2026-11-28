@@ -1,0 +1,13 @@
+[source,http,options="nowrap"]
+----
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "message" : "구글폼 링크를 성공적으로 조회했습니다.",
+  "data" : {
+    "eventId" : 13,
+    "googleFormUrl" : "https://docs.google.com/forms/d/e/1FAIpQLSc_example/viewform"
+  }
+}
+----

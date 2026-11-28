@@ -1,0 +1,24 @@
+[source,http,options="nowrap"]
+----
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "message" : "내 이벤트 상태를 성공적으로 조회했습니다.",
+  "data" : {
+    "eventId" : 12,
+    "type" : "ATTENDANCE",
+    "isInProgress" : true,
+    "attendance" : {
+      "today" : "2026-11-24",
+      "periodStartDate" : "2026-11-21",
+      "periodEndDate" : "2026-11-27",
+      "hasAttendedToday" : false,
+      "isAttendable" : true,
+      "totalAttendanceDays" : 2,
+      "consecutiveAttendanceDays" : 2
+    },
+    "entry" : null
+  }
+}
+----
