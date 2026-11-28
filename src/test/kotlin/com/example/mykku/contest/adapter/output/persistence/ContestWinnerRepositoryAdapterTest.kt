@@ -379,4 +379,63 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
             contestWinnerRepository.deleteAllByParticipationIds(emptyList())
         }
     }
+
+    @Nested
+    @DisplayName("findByMemberIdAndContestIds 메서드")
+    inner class FindByMemberIdAndContestIdsTest {
+
+        @Test
+        @DisplayName("같은 콘테스트와 다른 콘테스트의 다른 회원 수상은 빼고 그 회원의 수상만 조회한다")
+        fun `회원별 수상 조회 - 다른 회원의 수상은 제외한다`() {
+            val member = createAndSaveMember(memberId = "member1")
+            val otherMember = createAndSaveMember(memberId = "member2", email = "other@example.com", socialId = "67890")
+            val contest1 = createAndSaveContest(title = "콘테스트1")
+            val contest2 = createAndSaveContest(title = "콘테스트2")
+            val myWinner = createAndSaveWinner(contest1, participationOf(contest1, member), winnerRank = 2)
+            createAndSaveWinner(contest1, participationOf(contest1, otherMember), winnerRank = 1)
+            createAndSaveWinner(contest2, participationOf(contest2, otherMember), winnerRank = 1)
+            flushAndClear()
+
+            val contestIds = listOf(ContestId(contest1.id!!), ContestId(contest2.id!!))
+            val winners = contestWinnerRepository.findByMemberIdAndContestIds(member.id, contestIds)
+
+            assertThat(winners.map { it.id.value }).containsExactly(myWinner.id!!)
+            assertThat(winners.single().winnerRank).isEqualTo(2)
+        }
+
+        @Test
+        @DisplayName("요청한 콘테스트 ID 목록에 없는 콘테스트의 수상은 조회하지 않는다")
+        fun `회원별 수상 조회 - 요청하지 않은 콘테스트의 수상은 제외한다`() {
+            val member = createAndSaveMember()
+            val requested = createAndSaveContest(title = "요청 콘테스트")
+            val notRequested = createAndSaveContest(title = "요청하지 않은 콘테스트")
+            val requestedWinner = createAndSaveWinner(requested, participationOf(requested, member))
+            createAndSaveWinner(notRequested, participationOf(notRequested, member))
+            flushAndClear()
+
+            val winners = contestWinnerRepository.findByMemberIdAndContestIds(
+                member.id,
+                listOf(ContestId(requested.id!!))
+            )
+
+            assertThat(winners.map { it.id.value }).containsExactly(requestedWinner.id!!)
+        }
+
+        @Test
+        @DisplayName("빈 콘테스트 ID 목록이면 수상이 있어도 빈 리스트를 반환한다")
+        fun `회원별 수상 조회 - 빈 콘테스트 ID 목록이면 빈 리스트다`() {
+            val member = createAndSaveMember()
+            val contest = createAndSaveContest()
+            createAndSaveWinner(contest, participationOf(contest, member))
+            flushAndClear()
+
+            val winners = contestWinnerRepository.findByMemberIdAndContestIds(member.id, emptyList())
+
+            assertThat(winners).isEmpty()
+        }
+
+        private fun participationOf(contest: ContestJpaEntity, member: MemberJpaEntity): ContestParticipationJpaEntity {
+            return createAndSaveParticipation(contest, member, createAndSaveFeed(member = member))
+        }
+    }
 }

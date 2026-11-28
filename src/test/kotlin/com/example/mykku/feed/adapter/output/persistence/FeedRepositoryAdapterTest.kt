@@ -284,6 +284,48 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
+    @DisplayName("findByMemberId 메서드")
+    inner class FindByMemberId {
+
+        @Test
+        @DisplayName("같은 게시판의 다른 회원 피드는 빼고 그 회원의 피드만 조회한다")
+        fun `회원별 피드 조회 - 다른 회원 피드 제외`() {
+            val otherMember = createOtherMember()
+            val myFeedIds = listOf("내 피드 1", "내 피드 2").map { saveFeedOf(member, it).id!!.value }
+            saveFeedOf(otherMember, "다른 회원 피드")
+            flushAndClear()
+
+            val result = feedRepository.findByMemberId(member.id, PageRequest.of(0, 10))
+
+            assertThat(result.content.map { it.id!!.value }).containsExactlyInAnyOrderElementsOf(myFeedIds)
+            assertThat(result.content.map { it.memberId }).containsOnly(member.id)
+            assertThat(result.totalElements).isEqualTo(2)
+        }
+
+        @Test
+        @DisplayName("피드가 없는 회원은 다른 회원의 피드가 있어도 빈 페이지를 받는다")
+        fun `회원별 피드 조회 - 피드 없는 회원은 빈 페이지`() {
+            val otherMember = createOtherMember()
+            saveFeedOf(otherMember, "다른 회원 피드")
+            flushAndClear()
+
+            val result = feedRepository.findByMemberId(member.id, PageRequest.of(0, 10))
+
+            assertThat(result.content).isEmpty()
+            assertThat(result.totalElements).isEqualTo(0)
+        }
+
+        private fun createOtherMember(): MemberJpaEntity {
+            return createAndSaveMember(memberId = "other-member", email = "other@example.com", socialId = "67890")
+        }
+
+        private fun saveFeedOf(owner: MemberJpaEntity, title: String): Feed {
+            val feed = Feed.create(title = title, content = "내용", boardId = board.id!!, memberId = owner.id)
+            return feedRepository.save(feed, board.id!!, owner.id)
+        }
+    }
+
+    @Nested
     @DisplayName("findPopularFeedsByBoardId 메서드")
     inner class FindPopularFeedsByBoardId {
 

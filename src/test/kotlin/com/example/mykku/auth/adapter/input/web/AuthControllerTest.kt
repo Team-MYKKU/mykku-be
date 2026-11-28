@@ -5,11 +5,17 @@ import com.example.mykku.auth.adapter.input.web.dto.LogoutRequest
 import com.example.mykku.auth.adapter.input.web.dto.RefreshTokenRequest
 import com.example.mykku.auth.application.port.output.TokenProvider
 import com.example.mykku.auth.exception.AuthErrorCode
+import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.domain.vo.SocialProvider
+import com.example.mykku.member.exception.MemberErrorCode
+import com.example.mykku.notification.adapter.output.persistence.entity.FcmTokenJpaEntity
+import com.example.mykku.notification.adapter.output.persistence.repository.FcmTokenJpaRepository
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
+import com.example.mykku.util.JwtTestTokens
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
+import io.restassured.response.ValidatableResponse
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.notNullValue
@@ -22,6 +28,9 @@ class AuthControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var tokenProvider: TokenProvider
+
+    @Autowired
+    private lateinit var fcmTokenJpaRepository: FcmTokenJpaRepository
 
     @Test
     @DisplayName("리프레시 토큰으로 액세스 토큰 재발급 - 정상 케이스")
@@ -63,6 +72,7 @@ class AuthControllerTest : BaseControllerTest() {
         assertThat(tokenProvider.isRefreshToken(rotatedRefreshToken)).isTrue()
         assertThat(tokenProvider.getMemberIdFromToken(rotatedRefreshToken)).isEqualTo(member.id)
         assertThat(tokenProvider.isRefreshToken(response.path<String>("data.accessToken"))).isFalse()
+        assertUsableAccessToken(response.path("data.accessToken"), member)
     }
 
     @Test
@@ -116,6 +126,22 @@ class AuthControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("리프레시 토큰으로 액세스 토큰 재발급 - 서버 키로 서명한 만료 리프레시 토큰")
+    fun `refreshToken - 서버 키로 서명한 만료 리프레시 토큰으로 요청하면 AU202로 실패한다`() {
+        val member = createMember("expiredrefresh")
+        val request = RefreshTokenRequest(refreshToken = jwtTestTokens.expiredRefresh(member.id))
+
+        RestAssured.given()
+            .contentType(ContentType.JSON)
+            .body(request)
+            .`when`()
+            .post("/api/v1/auth/refresh")
+            .then()
+            .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.INVALID_TOKEN.code))
+    }
+
+    @Test
     @DisplayName("리프레시 토큰으로 액세스 토큰 재발급 - 존재하지 않는 회원")
     fun `refreshToken - 존재하지 않는 회원의 리프레시 토큰으로 요청시 실패한다`() {
         // given
@@ -146,6 +172,7 @@ class AuthControllerTest : BaseControllerTest() {
             .post("/api/v1/auth/refresh")
             .then()
             .statusCode(404)
+            .body("code", equalTo(MemberErrorCode.MEMBER_NOT_FOUND.code))
     }
 
     @Test
@@ -177,6 +204,37 @@ class AuthControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("로그아웃 - 요청 회원의 해당 기기 FCM 토큰만 삭제")
+    fun `logout - 요청 회원의 그 deviceId 토큰만 지우고 다른 회원의 같은 deviceId 토큰과 본인의 다른 기기 토큰은 남긴다`() {
+        val member = createMember("logoutowner")
+        val otherMember = createMember("logoutother")
+        val loggedOutDevice = saveFcmToken(member, "owner-token-123", "device-123")
+        val ownOtherDevice = saveFcmToken(member, "owner-token-456", "device-456")
+        val otherSameDevice = saveFcmToken(otherMember, "other-token-123", "device-123")
+
+        postLogout(getBearerToken(member.id), "device-123")
+            .statusCode(200)
+            .body("message", equalTo("로그아웃 되었습니다"))
+
+        assertThat(fcmTokenJpaRepository.findById(loggedOutDevice.id!!)).isEmpty()
+        assertThat(fcmTokenIdsOf(member)).containsExactly(ownOtherDevice.id)
+        assertThat(fcmTokenIdsOf(otherMember)).containsExactly(otherSameDevice.id)
+    }
+
+    @Test
+    @DisplayName("로그아웃 - 만료된 액세스 토큰")
+    fun `logout - 만료된 액세스 토큰이면 401 AU201이고 그 기기의 FCM 토큰은 남는다`() {
+        val member = createMember("expiredlogout")
+        val fcmToken = saveFcmToken(member, "expired-owner-token", "device-123")
+
+        postLogout(JwtTestTokens.bearer(jwtTestTokens.expiredAccess(member.id)), "device-123")
+            .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
+
+        assertThat(fcmTokenIdsOf(member)).containsExactly(fcmToken.id)
+    }
+
+    @Test
     @DisplayName("로그아웃 - 인증되지 않은 사용자")
     fun `logout - 인증되지 않은 사용자는 로그아웃할 수 없다`() {
         val request = LogoutRequest(deviceId = "device-123")
@@ -188,68 +246,85 @@ class AuthControllerTest : BaseControllerTest() {
             .post("/api/v1/auth/logout")
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
     }
 
-    // NOTE: AuthController tests are commented out due to external OAuth API dependencies
-    // These tests require actual OAuth provider validation which causes 500 errors in test environment
-    // TODO: Consider mocking OAuth clients for proper unit testing
-
-    /*
     @Test
     @DisplayName("모바일 로그인 - Google accessToken 누락")
     fun `mobileLogin - Google 로그인 시 accessToken이 없으면 실패`() {
-        // given
-        val request = mapOf(
-            "provider" to "GOOGLE",
-            "accessToken" to null
-        )
-
-        // when & then
-        RestAssured.given()
-            .contentType(ContentType.JSON)
-            .body(request)
-        .`when`()
-            .post("/api/v1/auth/mobile/login")
-        .then()
+        postMobileLogin(mapOf("provider" to "GOOGLE", "accessToken" to null))
             .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+
+        assertThat(memberJpaRepository.findAll()).isEmpty()
     }
 
     @Test
     @DisplayName("모바일 로그인 - Apple idToken 누락")
     fun `mobileLogin - Apple 로그인 시 idToken이 없으면 실패`() {
-        // given
-        val request = mapOf(
-            "provider" to "APPLE",
-            "idToken" to null
-        )
-
-        // when & then
-        RestAssured.given()
-            .contentType(ContentType.JSON)
-            .body(request)
-        .`when`()
-            .post("/api/v1/auth/mobile/login")
-        .then()
+        postMobileLogin(mapOf("provider" to "APPLE", "idToken" to null))
             .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+
+        assertThat(memberJpaRepository.findAll()).isEmpty()
     }
 
     @Test
     @DisplayName("모바일 로그인 - 잘못된 provider 값")
     fun `mobileLogin - 잘못된 provider 값으로 실패`() {
-        // given
-        val request = mapOf(
-            "provider" to "INVALID_PROVIDER",
-            "accessToken" to "token"
-        )
+        postMobileLogin(mapOf("provider" to "INVALID_PROVIDER", "accessToken" to "token"))
+            .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
 
-        // when & then
+        assertThat(memberJpaRepository.findAll()).isEmpty()
+    }
+
+    @Test
+    @DisplayName("모바일 로그인 - EMAIL 제공자")
+    fun `mobileLogin - EMAIL 제공자로 요청하면 AU102로 실패`() {
+        postMobileLogin(mapOf("provider" to "EMAIL", "accessToken" to "token"))
+            .statusCode(400)
+            .body("code", equalTo(AuthErrorCode.MOBILE_LOGIN_NOT_SUPPORTED.code))
+
+        assertThat(memberJpaRepository.findAll()).isEmpty()
+    }
+
+    private fun assertUsableAccessToken(accessToken: String, member: MemberJpaEntity) {
+        assertThat(tokenProvider.isAccessToken(accessToken)).isTrue()
+        assertThat(tokenProvider.getMemberIdFromToken(accessToken)).isEqualTo(member.id)
+        assertThat(tokenProvider.getEmailFromToken(accessToken)).isEqualTo(member.email)
+        RestAssured.given()
+            .header("Authorization", JwtTestTokens.bearer(accessToken))
+            .`when`()
+            .get("/api/v1/members/me")
+            .then()
+            .statusCode(200)
+            .body("data.memberId", equalTo(member.memberId))
+    }
+
+    private fun createMember(memberId: String): MemberJpaEntity =
+        createAndSaveMember(memberId = memberId, email = "$memberId@example.com", socialId = memberId)
+
+    private fun saveFcmToken(member: MemberJpaEntity, token: String, deviceId: String): FcmTokenJpaEntity =
+        fcmTokenJpaRepository.save(FcmTokenJpaEntity(member = member, token = token, deviceId = deviceId))
+
+    private fun fcmTokenIdsOf(member: MemberJpaEntity): List<Long?> =
+        fcmTokenJpaRepository.findAllByMemberId(member.id).map { it.id }
+
+    private fun postLogout(authorization: String, deviceId: String): ValidatableResponse =
+        RestAssured.given()
+            .header("Authorization", authorization)
+            .contentType(ContentType.JSON)
+            .body(LogoutRequest(deviceId = deviceId))
+            .`when`()
+            .post("/api/v1/auth/logout")
+            .then()
+
+    private fun postMobileLogin(request: Map<String, String?>): ValidatableResponse =
         RestAssured.given()
             .contentType(ContentType.JSON)
             .body(request)
-        .`when`()
+            .`when`()
             .post("/api/v1/auth/mobile/login")
-        .then()
-            .statusCode(400)
-    }
-    */
+            .then()
 }

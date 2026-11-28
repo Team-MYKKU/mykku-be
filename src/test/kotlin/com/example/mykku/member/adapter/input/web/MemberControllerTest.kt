@@ -11,10 +11,16 @@ import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntit
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
+import com.example.mykku.util.MultipartParts
 import io.restassured.RestAssured
 import io.restassured.builder.MultiPartSpecBuilder
 import io.restassured.http.ContentType
+import io.restassured.response.ValidatableResponse
+import io.restassured.specification.MultiPartSpecification
+import io.restassured.specification.RequestSpecification
+import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.equalTo
+import org.hamcrest.Matchers.nullValue
 import org.hamcrest.Matchers.startsWith
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -26,6 +32,8 @@ class MemberControllerTest : BaseControllerTest() {
     companion object {
         private const val UPLOADED_PROFILE_IMAGE_URL_PREFIX =
             "https://test-bucket.s3.amazonaws.com/profile-images/test-image"
+        private const val OTHER_MEMBER_ID = "othermember"
+        private const val OTHER_NICKNAME = "다른회원"
     }
 
     private val passwordEncoder = BCryptPasswordEncoder()
@@ -49,16 +57,12 @@ class MemberControllerTest : BaseControllerTest() {
         return memberJpaRepository.save(member)
     }
 
-    private fun nicknamePart(nickname: String) =
-        MultiPartSpecBuilder("""{"nickname":"$nickname"}""")
-            .controlName("request")
-            .mimeType("application/json")
-            .charset("UTF-8")
-            .build()
+    private fun nicknamePart(nickname: String) = requestPart("""{"nickname":"$nickname"}""")
 
     @Test
     @DisplayName("내 프로필 조회 - 정상 케이스")
     fun `getMyProfile - 정상적으로 내 프로필을 조회한다`() {
+        saveOtherMember(role = saveRole("다른 칭호"))
         val role = roleJpaRepository.save(RoleJpaEntity(name = "일반 덕후", description = "테스트용 칭호"))
         val member = createAndSaveMember(
             nickname = "테스터",
@@ -76,6 +80,7 @@ class MemberControllerTest : BaseControllerTest() {
             .body("message", equalTo("프로필 조회 성공"))
             .body("data.nickname", equalTo("테스터"))
             .body("data.email", equalTo("test@example.com"))
+            .hasAccountFields(role = role, provider = "GOOGLE", emailVerified = false)
     }
 
     @Test
@@ -91,6 +96,7 @@ class MemberControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("프로필 수정 - 정상 케이스")
     fun `updateProfile - 정상적으로 프로필을 수정한다`() {
+        val other = saveOtherMember()
         val member = createAndSaveMember(
             nickname = "원래닉네임",
             email = "member2@example.com"
@@ -111,6 +117,23 @@ class MemberControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("message", equalTo("프로필이 수정되었습니다"))
             .body("data.nickname", equalTo("새닉네임"))
+            .assertStoredProfile(member, other, nickname = "새닉네임", profileImage = "https://example.com/new-image.jpg")
+    }
+
+    @Test
+    @DisplayName("프로필 수정 - 대표 칭호가 있는 회원의 응답 role")
+    fun `updateProfile - 대표 칭호가 있는 회원이 수정하면 응답 role에 그 회원의 대표 칭호를 담는다`() {
+        saveOtherMember(role = saveRole("다른 칭호"))
+        val role = saveRole("대표 칭호")
+        val member = createAndSaveMember(nickname = "칭호회원", role = role)
+
+        jsonRequest(member.id, UpdateProfileRequest(nickname = "칭호새닉", profileImage = null))
+            .`when`()
+            .patch("/api/v1/members/me")
+            .then()
+            .statusCode(200)
+            .body("data.nickname", equalTo("칭호새닉"))
+            .hasRole(role)
     }
 
     @Test
@@ -159,6 +182,8 @@ class MemberControllerTest : BaseControllerTest() {
             .patch("/api/v1/members/me")
             .then()
             .statusCode(409)
+            .body("code", equalTo(MemberErrorCode.NICKNAME_ALREADY_EXISTS.code))
+        assertMemberUnchanged(member)
     }
 
     @Test
@@ -246,6 +271,57 @@ class MemberControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("프로필 수정(multipart) - 빈 이미지 파일과 request 파트의 이미지 URL")
+    fun `updateProfileWithImage - 빈 이미지 파일은 무시하고 request 파트의 profileImage URL을 적용한다`() {
+        val member = createAndSaveMember(nickname = "빈파일", profileImage = "https://example.com/old-image.jpg")
+        val urlPart = requestPart("""{"profileImage":"https://example.com/from-request.jpg"}""")
+
+        multipartRequest(member.id, urlPart, MultipartParts.emptyImage("profileImage"))
+            .`when`()
+            .patch("/api/v1/members/me")
+            .then()
+            .statusCode(200)
+            .body("data.nickname", equalTo("빈파일"))
+            .body("data.profileImage", equalTo("https://example.com/from-request.jpg"))
+
+        assertThat(reloaded(member).profileImage).isEqualTo("https://example.com/from-request.jpg")
+        assertThat(testImageUploadService.uploadedUrls).isEmpty()
+    }
+
+    @Test
+    @DisplayName("프로필 수정(multipart) - request 파트 닉네임 10자 초과")
+    fun `updateProfileWithImage - request 파트 닉네임이 10자를 넘으면 업로드 없이 C101로 거부한다`() {
+        val member = createAndSaveMember(nickname = "원래닉네임")
+
+        multipartRequest(member.id, nicknamePart("가".repeat(11)), MultipartParts.image("profileImage", "new.jpg"))
+            .`when`()
+            .patch("/api/v1/members/me")
+            .then()
+            .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+
+        assertThat(reloaded(member).nickname).isEqualTo("원래닉네임")
+        assertThat(testImageUploadService.uploadedUrls).isEmpty()
+    }
+
+    @Test
+    @DisplayName("프로필 수정(multipart) - request 파트 Content-Type이 text/plain")
+    fun `updateProfileWithImage - request 파트 Content-Type이 JSON이 아니면 업로드 없이 415 C203으로 거부한다`() {
+        val member = createAndSaveMember(nickname = "원래닉네임")
+        val textPart = requestPart("""{"nickname":"새닉네임"}""", "text/plain")
+
+        multipartRequest(member.id, textPart, MultipartParts.image("profileImage", "new.jpg"))
+            .`when`()
+            .patch("/api/v1/members/me")
+            .then()
+            .statusCode(415)
+            .body("code", equalTo(CommonErrorCode.UNSUPPORTED_MEDIA_TYPE.code))
+
+        assertThat(reloaded(member).nickname).isEqualTo("원래닉네임")
+        assertThat(testImageUploadService.uploadedUrls).isEmpty()
+    }
+
+    @Test
     @DisplayName("프로필 수정 - 프로필 이미지 URL 길이 초과")
     fun `updateProfile - 프로필 이미지 URL이 255자를 초과하면 수정할 수 없다`() {
         val member = createAndSaveMember(
@@ -323,8 +399,46 @@ class MemberControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("프로필 수정 - 현재 닉네임 그대로와 새 이미지 URL")
+    fun `updateProfile - 현재 닉네임을 그대로 보내면 중복 검사 없이 닉네임을 유지하고 이미지 URL만 바꾼다`() {
+        val member = createAndSaveMember(nickname = "그대로닉", profileImage = "https://example.com/old-image.jpg")
+        val request = UpdateProfileRequest(nickname = "그대로닉", profileImage = "https://example.com/new-image.jpg")
+
+        jsonRequest(member.id, request)
+            .`when`()
+            .patch("/api/v1/members/me")
+            .then()
+            .statusCode(200)
+            .body("data.nickname", equalTo("그대로닉"))
+            .body("data.profileImage", equalTo("https://example.com/new-image.jpg"))
+
+        val saved = reloaded(member)
+        assertThat(saved.nickname).isEqualTo("그대로닉")
+        assertThat(saved.profileImage).isEqualTo("https://example.com/new-image.jpg")
+    }
+
+    @Test
+    @DisplayName("프로필 수정 - 허용 외 문자가 있는 닉네임")
+    fun `updateProfile - 닉네임에 허용 외 문자가 있으면 MB102로 거부하고 회원 행을 바꾸지 않는다`() {
+        val member = createAndSaveMember(nickname = "원래닉네임", profileImage = "https://example.com/old-image.jpg")
+        val request = UpdateProfileRequest(nickname = "닉네임!", profileImage = "https://example.com/new-image.jpg")
+
+        jsonRequest(member.id, request)
+            .`when`()
+            .patch("/api/v1/members/me")
+            .then()
+            .statusCode(400)
+            .body("code", equalTo(MemberErrorCode.MEMBER_NICKNAME_INVALID_FORMAT.code))
+
+        val saved = reloaded(member)
+        assertThat(saved.nickname).isEqualTo("원래닉네임")
+        assertThat(saved.profileImage).isEqualTo("https://example.com/old-image.jpg")
+    }
+
+    @Test
     @DisplayName("비밀번호 변경 - 정상 케이스")
     fun `changePassword - 정상적으로 비밀번호를 변경한다`() {
+        val other = createMemberWithPassword(memberId = "pwdother", email = "pwdother@example.com")
         val member = createMemberWithPassword(
             memberId = "pwdtester1",
             nickname = "비밀번호테스터",
@@ -346,6 +460,7 @@ class MemberControllerTest : BaseControllerTest() {
             .then()
             .statusCode(200)
             .body("message", equalTo("비밀번호가 변경되었습니다"))
+        assertPasswordChanged(member, other, from = "oldPassword123!", to = "newPassword123!")
     }
 
     @Test
@@ -388,6 +503,40 @@ class MemberControllerTest : BaseControllerTest() {
             .put("/api/v1/members/password")
             .then()
             .statusCode(400)
+            .body("code", equalTo(MemberErrorCode.INVALID_CURRENT_PASSWORD.code))
+        assertMemberUnchanged(member)
+    }
+
+    @Test
+    @DisplayName("비밀번호 변경 - 비밀번호가 없는 소셜 회원")
+    fun `changePassword - 비밀번호가 없는 소셜 회원은 유효한 요청이어도 MB103으로 거부한다`() {
+        val member = createAndSaveMember(provider = SocialProvider.GOOGLE)
+        val request = ChangePasswordRequest(currentPassword = "anyPassword123!", newPassword = "newPassword123!")
+
+        jsonRequest(member.id, request)
+            .`when`()
+            .put("/api/v1/members/password")
+            .then()
+            .statusCode(400)
+            .body("code", equalTo(MemberErrorCode.INVALID_CURRENT_PASSWORD.code))
+
+        assertThat(reloaded(member).password).isNull()
+    }
+
+    @Test
+    @DisplayName("비밀번호 변경 - 새 비밀번호 규칙 위반")
+    fun `changePassword - 새 비밀번호가 규칙에 맞지 않으면 C101로 거부하고 비밀번호를 바꾸지 않는다`() {
+        val member = createMemberWithPassword(password = "oldPassword123!")
+        val request = ChangePasswordRequest(currentPassword = "oldPassword123!", newPassword = "abc")
+
+        jsonRequest(member.id, request)
+            .`when`()
+            .put("/api/v1/members/password")
+            .then()
+            .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+
+        assertThat(passwordEncoder.matches("oldPassword123!", reloaded(member).password)).isTrue()
     }
 
     private fun createMemberWithoutProfile(
@@ -408,6 +557,7 @@ class MemberControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("프로필 설정 - 정상 케이스")
     fun `setupProfile - 정상적으로 프로필을 설정한다`() {
+        val other = saveOtherMember()
         val member = createMemberWithoutProfile(email = "setup1@example.com")
         val authHeader = getBearerToken(member.id)
         val request = SetupProfileRequest(
@@ -426,6 +576,24 @@ class MemberControllerTest : BaseControllerTest() {
             .body("message", equalTo("프로필 설정이 완료되었습니다"))
             .body("data.memberId", equalTo("newuser1"))
             .body("data.nickname", equalTo("새닉네임"))
+            .assertStoredMemberId(member, other, memberId = "newuser1", nickname = "새닉네임")
+    }
+
+    @Test
+    @DisplayName("프로필 설정 - 대표 칭호가 있는 회원의 응답 role")
+    fun `setupProfile - 대표 칭호가 있는 회원이 설정하면 응답 role에 그 회원의 대표 칭호를 담는다`() {
+        saveOtherMember(role = saveRole("다른 칭호"))
+        val role = saveRole("대표 칭호")
+        val member = createAndSaveEmailMember(email = "rolesetup@example.com", password = "encoded", role = role)
+
+        jsonRequest(member.id, SetupProfileRequest(memberId = "rolesetup", nickname = "칭호설정"))
+            .`when`()
+            .post("/api/v1/members/setup-profile")
+            .then()
+            .statusCode(200)
+            .body("data.memberId", equalTo("rolesetup"))
+            .body("data.provider", equalTo("EMAIL"))
+            .hasRole(role)
     }
 
     @Test
@@ -469,6 +637,59 @@ class MemberControllerTest : BaseControllerTest() {
             .post("/api/v1/members/setup-profile")
             .then()
             .statusCode(409)
+            .body("code", equalTo(MemberErrorCode.MEMBER_ID_ALREADY_EXISTS.code))
+        assertMemberUnchanged(member)
+    }
+
+    @Test
+    @DisplayName("프로필 설정 - 설정을 마친 회원이 자기 현재 아이디로 다시 설정")
+    fun `setupProfile - 프로필 설정을 마친 회원이 자기 현재 아이디를 보내면 본인을 빼지 않아 MB302로 거부한다`() {
+        val member = createAndSaveMember(memberId = "doneuser", nickname = "설정완료")
+        val request = SetupProfileRequest(memberId = "doneuser", nickname = "새닉네임")
+
+        jsonRequest(member.id, request)
+            .`when`()
+            .post("/api/v1/members/setup-profile")
+            .then()
+            .statusCode(409)
+            .body("code", equalTo(MemberErrorCode.MEMBER_ID_ALREADY_EXISTS.code))
+
+        assertThat(reloaded(member).nickname).isEqualTo("설정완료")
+    }
+
+    @Test
+    @DisplayName("프로필 설정 - 아이디 형식 오류")
+    fun `setupProfile - 아이디에 영문과 숫자 외 문자가 있으면 C101로 거부한다`() {
+        val member = createMemberWithoutProfile(email = "badid@example.com")
+        val request = SetupProfileRequest(memberId = "bad-id!", nickname = "새닉네임")
+
+        jsonRequest(member.id, request)
+            .`when`()
+            .post("/api/v1/members/setup-profile")
+            .then()
+            .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+
+        val saved = reloaded(member)
+        assertThat(saved.memberId).isNull()
+        assertThat(saved.nickname).isNull()
+    }
+
+    @Test
+    @DisplayName("프로필 설정 - 다른 회원 아이디의 대소문자 변형")
+    fun `setupProfile - 다른 회원 아이디와 대소문자만 다른 아이디는 MB302로 거부한다`() {
+        saveOtherMember(memberId = "takenid")
+        val member = createMemberWithoutProfile(email = "casesetup@example.com")
+        val request = SetupProfileRequest(memberId = "TakenId", nickname = "새닉네임")
+
+        jsonRequest(member.id, request)
+            .`when`()
+            .post("/api/v1/members/setup-profile")
+            .then()
+            .statusCode(409)
+            .body("code", equalTo(MemberErrorCode.MEMBER_ID_ALREADY_EXISTS.code))
+
+        assertThat(reloaded(member).memberId).isNull()
     }
 
     @Test
@@ -511,8 +732,26 @@ class MemberControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("아이디 중복 확인 - 사용 중인 아이디의 대소문자 변형")
+    fun `checkMemberId - 사용 중인 아이디와 대소문자만 다른 아이디도 사용할 수 없다고 응답한다`() {
+        saveOtherMember(memberId = "takenid2")
+
+        RestAssured.given()
+            .contentType(ContentType.JSON)
+            .body(CheckMemberIdRequest(memberId = "TAKENID2"))
+            .`when`()
+            .post("/api/v1/members/check-id")
+            .then()
+            .statusCode(200)
+            .body("message", equalTo("아이디 중복 확인 완료"))
+            .body("data.memberId", equalTo("TAKENID2"))
+            .body("data.available", equalTo(false))
+    }
+
+    @Test
     @DisplayName("아이디 변경 - 정상 케이스")
     fun `changeMemberId - 정상적으로 아이디를 변경한다`() {
+        val other = saveOtherMember()
         val member = createAndSaveMember(
             memberId = "olduserid",
             nickname = "아이디변경유저",
@@ -532,6 +771,23 @@ class MemberControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("message", equalTo("아이디가 변경되었습니다"))
             .body("data.memberId", equalTo("newuserid"))
+            .assertStoredMemberId(member, other, memberId = "newuserid", nickname = "아이디변경유저")
+    }
+
+    @Test
+    @DisplayName("아이디 변경 - 대표 칭호가 있는 회원의 응답 role")
+    fun `changeMemberId - 대표 칭호가 있는 회원이 변경하면 응답 role에 그 회원의 대표 칭호를 담는다`() {
+        saveOtherMember(role = saveRole("다른 칭호"))
+        val role = saveRole("대표 칭호")
+        val member = createAndSaveMember(nickname = "칭호회원", role = role)
+
+        jsonRequest(member.id, ChangeMemberIdRequest(memberId = "rolechanged"))
+            .`when`()
+            .patch("/api/v1/members/me/member-id")
+            .then()
+            .statusCode(200)
+            .body("data.memberId", equalTo("rolechanged"))
+            .hasRole(role)
     }
 
     @Test
@@ -574,7 +830,8 @@ class MemberControllerTest : BaseControllerTest() {
             .patch("/api/v1/members/me/member-id")
             .then()
             .statusCode(409)
-            .body("code", equalTo("MB302"))
+            .body("code", equalTo(MemberErrorCode.MEMBER_ID_ALREADY_EXISTS.code))
+        assertMemberUnchanged(member)
     }
 
     @Test
@@ -674,4 +931,97 @@ class MemberControllerTest : BaseControllerTest() {
             .then()
             .statusCode(401)
     }
+
+    private fun reloaded(member: MemberJpaEntity): MemberJpaEntity = memberJpaRepository.findById(member.id).get()
+
+    private fun saveOtherMember(memberId: String = OTHER_MEMBER_ID, role: RoleJpaEntity? = null): MemberJpaEntity {
+        return createAndSaveMember(
+            memberId = memberId,
+            nickname = OTHER_NICKNAME,
+            email = "other@example.com",
+            socialId = "other123",
+            role = role
+        )
+    }
+
+    private fun saveRole(name: String): RoleJpaEntity =
+        roleJpaRepository.save(RoleJpaEntity(name = name, description = "$name 설명"))
+
+    private fun jsonRequest(memberPk: Long, body: Any): RequestSpecification =
+        RestAssured.given()
+            .header("Authorization", getBearerToken(memberPk))
+            .contentType(ContentType.JSON)
+            .body(body)
+
+    private fun multipartRequest(memberPk: Long, vararg parts: MultiPartSpecification): RequestSpecification =
+        parts.fold(
+            RestAssured.given()
+                .header("Authorization", getBearerToken(memberPk))
+                .contentType(ContentType.MULTIPART)
+        ) { spec, part -> spec.multiPart(part) }
+
+    private fun requestPart(json: String, mimeType: String = "application/json"): MultiPartSpecification =
+        MultiPartSpecBuilder(json)
+            .controlName("request")
+            .mimeType(mimeType)
+            .charset("UTF-8")
+            .build()
+
+    private fun ValidatableResponse.hasRole(role: RoleJpaEntity): ValidatableResponse =
+        body("data.role.id", equalTo(role.id!!.toInt()))
+            .body("data.role.name", equalTo(role.name))
+            .body("data.role.description", equalTo(role.description))
+
+    private fun ValidatableResponse.hasAccountFields(
+        role: RoleJpaEntity?,
+        provider: String,
+        emailVerified: Boolean
+    ): ValidatableResponse {
+        val withRole = if (role == null) body("data.role", nullValue()) else hasRole(role)
+        return withRole
+            .body("data.provider", equalTo(provider))
+            .body("data.emailVerified", equalTo(emailVerified))
+    }
+
+    private fun ValidatableResponse.assertStoredProfile(
+        member: MemberJpaEntity,
+        untouched: MemberJpaEntity,
+        nickname: String,
+        profileImage: String
+    ) {
+        body("data.profileImage", equalTo(profileImage))
+            .hasAccountFields(role = null, provider = "GOOGLE", emailVerified = false)
+        val saved = reloaded(member)
+        assertThat(saved.nickname).isEqualTo(nickname)
+        assertThat(saved.profileImage).isEqualTo(profileImage)
+        assertMemberUnchanged(untouched)
+    }
+
+    private fun ValidatableResponse.assertStoredMemberId(
+        member: MemberJpaEntity,
+        untouched: MemberJpaEntity,
+        memberId: String,
+        nickname: String
+    ) {
+        body("data.nickname", equalTo(nickname))
+            .hasAccountFields(role = null, provider = "GOOGLE", emailVerified = false)
+        val saved = reloaded(member)
+        assertThat(saved.memberId).isEqualTo(memberId)
+        assertThat(saved.nickname).isEqualTo(nickname)
+        assertMemberUnchanged(untouched)
+    }
+
+    private fun assertPasswordChanged(member: MemberJpaEntity, untouched: MemberJpaEntity, from: String, to: String) {
+        val savedPassword = reloaded(member).password
+        assertThat(passwordEncoder.matches(to, savedPassword)).isTrue()
+        assertThat(passwordEncoder.matches(from, savedPassword)).isFalse()
+        assertMemberUnchanged(untouched)
+    }
+
+    private fun assertMemberUnchanged(member: MemberJpaEntity) {
+        assertThat(reloaded(member).updatableFields()).isEqualTo(member.updatableFields())
+    }
+
+    private fun MemberJpaEntity.updatableFields(): List<Any?> =
+        listOf(memberId, nickname, profileImage, password, emailVerified)
 }

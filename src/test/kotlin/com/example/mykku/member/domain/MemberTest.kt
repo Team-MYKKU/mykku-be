@@ -36,7 +36,7 @@ class MemberTest {
         @Test
         @DisplayName("이메일 회원 생성시 emailVerified가 false이다")
         fun `이메일 회원 생성 - 이메일 미인증 상태`() {
-            val member = createEmailMember()
+            val member = Member.createEmailMember(email = "test@example.com", password = "encodedPassword")
 
             assertThat(member.emailVerified).isFalse()
         }
@@ -44,7 +44,7 @@ class MemberTest {
         @Test
         @DisplayName("이메일 회원 생성시 socialId가 null이다")
         fun `이메일 회원 생성 - socialId null`() {
-            val member = createEmailMember()
+            val member = Member.createEmailMember(email = "test@example.com", password = "encodedPassword")
 
             assertThat(member.socialId).isNull()
         }
@@ -52,10 +52,12 @@ class MemberTest {
         @Test
         @DisplayName("이메일 회원 생성시 createdAt과 updatedAt이 설정된다")
         fun `이메일 회원 생성 - 시간 설정 검증`() {
-            val member = createEmailMember()
+            val before = LocalDateTime.now()
+            val member = Member.createEmailMember(email = "test@example.com", password = "encodedPassword")
+            val after = LocalDateTime.now()
 
-            assertThat(member.createdAt).isNotNull()
-            assertThat(member.updatedAt).isNotNull()
+            assertThat(member.createdAt).isBetween(before, after)
+            assertThat(member.updatedAt).isEqualTo(member.createdAt)
         }
     }
 
@@ -309,7 +311,7 @@ class MemberTest {
         @DisplayName("닉네임이 10자를 초과하면 예외가 발생한다")
         fun `닉네임 검증 - 길이 초과`() {
             val longNickname = "가".repeat(Member.NICKNAME_MAX_LENGTH + 1)
-            val member = createEmailMember()
+            val member = reconstitutedEmailMember()
 
             val exception = assertThrows<MemberException> {
                 member.setupProfile("testuser1", longNickname)
@@ -322,7 +324,7 @@ class MemberTest {
         @DisplayName("닉네임이 정확히 10자일 때는 통과한다")
         fun `닉네임 검증 - 길이 경계값`() {
             val exactNickname = "가".repeat(Member.NICKNAME_MAX_LENGTH)
-            val member = createEmailMember()
+            val member = reconstitutedEmailMember()
 
             member.setupProfile("testuser1", exactNickname)
 
@@ -332,7 +334,7 @@ class MemberTest {
         @Test
         @DisplayName("닉네임에 특수문자가 포함되면 예외가 발생한다")
         fun `닉네임 검증 - 특수문자 포함`() {
-            val member = createEmailMember()
+            val member = reconstitutedEmailMember()
 
             val exception = assertThrows<MemberException> {
                 member.setupProfile("testuser1", "닉네임@특수")
@@ -344,7 +346,7 @@ class MemberTest {
         @Test
         @DisplayName("한글, 영문, 숫자, 공백으로 구성된 닉네임은 통과한다")
         fun `닉네임 검증 - 정상 케이스`() {
-            val member = createEmailMember()
+            val member = reconstitutedEmailMember()
 
             member.setupProfile("testuser1", "테스트 User1")
 
@@ -359,7 +361,7 @@ class MemberTest {
         @Test
         @DisplayName("닉네임을 수정할 수 있다")
         fun `프로필 수정 - 닉네임만`() {
-            val member = createEmailMember()
+            val member = reconstitutedEmailMember()
 
             member.updateProfile(newNickname = "새닉네임", newProfileImage = null)
 
@@ -369,7 +371,7 @@ class MemberTest {
         @Test
         @DisplayName("프로필 이미지를 수정할 수 있다")
         fun `프로필 수정 - 이미지만`() {
-            val member = createEmailMember()
+            val member = reconstitutedEmailMember()
 
             member.updateProfile(newNickname = null, newProfileImage = "https://new-image.com/img.jpg")
 
@@ -379,7 +381,7 @@ class MemberTest {
         @Test
         @DisplayName("수정시 updatedAt이 갱신된다")
         fun `프로필 수정 - 시간 갱신`() {
-            val member = createEmailMember()
+            val member = reconstitutedEmailMember()
             val originalUpdatedAt = member.updatedAt
 
             Thread.sleep(10)
@@ -391,7 +393,7 @@ class MemberTest {
         @Test
         @DisplayName("수정할 닉네임이 10자를 초과하면 예외가 발생한다")
         fun `프로필 수정 - 닉네임 길이 초과`() {
-            val member = createEmailMember()
+            val member = reconstitutedEmailMember()
             val longNickname = "가".repeat(Member.NICKNAME_MAX_LENGTH + 1)
 
             val exception = assertThrows<MemberException> {
@@ -409,7 +411,7 @@ class MemberTest {
         @Test
         @DisplayName("비밀번호를 변경할 수 있다")
         fun `비밀번호 변경 - 정상 케이스`() {
-            val member = createEmailMember()
+            val member = reconstitutedEmailMember()
 
             member.changePassword("newEncodedPassword")
 
@@ -419,7 +421,7 @@ class MemberTest {
         @Test
         @DisplayName("비밀번호 변경시 updatedAt이 갱신된다")
         fun `비밀번호 변경 - 시간 갱신`() {
-            val member = createEmailMember()
+            val member = reconstitutedEmailMember()
             val originalUpdatedAt = member.updatedAt
 
             Thread.sleep(10)
@@ -436,7 +438,7 @@ class MemberTest {
         @Test
         @DisplayName("역할을 부여할 수 있다")
         fun `역할 부여 - 정상 케이스`() {
-            val member = createEmailMember()
+            val member = reconstitutedEmailMember()
 
             member.assignRole(1L)
 
@@ -446,7 +448,7 @@ class MemberTest {
         @Test
         @DisplayName("역할 부여시 updatedAt이 갱신된다")
         fun `역할 부여 - 시간 갱신`() {
-            val member = createEmailMember()
+            val member = reconstitutedEmailMember()
             val originalUpdatedAt = member.updatedAt
 
             Thread.sleep(10)
@@ -463,7 +465,7 @@ class MemberTest {
         @Test
         @DisplayName("이메일을 인증할 수 있다")
         fun `이메일 인증 - 정상 케이스`() {
-            val member = createEmailMember()
+            val member = reconstitutedEmailMember()
             assertThat(member.emailVerified).isFalse()
 
             member.verifyEmail()
@@ -474,7 +476,7 @@ class MemberTest {
         @Test
         @DisplayName("이메일 인증시 updatedAt이 갱신된다")
         fun `이메일 인증 - 시간 갱신`() {
-            val member = createEmailMember()
+            val member = reconstitutedEmailMember()
             val originalUpdatedAt = member.updatedAt
 
             Thread.sleep(10)
@@ -514,7 +516,7 @@ class MemberTest {
         }
     }
 
-    private fun createEmailMember(): Member {
+    private fun reconstitutedEmailMember(): Member {
         return Member.reconstitute(
             id = 1L,
             memberId = "testuser1",
