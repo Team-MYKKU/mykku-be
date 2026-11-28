@@ -135,7 +135,7 @@ class FeedCommentControllerTest : BaseControllerTest() {
         )
         val requestJson = objectMapper.writeValueAsString(request)
 
-        RestAssured.given()
+        val replyId = RestAssured.given()
             .header("Authorization", authHeader)
             .contentType(ContentType.JSON)
             .body(requestJson)
@@ -145,6 +145,8 @@ class FeedCommentControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("message", equalTo("댓글이 성공적으로 등록되었습니다."))
             .body("data.content", equalTo("답글입니다"))
+            .extract().path<Int>("data.id")
+        assertReplyListedUnder(feed.id!!, parentComment.id!!, replyId)
     }
 
     @Test
@@ -616,6 +618,16 @@ class FeedCommentControllerTest : BaseControllerTest() {
             .delete("/api/v1/feeds/comments/{commentId}", comment.id)
         .then()
             .statusCode(401)
+    }
+
+    private fun assertReplyListedUnder(feedId: Long, parentId: Long, replyId: Int) {
+        RestAssured.given()
+        .`when`()
+            .get("/api/v1/feeds/{feedId}/comments", feedId)
+        .then()
+            .statusCode(200)
+            .body("data.comments.find { it.id == $parentId }.replyCount", equalTo(1))
+            .body("data.comments.find { it.id == $parentId }.replies[0].id", equalTo(replyId))
     }
 
     private fun assertCommentUnchanged(commentId: Long, content: String, authorPk: Long) {
