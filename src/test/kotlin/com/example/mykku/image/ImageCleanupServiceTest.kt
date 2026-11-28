@@ -8,6 +8,8 @@ import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
+import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
 import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
@@ -32,6 +34,27 @@ class ImageCleanupServiceTest {
         imageCleanupService.deleteAfterCommit(listOf("https://a/1.png", "https://a/1.png", " "))
 
         verify(imageUploadService).delete("https://a/1.png")
+        verifyNoMoreInteractions(imageUploadService)
+    }
+
+    @Test
+    @DisplayName("빈 문자열과 공백만 있는 URL은 지우지 않는다")
+    fun `공백 URL만 있음 - 삭제 안 함`() {
+        imageCleanupService.deleteAfterCommit(listOf("", " ", "\t\n"))
+
+        verifyNoInteractions(imageUploadService)
+    }
+
+    @Test
+    @DisplayName("트랜잭션 안에서도 공백 URL은 빼고 커밋한 뒤 나머지만 지운다")
+    fun `커밋 - 공백 URL 제외`() {
+        startTransaction()
+
+        imageCleanupService.deleteAfterCommit(listOf(" ", "https://a/1.png", ""))
+        synchronizations().forEach { it.afterCommit() }
+
+        verify(imageUploadService).delete("https://a/1.png")
+        verifyNoMoreInteractions(imageUploadService)
     }
 
     @Test

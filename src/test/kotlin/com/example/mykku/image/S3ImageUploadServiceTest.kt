@@ -1,25 +1,42 @@
 package com.example.mykku.image
 
 import com.example.mykku.config.S3Properties
+import com.example.mykku.image.dto.EntityImagesUpdateUploadResult
+import com.example.mykku.image.dto.FanNoteImagesUploadResult
 import com.example.mykku.image.exception.ImageErrorCode
 import com.example.mykku.image.exception.ImageException
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.util.Base64
+import java.util.function.Consumer
 import javax.imageio.ImageIO
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
+import org.mockito.kotlin.whenever
 import org.springframework.mock.web.MockMultipartFile
+import org.springframework.web.multipart.MultipartFile
+import software.amazon.awssdk.core.exception.SdkClientException
 import software.amazon.awssdk.core.sync.RequestBody
+import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.s3.S3Client
+import software.amazon.awssdk.services.s3.S3Utilities
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest
 import software.amazon.awssdk.services.s3.model.PutObjectRequest
+import software.amazon.awssdk.services.s3.model.PutObjectResponse
 
 @DisplayName("S3ImageUploadService 테스트")
 class S3ImageUploadServiceTest {
@@ -27,7 +44,7 @@ class S3ImageUploadServiceTest {
     private val s3Client: S3Client = mock()
     private val s3Properties = S3Properties(
         region = "ap-northeast-2",
-        bucketName = "test-bucket",
+        bucketName = BUCKET,
         cloudfrontDomain = "cdn.test.com"
     )
     private val s3ImageUploadService = S3ImageUploadService(s3Client, s3Properties)
@@ -104,6 +121,21 @@ class S3ImageUploadServiceTest {
     }
 
     @Test
+    @DisplayName("단건 업로드와 엔티티 생성 썸네일은 빈 파일이면 확장자가 허용 밖이거나 없어도 IM103보다 먼저 IM101로 거부하고 올리지 않는다")
+    fun `빈 파일과 허용 밖 확장자 - IM103보다 IM101 먼저`() {
+        val uploads: List<() -> Unit> = listOf(
+            { s3ImageUploadService.uploadImage(emptyFile("x.bmp"), "feed-images") },
+            { s3ImageUploadService.uploadImage(emptyFile("photo"), "feed-images") },
+            { s3ImageUploadService.uploadEntityImages(emptyFile("t.bmp"), null, "event-images") }
+        )
+
+        val errors = uploads.map { upload -> assertThrows<ImageException> { upload() } }
+
+        assertThat(errors.map { it.errorCode }).containsOnly(ImageErrorCode.IMAGE_FILE_EMPTY)
+        verify(s3Client, never()).putObject(any<PutObjectRequest>(), any<RequestBody>())
+    }
+
+    @Test
     @DisplayName("단건 업로드는 ImageIO가 읽지 못한 바이트면 IM104, 읽다가 예외가 나면 IM401로 거부한다")
     fun `단건 업로드 디코딩 실패 - IM104와 IM401`() {
         val unreadable = assertThrows<ImageException> {
@@ -131,20 +163,426 @@ class S3ImageUploadServiceTest {
         verify(s3Client, never()).putObject(any<PutObjectRequest>(), any<RequestBody>())
     }
 
-    private fun capturedKeys(): List<String> {
+    @Test
+    @DisplayName("단건 업로드는 정확히 10MB(10485760바이트)인 파일을 크기 검사에서 통과시켜 올린다")
+    fun `단건 업로드 크기 경계 - 정확히 10MB 통과`() {
+        val result = s3ImageUploadService.uploadImage(fileOf("big.png", pngPaddedTo(MAX_FILE_SIZE)), "feed-images")
+
+        assertThat(capturedRequests().single().contentLength()).isEqualTo(MAX_FILE_SIZE.toLong())
+        assertThat(result.width).isEqualTo(10)
+        assertThat(result.height).isEqualTo(20)
+    }
+
+    @Test
+    @DisplayName("단건 업로드는 10MB를 1바이트라도 넘으면 정상 PNG여도 IM102로 거부하고 올리지 않는다")
+    fun `단건 업로드 크기 초과 - IM102`() {
+        assertRejectedWithoutUpload(ImageErrorCode.IMAGE_FILE_TOO_LARGE) {
+            s3ImageUploadService.uploadImage(fileOf("big.png", pngPaddedTo(MAX_FILE_SIZE + 1)), "feed-images")
+        }
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @ValueSource(strings = ["photo", "png"])
+    @DisplayName("단건 업로드는 파일명에 확장자가 없으면 이름이 허용 확장자와 같아도 IM103으로 거부하고 올리지 않는다")
+    fun `단건 업로드 확장자 없음 - IM103`(fileName: String) {
+        assertRejectedWithoutUpload(ImageErrorCode.IMAGE_INVALID_FORMAT) {
+            s3ImageUploadService.uploadImage(fileOf(fileName, pngBytes()), "feed-images")
+        }
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @ValueSource(strings = ["a.txt", "a.bmp", "photo"])
+    @DisplayName("단건 업로드는 확장자가 허용 밖이거나 없으면 이미지가 아닌 바이트여도 디코딩 전에 IM103으로 거부하고 올리지 않는다")
+    fun `단건 업로드 허용 밖 확장자의 비이미지 바이트 - IM104보다 IM103 먼저`(fileName: String) {
+        assertRejectedWithoutUpload(ImageErrorCode.IMAGE_INVALID_FORMAT) {
+            s3ImageUploadService.uploadImage(fileOf(fileName, NOT_AN_IMAGE, "text/plain"), "feed-images")
+        }
+    }
+
+    @Test
+    @DisplayName("대문자 확장자도 허용하고 키 확장자와 contentType 매핑은 소문자 확장자로 정한다")
+    fun `대문자 확장자 - 허용과 소문자 키`() {
+        s3ImageUploadService.uploadImage(fileOf("PHOTO.PNG", pngBytes(), contentType = null), "feed-images")
+
+        val request = capturedRequests().single()
+        assertThat(request.key()).matches("""feed-images/$SINGLE_FILE_NAME\.png""")
+        assertThat(request.contentType()).isEqualTo("image/png")
+    }
+
+    @Test
+    @DisplayName("단건·다건 업로드 키는 <prefix>/<yyyyMMddHHmmss>_<32자리 소문자 16진수>.<확장자>이고 파일마다 다르다")
+    fun `단건 업로드 키 형식`() {
+        s3ImageUploadService.uploadImages(listOf(pngFile("a.png"), fileOf("b.gif", imageBytes("gif"))), "feed-images")
+
+        val keys = capturedKeys()
+        assertThat(keys[0]).matches("""feed-images/$SINGLE_FILE_NAME\.png""")
+        assertThat(keys[1]).matches("""feed-images/$SINGLE_FILE_NAME\.gif""")
+        assertThat(keys).doesNotHaveDuplicates()
+    }
+
+    @Test
+    @DisplayName("contentType은 파트 헤더가 있으면 확장자 대신 그 값을 쓰고 버킷과 바이트 수를 함께 담는다")
+    fun `contentType 파트 헤더 우선`() {
+        val bytes = pngBytes()
+        s3ImageUploadService.uploadImage(fileOf("a.png", bytes, "image/jpeg"), "feed-images")
+
+        val request = capturedRequests().single()
+        assertThat(request.contentType()).isEqualTo("image/jpeg")
+        assertThat(request.bucket()).isEqualTo(BUCKET)
+        assertThat(request.contentLength()).isEqualTo(bytes.size.toLong())
+    }
+
+    @ParameterizedTest(name = "{displayName} [헤더 \"{0}\"]")
+    @ValueSource(strings = ["text/html", ""])
+    @DisplayName("현재 동작: 파트 헤더가 text/html이거나 빈 문자열이어도 확장자로 바꾸지 않고 그대로 저장한다")
+    fun `contentType 문서형과 빈 헤더 - 현재 동작 그대로 저장`(header: String) {
+        s3ImageUploadService.uploadImage(fileOf("a.png", pngBytes(), header), "profile-images")
+
+        assertThat(capturedRequests().single().contentType()).isEqualTo(header)
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0} -> {1}]")
+    @CsvSource(
+        "a.jpg, image/jpeg", "a.jpeg, image/jpeg", "a.png, image/png", "a.gif, image/gif", "a.webp, image/webp"
+    )
+    @DisplayName("파트 헤더 contentType이 null이면 확장자로 정하고 버킷과 바이트 수를 함께 담는다")
+    fun `contentType 헤더 null - 확장자 매핑`(fileName: String, expected: String) {
+        val bytes = pngBytes()
+        s3ImageUploadService.uploadEntityImages(fileOf(fileName, bytes, contentType = null), null, "event-images")
+
+        val request = capturedRequests().single()
+        assertThat(request.contentType()).isEqualTo(expected)
+        assertThat(request.bucket()).isEqualTo(BUCKET)
+        assertThat(request.contentLength()).isEqualTo(bytes.size.toLong())
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0} 내용, {1}]")
+    @CsvSource("jpg, a.jpg", "gif, a.gif", "png, a.webp", "jpg, b.webp")
+    @DisplayName("단건 업로드는 확장자가 아니라 내용을 ImageIO로 읽어 가로·세로를 돌려주므로 webp 이름의 PNG·JPEG도 올린다")
+    fun `단건 업로드 디코딩 - 내용 기준 가로 세로`(format: String, fileName: String) {
+        val result = s3ImageUploadService.uploadImage(fileOf(fileName, imageBytes(format)), "feed-images")
+
+        assertThat(result.width).isEqualTo(10)
+        assertThat(result.height).isEqualTo(20)
+        assertThat(capturedKeys().single()).endsWith(".${fileName.substringAfterLast('.')}")
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @ValueSource(strings = ["a.webp", "a.jpg"])
+    @DisplayName("현재 동작: 단건 업로드는 실제 WebP 내용이면 디코더가 없어 파일명과 관계없이 IM104로 거부하고 올리지 않는다")
+    fun `단건 업로드 실제 WebP - 현재 동작 IM104`(fileName: String) {
+        assertRejectedWithoutUpload(ImageErrorCode.IMAGE_UNREADABLE) {
+            s3ImageUploadService.uploadImage(fileOf(fileName, LOSSLESS_WEBP_1X1, "image/webp"), "feed-images")
+        }
+    }
+
+    @Test
+    @DisplayName("어드민 엔티티·덕질노트 업로드는 생성·수정 모두 디코딩하지 않아 실제 WebP와 이미지가 아닌 바이트도 그대로 올린다")
+    fun `디코딩 없는 업로드 - 실제 WebP와 비이미지 바이트 저장`() {
+        val webp = fileOf("t.webp", LOSSLESS_WEBP_1X1, "image/webp")
+        val text = fileOf("a.png", NOT_AN_IMAGE)
+        s3ImageUploadService.uploadEntityImages(webp, listOf(text), "contest-images")
+        s3ImageUploadService.uploadEntityImagesForUpdate(webp, listOf(text), "event-images")
+        s3ImageUploadService.uploadFanNoteImages(webp, listOf(text))
+        s3ImageUploadService.uploadFanNoteImagesForUpdate(webp, listOf(text))
+
+        val expected = List(4) { listOf(LOSSLESS_WEBP_1X1.toList(), NOT_AN_IMAGE.toList()) }.flatten()
+        assertThat(capturedBodies()).containsExactlyElementsOf(expected)
+    }
+
+    @Test
+    @DisplayName("엔티티 업로드 키는 <prefix>/<yyyy-MM-dd>-<8자리 16진수>/thumbnail·<번호>.<확장자>이고 한 호출의 폴더가 같다")
+    fun `엔티티 업로드 키 형식`() {
+        val result = s3ImageUploadService.uploadEntityImages(
+            pngFile("t.jpg"), listOf(pngFile("a.png"), pngFile("b.gif")), "contest-images"
+        )
+
+        val keys = assertKeysInOneFolder("contest-images", """thumbnail\.jpg""", """0\.png""", """1\.gif""")
+        assertThat(result.thumbnailUrl).isEqualTo(cdnUrl(keys[0]))
+        assertThat(result.imageUrls).containsExactly(cdnUrl(keys[1]), cdnUrl(keys[2]))
+    }
+
+    @Test
+    @DisplayName("엔티티 수정 업로드 키도 같은 형식이고 빈 이미지를 거른 뒤 0부터 번호를 매긴다")
+    fun `엔티티 수정 업로드 키 형식`() {
+        val result = s3ImageUploadService.uploadEntityImagesForUpdate(
+            pngFile("t.png"), listOf(emptyFile("a.png"), pngFile("b.png"), pngFile("c.gif")), "event-images"
+        )
+
+        val keys = assertKeysInOneFolder("event-images", """thumbnail\.png""", """0\.png""", """1\.gif""")
+        assertThat(result.thumbnailUrl).isEqualTo(cdnUrl(keys[0]))
+        assertThat(result.imageUrls).containsExactly(cdnUrl(keys[1]), cdnUrl(keys[2]))
+    }
+
+    @Test
+    @DisplayName("덕질노트 업로드 키는 fan-note/<yyyy-MM-dd>-<8자리 16진수>/<yyyyMMdd>-<번호>.<확장자>이고 커버가 0번이다")
+    fun `덕질노트 업로드 키 형식`() {
+        val result = s3ImageUploadService.uploadFanNoteImages(
+            pngFile("cover.png"), listOf(pngFile("p.JPG"), pngFile("q.png"))
+        )
+
+        val keys = assertKeysInOneFolder("fan-note", """\d{8}-0\.png""", """\d{8}-1\.jpg""", """\d{8}-2\.png""")
+        assertThat(result.coverImageUrl).isEqualTo(cdnUrl(keys[0]))
+        assertThat(result.pageImageUrls).containsExactly(cdnUrl(keys[1]), cdnUrl(keys[2]))
+    }
+
+    @Test
+    @DisplayName("덕질노트 수정 업로드 키도 같은 형식이고 빈 페이지를 거른 뒤 1부터 번호를 매긴다")
+    fun `덕질노트 수정 업로드 키 형식`() {
+        val result = s3ImageUploadService.uploadFanNoteImagesForUpdate(
+            pngFile("cover.gif"), listOf(pngFile("p.png"), emptyFile("q.png"), pngFile("r.png"))
+        )
+
+        val keys = assertKeysInOneFolder("fan-note", """\d{8}-0\.gif""", """\d{8}-1\.png""", """\d{8}-2\.png""")
+        assertThat(result.coverImageUrl).isEqualTo(cdnUrl(keys[0]))
+        assertThat(result.pageImageUrls).containsExactly(cdnUrl(keys[1]), cdnUrl(keys[2]))
+    }
+
+    @Test
+    @DisplayName("수정 업로드는 null·빈 썸네일과 커버를 IM101로 거부하지 않고 건너뛰어 빈 결과를 돌려준다")
+    fun `수정 업로드 - null과 빈 썸네일·커버 건너뜀`() {
+        val entityResults = listOf(emptyFile("t.png"), null).map {
+            s3ImageUploadService.uploadEntityImagesForUpdate(it, listOf(emptyFile("a.png")), "event-images")
+        }
+        val fanNoteResults = listOf(emptyFile("c.png"), null).map {
+            s3ImageUploadService.uploadFanNoteImagesForUpdate(it, null)
+        }
+
+        assertThat(entityResults).containsOnly(EntityImagesUpdateUploadResult(null, emptyList()))
+        assertThat(fanNoteResults).containsOnly(FanNoteImagesUploadResult(null, emptyList()))
+        verifyNoInteractions(s3Client)
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(UpdateUpload::class)
+    @DisplayName("수정 업로드는 뒤 파일이 IM103이면 앞서 올린 키를 모두 deleteObject로 지운 뒤 IM103을 던진다")
+    fun `수정 업로드 뒤 파일 형식 오류 - 앞서 올린 키 삭제`(upload: UpdateUpload) {
+        val error = assertThrows<ImageException> {
+            uploadForUpdate(upload, pngFile("first.png"), listOf(pngFile("second.png"), bmpFile()))
+        }
+
+        assertThat(error.errorCode).isEqualTo(ImageErrorCode.IMAGE_INVALID_FORMAT)
+        assertThat(capturedKeys()).hasSize(2)
+        assertThat(deletedObjects()).containsExactlyElementsOf(capturedKeys().map { BUCKET to it })
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(UpdateUpload::class)
+    @DisplayName("수정 업로드는 두 번째 putObject가 실패하면 첫 키만 지우고 그 예외 객체를 그대로 던진다")
+    fun `수정 업로드 두 번째 putObject 실패 - 첫 키 삭제와 같은 예외`(upload: UpdateUpload) {
+        val failure = SdkClientException.create("S3 업로드 실패")
+        failPutObjectAfter(1, failure)
+
+        val thrown = assertThrows<SdkClientException> {
+            uploadForUpdate(upload, pngFile("first.png"), listOf(pngFile("second.png")))
+        }
+
+        assertThat(thrown).isSameAs(failure)
+        assertThat(deletedObjects()).containsExactly(BUCKET to capturedKeys().first())
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(UpdateUpload::class)
+    @DisplayName("수정 업로드는 두 번째 파일을 읽다가 체크 예외 IOException이 나도 첫 키를 지우고 그 예외 객체를 그대로 던진다")
+    fun `수정 업로드 두 번째 파일 읽기 실패 - 체크 예외도 첫 키 삭제`(upload: UpdateUpload) {
+        val failure = IOException("파일 읽기 실패")
+
+        val thrown = assertThrows<IOException> {
+            uploadForUpdate(upload, pngFile("first.png"), listOf(unreadableFile("second.png", failure)))
+        }
+
+        assertThat(thrown).isSameAs(failure)
+        assertThat(deletedObjects()).containsExactly(BUCKET to capturedKeys().single())
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(UpdateUpload::class)
+    @DisplayName("수정 업로드 실패 정리에서 deleteObject가 실패해도 남은 키를 마저 지우려 하고 원래 예외 객체를 던진다")
+    fun `수정 업로드 정리 중 삭제 실패 - 원래 예외 전파`(upload: UpdateUpload) {
+        val failure = SdkClientException.create("S3 업로드 실패")
+        failPutObjectAfter(2, failure)
+        whenever(s3Client.deleteObject(any<Consumer<DeleteObjectRequest.Builder>>()))
+            .thenThrow(SdkClientException.create("S3 삭제 실패"))
+
+        val thrown = assertThrows<SdkClientException> {
+            uploadForUpdate(upload, pngFile("first.png"), listOf(pngFile("second.png"), pngFile("third.png")))
+        }
+
+        assertThat(thrown).isSameAs(failure)
+        assertThat(deletedObjects()).containsExactlyElementsOf(capturedKeys().take(2).map { BUCKET to it })
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(UpdateUpload::class)
+    @DisplayName("수정 업로드는 첫 파일이 IM103이면 올린 것이 없어 S3를 부르지 않는다")
+    fun `수정 업로드 첫 파일 형식 오류 - S3 호출 없음`(upload: UpdateUpload) {
+        val error = assertThrows<ImageException> {
+            uploadForUpdate(upload, bmpFile(), listOf(pngFile("second.png")))
+        }
+
+        assertThat(error.errorCode).isEqualTo(ImageErrorCode.IMAGE_INVALID_FORMAT)
+        verifyNoInteractions(s3Client)
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(UpdateUpload::class)
+    @DisplayName("수정 업로드는 첫 putObject가 실패하면 지울 키가 없어 deleteObject 없이 그 예외 객체를 던진다")
+    fun `수정 업로드 첫 putObject 실패 - 삭제 없음`(upload: UpdateUpload) {
+        val failure = SdkClientException.create("S3 업로드 실패")
+        failPutObjectAfter(0, failure)
+
+        val thrown = assertThrows<SdkClientException> {
+            uploadForUpdate(upload, pngFile("first.png"), listOf(pngFile("second.png")))
+        }
+
+        assertThat(thrown).isSameAs(failure)
+        verifyNothingDeleted()
+    }
+
+    @Test
+    @DisplayName("현재 동작: 생성 업로드(다건·엔티티·덕질노트)는 뒤 파일이 IM103이어도 앞서 올린 객체를 지우지 않는다")
+    fun `생성 업로드 뒤 파일 형식 오류 - 현재 동작 앞서 올린 객체 남김`() {
+        val uploads: List<() -> Unit> = listOf(
+            { s3ImageUploadService.uploadImages(listOf(pngFile("a.png"), bmpFile()), "feed-images") },
+            { s3ImageUploadService.uploadEntityImages(pngFile("t.png"), listOf(bmpFile()), "event-images") },
+            { s3ImageUploadService.uploadFanNoteImages(pngFile("c.png"), listOf(bmpFile())) }
+        )
+
+        val errors = uploads.map { upload -> assertThrows<ImageException> { upload() } }
+
+        assertThat(errors.map { it.errorCode }).containsOnly(ImageErrorCode.IMAGE_INVALID_FORMAT)
+        assertThat(capturedKeys()).hasSize(3)
+        verifyNothingDeleted()
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @CsvSource(
+        "https://cdn.test.com/feed-images/a.png, feed-images/a.png",
+        "https://test-bucket.s3.ap-northeast-2.amazonaws.com/feed-images/a.png, feed-images/a.png"
+    )
+    @DisplayName("delete는 CloudFront·S3 URL의 경로에서 앞 슬래시를 뗀 값을 키로 버킷에서 지운다")
+    fun `delete - URL 경로를 키로 삭제`(url: String, key: String) {
+        s3ImageUploadService.delete(url)
+
+        assertThat(deletedObjects()).containsExactly(BUCKET to key)
+    }
+
+    @Test
+    @DisplayName("현재 동작: delete는 호스트를 보지 않아 다른 호스트 URL도 그 경로를 키로 버킷에서 지운다")
+    fun `delete 다른 호스트 - 현재 동작 경로를 키로 삭제`() {
+        s3ImageUploadService.delete("https://other.example.com/profile-images/a.png")
+
+        assertThat(deletedObjects()).containsExactly(BUCKET to "profile-images/a.png")
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @ValueSource(strings = ["https://cdn.test.com/", "https://cdn.test.com"])
+    @DisplayName("delete는 URL 경로가 비면 S3를 부르지 않는다")
+    fun `delete 빈 경로 - 삭제 안 함`(url: String) {
+        s3ImageUploadService.delete(url)
+
+        verifyNoInteractions(s3Client)
+    }
+
+    @ParameterizedTest(name = "{displayName} [cloudfrontDomain \"{0}\"]")
+    @ValueSource(strings = ["", " "])
+    @DisplayName("CloudFront 도메인이 비면 S3Utilities의 버킷 URL을 돌려주고 그 URL을 지우면 같은 키를 지운다")
+    fun `CloudFront 도메인 없음 - S3 URL과 삭제 키`(cloudfrontDomain: String) {
+        whenever(s3Client.utilities()).thenReturn(standardEndpointUtilities())
+        val service = S3ImageUploadService(s3Client, s3Properties.copy(cloudfrontDomain = cloudfrontDomain))
+
+        val result = service.uploadImage(pngFile("a.png"), "feed-images")
+        service.delete(result.url)
+
+        val key = capturedKeys().single()
+        assertThat(result.url).isEqualTo("https://test-bucket.s3.ap-northeast-2.amazonaws.com/$key")
+        assertThat(deletedObjects()).containsExactly(BUCKET to key)
+    }
+
+    private fun assertRejectedWithoutUpload(expected: ImageErrorCode, upload: () -> Unit) {
+        val error = assertThrows<ImageException> { upload() }
+
+        assertThat(error.errorCode).isEqualTo(expected)
+        verify(s3Client, never()).putObject(any<PutObjectRequest>(), any<RequestBody>())
+    }
+
+    private fun uploadForUpdate(upload: UpdateUpload, first: MultipartFile, rest: List<MultipartFile>): Any =
+        when (upload) {
+            UpdateUpload.ENTITY -> s3ImageUploadService.uploadEntityImagesForUpdate(first, rest, "event-images")
+            UpdateUpload.FAN_NOTE -> s3ImageUploadService.uploadFanNoteImagesForUpdate(first, rest)
+        }
+
+    private fun failPutObjectAfter(successes: Int, failure: RuntimeException) {
+        var calls = 0
+        whenever(s3Client.putObject(any<PutObjectRequest>(), any<RequestBody>())).thenAnswer {
+            calls += 1
+            if (calls > successes) throw failure
+            PutObjectResponse.builder().build()
+        }
+    }
+
+    private fun assertKeysInOneFolder(prefix: String, vararg fileNames: String): List<String> {
+        val keys = capturedKeys()
+        assertThat(keys).hasSize(fileNames.size)
+        keys.zip(fileNames).forEach { (key, fileName) -> assertThat(key).matches("$prefix/$DATE_FOLDER/$fileName") }
+        assertThat(keys.map { it.substringBeforeLast('/') }.distinct()).hasSize(1)
+        return keys
+    }
+
+    private fun cdnUrl(key: String): String = "https://cdn.test.com/$key"
+
+    private fun capturedKeys(): List<String> = capturedRequests().map { it.key() }
+
+    private fun capturedRequests(): List<PutObjectRequest> {
         val captor = argumentCaptor<PutObjectRequest>()
         verify(s3Client, atLeastOnce()).putObject(captor.capture(), any<RequestBody>())
-        return captor.allValues.map { it.key() }
+        return captor.allValues
     }
+
+    private fun capturedBodies(): List<List<Byte>> {
+        val captor = argumentCaptor<RequestBody>()
+        verify(s3Client, atLeastOnce()).putObject(any<PutObjectRequest>(), captor.capture())
+        return captor.allValues.map { body ->
+            body.contentStreamProvider().newStream().use { it.readAllBytes().toList() }
+        }
+    }
+
+    private fun deletedObjects(): List<Pair<String, String>> {
+        val captor = argumentCaptor<Consumer<DeleteObjectRequest.Builder>>()
+        verify(s3Client, atLeastOnce()).deleteObject(captor.capture())
+        return captor.allValues
+            .map { DeleteObjectRequest.builder().applyMutation(it).build() }
+            .map { it.bucket() to it.key() }
+    }
+
+    private fun verifyNothingDeleted() {
+        verify(s3Client, never()).deleteObject(any<Consumer<DeleteObjectRequest.Builder>>())
+    }
+
+    private fun standardEndpointUtilities(): S3Utilities = S3Utilities.builder()
+        .region(Region.AP_NORTHEAST_2)
+        .fipsEnabled(false)
+        .dualstackEnabled(false)
+        .build()
 
     private fun pngFile(fileName: String): MockMultipartFile = fileOf(fileName, pngBytes())
 
     private fun emptyFile(fileName: String): MockMultipartFile = fileOf(fileName, ByteArray(0))
 
-    private fun fileOf(fileName: String, bytes: ByteArray): MockMultipartFile =
-        MockMultipartFile("image", fileName, "image/png", bytes)
+    private fun bmpFile(): MockMultipartFile = MockMultipartFile("image", "photo.bmp", "image/bmp", imageBytes("bmp"))
+
+    private fun unreadableFile(fileName: String, failure: IOException): MultipartFile {
+        return object : MockMultipartFile("image", fileName, "image/png", pngBytes()) {
+            override fun getBytes(): ByteArray = throw failure
+        }
+    }
+
+    private fun fileOf(fileName: String, bytes: ByteArray, contentType: String? = "image/png"): MockMultipartFile =
+        MockMultipartFile("image", fileName, contentType, bytes)
 
     private fun truncatedPng(): ByteArray = pngBytes().let { it.copyOf(it.size / 2) }
+
+    private fun pngPaddedTo(size: Int): ByteArray = pngBytes().copyOf(size)
 
     private fun pngBytes(): ByteArray = imageBytes("png")
 
@@ -152,5 +590,22 @@ class S3ImageUploadServiceTest {
         val output = ByteArrayOutputStream()
         ImageIO.write(BufferedImage(10, 20, BufferedImage.TYPE_INT_RGB), format, output)
         return output.toByteArray()
+    }
+
+    enum class UpdateUpload(private val label: String) {
+        ENTITY("엔티티 수정 업로드"),
+        FAN_NOTE("덕질노트 수정 업로드");
+
+        override fun toString(): String = label
+    }
+
+    companion object {
+        private const val BUCKET = "test-bucket"
+        private const val MAX_FILE_SIZE = 10 * 1024 * 1024
+        private const val SINGLE_FILE_NAME = """\d{14}_[0-9a-f]{32}"""
+        private const val DATE_FOLDER = """\d{4}-\d{2}-\d{2}-[0-9a-f]{8}"""
+        private val NOT_AN_IMAGE: ByteArray = "not-an-image".toByteArray()
+        private val LOSSLESS_WEBP_1X1: ByteArray =
+            Base64.getDecoder().decode("UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==")
     }
 }
