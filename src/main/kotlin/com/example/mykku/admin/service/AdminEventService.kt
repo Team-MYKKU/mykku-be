@@ -123,7 +123,7 @@ class AdminEventService(
 
     companion object {
         private const val EVENT_IMAGE_PATH = "event-images"
-        private val CREATABLE_TYPES = setOf(EventType.GENERAL, EventType.ATTENDANCE)
+        private val CREATABLE_TYPES = setOf(EventType.GENERAL, EventType.ATTENDANCE, EventType.GOOGLE_FORM)
 
         fun creatableTypes(): List<EventType> = EventType.entries.filter { it in CREATABLE_TYPES }
     }

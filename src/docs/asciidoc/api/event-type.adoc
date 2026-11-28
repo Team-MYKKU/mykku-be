@@ -1,14 +1,50 @@
+[[event-type-my-status]]
+=== 내 이벤트 상태 조회
+
+이벤트 상세 화면에서 어떤 참여 버튼을 어떤 상태로 그릴지 알려 줍니다. 유형(`type`), 참여 가능 여부(`isInProgress`), 내 출석 현황(`attendance`), 내 응모 상태(`entry`)를 한 번에 줍니다. <<event-detail,이벤트 상세 조회>>와 함께(병렬로) 부르세요. 상세 조회 응답에는 유형이 없습니다.
+
+* *인증 필요*: 토큰이 없거나 유효하지 않으면(만료 포함) 401 `AU201` (<<overview-error-response,공통 에러>> 참고). 숫자가 아닌 `eventId` 는 토큰이 없어도 400 `C106` 입니다.
+* *모든 이벤트에서 조회*: 유형·기간과 관계없이(시작 전·종료 뒤 포함) 200 입니다. 아이디·닉네임을 설정하지 않은 회원도 조회할 수 있습니다. 이 API만의 에러는 존재하지 않는 이벤트(404 `EV001`)뿐이고, 조회는 아무것도 기록하지 않습니다.
+* *유형별 응답*
+** `ATTENDANCE`: `attendance` 에 내 출석 현황이 있고 `entry` 는 `null` 입니다. 버튼은 `attendance.isAttendable` 로 열고, 누르면 <<event-type-attendance,출석체크>>를 부릅니다.
+** `GOOGLE_FORM`: `attendance` · `entry` 가 모두 `null` 입니다(<<event-type-my-status-general>>). 버튼은 `isInProgress` 로 열고, 누르면 <<event-type-google-form,구글폼 링크 조회>>를 부릅니다.
+** `GENERAL`: 앱 안에서 참여하지 않는 일반 이벤트입니다. `attendance` · `entry` 가 모두 `null` 이고 참여 버튼이 없습니다.
+** `ENTRY`: `entry` 에 내 응모 상태가 있고 `attendance` 는 `null` 입니다. 응모 기능 출시 전에는 응모 유형 이벤트가 만들어지지 않습니다.
+** 앞으로 유형이 늘 수 있으니 모르는 `type` 값은 `GENERAL` 처럼(버튼 없음) 다룹니다.
+* *참여 가능 여부*: `isInProgress` 는 서버 기준(KST) `startedAt ≤ 지금 < expiredAt` 인지입니다. 목록·상세의 `status=ACTIVE` 는 시작 전 이벤트도 포함하므로 버튼을 열지 판단하는 데 쓰지 마세요. 종료 일시가 23:59:59 이면 마지막 1초는 참여 기간이 아닙니다.
+* *출석 현황*: `attendance` 의 값은 출석체크 성공 응답과 같은 규칙으로 계산합니다. 오늘 아직 출석하지 않았으면 `hasAttendedToday` 는 `false`, 진행 중이면 `isAttendable` 은 `true` 이고, `consecutiveAttendanceDays` 는 어제까지 끊김 없이 이어진 일수(오늘 출석하면 이어질 값)입니다. 시작 전에는 연속 일수가 0이고 출석할 수 없으며, 종료 뒤에는 마지막 날까지 이어진 일수(마지막 날을 빠졌으면 0)입니다. `isAttendable` 은 아이디·닉네임 설정 여부를 보지 않으므로 미설정 회원은 `true` 여도 출석 요청이 403 `MB201` 입니다.
+* *null이 되는 값*: `attendance` 는 출석체크 유형에서만, `entry` 는 응모 유형에서만 있습니다. 출석체크 이벤트라도 기간이 빈 이벤트(`startedAt ≥ expiredAt`)는 `attendance.periodStartDate` · `attendance.periodEndDate` 가 `null` 입니다.
+* *공통 상태 응답*: 이 응답 모양은 <<event-type-attendance,출석체크>> 성공 응답과 같습니다. 출석한 뒤에는 출석 응답으로 화면을 갱신하면 되고, 이 API를 다시 부를 필요가 없습니다.
+
+operation::event-type/my-status/200[snippets='http-request,request-headers,path-parameters,http-response,response-fields']
+
+[[event-type-my-status-general]]
+==== 출석·응모가 없는 유형의 응답
+
+일반(`GENERAL`)·구글폼(`GOOGLE_FORM`) 이벤트의 응답입니다. `attendance` · `entry` 가 모두 `null` 입니다.
+
+include::{snippets}/event-type/my-status/general/http-response.adoc[]
+
+[[event-type-my-status-error]]
+==== 에러 응답
+
+.`EVENT_NOT_FOUND` · 404 · EV001 — 존재하지 않는 이벤트 ID (0 이하 포함)
+[%collapsible]
+====
+include::{snippets}/event-type/my-status/EVENT_NOT_FOUND/http-response.adoc[]
+====
+
 [[event-type-attendance]]
 === 출석체크
 
-출석체크(`ATTENDANCE`) 이벤트에 오늘 출석합니다. 요청 본문은 없습니다.
+출석체크(`ATTENDANCE`) 이벤트에 오늘 출석합니다. 요청 본문은 없습니다. 출석 전 상태(오늘 출석 여부·총·연속 일수)는 <<event-type-my-status,내 이벤트 상태 조회>>로 확인합니다.
 
 * *인증 필요*: 토큰이 없거나 유효하지 않으면(만료 포함) 401 `AU201` (<<overview-error-response,공통 에러>> 참고). 숫자가 아닌 `eventId` 는 토큰이 없어도 400 `C106` 입니다.
 * *프로필 설정 필요*: 아이디와 닉네임을 모두 설정한 회원만 출석할 수 있습니다. 설정하지 않았으면 403 `MB201` 이므로 <<member-setup-profile,프로필 설정>> 화면으로 안내하세요. 자동 로그인 뒤에는 <<member-get-my-profile,내 프로필 조회>>의 `memberId` · `nickname` 이 둘 다 있는지로 판단합니다.
 * *하루 기준*: 하루는 기기 시간대와 관계없이 서버 기준 KST(Asia/Seoul) 자정으로 나뉩니다. 출석 날짜는 서버가 출석을 처리하며 읽은 KST 시각으로 정해집니다. 자정 무렵에는 응답을 자정 뒤에 받아도 전날로, 기기 시계로 자정 전에 보냈어도 다음 날로 기록될 수 있으니 기록된 날짜는 응답의 `attendance.today` 로 확인하세요.
 * *출석 가능 기간*: `startedAt ≤ 지금 < expiredAt` (KST)일 때만 출석할 수 있고, 시작 전이거나 종료된 뒤에는 400 `EV102` 입니다. 종료 일시가 23:59:59 이면 마지막 1초는 출석할 수 없습니다. 목록·상세의 `status=ACTIVE` 는 시작 전 이벤트도 포함하므로 출석 버튼을 열지 판단하는 데 쓰지 마세요.
 * *하루 한 번*: 같은 이벤트에 같은 날 다시 출석하면 409 `EV304` 입니다. 버튼을 연타하거나 두 기기에서 거의 동시에 보내도 한 건만 기록되고, 나머지 요청은 같은 `EV304` 를 받습니다(아주 드물게 `C301`, 아래 *드문 경합* 참고). 에러 응답에는 출석 일수가 없습니다.
-* *응답*: 출석한 뒤의 내 이벤트 상태입니다. 이 응답 모양(`eventId`, `type`, `isInProgress`, `attendance`, `entry`)은 이벤트 유형별 API가 함께 쓰는 공통 상태 응답입니다. 출석 성공 응답에서 `attendance` 와 기간 날짜는 항상 있고, `attendance.hasAttendedToday` 는 항상 `true`, `attendance.isAttendable` 은 항상 `false`, `entry` 는 항상 `null` 입니다. 같은 모양을 쓰는 다른 API에서는 유형·기간에 따라 `attendance`, 기간 날짜(`periodStartDate` · `periodEndDate`), `entry` 가 `null` 일 수 있으니 앱 모델에서는 모두 null 가능으로 둡니다.
+* *응답*: 출석한 뒤의 내 이벤트 상태입니다. 이 응답 모양(`eventId`, `type`, `isInProgress`, `attendance`, `entry`)은 <<event-type-my-status,내 이벤트 상태 조회>>와 같은 공통 상태 응답이니, 출석한 뒤에는 이 응답으로 화면을 갱신합니다. 출석 성공 응답에서 `attendance` 와 기간 날짜는 항상 있고, `attendance.hasAttendedToday` 는 항상 `true`, `attendance.isAttendable` 은 항상 `false`, `entry` 는 항상 `null` 입니다. 같은 모양을 쓰는 다른 API에서는 유형·기간에 따라 `attendance`, 기간 날짜(`periodStartDate` · `periodEndDate`), `entry` 가 `null` 일 수 있으니 앱 모델에서는 모두 null 가능으로 둡니다.
 * *총·연속 일수*: 총 일수는 출석할 수 있는 날짜(`periodStartDate` ~ `periodEndDate`) 안의 출석 날짜 수이고, 빠진 날이 있어도 줄지 않습니다. 연속 일수는 오늘부터 하루씩 거꾸로 끊김 없이 이어진 출석 날짜 수이며, 하루라도 빠지면 다시 1부터 셉니다. 관리자가 기간을 바꾸면 바뀐 기간 안의 날짜만 다시 셉니다.
 * *드문 경합*: 처리 중에 이벤트가 삭제되거나 회원이 탈퇴하면 409 `C302` 입니다. 같은 회원의 출석 요청이 동시에 처리되다가 먼저 처리하던 요청이 실패하거나 락 대기가 길어지는 아주 드문 경우 409 `C301` 이 올 수 있습니다. 잠시 뒤 다시 시도하면 됩니다(이미 기록됐다면 `EV304`).
 * *검증 순서*: 경로 변수 형식(C106) → 인증(AU201) → 이벤트 존재(EV001) → 유형(EV108) → 출석 가능 기간(EV102) → 프로필(MB201) → 오늘 출석 여부(EV304) 순서로 확인하며, 가장 먼저 걸린 에러 하나만 반환됩니다.
@@ -53,4 +89,46 @@ include::{snippets}/event-type/attendance/ALREADY_ATTENDED_TODAY/http-response.a
 [%collapsible]
 ====
 include::{snippets}/event-type/attendance/DATA_INTEGRITY_VIOLATION/http-response.adoc[]
+====
+
+[[event-type-google-form]]
+=== 구글폼 링크 조회
+
+구글폼(`GOOGLE_FORM`) 이벤트의 구글폼 응답 링크를 줍니다. 앱은 받은 `googleFormUrl` 을 웹뷰나 외부 브라우저로 엽니다.
+
+* *인증 필요*: 토큰이 없거나 유효하지 않으면(만료 포함) 401 `AU201` (<<overview-error-response,공통 에러>> 참고). 숫자가 아닌 `eventId` 는 토큰이 없어도 400 `C106` 입니다.
+* *프로필 설정 필요*: 아이디와 닉네임을 모두 설정한 회원만 링크를 받을 수 있습니다. 폼의 '앱 아이디' 문항에 적을 아이디가 필요하기 때문입니다. 설정하지 않았으면 403 `MB201` 이므로 <<member-setup-profile,프로필 설정>> 화면으로 안내하세요.
+* *참여 가능 기간*: `startedAt ≤ 지금 < expiredAt` (KST)일 때만 링크를 줍니다. 시작 전이거나 종료된 뒤에는 400 `EV102` 입니다. 버튼은 <<event-type-my-status,내 이벤트 상태 조회>>의 `isInProgress` 로 미리 막을 수 있습니다.
+* *링크*: 관리자가 등록한 https 응답 링크(`docs.google.com/forms/…/viewform` 또는 `forms.gle/…`)를 그대로 줍니다. 미리 채우기 쿼리(`?usp=pp_url&entry.…`)가 있으면 그대로 붙어 있습니다. 구글 로그인이 필요한 폼(응답 1회 제한 등)은 웹뷰에서 열리지 않을 수 있습니다.
+* *제출 기록 없음*: 서버는 폼 제출 여부를 알 수 없어 기록하지 않습니다. 링크 조회도 아무것도 기록하지 않으므로 여러 번 불러도 됩니다. 폼에 앱 아이디(<<member-get-my-profile,내 프로필 조회>>의 `memberId`)를 적게 하고, 운영자가 그 아이디로 당첨자를 정합니다.
+* *드문 서버 오류*: 구글폼 유형인데 링크가 저장돼 있지 않은 데이터 오류면 500 `C402` (<<overview-error-response,공통 에러>>)입니다.
+* *검증 순서*: 경로 변수 형식(C106) → 인증(AU201) → 이벤트 존재(EV001) → 유형(EV108) → 참여 가능 기간(EV102) → 프로필(MB201) 순서로 확인하며, 가장 먼저 걸린 에러 하나만 반환됩니다.
+
+operation::event-type/google-form/200[snippets='http-request,request-headers,path-parameters,http-response,response-fields']
+
+[[event-type-google-form-error]]
+==== 에러 응답
+
+.`EVENT_NOT_FOUND` · 404 · EV001 — 존재하지 않는 이벤트 ID (0 이하 포함)
+[%collapsible]
+====
+include::{snippets}/event-type/google-form/EVENT_NOT_FOUND/http-response.adoc[]
+====
+
+.`EVENT_TYPE_MISMATCH` · 400 · EV108 — 구글폼(`GOOGLE_FORM`)이 아닌 이벤트
+[%collapsible]
+====
+include::{snippets}/event-type/google-form/EVENT_TYPE_MISMATCH/http-response.adoc[]
+====
+
+.`EVENT_NOT_ACTIVE` · 400 · EV102 — 시작 전이거나 종료된 이벤트 (`startedAt ≤ 지금 < expiredAt` 밖, KST)
+[%collapsible]
+====
+include::{snippets}/event-type/google-form/EVENT_NOT_ACTIVE/http-response.adoc[]
+====
+
+.`PROFILE_NOT_COMPLETED` · 403 · MB201 — 아이디 또는 닉네임을 설정하지 않은 회원
+[%collapsible]
+====
+include::{snippets}/event-type/google-form/PROFILE_NOT_COMPLETED/http-response.adoc[]
 ====
