@@ -1,6 +1,7 @@
 package com.example.mykku.feed.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.block.adapter.output.persistence.entity.MemberBlockJpaEntity
 import com.example.mykku.block.adapter.output.persistence.repository.MemberBlockJpaRepository
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
@@ -10,6 +11,7 @@ import com.example.mykku.feed.adapter.output.persistence.FeedCommentJpaRepositor
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberErrorCode
@@ -18,6 +20,7 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.notNullValue
 import org.junit.jupiter.api.DisplayName
@@ -108,6 +111,9 @@ class FeedControllerTest : BaseControllerTest() {
             .post("/api/v1/feeds")
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
+
+        assertThat(feedJpaRepository.count()).isZero()
     }
 
     @Test
@@ -224,6 +230,7 @@ class FeedControllerTest : BaseControllerTest() {
             )
         )
         val authHeader = getBearerToken(member.id)
+        val (comment, reply) = saveCommentAndReply(feed, member)
 
         // when & then
         RestAssured.given()
@@ -236,6 +243,14 @@ class FeedControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("message", equalTo("댓글 목록을 성공적으로 조회했습니다."))
             .body("data", notNullValue())
+            .body("data.totalElements", equalTo(1))
+            .body("data.comments.id", contains(comment.id!!.toInt()))
+            .body("data.comments[0].content", equalTo("정상 조회 댓글"))
+            .body("data.comments[0].author.memberId", equalTo("testmemberid2"))
+            .body("data.comments[0].author.nickname", equalTo("Member1"))
+            .body("data.comments[0].replyCount", equalTo(1))
+            .body("data.comments[0].replies.id", contains(reply.id!!.toInt()))
+            .body("data.comments[0].replies[0].content", equalTo("정상 조회 답글"))
     }
 
     @Test
@@ -472,6 +487,16 @@ class FeedControllerTest : BaseControllerTest() {
             FeedCommentJpaEntity(content = "댓글", feed = feed, member = member, parentComment = parent)
         )
 
+    private fun saveCommentAndReply(feed: FeedJpaEntity, member: MemberJpaEntity): List<FeedCommentJpaEntity> {
+        val comment = feedCommentJpaRepository.save(
+            FeedCommentJpaEntity(content = "정상 조회 댓글", feed = feed, member = member)
+        )
+        val reply = feedCommentJpaRepository.save(
+            FeedCommentJpaEntity(content = "정상 조회 답글", feed = feed, member = member, parentComment = comment)
+        )
+        return listOf(comment, reply)
+    }
+
     private fun saveCommentMember(memberId: String, role: RoleJpaEntity?): MemberJpaEntity =
         memberJpaRepository.save(
             MemberJpaEntity(
@@ -618,6 +643,8 @@ class FeedControllerTest : BaseControllerTest() {
             .then()
             .statusCode(200)
             .body("message", equalTo("피드가 성공적으로 삭제되었습니다."))
+
+        assertThat(feedJpaRepository.existsById(feed.id!!)).isFalse()
     }
 
     @Test
@@ -674,6 +701,9 @@ class FeedControllerTest : BaseControllerTest() {
             .delete("/api/v1/feeds/{feedId}", feed.id)
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
+
+        assertThat(feedJpaRepository.existsById(feed.id!!)).isTrue()
     }
 
     @Test
@@ -725,6 +755,9 @@ class FeedControllerTest : BaseControllerTest() {
             .delete("/api/v1/feeds/{feedId}", feed.id)
             .then()
             .statusCode(403)
+            .body("code", equalTo(FeedErrorCode.FEED_FORBIDDEN_ACCESS.code))
+
+        assertThat(feedJpaRepository.existsById(feed.id!!)).isTrue()
     }
 
     @Test
@@ -752,5 +785,6 @@ class FeedControllerTest : BaseControllerTest() {
             .delete("/api/v1/feeds/{feedId}", nonExistentFeedId)
             .then()
             .statusCode(404)
+            .body("code", equalTo(FeedErrorCode.FEED_NOT_FOUND.code))
     }
 }
