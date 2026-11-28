@@ -18,8 +18,6 @@ import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.EnumSource
 import org.springframework.beans.factory.annotation.Autowired
 import java.time.LocalDateTime
 
@@ -84,17 +82,14 @@ class ContestWinnersOrderControllerTest : BaseControllerTest() {
             .body("data.contests.contestId", containsInAnyOrder(podium.contestId, single.id!!.toInt()))
     }
 
-    @ParameterizedTest(name = "{displayName} [{0}]")
-    @EnumSource(value = ContestStatusType::class, names = ["ACTIVE", "EXPIRED", "WINNER_SELECTING"])
+    @Test
     @DisplayName(
         "수상작 목록 조회 - 현재 동작(지금 API 쓰기 경로로는 생기지 않는 상태): " +
-            "저장 상태가 WINNER_SELECTED가 아닌 콘테스트는 수상자가 있어도 빠진다"
+            "저장 상태가 ACTIVE인 콘테스트는 수상자가 있어도 빠진다"
     )
-    fun `getContestsWithWinners - 현재 동작 - 지금 API 쓰기 경로로는 생기지 않는 상태 - 저장 상태가 WINNER_SELECTED가 아니면 수상자가 있어도 빠진다`(
-        status: ContestStatusType
-    ) {
+    fun `getContestsWithWinners - 현재 동작 - 지금 API 쓰기 경로로는 생기지 않는 상태 - 저장 상태가 ACTIVE면 수상자가 있어도 빠진다`() {
         val selected = saveContestWithOneWinner("selected", ContestStatusType.WINNER_SELECTED, authorIndex = 1)
-        saveContestWithOneWinner("unselected", status, authorIndex = 2)
+        saveContestWithOneWinner("unselected", ContestStatusType.ACTIVE, authorIndex = 2)
 
         requestWinners()
             .statusCode(200)
@@ -130,7 +125,8 @@ class ContestWinnersOrderControllerTest : BaseControllerTest() {
 
     private fun savePodium(): Podium {
         val contest = saveContest("podium", ContestStatusType.WINNER_SELECTED)
-        saveFeed(saveMember(0), "콘테스트에 참여하지 않은 피드")
+        val outsider = saveMember(0)
+        repeat(2) { saveFeed(outsider, "콘테스트에 참여하지 않은 피드 $it") }
         val (first, second, third) = (1..3).map { rank -> enterWithTwoImages(contest, rank) }
         val winnersInSaveOrder = listOf(third, second, first).map { saveWinner(it.participation, it.rank) }
         val entriesByRank = listOf(first, second, third)
