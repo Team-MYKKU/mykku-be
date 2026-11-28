@@ -10,6 +10,7 @@ import com.example.mykku.contest.adapter.output.persistence.repository.ContestPa
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestWinnerAnnouncementJpaRepository
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestWinnerJpaRepository
 import com.example.mykku.contest.domain.vo.ContestStatusType
+import com.example.mykku.contest.exception.ContestErrorCode
 import java.time.LocalDate
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
@@ -374,6 +375,7 @@ class ContestWinnerControllerTest : BaseControllerTest() {
             .get("/api/v1/contests/{contestId}/winner-announcement", contest.id)
             .then()
             .statusCode(404)
+            .body("code", equalTo(ContestErrorCode.WINNER_ANNOUNCEMENT_NOT_FOUND.code))
     }
 
     private fun createAndSaveContest(
