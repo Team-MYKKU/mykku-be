@@ -59,6 +59,7 @@ class AdminEventCrossEventIsolationTest : BaseControllerTest() {
             .body("data.removedCount", equalTo(1))
 
         assertThat(winnerMemberIdsOf(targetId)).containsExactlyInAnyOrder("memberA", "memberC")
+        assertThat(participationMemberIdsOf(targetId)).containsExactlyInAnyOrder("memberA", "memberC")
         assertThat(rowIdsOf(otherId)).isEqualTo(otherBefore)
     }
 
@@ -182,6 +183,15 @@ class AdminEventCrossEventIsolationTest : BaseControllerTest() {
         return jdbcTemplate.queryForList(
             "SELECT m.member_id FROM event_winner w JOIN event_participation p ON p.id = w.participation_id " +
                 "LEFT JOIN member m ON m.id = p.member_id WHERE w.event_id = ?",
+            String::class.java,
+            eventId
+        )
+    }
+
+    private fun participationMemberIdsOf(eventId: Long): List<String?> {
+        return jdbcTemplate.queryForList(
+            "SELECT m.member_id FROM event_participation p LEFT JOIN member m ON m.id = p.member_id " +
+                "WHERE p.event_id = ?",
             String::class.java,
             eventId
         )
