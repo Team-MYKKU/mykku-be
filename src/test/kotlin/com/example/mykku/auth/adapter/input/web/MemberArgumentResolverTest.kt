@@ -137,6 +137,15 @@ class MemberArgumentResolverTest : BaseControllerTest() {
     }
 
     @Test
+    fun `필수 인증에 서버 키로 서명한 만료 액세스 토큰을 보내면 401 AU201이다`() {
+        val member = createAndSaveMember(memberId = "expiredaccess", email = "expiredaccess@example.com")
+
+        getMyProfile(JwtTestTokens.bearer(jwtTestTokens.expiredAccess(member.id)))
+            .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
+    }
+
+    @Test
     fun `필수 인증에 소문자 bearer 접두사로 유효한 액세스 토큰을 보내면 401 AU201이다`() {
         val member = createAndSaveMember(memberId = "lowerbearer", email = "lowerbearer@example.com")
 

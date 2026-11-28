@@ -126,6 +126,22 @@ class AuthControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("리프레시 토큰으로 액세스 토큰 재발급 - 서버 키로 서명한 만료 리프레시 토큰")
+    fun `refreshToken - 서버 키로 서명한 만료 리프레시 토큰으로 요청하면 AU202로 실패한다`() {
+        val member = createMember("expiredrefresh")
+        val request = RefreshTokenRequest(refreshToken = jwtTestTokens.expiredRefresh(member.id))
+
+        RestAssured.given()
+            .contentType(ContentType.JSON)
+            .body(request)
+            .`when`()
+            .post("/api/v1/auth/refresh")
+            .then()
+            .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.INVALID_TOKEN.code))
+    }
+
+    @Test
     @DisplayName("리프레시 토큰으로 액세스 토큰 재발급 - 존재하지 않는 회원")
     fun `refreshToken - 존재하지 않는 회원의 리프레시 토큰으로 요청시 실패한다`() {
         // given
