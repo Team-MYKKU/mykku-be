@@ -3,10 +3,12 @@ package com.example.mykku.feed.adapter.input.web
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.block.adapter.output.persistence.entity.MemberBlockJpaEntity
 import com.example.mykku.block.adapter.output.persistence.repository.MemberBlockJpaRepository
+import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.feed.adapter.output.persistence.FeedCommentJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.like.adapter.output.persistence.LikeFeedCommentJpaRepository
 import com.example.mykku.like.adapter.output.persistence.entity.LikeFeedCommentJpaEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
@@ -18,6 +20,8 @@ import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDateTime
@@ -115,6 +119,43 @@ class FeedCommentListControllerTest : BaseControllerTest() {
             .hasLikes(replyPath(scenario.popular, scenario.viewerLikedReply), count = 1, liked = false)
             .hasLikes(commentPath(scenario.plain), count = 0, liked = false)
             .hasLikes(commentPath(scenario.hidden), count = 1, liked = false)
+    }
+
+    @Test
+    @DisplayName("피드 댓글 조회 - 없는 피드면 유효한 page·size여도 404 FD001")
+    fun `getComments - 없는 피드면 404 FD001을 반환한다`() {
+        requestComments(MISSING_FEED_ID, page = 0, size = 20)
+            .statusCode(404)
+            .body("code", equalTo(FeedErrorCode.FEED_NOT_FOUND.code))
+    }
+
+    @Test
+    @DisplayName("피드 댓글 조회 - page가 음수면 400 C103")
+    fun `getComments - page가 음수면 400 C103을 반환한다`() {
+        val feed = saveFeed(saveMember("pageauthor"))
+
+        requestComments(feed.id!!, page = -1, size = 20)
+            .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_PAGE_NUMBER.code))
+    }
+
+    @ParameterizedTest(name = "피드 댓글 조회 - size={0}이면 400 C104")
+    @ValueSource(ints = [0, 1001])
+    @DisplayName("피드 댓글 조회 - size가 1 미만이거나 1000을 넘으면 400 C104")
+    fun `getComments - size가 1 미만이거나 1000을 넘으면 400 C104를 반환한다`(size: Int) {
+        val feed = saveFeed(saveMember("sizeauthor"))
+
+        requestComments(feed.id!!, page = 0, size = size)
+            .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_PAGE_SIZE.code))
+    }
+
+    @Test
+    @DisplayName("피드 댓글 조회 - 없는 피드에 음수 page를 주면 피드 조회보다 페이지 검증이 먼저라 400 C103")
+    fun `getComments - 없는 피드에 음수 page를 주면 404가 아니라 400 C103을 반환한다`() {
+        requestComments(MISSING_FEED_ID, page = -1, size = 20)
+            .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_PAGE_NUMBER.code))
     }
 
     private fun assertTopLevelPage(
@@ -246,6 +287,7 @@ class FeedCommentListControllerTest : BaseControllerTest() {
     )
 
     private companion object {
+        const val MISSING_FEED_ID = 999_999L
         const val UPDATE_CREATED_AT = "UPDATE feed_comment SET created_at = ? WHERE id = ?"
         const val UNUSED_LIKE_COUNT_COLUMN = 7
         val BASE_TIME: LocalDateTime = LocalDateTime.of(2026, 1, 1, 9, 0)
