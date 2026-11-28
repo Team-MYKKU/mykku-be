@@ -85,7 +85,7 @@ class OauthClientErrorMappingTest {
         assertRejected(provider, expected)
     }
 
-    @ParameterizedTest(name = "{0} 연결 실패 -> OAUTH_USER_INFO_FAILED")
+    @ParameterizedTest(name = "현재 동작 - {0} 연결 실패 -> OAUTH_USER_INFO_FAILED")
     @EnumSource(value = SocialProvider::class, names = ["GOOGLE", "KAKAO", "NAVER"])
     fun `현재 동작 - 제공자 연결 실패는 503 AU401이 아니라 400 AU101이 된다`(provider: SocialProvider) {
         expectUserInfo(provider, withException(IOException("connection refused")))

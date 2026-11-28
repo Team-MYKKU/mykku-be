@@ -317,7 +317,7 @@ class MobileLoginControllerTest : BaseControllerTest() {
         assertThat(memberIds()).containsExactly(bystander.id)
     }
 
-    @ParameterizedTest(name = "{0} 연결 실패 -> OAUTH_USER_INFO_FAILED")
+    @ParameterizedTest(name = "현재 동작 - {0} 연결 실패 -> OAUTH_USER_INFO_FAILED")
     @EnumSource(value = SocialProvider::class, names = ["GOOGLE", "KAKAO", "NAVER"])
     fun `현재 동작 - Google·Kakao·Naver 연결 실패는 503 AU401이 아니라 400 AU101이고 회원을 만들지 않는다`(provider: SocialProvider) {
         val bystander = createBystander()
@@ -328,7 +328,7 @@ class MobileLoginControllerTest : BaseControllerTest() {
         assertThat(memberIds()).containsExactly(bystander.id)
     }
 
-    @ParameterizedTest(name = "Apple {0}")
+    @ParameterizedTest(name = "현재 동작 - Apple {0}")
     @MethodSource("appleRejections")
     fun `현재 동작 - Apple idToken 검증 실패는 지금 매핑대로 거부되고 회원을 만들지 않는다`(
         case: String,

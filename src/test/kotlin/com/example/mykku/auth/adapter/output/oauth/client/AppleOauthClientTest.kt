@@ -78,7 +78,7 @@ class AppleOauthClientTest {
         assertRejected(token, AuthErrorCode.OAUTH_INVALID_TOKEN)
     }
 
-    @ParameterizedTest(name = "{0} -> OAUTH_USER_INFO_FAILED")
+    @ParameterizedTest(name = "현재 동작 - {0} -> OAUTH_USER_INFO_FAILED")
     @MethodSource("undecodableHeaders")
     fun `현재 동작 - 헤더를 Base64 URL JSON으로 읽을 수 없으면 JWKS를 부르지 않고 401 AU203이 아니라 400 AU101이다`(
         case: String,
