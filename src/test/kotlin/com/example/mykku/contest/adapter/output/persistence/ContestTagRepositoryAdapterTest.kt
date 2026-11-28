@@ -4,12 +4,13 @@ import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.contest.application.port.output.ContestTagRepository
 import com.example.mykku.contest.domain.entity.ContestTag
 import com.example.mykku.contest.domain.vo.ContestId
+import com.example.mykku.contest.exception.ContestErrorCode
 import com.example.mykku.contest.exception.ContestException
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
 
 @DisplayName("ContestTagRepositoryAdapter 통합 테스트")
@@ -46,8 +47,9 @@ class ContestTagRepositoryAdapterTest : BaseRepositoryTest() {
                 contestId = ContestId(999999L)
             )
 
-            assertThatThrownBy { contestTagRepository.save(tag) }
-                .isInstanceOf(ContestException::class.java)
+            val exception = assertThrows<ContestException> { contestTagRepository.save(tag) }
+
+            assertThat(exception.errorCode).isEqualTo(ContestErrorCode.CONTEST_NOT_FOUND)
         }
     }
 
@@ -86,8 +88,9 @@ class ContestTagRepositoryAdapterTest : BaseRepositoryTest() {
                 ContestTag.create(title = "태그1", contestId = ContestId(999999L))
             )
 
-            assertThatThrownBy { contestTagRepository.saveAll(tags) }
-                .isInstanceOf(ContestException::class.java)
+            val exception = assertThrows<ContestException> { contestTagRepository.saveAll(tags) }
+
+            assertThat(exception.errorCode).isEqualTo(ContestErrorCode.CONTEST_NOT_FOUND)
         }
     }
 

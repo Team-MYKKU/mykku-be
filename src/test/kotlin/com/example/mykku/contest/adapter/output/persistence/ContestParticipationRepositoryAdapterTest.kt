@@ -58,6 +58,10 @@ class ContestParticipationRepositoryAdapterTest : BaseRepositoryTest() {
         return contestParticipationJpaRepository.save(participation)
     }
 
+    private fun saveParticipation(contest: ContestJpaEntity, member: MemberJpaEntity): ContestParticipationJpaEntity {
+        return createAndSaveParticipation(contest, member, createAndSaveFeed(member = member))
+    }
+
     @Nested
     @DisplayName("save 메서드")
     inner class SaveTest {
@@ -420,7 +424,15 @@ class ContestParticipationRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("빈 목록으로 삭제해도 예외가 발생하지 않는다")
         fun deleteAllEmpty() {
+            val contest = createAndSaveContest(title = "남는 콘테스트")
+            val member = createAndSaveMember()
+            val keptIds = List(2) { saveParticipation(contest, member).id!! }
+
             contestParticipationRepository.deleteAll(emptyList())
+            flushAndClear()
+
+            val page = contestParticipationRepository.findByContestId(ContestId(contest.id!!), PageRequest.of(0, 10))
+            assertThat(page.content.map { it.id.value }).containsExactlyInAnyOrderElementsOf(keptIds)
         }
     }
 }

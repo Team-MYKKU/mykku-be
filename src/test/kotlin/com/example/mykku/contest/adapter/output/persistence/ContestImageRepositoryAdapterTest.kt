@@ -4,12 +4,13 @@ import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.contest.application.port.output.ContestImageRepository
 import com.example.mykku.contest.domain.entity.ContestImage
 import com.example.mykku.contest.domain.vo.ContestId
+import com.example.mykku.contest.exception.ContestErrorCode
 import com.example.mykku.contest.exception.ContestException
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
 
 @DisplayName("ContestImageRepositoryAdapter 통합 테스트")
@@ -49,8 +50,9 @@ class ContestImageRepositoryAdapterTest : BaseRepositoryTest() {
                 contestId = ContestId(999999L)
             )
 
-            assertThatThrownBy { contestImageRepository.save(image) }
-                .isInstanceOf(ContestException::class.java)
+            val exception = assertThrows<ContestException> { contestImageRepository.save(image) }
+
+            assertThat(exception.errorCode).isEqualTo(ContestErrorCode.CONTEST_NOT_FOUND)
         }
     }
 
@@ -109,8 +111,9 @@ class ContestImageRepositoryAdapterTest : BaseRepositoryTest() {
                 )
             )
 
-            assertThatThrownBy { contestImageRepository.saveAll(images) }
-                .isInstanceOf(ContestException::class.java)
+            val exception = assertThrows<ContestException> { contestImageRepository.saveAll(images) }
+
+            assertThat(exception.errorCode).isEqualTo(ContestErrorCode.CONTEST_NOT_FOUND)
         }
     }
 

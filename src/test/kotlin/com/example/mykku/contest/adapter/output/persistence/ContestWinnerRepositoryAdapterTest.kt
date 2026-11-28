@@ -10,17 +10,20 @@ import com.example.mykku.contest.application.port.output.ContestWinnerRepository
 import com.example.mykku.contest.domain.entity.ContestWinner
 import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.domain.vo.ContestParticipationId
+import com.example.mykku.contest.domain.vo.ContestStatusType
 import com.example.mykku.contest.domain.vo.ContestWinnerId
+import com.example.mykku.contest.exception.ContestErrorCode
 import com.example.mykku.contest.exception.ContestException
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
+import java.time.LocalDateTime
 
 @DisplayName("ContestWinnerRepositoryAdapter 통합 테스트")
 class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
@@ -80,6 +83,32 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
         return contestWinnerJpaRepository.save(winner)
     }
 
+    private fun saveMember(no: Int): MemberJpaEntity {
+        return createAndSaveMember(memberId = "member$no", email = "member$no@example.com", socialId = "social$no")
+    }
+
+    private fun createAndSaveSelectedContest(title: String): ContestJpaEntity {
+        return createAndSaveContest(
+            title = title,
+            startedAt = SELECTED_CONTEST_STARTED_AT,
+            expiredAt = SELECTED_CONTEST_EXPIRED_AT,
+            status = ContestStatusType.WINNER_SELECTED
+        )
+    }
+
+    private fun awardOf(contest: ContestJpaEntity, member: MemberJpaEntity, winnerRank: Int): ContestWinnerJpaEntity {
+        val participation = createAndSaveParticipation(contest, member, createAndSaveFeed(member = member))
+        return createAndSaveWinner(contest, participation, winnerRank = winnerRank)
+    }
+
+    private fun saveTwoWinnersOf(contest: ContestJpaEntity): List<Long> {
+        return listOf(awardOf(contest, saveMember(1), 1), awardOf(contest, saveMember(2), 2)).map { it.id!! }
+    }
+
+    private fun winnerIdsOf(contest: ContestJpaEntity): List<Long> {
+        return contestWinnerRepository.findByContestId(ContestId(contest.id!!)).map { it.id.value }
+    }
+
     @Nested
     @DisplayName("save 메서드")
     inner class SaveTest {
@@ -117,7 +146,6 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
             val contest = createAndSaveContest()
             val feed = createAndSaveFeed(member = member)
             val participation = createAndSaveParticipation(contest, member, feed)
-
             val winner = ContestWinner.create(
                 winnerRank = 1,
                 awardTitle = "최우수상",
@@ -126,8 +154,9 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
                 participationId = ContestParticipationId(participation.id!!)
             )
 
-            assertThatThrownBy { contestWinnerRepository.save(winner) }
-                .isInstanceOf(ContestException::class.java)
+            val exception = assertThrows<ContestException> { contestWinnerRepository.save(winner) }
+
+            assertThat(exception.errorCode).isEqualTo(ContestErrorCode.CONTEST_NOT_FOUND)
         }
 
         @Test
@@ -143,8 +172,9 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
                 participationId = ContestParticipationId(999999L)
             )
 
-            assertThatThrownBy { contestWinnerRepository.save(winner) }
-                .isInstanceOf(ContestException::class.java)
+            val exception = assertThrows<ContestException> { contestWinnerRepository.save(winner) }
+
+            assertThat(exception.errorCode).isEqualTo(ContestErrorCode.PARTICIPATION_NOT_FOUND)
         }
     }
 
@@ -343,7 +373,13 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("존재하지 않는 콘테스트 ID로 삭제해도 예외가 발생하지 않는다")
         fun deleteAllByContestIdNotFound() {
+            val contest = createAndSaveSelectedContest("남는 콘테스트")
+            val keptIds = saveTwoWinnersOf(contest)
+
             contestWinnerRepository.deleteAllByContestId(ContestId(999999L))
+            flushAndClear()
+
+            assertThat(winnerIdsOf(contest)).containsExactlyInAnyOrderElementsOf(keptIds)
         }
     }
 
@@ -376,7 +412,13 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("빈 참여 ID 목록으로 삭제해도 예외가 발생하지 않는다")
         fun deleteAllByParticipationIdsEmpty() {
+            val contest = createAndSaveSelectedContest("남는 콘테스트")
+            val keptIds = saveTwoWinnersOf(contest)
+
             contestWinnerRepository.deleteAllByParticipationIds(emptyList())
+            flushAndClear()
+
+            assertThat(winnerIdsOf(contest)).containsExactlyInAnyOrderElementsOf(keptIds)
         }
     }
 
@@ -437,5 +479,10 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
         private fun participationOf(contest: ContestJpaEntity, member: MemberJpaEntity): ContestParticipationJpaEntity {
             return createAndSaveParticipation(contest, member, createAndSaveFeed(member = member))
         }
+    }
+
+    private companion object {
+        val SELECTED_CONTEST_STARTED_AT: LocalDateTime = LocalDateTime.of(2026, 10, 1, 0, 0)
+        val SELECTED_CONTEST_EXPIRED_AT: LocalDateTime = LocalDateTime.of(2026, 10, 15, 0, 0)
     }
 }
