@@ -1,0 +1,140 @@
+package com.example.mykku.feed.adapter.input.web
+
+import com.example.mykku.BaseControllerTest
+import com.example.mykku.block.adapter.output.persistence.entity.MemberBlockJpaEntity
+import com.example.mykku.block.adapter.output.persistence.repository.MemberBlockJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.FeedCommentJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import io.restassured.RestAssured
+import io.restassured.response.ValidatableResponse
+import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.contains
+import org.hamcrest.Matchers.equalTo
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.JdbcTemplate
+import java.time.LocalDateTime
+
+@DisplayName("피드 댓글 목록 조회 통합 테스트")
+class FeedCommentListControllerTest : BaseControllerTest() {
+
+    @Autowired
+    private lateinit var feedJpaRepository: FeedJpaRepository
+
+    @Autowired
+    private lateinit var feedCommentJpaRepository: FeedCommentJpaRepository
+
+    @Autowired
+    private lateinit var memberBlockJpaRepository: MemberBlockJpaRepository
+
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
+
+    @Test
+    @DisplayName("피드 댓글 조회 - 최상위 댓글은 id 순서가 아니라 작성 시각 최신순으로 size 2씩 page 0·1·2를 나눈다")
+    fun `getComments - 최상위 댓글을 createdAt 최신순으로 size 2씩 page 0·1·2로 나눈다`() {
+        val author = saveMember("orderauthor")
+        val feed = saveFeed(author)
+        val comments = (0..4).map { saveComment(feed, author, "최상위 댓글 $it") }
+        spreadCreatedAt(comments, listOf(3L, 1L, 5L, 2L, 4L))
+
+        assertTopLevelPage(feed, 0, listOf(comments[2], comments[4]), total = 5, hasNext = true)
+        assertTopLevelPage(feed, 1, listOf(comments[0], comments[3]), total = 5, hasNext = true)
+        assertTopLevelPage(feed, 2, listOf(comments[1]), total = 5, hasNext = false)
+    }
+
+    @Test
+    @DisplayName("피드 댓글 조회 - 차단한 회원이 있는 조회자도 남은 최상위 댓글을 작성 시각 최신순으로 size 2씩 나눈다")
+    fun `getComments - 차단 관계가 있는 조회자도 남은 최상위 댓글을 createdAt 최신순으로 나눈다`() {
+        val viewer = saveMember("orderviewer")
+        val blocked = saveMember("orderblocked")
+        val feed = saveFeed(viewer)
+        val comments = listOf(viewer, blocked, viewer, viewer, viewer).mapIndexed { index, author ->
+            saveComment(feed, author, "최상위 댓글 $index")
+        }
+        spreadCreatedAt(comments, listOf(3L, 5L, 1L, 4L, 2L))
+        memberBlockJpaRepository.save(MemberBlockJpaEntity(blocker = viewer, blocked = blocked))
+
+        assertTopLevelPage(feed, 0, listOf(comments[3], comments[0]), total = 4, hasNext = true, viewer = viewer)
+        assertTopLevelPage(feed, 1, listOf(comments[4], comments[2]), total = 4, hasNext = false, viewer = viewer)
+    }
+
+    @Test
+    @DisplayName("피드 댓글 조회 - 답글은 id 순서가 아니라 작성 시각 오래된 순이고 작성 시각이 같으면 id 오름차순이다")
+    fun `getComments - 답글은 createdAt 오래된 순이고 같은 시각이면 id 오름차순이다`() {
+        val author = saveMember("replyorderauthor")
+        val feed = saveFeed(author)
+        val parent = saveComment(feed, author, "부모 댓글")
+        val replies = (0..3).map { saveComment(feed, author, "답글 $it", parent) }
+        spreadCreatedAt(replies, listOf(2L, 3L, 1L, 2L))
+        val expected = listOf(replies[2], replies[0], replies[3], replies[1])
+
+        requestComments(feed.id!!)
+            .statusCode(200)
+            .body("data.comments.id", contains(parent.id!!.toInt()))
+            .body("data.comments[0].replies.id", contains(*idsOf(expected)))
+            .body("data.comments[0].replyCount", equalTo(4))
+    }
+
+    private fun assertTopLevelPage(
+        feed: FeedJpaEntity,
+        page: Int,
+        expected: List<FeedCommentJpaEntity>,
+        total: Int,
+        hasNext: Boolean,
+        viewer: MemberJpaEntity? = null
+    ) {
+        requestComments(feed.id!!, page = page, size = 2, viewer = viewer)
+            .statusCode(200)
+            .body("data.comments.id", contains(*idsOf(expected)))
+            .body("data.currentPage", equalTo(page))
+            .body("data.pageSize", equalTo(2))
+            .body("data.totalElements", equalTo(total))
+            .body("data.hasNext", equalTo(hasNext))
+    }
+
+    private fun requestComments(
+        feedId: Long,
+        page: Int = 0,
+        size: Int = 20,
+        viewer: MemberJpaEntity? = null
+    ): ValidatableResponse {
+        val request = RestAssured.given().queryParam("page", page).queryParam("size", size)
+        viewer?.let { request.headers(createAuthHeaders(it.id)) }
+        return request.`when`().get("/api/v1/feeds/{feedId}/comments", feedId).then()
+    }
+
+    private fun saveMember(name: String): MemberJpaEntity =
+        createAndSaveMember(memberId = name, email = "$name@example.com", socialId = name)
+
+    private fun saveFeed(author: MemberJpaEntity): FeedJpaEntity = feedJpaRepository.save(
+        FeedJpaEntity(title = "댓글 목록 피드", content = "본문", board = createAndSaveBoard(), member = author)
+    )
+
+    private fun saveComment(
+        feed: FeedJpaEntity,
+        author: MemberJpaEntity?,
+        content: String,
+        parent: FeedCommentJpaEntity? = null
+    ): FeedCommentJpaEntity = feedCommentJpaRepository.save(
+        FeedCommentJpaEntity(content = content, feed = feed, member = author, parentComment = parent)
+    )
+
+    private fun spreadCreatedAt(comments: List<FeedCommentJpaEntity>, hours: List<Long>) {
+        comments.zip(hours).forEach { (comment, hour) ->
+            assertThat(jdbcTemplate.update(UPDATE_CREATED_AT, BASE_TIME.plusHours(hour), comment.id)).isEqualTo(1)
+        }
+    }
+
+    private fun idsOf(comments: List<FeedCommentJpaEntity>): Array<Int> =
+        comments.map { it.id!!.toInt() }.toTypedArray()
+
+    private companion object {
+        const val UPDATE_CREATED_AT = "UPDATE feed_comment SET created_at = ? WHERE id = ?"
+        val BASE_TIME: LocalDateTime = LocalDateTime.of(2026, 1, 1, 9, 0)
+    }
+}
