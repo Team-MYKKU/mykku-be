@@ -83,6 +83,7 @@ tasks.withType<Test> {
     maxParallelForks = testForks
     systemProperty("user.timezone", "Asia/Seoul")
     systemProperty("contract.update", contractUpdate)
+    systemProperty("dbCleanerVerify", providers.gradleProperty("dbCleanerVerify").getOrElse("false"))
     outputs.dir("build/generated-snippets")
     inputs.files(fileTree("mykku-be-config/templates"))
         .withPropertyName("adminTemplates")

@@ -29,7 +29,8 @@ class ClassLevelDatabaseCleanerTest : BaseRepositoryTest() {
         jdbcTemplate.queryForObject("SELECT COUNT(*) FROM `$table`", Long::class.java) ?: 0L
 
     private companion object {
-        const val GUIDE = "BaseRepositoryTest는 ClassLevelDatabaseCleaner로 클래스 시작 때 모든 테이블을 TRUNCATE한다. " +
+        const val GUIDE = "BaseRepositoryTest는 ClassLevelDatabaseCleaner로 클래스 시작 때 더러워진 테이블을 TRUNCATE해 " +
+            "모든 테이블을 비우고 AUTO_INCREMENT를 1로 되돌린다. " +
             "빈 결과·전체 행 수 단언과 Flyway 시드(role) 제거가 이 정리에 기댄다(P01 TEST-020)"
         const val TABLE_NAME_SELECT = "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES " +
             "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = 'BASE TABLE' AND TABLE_NAME NOT LIKE 'flyway_%'"
