@@ -25,12 +25,20 @@ class EventUpdateTest {
     @DisplayName("기간 검사(EV107)")
     inner class InvalidPeriod {
 
-        @ParameterizedTest(name = "{displayName} [{0}]")
-        @ValueSource(strings = ["2026-12-09T21:00:00.000001", "2026-12-10T09:00"])
-        @DisplayName("시작이 종료(2026-12-09T21:00)보다 늦으면 소수 초 차이여도 EV107이고 필드는 그대로다")
-        fun `기간 검사 - 시작이 종료보다 늦으면 EV107`(startedAt: String) {
+        @Test
+        @DisplayName("시작이 종료(2026-12-09T21:00)보다 늦으면 EV107이고 필드는 그대로다")
+        fun `기간 검사 - 시작이 종료보다 늦으면 EV107`() {
             val event = storedEvent(EventStatusType.ACTIVE)
-            val content = contentOf(at(startedAt), NEW_EXPIRED_AT)
+            val content = contentOf(at("2026-12-10T09:00"), NEW_EXPIRED_AT)
+
+            assertRejected(event, content, EventErrorCode.INVALID_EVENT_PERIOD)
+        }
+
+        @Test
+        @DisplayName("현재 동작(지금 API 쓰기 경로로는 생기지 않는 상태) - 시작이 종료보다 1마이크로초만 늦어도 EV107이고 필드는 그대로다")
+        fun `현재 동작 - 지금 API 쓰기 경로로는 생기지 않는 상태 - 기간 검사 - 소수 초만 늦어도 EV107`() {
+            val event = storedEvent(EventStatusType.ACTIVE)
+            val content = contentOf(at("2026-12-09T21:00:00.000001"), NEW_EXPIRED_AT)
 
             assertRejected(event, content, EventErrorCode.INVALID_EVENT_PERIOD)
         }
@@ -54,8 +62,11 @@ class EventUpdateTest {
 
         @ParameterizedTest(name = "{displayName} [{0}]")
         @ValueSource(strings = ["2026-12-01T10:00:01", "2026-12-01T09:59:59.999999", "2026-11-30T10:00:00.250"])
-        @DisplayName("WINNER_SELECTED에서 시작이 저장값(2026-12-01T10:00:00.250)과 다른 초면 EV105이고 필드는 그대로다")
-        fun `기간 잠금 - 시작이 다른 초면 EV105`(startedAt: String) {
+        @DisplayName(
+            "현재 동작(지금 API 쓰기 경로로는 생기지 않는 상태) - " +
+                "WINNER_SELECTED에서 시작이 저장값(2026-12-01T10:00:00.250)과 다른 초면 EV105이고 필드는 그대로다"
+        )
+        fun `현재 동작 - 지금 API 쓰기 경로로는 생기지 않는 상태 - 기간 잠금 - 시작이 다른 초면 EV105`(startedAt: String) {
             val event = storedEvent(EventStatusType.WINNER_SELECTED)
             val content = contentOf(at(startedAt), STORED_EXPIRED_AT)
 
@@ -64,8 +75,11 @@ class EventUpdateTest {
 
         @ParameterizedTest(name = "{displayName} [{0}]")
         @ValueSource(strings = ["2026-12-07T18:00:01", "2026-12-07T17:59:59.999999", "2026-12-08T18:00:00.750"])
-        @DisplayName("WINNER_SELECTED에서 종료가 저장값(2026-12-07T18:00:00.750)과 다른 초면 EV105이고 필드는 그대로다")
-        fun `기간 잠금 - 종료가 다른 초면 EV105`(expiredAt: String) {
+        @DisplayName(
+            "현재 동작(지금 API 쓰기 경로로는 생기지 않는 상태) - " +
+                "WINNER_SELECTED에서 종료가 저장값(2026-12-07T18:00:00.750)과 다른 초면 EV105이고 필드는 그대로다"
+        )
+        fun `현재 동작 - 지금 API 쓰기 경로로는 생기지 않는 상태 - 기간 잠금 - 종료가 다른 초면 EV105`(expiredAt: String) {
             val event = storedEvent(EventStatusType.WINNER_SELECTED)
             val content = contentOf(STORED_STARTED_AT, at(expiredAt))
 
@@ -78,8 +92,14 @@ class EventUpdateTest {
             "2026-12-01T10:00, 2026-12-07T18:00:00.999999",
             "2026-12-01T10:00:00.999999, 2026-12-07T18:00"
         )
-        @DisplayName("WINNER_SELECTED에서 시작·종료가 저장값과 같은 초 안이면 허용하고 소수 초까지 새 값을 저장한다")
-        fun `기간 잠금 - 같은 초 안의 차이는 허용`(startedAt: String, expiredAt: String) {
+        @DisplayName(
+            "현재 동작(지금 API 쓰기 경로로는 생기지 않는 상태) - " +
+                "WINNER_SELECTED에서 시작·종료가 저장값과 같은 초 안이면 허용하고 소수 초까지 새 값을 저장한다"
+        )
+        fun `현재 동작 - 지금 API 쓰기 경로로는 생기지 않는 상태 - 기간 잠금 - 같은 초 안의 차이는 허용`(
+            startedAt: String,
+            expiredAt: String
+        ) {
             val event = storedEvent(EventStatusType.WINNER_SELECTED)
             val content = contentOf(at(startedAt), at(expiredAt))
 
