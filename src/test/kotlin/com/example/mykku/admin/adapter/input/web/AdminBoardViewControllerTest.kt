@@ -39,6 +39,22 @@ class AdminBoardViewControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("게시판 목록의 관리 칸에는 게시판별 글 보기 링크가 있다")
+    fun `list - 글 보기 링크`() {
+        val adminSessionId = getAdminSessionId()
+        createAndSaveBoard(title = "먼저 만든 게시판")
+        val board = createAndSaveBoard(title = "글 보기 게시판")
+
+        RestAssured.given()
+            .sessionId(adminSessionId)
+            .`when`()
+            .get("/admin/board")
+            .then()
+            .statusCode(200)
+            .body(containsString("href=\"/admin/board/${board.id}/feeds\""))
+    }
+
+    @Test
     @DisplayName("게시판 수정 화면은 현재 제목과 로고를 채운다")
     fun `editForm - 현재 값 채움`() {
         val adminSessionId = getAdminSessionId()
