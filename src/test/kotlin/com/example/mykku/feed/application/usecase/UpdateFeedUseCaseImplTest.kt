@@ -1,0 +1,159 @@
+package com.example.mykku.feed.application.usecase
+
+import com.example.mykku.block.application.port.input.BlockFilterUseCase
+import com.example.mykku.board.application.port.output.BoardRepository
+import com.example.mykku.contest.application.port.output.ContestTagRepository
+import com.example.mykku.feed.application.dto.UpdateFeedCommand
+import com.example.mykku.feed.application.port.output.FeedCommentRepository
+import com.example.mykku.feed.application.port.output.FeedImageRepository
+import com.example.mykku.feed.application.port.output.FeedRepository
+import com.example.mykku.feed.application.port.output.FeedTagRepository
+import com.example.mykku.feed.domain.entity.Feed
+import com.example.mykku.feed.domain.vo.FeedId
+import com.example.mykku.feed.exception.FeedErrorCode
+import com.example.mykku.feed.exception.FeedException
+import com.example.mykku.image.ImageUploadService
+import com.example.mykku.like.application.port.output.LikeFeedPort
+import com.example.mykku.member.domain.entity.Member
+import com.example.mykku.member.domain.vo.SocialProvider
+import com.example.mykku.role.application.port.output.RoleRepository
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.kotlin.any
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+import org.springframework.mock.web.MockMultipartFile
+import org.springframework.web.multipart.MultipartFile
+import java.time.LocalDateTime
+
+@ExtendWith(MockitoExtension::class)
+@DisplayName("피드 수정 UseCase 단위 테스트")
+class UpdateFeedUseCaseImplTest {
+
+    @Mock
+    private lateinit var feedRepository: FeedRepository
+
+    @Mock
+    private lateinit var feedImageRepository: FeedImageRepository
+
+    @Mock
+    private lateinit var feedTagRepository: FeedTagRepository
+
+    @Mock
+    private lateinit var feedCommentRepository: FeedCommentRepository
+
+    @Mock
+    private lateinit var boardRepository: BoardRepository
+
+    @Mock
+    private lateinit var roleRepository: RoleRepository
+
+    @Mock
+    private lateinit var contestTagRepository: ContestTagRepository
+
+    @Mock
+    private lateinit var imageUploadService: ImageUploadService
+
+    @Mock
+    private lateinit var likeFeedPort: LikeFeedPort
+
+    @Mock
+    private lateinit var blockFilterUseCase: BlockFilterUseCase
+
+    private lateinit var useCase: UpdateFeedUseCaseImpl
+
+    @BeforeEach
+    fun setUp() {
+        useCase = UpdateFeedUseCaseImpl(
+            feedRepository,
+            feedImageRepository,
+            feedTagRepository,
+            feedCommentRepository,
+            boardRepository,
+            roleRepository,
+            contestTagRepository,
+            imageUploadService,
+            likeFeedPort,
+            blockFilterUseCase
+        )
+        whenever(feedRepository.findByIdOrThrow(FeedId.of(FEED_ID))).thenReturn(feed())
+    }
+
+    @Test
+    @DisplayName("작성자가 아니면 FEED_FORBIDDEN_ACCESS이고 태그·이미지 변경, 이미지 업로드, 피드 저장을 하지 않는다")
+    fun `작성자가 아니면 FD201이고 아무것도 바꾸지 않는다`() {
+        val command = command(OTHER_PK, deleteImageIds = listOf(IMAGE_ID), newImages = listOf(newImage()))
+
+        val exception = assertThrows<FeedException> { useCase.execute(command, member(OTHER_PK)) }
+
+        assertThat(exception.errorCode).isEqualTo(FeedErrorCode.FEED_FORBIDDEN_ACCESS)
+        verify(feedTagRepository, never()).deleteAllByFeedId(FeedId(any()))
+        verify(feedTagRepository, never()).saveAll(any(), FeedId(any()))
+        verify(feedImageRepository, never()).saveAll(any(), FeedId(any()))
+        verify(feedImageRepository, never()).deleteAllByIds(any())
+        verify(imageUploadService, never()).uploadImages(any(), any())
+        verify(feedRepository, never()).update(any())
+    }
+
+    private fun command(
+        memberPk: Long,
+        deleteImageIds: List<Long>,
+        newImages: List<MultipartFile>,
+        tags: List<String>? = listOf("새태그")
+    ) = UpdateFeedCommand(
+        feedId = FEED_ID,
+        memberId = memberPk,
+        title = "새 제목",
+        content = "새 내용",
+        boardId = null,
+        tags = tags,
+        deleteImageIds = deleteImageIds,
+        newImages = newImages
+    )
+
+    private fun newImage(): MultipartFile =
+        MockMultipartFile("images", "new.png", "image/png", "fake-image".toByteArray())
+
+    private fun feed(): Feed = Feed.reconstitute(
+        id = FEED_ID,
+        title = "제목",
+        content = "내용",
+        likeCount = 0,
+        commentCount = 0,
+        boardId = BOARD_ID,
+        memberId = OWNER_PK,
+        createdAt = NOW,
+        updatedAt = NOW
+    )
+
+    private fun member(pk: Long): Member = Member.reconstitute(
+        id = pk,
+        memberId = "member$pk",
+        nickname = "회원$pk",
+        roleId = null,
+        profileImage = "",
+        provider = SocialProvider.GOOGLE,
+        socialId = "social-$pk",
+        email = "member$pk@test.com",
+        password = null,
+        emailVerified = true,
+        createdAt = NOW,
+        updatedAt = NOW
+    )
+
+    private companion object {
+        const val FEED_ID = 10L
+        const val BOARD_ID = 3L
+        const val OWNER_PK = 1L
+        const val OTHER_PK = 2L
+        const val IMAGE_ID = 5L
+        val NOW: LocalDateTime = LocalDateTime.of(2026, 1, 1, 12, 0)
+    }
+}

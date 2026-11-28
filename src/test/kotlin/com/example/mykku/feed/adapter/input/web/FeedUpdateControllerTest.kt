@@ -1,11 +1,13 @@
 package com.example.mykku.feed.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.feed.adapter.input.web.dto.UpdateFeedRequestDto
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.FeedTagJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedTagJpaEntity
+import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import com.example.mykku.util.MultipartParts
@@ -111,6 +113,63 @@ class FeedUpdateControllerTest : BaseControllerTest() {
             .body("data.updatedAt", not(equalTo(STORED_UPDATED_AT_JSON)))
     }
 
+    @Test
+    @DisplayName("피드 수정 - 작성자가 아닌 회원은 403 FD201이고 제목·내용·태그·이미지 행이 그대로이며 업로드하지 않는다")
+    fun `updateFeed - 다른 회원은 403 FD201이고 아무것도 바뀌지 않는다`() {
+        val feed = saveFeed(createAndSaveMember(), tags = listOf("기존"))
+        val ids = saveImages(feed, "a.jpg")
+        val before = snapshot(feed.id!!)
+
+        patchFeed(otherMember().id, feed.id!!, changeAllRequest(ids), images = 1)
+            .statusCode(403)
+            .body("code", equalTo(FeedErrorCode.FEED_FORBIDDEN_ACCESS.code))
+
+        assertThat(snapshot(feed.id!!)).isEqualTo(before)
+        assertThat(testImageUploadService.uploadedUrls).isEmpty()
+    }
+
+    @Test
+    @DisplayName("피드 수정 - 작성자가 탈퇴한(member_id NULL) 피드는 어느 회원이 보내도 403 FD201이고 행이 그대로다")
+    fun `updateFeed - 탈퇴한 작성자의 피드는 403 FD201`() {
+        val feed = saveFeed(null, tags = listOf("기존"))
+        val ids = saveImages(feed, "a.jpg")
+        val before = snapshot(feed.id!!)
+
+        patchFeed(createAndSaveMember().id, feed.id!!, changeAllRequest(ids), images = 1)
+            .statusCode(403)
+            .body("code", equalTo(FeedErrorCode.FEED_FORBIDDEN_ACCESS.code))
+
+        assertThat(snapshot(feed.id!!)).isEqualTo(before)
+        assertThat(testImageUploadService.uploadedUrls).isEmpty()
+    }
+
+    @Test
+    @DisplayName("피드 수정 - 없는 피드는 404 FD001이고 업로드하지 않는다")
+    fun `updateFeed - 없는 피드는 404 FD001`() {
+        val member = createAndSaveMember()
+
+        patchFeed(member.id, NON_EXISTENT_FEED_ID, changeAllRequest(emptyList()), images = 1)
+            .statusCode(404)
+            .body("code", equalTo(FeedErrorCode.FEED_NOT_FOUND.code))
+
+        assertThat(testImageUploadService.uploadedUrls).isEmpty()
+    }
+
+    @Test
+    @DisplayName("피드 수정 - 토큰이 없으면 유효한 request·images 파트를 보내도 401 AU201이고 행이 그대로다")
+    fun `updateFeed - 토큰이 없으면 401 AU201`() {
+        val feed = saveFeed(createAndSaveMember(), tags = listOf("기존"))
+        val ids = saveImages(feed, "a.jpg")
+        val before = snapshot(feed.id!!)
+
+        multipart(changeAllRequest(ids), images = 1).`when`().patch(PATH, feed.id).then()
+            .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
+
+        assertThat(snapshot(feed.id!!)).isEqualTo(before)
+        assertThat(testImageUploadService.uploadedUrls).isEmpty()
+    }
+
     private fun patchFeed(memberPk: Long, feedId: Long, request: UpdateFeedRequestDto, images: Int = 0) =
         multipart(request, images).headers(createAuthHeaders(memberPk)).`when`().patch(PATH, feedId).then()
 
@@ -147,6 +206,12 @@ class FeedUpdateControllerTest : BaseControllerTest() {
         deleteImageIds: List<Long>? = null
     ) = UpdateFeedRequestDto(title, content, boardId = null, tags = tags, deleteImageIds = deleteImageIds)
 
+    private fun changeAllRequest(deleteImageIds: List<Long>) =
+        updateRequest("바뀐 제목", "바뀐 내용", listOf("새태그"), deleteImageIds)
+
+    private fun otherMember(): MemberJpaEntity =
+        createAndSaveMember(memberId = "othermember", email = "other@example.com", socialId = "other")
+
     private fun saveFeed(member: MemberJpaEntity?, tags: List<String> = emptyList()): FeedJpaEntity {
         val feed = feedJpaRepository.save(
             FeedJpaEntity(title = "원래 제목", content = "원래 내용", member = member, board = createAndSaveBoard())
@@ -160,6 +225,12 @@ class FeedUpdateControllerTest : BaseControllerTest() {
         return imageIds(feed.id!!)
     }
 
+    private fun snapshot(feedId: Long): List<Any> = listOf(
+        jdbcTemplate.queryForMap("SELECT title, content, updated_at FROM feed WHERE id = ?", feedId),
+        tagTitles(feedId),
+        imageIds(feedId)
+    )
+
     private fun tagTitles(feedId: Long): List<String> =
         jdbcTemplate.queryForList(SELECT_TAG_TITLES, String::class.java, feedId)
 
@@ -171,6 +242,7 @@ class FeedUpdateControllerTest : BaseControllerTest() {
 
     companion object {
         private const val PATH = "/api/v1/feeds/{feedId}"
+        private const val NON_EXISTENT_FEED_ID = 99999L
         private const val SELECT_TAG_TITLES = "SELECT title FROM feed_tag WHERE feed_id = ? ORDER BY id"
         private const val INSERT_LIKE =
             "INSERT INTO like_feed (member_id, feed_id, created_at, updated_at) VALUES (?, ?, NOW(6), NOW(6))"
