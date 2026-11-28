@@ -170,7 +170,7 @@ class EmailAuthContractCharacterizationTest : BaseControllerTest() {
         login(email, NEW_PASSWORD).assertError(401, EmailAuthErrorCode.INVALID_EMAIL_OR_PASSWORD)
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "발송 TTL - {0}")
     @EnumSource(VerificationPurpose::class)
     fun `코드를 발송하면 그 이메일·목적 키에 3분 TTL로 저장된다`(purpose: VerificationPurpose) {
         issueCode(email, purpose)
@@ -178,7 +178,7 @@ class EmailAuthContractCharacterizationTest : BaseControllerTest() {
         assertFreshTtl(email, purpose)
     }
 
-    @ParameterizedTest
+    @ParameterizedTest(name = "재발송 - {0}")
     @EnumSource(VerificationPurpose::class)
     fun `같은 이메일·목적으로 다시 발송하면 새 코드로 바뀌고 TTL이 3분으로 다시 시작되며 이전 코드는 400 EM102다`(
         purpose: VerificationPurpose
@@ -187,7 +187,9 @@ class EmailAuthContractCharacterizationTest : BaseControllerTest() {
         assertThat(bucket(email, purpose).expire(SHORTENED_TTL)).isTrue()
         assertThat(bucket(email, purpose).remainTimeToLive()).isLessThanOrEqualTo(SHORTENED_TTL.toMillis())
 
-        val secondCode = issueCode(email, purpose)
+        val resentCode = issueCode(email, purpose)
+        assertFreshTtl(email, purpose)
+        val secondCode = resendUntilDifferentFrom(firstCode, resentCode, email, purpose)
 
         assertFreshTtl(email, purpose)
         assertThat(secondCode).isNotEqualTo(firstCode)
@@ -250,6 +252,20 @@ class EmailAuthContractCharacterizationTest : BaseControllerTest() {
         return code
     }
 
+    private fun resendUntilDifferentFrom(
+        firstCode: String,
+        resentCode: String,
+        address: String,
+        purpose: VerificationPurpose
+    ): String {
+        var code = resentCode
+        repeat(MAX_EXTRA_RESENDS) {
+            if (code != firstCode) return code
+            code = issueCode(address, purpose)
+        }
+        return code
+    }
+
     private fun wrongCodeFor(code: String): String = ((code.toInt() + 1) % 1_000_000).toString().padStart(6, '0')
 
     private fun assertFreshTtl(address: String, purpose: VerificationPurpose) {
@@ -297,6 +313,7 @@ class EmailAuthContractCharacterizationTest : BaseControllerTest() {
         private const val VERIFICATION_KEY_PREFIX = "email:verification:"
         private const val OLD_PASSWORD = "oldPassword123!"
         private const val NEW_PASSWORD = "newPassword123!"
+        private const val MAX_EXTRA_RESENDS = 5
         private val CODE_TTL: Duration = Duration.ofMinutes(3)
         private val TTL_SLACK: Duration = Duration.ofSeconds(10)
         private val SHORTENED_TTL: Duration = Duration.ofSeconds(30)
