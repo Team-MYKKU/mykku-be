@@ -1,5 +1,6 @@
 package com.example.mykku.admin.controller
 
+import com.example.mykku.admin.dto.feed.PageWindow
 import com.example.mykku.common.util.PageableValidator
 import com.example.mykku.feed.application.dto.GetAdminBoardFeedQuery
 import com.example.mykku.feed.application.dto.ListAdminBoardFeedsQuery
@@ -35,7 +36,9 @@ class AdminBoardFeedViewController(
     ): String {
         val filter = BoardFeedFilter.of(createdBefore, keyword)
         val query = ListAdminBoardFeedsQuery(boardId, filter, PageableValidator.validateAndCreate(page, size))
-        model.addAttribute("feeds", listAdminBoardFeedsUseCase.execute(query))
+        val feeds = listAdminBoardFeedsUseCase.execute(query)
+        model.addAttribute("feeds", feeds)
+        model.addAttribute("pageWindow", PageWindow.around(feeds.page, feeds.totalPages))
         model.addAttribute("createdBefore", createdBefore?.toString().orEmpty())
         model.addAttribute("keyword", keyword?.trim().orEmpty())
         return "admin/board/feeds"

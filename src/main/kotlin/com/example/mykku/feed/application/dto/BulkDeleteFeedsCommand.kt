@@ -1,6 +1,5 @@
 package com.example.mykku.feed.application.dto
 
-import com.example.mykku.feed.application.port.input.AdminBulkDeleteFeedsUseCase
 import com.example.mykku.feed.domain.vo.BoardFeedFilter
 
 sealed interface BulkDeleteFeedsCommand {
@@ -11,8 +10,8 @@ sealed interface BulkDeleteFeedsCommand {
         override val mode: String = "ids"
 
         init {
-            require(feedIds.size in 1..AdminBulkDeleteFeedsUseCase.MAX_FEEDS_PER_CALL) {
-                "feedIds는 1~${AdminBulkDeleteFeedsUseCase.MAX_FEEDS_PER_CALL}개여야 합니다: ${feedIds.size}"
+            require(feedIds.size in 1..MAX_FEEDS_PER_CALL) {
+                "feedIds는 1~${MAX_FEEDS_PER_CALL}개여야 합니다: ${feedIds.size}"
             }
         }
     }
@@ -23,6 +22,10 @@ sealed interface BulkDeleteFeedsCommand {
         init {
             require(!filter.isEmpty) { "조건 삭제에는 createdBefore나 keyword가 있어야 합니다" }
         }
+    }
+
+    companion object {
+        const val MAX_FEEDS_PER_CALL = 500
     }
 }
 

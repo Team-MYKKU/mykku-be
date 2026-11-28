@@ -24,7 +24,7 @@ class BoardFeedFilterTest {
 
         assertThat(filter.titleKeyword).isNull()
         assertThat(filter.isEmpty).isTrue()
-        assertThat(filter).isEqualTo(BoardFeedFilter.NONE)
+        assertThat(filter).isEqualTo(BoardFeedFilter.of(null, null))
     }
 
     @Test
@@ -37,5 +37,16 @@ class BoardFeedFilterTest {
         assertThat(filter.createdBefore).isEqualTo(createdBefore)
         assertThat(filter.titleKeyword).isNull()
         assertThat(filter.isEmpty).isFalse()
+    }
+
+    @Test
+    @DisplayName("정규화한 값이 같으면 같은 조건이다")
+    fun `같은 조건 판정`() {
+        val createdBefore = LocalDateTime.of(2026, 12, 1, 0, 0)
+
+        assertThat(BoardFeedFilter.of(createdBefore, " Hello ")).isEqualTo(BoardFeedFilter.of(createdBefore, "hello"))
+        assertThat(BoardFeedFilter.of(createdBefore, " Hello ").hashCode())
+            .isEqualTo(BoardFeedFilter.of(createdBefore, "hello").hashCode())
+        assertThat(BoardFeedFilter.of(createdBefore, "hello")).isNotEqualTo(BoardFeedFilter.of(null, "hello"))
     }
 }

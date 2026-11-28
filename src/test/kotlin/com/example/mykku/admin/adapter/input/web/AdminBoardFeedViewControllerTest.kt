@@ -153,6 +153,47 @@ class AdminBoardFeedViewControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("마지막 페이지를 넘은 page를 주면 빈 목록과 있는 페이지 링크만 보여 준다")
+    fun `listPage - 범위 밖 page`() {
+        (1..3).forEach { saveFeed("글 $it", at(11, it, 0, 0)) }
+
+        val beyond = listBody("page" to 10, "size" to 2)
+        val overflow = listBody("page" to Int.MAX_VALUE, "size" to 1)
+
+        assertThat(rowIds(beyond)).isEmpty()
+        assertThat(pageNumbers(beyond)).containsExactly("1", "2")
+        assertThat(rowIds(overflow)).isEmpty()
+        assertThat(pageNumbers(overflow)).containsExactly("1", "2", "3")
+    }
+
+    @Test
+    @DisplayName("조건 전체 삭제 스크립트가 읽는 적용 조건(data-*)을 화면에 싣고, 조건이 없으면 조건 전체 삭제 버튼을 끈다")
+    fun `listPage - 조건 전체 삭제가 쓰는 적용 조건`() {
+        saveFeed("필터 글", at(11, 1, 0, 0))
+
+        val filtered = mainTagOf(listBody("createdBefore" to "2026-12-01T00:00", "keyword" to " 필터 글 "))
+        val unfiltered = listBody()
+
+        assertThat(filtered).contains(
+            "data-board-id=\"${board.id}\"", "data-board-title=\"자유게시판\"",
+            "data-created-before=\"2026-12-01T00:00\"", "data-keyword=\"필터 글\""
+        )
+        assertThat(buttonOf(unfiltered, "delete-by-filter")).contains("disabled")
+        assertThat(buttonOf(listBody("keyword" to "필터"), "delete-by-filter")).doesNotContain("disabled")
+    }
+
+    @Test
+    @DisplayName("검색 폼이 날짜 칸을 비워 보내면(createdBefore=) 제목 조건만 적용하고, 초까지 준 createdBefore도 그 초 미만으로 거른다")
+    fun `listPage - 빈 createdBefore와 초 단위`() {
+        val boundary = LocalDateTime.of(2026, 12, 1, 0, 0, 30)
+        val before = saveFeed("공지 직전", boundary.minusSeconds(1))
+        val atBoundary = saveFeed("공지 정각", boundary)
+
+        assertThat(rowIds(listBody("createdBefore" to "", "keyword" to "공지"))).containsExactly(atBoundary.id, before.id)
+        assertThat(rowIds(listBody("createdBefore" to "2026-12-01T00:00:30"))).containsExactly(before.id)
+    }
+
+    @Test
     @DisplayName("글이 없는 게시판은 빈 목록 문구와 0건을 보여 준다")
     fun `listPage - 빈 게시판`() {
         val body = listBody()
@@ -189,6 +230,20 @@ class AdminBoardFeedViewControllerTest : BaseControllerTest() {
 
         assertThat(row).contains("&lt;script&gt;alert(1)&lt;/script&gt;", "&lt;b&gt;닉&lt;/b&gt;")
         assertThat(row).doesNotContain("<script>alert(1)", "<b>닉")
+    }
+
+    @Test
+    @DisplayName("요청으로 받은 keyword는 입력칸·data 속성·페이지 링크에 이스케이프해서 싣는다")
+    fun `listPage - keyword 반사 이스케이프`() {
+        (1..3).forEach { saveFeed("\"><script>alert(9)</script> $it", at(11, it, 0, 0)) }
+
+        val body = listBody("keyword" to "\"><script>alert(9)</script>", "size" to 2)
+
+        assertThat(rowIds(body)).hasSize(2)
+        assertThat(body).doesNotContain("<script>alert(9)")
+        assertThat(mainTagOf(body)).contains("data-keyword=\"&quot;&gt;&lt;script&gt;alert(9)&lt;/script&gt;\"")
+        assertThat(body).contains("value=\"&quot;&gt;&lt;script&gt;alert(9)&lt;/script&gt;\"")
+        assertThat(nextPageLink(body)).contains("keyword=%22%3E%3Cscript%3Ealert(9)%3C/script%3E")
     }
 
     @Test
@@ -329,7 +384,9 @@ class AdminBoardFeedViewControllerTest : BaseControllerTest() {
         content: String = "본문",
         targetBoard: BoardJpaEntity = board
     ): FeedJpaEntity {
-        val feed = feedJpaRepository.save(FeedJpaEntity(title = title, content = content, board = targetBoard, member = writer))
+        val feed = feedJpaRepository.save(
+            FeedJpaEntity(title = title, content = content, board = targetBoard, member = writer)
+        )
         jdbcTemplate.update("UPDATE feed SET created_at = ? WHERE id = ?", createdAt, feed.id)
         return feed
     }
@@ -383,7 +440,8 @@ class AdminBoardFeedViewControllerTest : BaseControllerTest() {
 
     private fun likeComment(member: MemberJpaEntity, comment: FeedCommentJpaEntity) {
         jdbcTemplate.update(
-            "INSERT INTO like_feed_comment (member_id, feed_comment_id, created_at, updated_at) VALUES (?, ?, NOW(), NOW())",
+            "INSERT INTO like_feed_comment (member_id, feed_comment_id, created_at, updated_at) " +
+                "VALUES (?, ?, NOW(), NOW())",
             member.id,
             comment.id
         )
@@ -441,6 +499,23 @@ class AdminBoardFeedViewControllerTest : BaseControllerTest() {
         return next.replace("&amp;", "&")
     }
 
+    private fun pageNumbers(body: String): List<String> {
+        val navigation = body.substringAfter("id=\"feed-pagination\"").substringBefore("</nav>")
+        return PAGE_NUMBER.findAll(navigation).map { it.groupValues[1] }.toList()
+    }
+
+    private fun mainTagOf(body: String): String {
+        val start = body.indexOf("id=\"feed-page\"")
+        assertThat(start).`as`("feed-page main tag").isNotNegative()
+        return body.substring(start, body.indexOf(">", start))
+    }
+
+    private fun buttonOf(body: String, id: String): String {
+        val start = body.indexOf("id=\"$id\"")
+        assertThat(start).`as`("button $id").isNotNegative()
+        return body.substring(body.lastIndexOf("<button", start), body.indexOf(">", start))
+    }
+
     private fun commentTree(body: String): List<Pair<Long, Int>> {
         return COMMENT_ITEM.findAll(body).map { it.groupValues[1].toLong() to it.groupValues[2].toInt() }.toList()
     }
@@ -458,5 +533,6 @@ class AdminBoardFeedViewControllerTest : BaseControllerTest() {
     companion object {
         private val ROW_ID = Regex("data-feed-row=\"(\\d+)\"")
         private val COMMENT_ITEM = Regex("data-comment-item=\"(\\d+)\" data-depth=\"(\\d+)\"")
+        private val PAGE_NUMBER = Regex(">(\\d+)</a>")
     }
 }

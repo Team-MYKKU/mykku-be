@@ -19,7 +19,7 @@ import com.example.mykku.feed.adapter.output.persistence.FeedCommentJpaRepositor
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
-import com.example.mykku.feed.application.port.input.AdminBulkDeleteFeedsUseCase
+import com.example.mykku.feed.application.dto.BulkDeleteFeedsCommand
 import com.example.mykku.feed.application.usecase.AdminBulkDeleteFeedsUseCaseImpl
 import com.example.mykku.feed.exception.FeedsNotInBoardException
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
@@ -27,7 +27,7 @@ import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import io.restassured.response.ValidatableResponse
 import org.assertj.core.api.Assertions.assertThat
-import org.hamcrest.Matchers.containsInAnyOrder
+import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.nullValue
@@ -117,11 +117,11 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
         createAndSaveFeedImages(mine, "mine.jpg")
         val foreign = saveFeed("다른 게시판 글", at(11, 2, 0, 0), otherBoard)
 
-        bulkDelete(board.id!!, mapOf("feedIds" to listOf(mine.id, foreign.id, 999999L)))
+        bulkDelete(board.id!!, mapOf("feedIds" to listOf(999999L, mine.id, foreign.id, 999999L, foreign.id)))
             .statusCode(400)
             .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
             .body("message", equalTo(FeedsNotInBoardException.MESSAGE))
-            .body("invalidFeedIds", containsInAnyOrder(foreign.id!!.toInt(), 999999))
+            .body("invalidFeedIds", contains(999999, foreign.id!!.toInt()))
 
         assertThat(remainingFeedIds()).containsExactlyInAnyOrder(mine.id, foreign.id)
         assertThat(count("SELECT COUNT(*) FROM feed_image")).isEqualTo(1)
@@ -146,16 +146,18 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("지운 글의 댓글·답글·댓글 좋아요·좋아요·태그·이미지·콘테스트 참여와 수상을 함께 지우고 이미지는 커밋 뒤 S3 삭제를 예약한다")
+    @DisplayName("지운 글의 댓글·답글·댓글 좋아요·좋아요·태그·이미지·콘테스트 참여와 수상을 함께 지우고 이미지는 커밋 뒤 S3 삭제를 예약하며, 그 글을 가리키는 알림은 남긴다(D4)")
     fun `bulkDelete - 딸린 기록을 함께 지운다`() {
         val doomed = saveFeed("지울 글", at(11, 1, 0, 0))
         val kept = saveFeed("남길 글", at(11, 2, 0, 0))
         saveFeedExtras(doomed, "doomed.jpg")
         saveFeedExtras(kept, "kept.jpg")
         saveContestWinner(doomed)
+        saveFeedNotification(doomed)
 
         bulkDelete(board.id!!, mapOf("feedIds" to listOf(doomed.id))).statusCode(200)
 
+        assertThat(count("SELECT COUNT(*) FROM notification WHERE related_resource_id = ${doomed.id}")).isEqualTo(1)
         FEED_CHILD_TABLES.forEach { assertThat(countByFeed(it, doomed.id!!)).`as`(it).isZero() }
         FEED_CHILD_TABLES.dropLast(1).forEach { assertThat(countByFeed(it, kept.id!!)).`as`(it).isPositive() }
         assertThat(count("SELECT COUNT(*) FROM contest_winner")).isZero()
@@ -166,7 +168,7 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("조건 삭제는 한 번에 최신순 500건만 지우고 remainingCount로 남은 건수를 알려 주며 다시 부르면 나머지를 지운다")
     fun `bulkDelete - 500건 상한과 remainingCount`() {
-        val limit = AdminBulkDeleteFeedsUseCase.MAX_FEEDS_PER_CALL
+        val limit = BulkDeleteFeedsCommand.MAX_FEEDS_PER_CALL
         val oldestId = insertFeeds(limit + 1)
         val condition = mapOf("createdBefore" to BOUNDARY_TEXT)
 
@@ -185,12 +187,27 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
     @DisplayName("feedIds가 500개를 넘으면 아무것도 지우지 않고 400 C101")
     fun `bulkDelete - feedIds 500개 초과`() {
         val feed = saveFeed("남을 글", at(11, 1, 0, 0))
-        val ids = listOf(feed.id!!) + (1L..AdminBulkDeleteFeedsUseCase.MAX_FEEDS_PER_CALL).map { it + 100_000 }
+        val ids = listOf(feed.id!!) + (1L..BulkDeleteFeedsCommand.MAX_FEEDS_PER_CALL).map { it + 100_000 }
 
         bulkDelete(board.id!!, mapOf("feedIds" to ids))
             .statusCode(400)
             .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
             .body("message", equalTo(BulkDeleteFeedsRequest.FEED_IDS_SIZE_MESSAGE))
+
+        assertThat(remainingFeedIds()).containsExactly(feed.id)
+    }
+
+    @Test
+    @DisplayName("feedIds가 정확히 500개면 검증을 통과해 게시판 소속 검사까지 간다")
+    fun `bulkDelete - feedIds 500개 경계`() {
+        val feed = saveFeed("남을 글", at(11, 1, 0, 0))
+        val missing = (1L until BulkDeleteFeedsCommand.MAX_FEEDS_PER_CALL).map { it + 100_000 }
+
+        bulkDelete(board.id!!, mapOf("feedIds" to listOf(feed.id!!) + missing))
+            .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+            .body("message", equalTo(FeedsNotInBoardException.MESSAGE))
+            .body("invalidFeedIds.size()", equalTo(missing.size))
 
         assertThat(remainingFeedIds()).containsExactly(feed.id)
     }
@@ -222,6 +239,7 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
 
         bulkDelete(board.id!!, mapOf("feedIds" to emptyList<Long>()))
             .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
             .body("message", equalTo(BulkDeleteFeedsRequest.FEED_IDS_SIZE_MESSAGE))
         bulkDelete(board.id!!, mapOf("feedIds" to listOf(feed.id, null)))
             .statusCode(400)
@@ -267,20 +285,20 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("삭제하면 게시판·방식·조건·삭제 건수·남은 건수·지운 글 ID를 INFO 로그 한 줄로 남기고 검색어의 줄바꿈은 이스케이프한다")
+    @DisplayName("삭제하면 게시판·방식·조건·삭제 건수·남은 건수·지운 글 ID를 INFO 로그 한 줄로 남기고 검색어의 CR·LF는 이스케이프한다")
     fun `bulkDelete - INFO 로그`() {
         val picked = saveFeed("고른 글", at(11, 1, 0, 0))
 
         val messages = captureInfoLogs {
             bulkDelete(board.id!!, mapOf("feedIds" to listOf(picked.id))).statusCode(200)
-            bulkDelete(board.id!!, mapOf("createdBefore" to BOUNDARY_TEXT, "keyword" to "공지\n위조")).statusCode(200)
+            bulkDelete(board.id!!, mapOf("createdBefore" to BOUNDARY_TEXT, "keyword" to "공지\r\n위조")).statusCode(200)
         }
 
         assertThat(messages).containsExactly(
             "admin bulk delete feeds boardId=${board.id}, mode=ids, createdBefore=null, keyword=null, deleted=1, " +
                 "remaining=0, feedIds=[${picked.id}]",
             "admin bulk delete feeds boardId=${board.id}, mode=condition, createdBefore=2026-12-01T00:00, " +
-                "keyword=공지\\n위조, deleted=0, remaining=0, feedIds=[]"
+                "keyword=공지\\r\\n위조, deleted=0, remaining=0, feedIds=[]"
         )
     }
 
@@ -297,7 +315,9 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
     }
 
     private fun saveFeed(title: String, createdAt: LocalDateTime, targetBoard: BoardJpaEntity = board): FeedJpaEntity {
-        val feed = feedJpaRepository.save(FeedJpaEntity(title = title, content = "본문", board = targetBoard, member = author))
+        val feed = feedJpaRepository.save(
+            FeedJpaEntity(title = title, content = "본문", board = targetBoard, member = author)
+        )
         jdbcTemplate.update("UPDATE feed SET created_at = ? WHERE id = ?", createdAt, feed.id)
         return feed
     }
@@ -308,8 +328,8 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
             arrayOf<Any>("대량 $index", "본문", board.id!!, author.id, createdAt, createdAt)
         }
         jdbcTemplate.batchUpdate(
-            "INSERT INTO feed (title, content, like_count, comment_count, board_id, member_id, created_at, updated_at) " +
-                "VALUES (?, ?, 0, 0, ?, ?, ?, ?)",
+            "INSERT INTO feed (title, content, like_count, comment_count, board_id, member_id, created_at, " +
+                "updated_at) VALUES (?, ?, 0, 0, ?, ?, ?, ?)",
             rows
         )
         return jdbcTemplate.queryForObject("SELECT id FROM feed WHERE title = '대량 0'", Long::class.java)!!
@@ -339,6 +359,17 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
             "INSERT INTO $tableAndColumns, created_at, updated_at) VALUES (?, ?, NOW(), NOW())",
             memberId,
             targetId
+        )
+    }
+
+    private fun saveFeedNotification(feed: FeedJpaEntity) {
+        jdbcTemplate.update(
+            "INSERT INTO notification (type, sender_id, receiver_id, content, is_read, related_resource_id, " +
+                "related_resource_type, created_at, updated_at) " +
+                "VALUES ('FEED_LIKE', ?, ?, '알림', false, ?, 'FEED', NOW(), NOW())",
+            author.id,
+            author.id,
+            feed.id
         )
     }
 

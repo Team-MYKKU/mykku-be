@@ -4,9 +4,9 @@ import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.board.exception.BoardException
 import com.example.mykku.feed.application.dto.BulkDeleteFeedsCommand
+import com.example.mykku.feed.application.dto.BulkDeleteFeedsCommand.Companion.MAX_FEEDS_PER_CALL
 import com.example.mykku.feed.application.dto.BulkDeleteFeedsResult
 import com.example.mykku.feed.application.port.input.AdminBulkDeleteFeedsUseCase
-import com.example.mykku.feed.application.port.input.AdminBulkDeleteFeedsUseCase.Companion.MAX_FEEDS_PER_CALL
 import com.example.mykku.feed.application.port.output.AdminFeedQueryRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.entity.Feed
@@ -14,7 +14,10 @@ import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.exception.FeedsNotInBoardException
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 
 @Service
 class AdminBulkDeleteFeedsUseCaseImpl(
@@ -24,7 +27,7 @@ class AdminBulkDeleteFeedsUseCaseImpl(
     private val feedCascadeDeleter: FeedCascadeDeleter
 ) : AdminBulkDeleteFeedsUseCase {
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     override fun execute(command: BulkDeleteFeedsCommand): BulkDeleteFeedsResult {
         if (!boardRepository.existsById(BoardId.of(command.boardId))) throw BoardException.boardNotFound()
         val feeds = when (command) {
@@ -33,7 +36,7 @@ class AdminBulkDeleteFeedsUseCaseImpl(
         }
         feeds.forEach { feedCascadeDeleter.deleteFeed(it) }
         val result = BulkDeleteFeedsResult(feeds.size, remainingAfter(command))
-        logDeletion(command, feeds, result)
+        afterCommit { logDeletion(command, feeds, result) }
         return result
     }
 
@@ -72,6 +75,13 @@ class AdminBulkDeleteFeedsUseCaseImpl(
     }
 
     private fun escapeLineBreaks(value: String): String = value.replace("\r", "\\r").replace("\n", "\\n")
+
+    private fun afterCommit(action: () -> Unit) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) return action()
+        TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
+            override fun afterCommit() = action()
+        })
+    }
 
     companion object {
         private val log = LoggerFactory.getLogger(AdminBulkDeleteFeedsUseCaseImpl::class.java)
