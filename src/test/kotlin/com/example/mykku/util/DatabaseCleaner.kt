@@ -1,18 +1,17 @@
 package com.example.mykku.util
 
+import com.example.mykku.util.dbclean.CleanupVerification
+import com.example.mykku.util.dbclean.NativeSql
+import com.example.mykku.util.dbclean.SchemaCleanup
 import jakarta.persistence.EntityManager
 import org.junit.jupiter.api.extension.BeforeEachCallback
 import org.junit.jupiter.api.extension.ExtensionContext
 import org.springframework.context.ApplicationContext
 import org.springframework.test.context.junit.jupiter.SpringExtension
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate
 
 class DatabaseCleaner : BeforeEachCallback {
-
-    companion object {
-        @Volatile
-        private var cachedTableNames: List<String>? = null
-    }
 
     override fun beforeEach(extensionContext: ExtensionContext) {
         val context = SpringExtension.getApplicationContext(extensionContext)
@@ -20,41 +19,22 @@ class DatabaseCleaner : BeforeEachCallback {
     }
 
     fun cleanup(context: ApplicationContext) {
+        check(!TransactionSynchronizationManager.isActualTransactionActive()) { OUTSIDE_TRANSACTION }
         val em = context.getBean(EntityManager::class.java)
         val transactionTemplate = context.getBean(TransactionTemplate::class.java)
 
-        transactionTemplate.execute {
+        val record = transactionTemplate.execute {
             em.clear()
-            truncateTables(em)
-            null
+            SchemaCleanup(NativeSql(em)).run()
+        }
+        if (CleanupVerification.ENABLED) {
+            transactionTemplate.execute { CleanupVerification(NativeSql(em)).verify(requireNotNull(record)) }
         }
     }
 
-    private fun truncateTables(em: EntityManager) {
-        em.createNativeQuery("SET FOREIGN_KEY_CHECKS = 0").executeUpdate()
-
-        val tableNames = findTableNames(em)
-        tableNames.forEach { tableName ->
-            em.createNativeQuery("TRUNCATE TABLE $tableName").executeUpdate()
-        }
-
-        em.createNativeQuery("SET FOREIGN_KEY_CHECKS = 1").executeUpdate()
-    }
-
-    private fun findTableNames(em: EntityManager): List<String> {
-        cachedTableNames?.let { return it }
-
-        val tableNameSelectQuery = """
-            SELECT TABLE_NAME
-            FROM INFORMATION_SCHEMA.TABLES
-            WHERE TABLE_SCHEMA = DATABASE()
-            AND TABLE_TYPE = 'BASE TABLE'
-            AND TABLE_NAME NOT LIKE 'flyway_%'
-        """.trimIndent()
-
-        val results = em.createNativeQuery(tableNameSelectQuery).resultList
-        val names = results.map { it.toString() }
-        cachedTableNames = names
-        return names
+    private companion object {
+        const val OUTSIDE_TRANSACTION = "DatabaseCleaner는 테스트 트랜잭션 밖에서 돌아야 합니다. 바깥 트랜잭션에 합류하면 " +
+            "TRUNCATE의 암묵 커밋이 그 트랜잭션을 끝내고, TRUNCATE할 테이블이 없으면 정리의 읽기 뷰가 테스트까지 남습니다. " +
+            "BaseControllerTest·BaseDocumentTest 하위 테스트에는 @Transactional을 달지 않습니다"
     }
 }
