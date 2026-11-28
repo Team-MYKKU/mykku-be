@@ -40,15 +40,10 @@ class EventWinnersWithdrawnMemberControllerTest : BaseControllerTest() {
     @BeforeEach
     fun setUp() {
         saveMember("padding")
-        event = eventJpaRepository.save(
-            EventJpaEntity(
-                title = "당첨 발표 이벤트",
-                startedAt = LocalDateTime.of(2025, 1, 1, 0, 0),
-                expiredAt = LocalDateTime.of(2025, 1, 31, 0, 0),
-                status = EventStatusType.WINNER_SELECTED,
-                thumbnailUrl = "https://example.com/thumbnail.jpg"
-            )
-        )
+        saveMember("padding2")
+        val otherEvent = saveSelectedEvent("다른 당첨 발표 이벤트")
+        saveWinnersInReverseOrder(otherEvent, saveMember("other1"), saveMember("other2"))
+        event = saveSelectedEvent("당첨 발표 이벤트")
     }
 
     @Test
@@ -56,7 +51,7 @@ class EventWinnersWithdrawnMemberControllerTest : BaseControllerTest() {
     fun `getEventWinners - 탈퇴 당첨자는 memberId·nickname null, profileImage 빈 문자열이고 남은 당첨자는 저장값이다`() {
         val alive = saveMember("alive")
         val gone = saveMember("gone")
-        val (aliveWinnerId, goneWinnerId) = saveWinnersInReverseOrder(alive, gone)
+        val (aliveWinnerId, goneWinnerId) = saveWinnersInReverseOrder(event, alive, gone)
 
         withdraw(gone)
 
@@ -71,7 +66,7 @@ class EventWinnersWithdrawnMemberControllerTest : BaseControllerTest() {
     fun `getEventWinners - 당첨자 전원 탈퇴도 200이고 모든 항목이 null·null·빈 문자열이다`() {
         val first = saveMember("first")
         val second = saveMember("second")
-        val winnerIds = saveWinnersInReverseOrder(first, second)
+        val winnerIds = saveWinnersInReverseOrder(event, first, second)
 
         withdraw(first)
         withdraw(second)
@@ -86,7 +81,7 @@ class EventWinnersWithdrawnMemberControllerTest : BaseControllerTest() {
     fun `getEventWinners - 현재 동작 - 지금 API 쓰기 경로로는 생기지 않는 상태 - 프로필 미완료 당첨자는 저장 이미지를 준다`() {
         val alive = saveMember("alive")
         val incomplete = saveProfileIncompleteMember()
-        val (aliveWinnerId, incompleteWinnerId) = saveWinnersInReverseOrder(alive, incomplete)
+        val (aliveWinnerId, incompleteWinnerId) = saveWinnersInReverseOrder(event, alive, incomplete)
 
         val winners = getWinnersById()
         assertThat(winners).containsOnlyKeys(aliveWinnerId, incompleteWinnerId)
@@ -116,12 +111,24 @@ class EventWinnersWithdrawnMemberControllerTest : BaseControllerTest() {
             .containsEntry("profileImage", profileImage)
     }
 
-    private fun saveWinnersInReverseOrder(vararg members: MemberJpaEntity): List<Long> {
+    private fun saveSelectedEvent(title: String): EventJpaEntity {
+        return eventJpaRepository.save(
+            EventJpaEntity(
+                title = title,
+                startedAt = LocalDateTime.of(2025, 1, 1, 0, 0),
+                expiredAt = LocalDateTime.of(2025, 1, 31, 0, 0),
+                status = EventStatusType.WINNER_SELECTED,
+                thumbnailUrl = "https://example.com/thumbnail.jpg"
+            )
+        )
+    }
+
+    private fun saveWinnersInReverseOrder(target: EventJpaEntity, vararg members: MemberJpaEntity): List<Long> {
         val participations = members.map {
-            eventParticipationJpaRepository.save(EventParticipationJpaEntity(member = it, event = event))
+            eventParticipationJpaRepository.save(EventParticipationJpaEntity(member = it, event = target))
         }
         val winnerIds = participations.reversed()
-            .map { eventWinnerJpaRepository.save(EventWinnerJpaEntity(event = event, participation = it)).id!! }
+            .map { eventWinnerJpaRepository.save(EventWinnerJpaEntity(event = target, participation = it)).id!! }
         assertThat(overlappingIdCount()).`as`("당첨·참여·회원 id가 겹치면 id를 잘못 이은 조회를 잡지 못한다").isZero()
         return winnerIds.reversed()
     }
@@ -129,7 +136,7 @@ class EventWinnersWithdrawnMemberControllerTest : BaseControllerTest() {
     private fun overlappingIdCount(): Int {
         return jdbcTemplate.queryForObject(
             "SELECT COUNT(*) FROM event_winner w JOIN event_participation p ON p.id = w.participation_id " +
-                "WHERE w.id = p.id OR p.id = p.member_id",
+                "WHERE w.id = p.id OR p.id = p.member_id OR w.id = p.member_id",
             Int::class.java
         )!!
     }
