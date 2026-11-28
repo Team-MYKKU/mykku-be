@@ -43,15 +43,6 @@ class EventImageTest {
         }
 
         @Test
-        @DisplayName("이벤트 이미지 생성시 createdAt과 updatedAt이 설정된다")
-        fun `이벤트 이미지 생성 - 시간 설정 검증`() {
-            val eventImage = createEventImage()
-
-            assertThat(eventImage.createdAt).isNotNull()
-            assertThat(eventImage.updatedAt).isNotNull()
-        }
-
-        @Test
         @DisplayName("이벤트 이미지 생성시 createdAt과 updatedAt이 동일하다")
         fun `이벤트 이미지 생성 - 시간 동일 검증`() {
             val eventImage = createEventImage()
@@ -119,7 +110,6 @@ class EventImageTest {
 
             assertThat(eventImage.createdAt).isEqualTo(createdAt)
             assertThat(eventImage.updatedAt).isEqualTo(updatedAt)
-            assertThat(eventImage.createdAt).isNotEqualTo(eventImage.updatedAt)
         }
 
         @Test

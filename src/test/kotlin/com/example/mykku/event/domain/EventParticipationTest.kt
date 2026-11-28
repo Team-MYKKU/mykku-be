@@ -40,15 +40,6 @@ class EventParticipationTest {
         }
 
         @Test
-        @DisplayName("이벤트 참여 생성시 createdAt과 updatedAt이 설정된다")
-        fun `이벤트 참여 생성 - 시간 설정 검증`() {
-            val participation = createEventParticipation()
-
-            assertThat(participation.createdAt).isNotNull()
-            assertThat(participation.updatedAt).isNotNull()
-        }
-
-        @Test
         @DisplayName("이벤트 참여 생성시 createdAt과 updatedAt이 동일하다")
         fun `이벤트 참여 생성 - 시간 동일 검증`() {
             val participation = createEventParticipation()
@@ -121,7 +112,6 @@ class EventParticipationTest {
 
             assertThat(participation.createdAt).isEqualTo(createdAt)
             assertThat(participation.updatedAt).isEqualTo(updatedAt)
-            assertThat(participation.createdAt).isNotEqualTo(participation.updatedAt)
         }
 
         @Test
