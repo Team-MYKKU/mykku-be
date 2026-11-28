@@ -17,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.springframework.beans.factory.annotation.Autowired
 
 @DisplayName("LikeFeedPersistenceAdapter 통합 테스트")
@@ -138,7 +139,16 @@ class LikeFeedPersistenceAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("존재하지 않는 좋아요를 삭제해도 예외가 발생하지 않는다")
         fun `좋아요 삭제 - 존재하지 않는 좋아요`() {
-            likeFeedPort.deleteByMemberIdAndFeedId(savedMember.id, savedFeed.id!!)
+            val member2 = createAndSaveMember(memberId = "testMember2", email = "test2@example.com", socialId = "22222")
+            val otherFeed = feedJpaRepository.save(createFeedJpaEntity(savedBoard, savedMember))
+            likeFeedPort.save(LikeFeedEntity.create(member2.id, savedFeed.id!!))
+            likeFeedPort.save(LikeFeedEntity.create(savedMember.id, otherFeed.id!!))
+
+            assertDoesNotThrow { likeFeedPort.deleteByMemberIdAndFeedId(savedMember.id, savedFeed.id!!) }
+            flushAndClear()
+
+            assertThat(likeFeedPort.existsByMemberIdAndFeedId(member2.id, savedFeed.id!!)).isTrue()
+            assertThat(likeFeedPort.existsByMemberIdAndFeedId(savedMember.id, otherFeed.id!!)).isTrue()
         }
     }
 

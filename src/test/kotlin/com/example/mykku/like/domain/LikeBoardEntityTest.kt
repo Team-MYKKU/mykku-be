@@ -40,8 +40,6 @@ class LikeBoardEntityTest {
 
             val afterCreate = LocalDateTime.now()
 
-            assertThat(likeBoard.createdAt).isNotNull()
-            assertThat(likeBoard.updatedAt).isNotNull()
             assertThat(likeBoard.createdAt).isEqualTo(likeBoard.updatedAt)
             assertThat(likeBoard.createdAt).isBetween(beforeCreate, afterCreate)
         }

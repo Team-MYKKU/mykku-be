@@ -40,8 +40,6 @@ class LikeFeedEntityTest {
 
             val afterCreate = LocalDateTime.now()
 
-            assertThat(likeFeed.createdAt).isNotNull()
-            assertThat(likeFeed.updatedAt).isNotNull()
             assertThat(likeFeed.createdAt).isEqualTo(likeFeed.updatedAt)
             assertThat(likeFeed.createdAt).isBetween(beforeCreate, afterCreate)
         }

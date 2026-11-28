@@ -15,7 +15,6 @@ import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntit
 import com.example.mykku.member.domain.vo.SocialProvider
 import io.restassured.RestAssured
 import org.hamcrest.Matchers.equalTo
-import org.hamcrest.Matchers.greaterThan
 import org.hamcrest.Matchers.notNullValue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -208,7 +207,6 @@ class BoardControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("data.feeds.size()", equalTo(1))
             .body("data.feeds[0].isLiked", equalTo(true))
-            .body("data.feeds[0].likeCount", greaterThan(0))
             .body("data.feeds[0].likeCount", equalTo(2))
     }
 

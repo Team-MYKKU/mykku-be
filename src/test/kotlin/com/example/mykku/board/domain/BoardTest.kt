@@ -41,13 +41,17 @@ class BoardTest {
         @Test
         @DisplayName("생성 시 createdAt과 updatedAt이 설정된다")
         fun `Board 생성 - 시간 설정 검증`() {
+            val beforeCreate = LocalDateTime.now()
+
             val board = Board.create(
                 title = "테스트 게시판",
                 logo = "https://example.com/logo.png"
             )
 
-            assertThat(board.createdAt).isNotNull()
-            assertThat(board.updatedAt).isNotNull()
+            val afterCreate = LocalDateTime.now()
+
+            assertThat(board.createdAt).isBetween(beforeCreate, afterCreate)
+            assertThat(board.updatedAt).isBetween(beforeCreate, afterCreate)
         }
 
         @Test

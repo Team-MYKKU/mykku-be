@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
@@ -138,7 +139,16 @@ class LikeBoardPersistenceAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("존재하지 않는 좋아요를 삭제해도 예외가 발생하지 않는다")
         fun `좋아요 삭제 - 존재하지 않는 좋아요`() {
-            likeBoardPort.deleteByMemberIdAndBoardId(savedMember.id, savedBoard.id!!)
+            val otherMember = createAndSaveMember(memberId = "testMember2", email = "test2@example.com", socialId = "2")
+            val otherBoard = createAndSaveBoard(title = "다른 게시판")
+            likeBoardPort.save(LikeBoardEntity.create(otherMember.id, savedBoard.id!!))
+            likeBoardPort.save(LikeBoardEntity.create(savedMember.id, otherBoard.id!!))
+
+            assertDoesNotThrow { likeBoardPort.deleteByMemberIdAndBoardId(savedMember.id, savedBoard.id!!) }
+            flushAndClear()
+
+            assertThat(likeBoardPort.existsByMemberIdAndBoardId(otherMember.id, savedBoard.id!!)).isTrue()
+            assertThat(likeBoardPort.existsByMemberIdAndBoardId(savedMember.id, otherBoard.id!!)).isTrue()
         }
     }
 

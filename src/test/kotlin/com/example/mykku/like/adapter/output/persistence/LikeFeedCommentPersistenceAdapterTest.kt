@@ -19,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.springframework.beans.factory.annotation.Autowired
 
 @DisplayName("LikeFeedCommentPersistenceAdapter 통합 테스트")
@@ -145,7 +146,18 @@ class LikeFeedCommentPersistenceAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("존재하지 않는 좋아요를 삭제해도 예외가 발생하지 않는다")
         fun `좋아요 삭제 - 존재하지 않는 좋아요`() {
-            likeFeedCommentPort.deleteByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!)
+            val member2 = createAndSaveMember(memberId = "testMember2", email = "test2@example.com", socialId = "22222")
+            val otherComment = feedCommentJpaRepository.save(createFeedCommentJpaEntity(savedFeed, savedMember))
+            likeFeedCommentPort.save(LikeFeedCommentEntity.create(member2.id, savedComment.id!!))
+            likeFeedCommentPort.save(LikeFeedCommentEntity.create(savedMember.id, otherComment.id!!))
+
+            assertDoesNotThrow {
+                likeFeedCommentPort.deleteByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!)
+            }
+            flushAndClear()
+
+            assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(member2.id, savedComment.id!!)).isTrue()
+            assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(savedMember.id, otherComment.id!!)).isTrue()
         }
     }
 
@@ -169,7 +181,16 @@ class LikeFeedCommentPersistenceAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("빈 목록으로 삭제해도 예외가 발생하지 않는다")
         fun `댓글 좋아요 일괄 삭제 - 빈 목록`() {
-            likeFeedCommentPort.deleteAllByFeedCommentIdIn(emptyList())
+            val member2 = createAndSaveMember(memberId = "testMember2", email = "test2@example.com", socialId = "22222")
+            val comment2 = feedCommentJpaRepository.save(createFeedCommentJpaEntity(savedFeed, savedMember))
+            likeFeedCommentPort.save(LikeFeedCommentEntity.create(savedMember.id, savedComment.id!!))
+            likeFeedCommentPort.save(LikeFeedCommentEntity.create(member2.id, comment2.id!!))
+
+            assertDoesNotThrow { likeFeedCommentPort.deleteAllByFeedCommentIdIn(emptyList()) }
+            flushAndClear()
+
+            assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!)).isTrue()
+            assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(member2.id, comment2.id!!)).isTrue()
         }
     }
 
