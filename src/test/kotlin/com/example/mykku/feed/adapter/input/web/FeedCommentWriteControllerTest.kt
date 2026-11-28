@@ -1,13 +1,18 @@
 package com.example.mykku.feed.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.auth.exception.AuthErrorCode
+import com.example.mykku.block.adapter.output.persistence.entity.MemberBlockJpaEntity
+import com.example.mykku.block.adapter.output.persistence.repository.MemberBlockJpaRepository
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.feed.adapter.input.web.dto.CreateFeedCommentRequest
+import com.example.mykku.feed.adapter.input.web.dto.UpdateFeedCommentRequest
 import com.example.mykku.feed.adapter.output.persistence.FeedCommentJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.fasterxml.jackson.databind.ObjectMapper
 import io.restassured.RestAssured
@@ -29,6 +34,9 @@ class FeedCommentWriteControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var feedCommentJpaRepository: FeedCommentJpaRepository
+
+    @Autowired
+    private lateinit var memberBlockJpaRepository: MemberBlockJpaRepository
 
     private val objectMapper = ObjectMapper()
 
@@ -101,6 +109,114 @@ class FeedCommentWriteControllerTest : BaseControllerTest() {
             .body("data.comments[0].replyCount", equalTo(1))
     }
 
+    @Test
+    @DisplayName("댓글 수정 - 작성자가 탈퇴한 댓글은 피드 작성자와 다른 회원 누구의 토큰으로도 403 FD202이고 내용과 작성자 NULL이 그대로다")
+    fun `updateComment - 작성자가 탈퇴한 댓글은 누구도 수정할 수 없고 행이 그대로다`() {
+        val feedAuthor = saveMember("cwwdupfeed")
+        val comment = saveComment(saveFeed(feedAuthor), null, "탈퇴자 댓글")
+
+        listOf(feedAuthor, saveMember("cwwdupother")).forEach { member ->
+            requestUpdate(comment.id!!, createAuthHeaders(member.id))
+                .statusCode(403)
+                .body("code", equalTo(FeedErrorCode.FEED_COMMENT_FORBIDDEN_ACCESS.code))
+        }
+
+        assertKeptWithoutAuthor(comment)
+    }
+
+    @Test
+    @DisplayName("댓글 삭제 - 작성자가 탈퇴한 댓글은 피드 작성자와 다른 회원 누구의 토큰으로도 403 FD202이고 내용과 작성자 NULL이 그대로다")
+    fun `deleteComment - 작성자가 탈퇴한 댓글은 누구도 삭제할 수 없고 행이 그대로다`() {
+        val feedAuthor = saveMember("cwwddelfeed")
+        val comment = saveComment(saveFeed(feedAuthor), null, "탈퇴자 댓글")
+
+        listOf(feedAuthor, saveMember("cwwddelother")).forEach { member ->
+            requestDelete(comment.id!!, createAuthHeaders(member.id))
+                .statusCode(403)
+                .body("code", equalTo(FeedErrorCode.FEED_COMMENT_FORBIDDEN_ACCESS.code))
+        }
+
+        assertKeptWithoutAuthor(comment)
+    }
+
+    @Test
+    @DisplayName("댓글 수정 - 피드 작성자도 다른 회원이 단 댓글은 수정할 수 없어 403 FD202이고 내용과 작성자가 그대로다")
+    fun `updateComment - 피드 작성자는 다른 회원이 단 댓글을 수정할 수 없고 행이 그대로다`() {
+        val feedAuthor = saveMember("cwfaupfeed")
+        val commenter = saveMember("cwfaupcmt")
+        val comment = saveComment(saveFeed(feedAuthor), commenter, "다른 회원 댓글")
+
+        requestUpdate(comment.id!!, createAuthHeaders(feedAuthor.id))
+            .statusCode(403)
+            .body("code", equalTo(FeedErrorCode.FEED_COMMENT_FORBIDDEN_ACCESS.code))
+
+        assertKeptWithAuthor(comment, commenter)
+    }
+
+    @Test
+    @DisplayName("댓글 삭제 - 피드 작성자도 다른 회원이 단 댓글은 삭제할 수 없어 403 FD202이고 내용과 작성자가 그대로다")
+    fun `deleteComment - 피드 작성자는 다른 회원이 단 댓글을 삭제할 수 없고 행이 그대로다`() {
+        val feedAuthor = saveMember("cwfadelfeed")
+        val commenter = saveMember("cwfadelcmt")
+        val comment = saveComment(saveFeed(feedAuthor), commenter, "다른 회원 댓글")
+
+        requestDelete(comment.id!!, createAuthHeaders(feedAuthor.id))
+            .statusCode(403)
+            .body("code", equalTo(FeedErrorCode.FEED_COMMENT_FORBIDDEN_ACCESS.code))
+
+        assertKeptWithAuthor(comment, commenter)
+    }
+
+    @Test
+    @DisplayName("답글 수정 - 답글을 수정하면 그 답글을 부모로 둔 답글이 있어도 응답의 replies는 비어 있고 replyCount는 0이다")
+    fun `updateComment - 답글을 수정한 응답은 replies가 비어 있고 replyCount가 0이다`() {
+        val author = saveMember("cwreplyup")
+        val feed = saveFeed(author)
+        val parent = saveComment(feed, author, "최상위 댓글")
+        val reply = saveComment(feed, author, "원래 답글", parent)
+        saveComment(feed, author, "답글에 단 답글", reply)
+
+        requestUpdate(reply.id!!, createAuthHeaders(author.id))
+            .statusCode(200)
+            .body("data.id", equalTo(reply.id!!.toInt()))
+            .body("data.content", equalTo(UPDATED_CONTENT))
+            .body("data.replies.size()", equalTo(0))
+            .body("data.replyCount", equalTo(0))
+
+        assertThat(reload(reply).content).isEqualTo(UPDATED_CONTENT)
+        assertThat(reload(reply).parentComment?.id).isEqualTo(parent.id)
+    }
+
+    @Test
+    @DisplayName("댓글 수정 - 나를 차단한 회원의 답글은 수정 응답의 replies와 replyCount에서 빠진다")
+    fun `updateComment - 나를 차단한 회원의 답글은 수정 응답에서 제외된다`() {
+        val author = saveMember("cwrevauthor")
+        val blocker = saveMember("cwrevblocker")
+        val feed = saveFeed(author)
+        val comment = saveComment(feed, author, "원본 댓글")
+        saveComment(feed, blocker, "나를 차단한 회원 답글", comment)
+        val visible = saveComment(feed, saveMember("cwrevreplier"), "보이는 답글", comment)
+        memberBlockJpaRepository.save(MemberBlockJpaEntity(blocker = blocker, blocked = author))
+
+        requestUpdate(comment.id!!, createAuthHeaders(author.id))
+            .statusCode(200)
+            .body("data.replies.id", contains(visible.id!!.toInt()))
+            .body("data.replyCount", equalTo(1))
+    }
+
+    @Test
+    @DisplayName("댓글 수정 - 토큰 없이 유효한 본문으로 수정하면 401 AU201이고 댓글 내용이 그대로다")
+    fun `updateComment - 토큰이 없으면 401 AU201이고 댓글이 바뀌지 않는다`() {
+        val author = saveMember("cwnotoken")
+        val comment = saveComment(saveFeed(author), author, "원본 댓글")
+
+        requestUpdate(comment.id!!, emptyMap())
+            .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
+
+        assertThat(reload(comment).content).isEqualTo("원본 댓글")
+    }
+
     private fun saveMember(name: String): MemberJpaEntity =
         createAndSaveMember(memberId = name, email = "$name@example.com", socialId = name)
 
@@ -118,6 +234,18 @@ class FeedCommentWriteControllerTest : BaseControllerTest() {
 
     private fun reload(comment: FeedCommentJpaEntity): FeedCommentJpaEntity =
         feedCommentJpaRepository.findById(comment.id!!).orElseThrow()
+
+    private fun assertKeptWithoutAuthor(comment: FeedCommentJpaEntity) {
+        val saved = reload(comment)
+        assertThat(saved.content).isEqualTo(comment.content)
+        assertThat(saved.member).isNull()
+    }
+
+    private fun assertKeptWithAuthor(comment: FeedCommentJpaEntity, author: MemberJpaEntity) {
+        val saved = reload(comment)
+        assertThat(saved.content).isEqualTo(comment.content)
+        assertThat(saved.member?.id).isEqualTo(author.id)
+    }
 
     private fun postComment(feedId: Long, author: MemberJpaEntity, parentCommentId: Long?): Int =
         RestAssured.given()
@@ -148,6 +276,15 @@ class FeedCommentWriteControllerTest : BaseControllerTest() {
         .then()
             .statusCode(200)
 
+    private fun requestUpdate(commentId: Long, headers: Map<String, String>): ValidatableResponse =
+        RestAssured.given()
+            .headers(headers)
+            .contentType(ContentType.JSON)
+            .body(objectMapper.writeValueAsString(UpdateFeedCommentRequest(UPDATED_CONTENT)))
+        .`when`()
+            .put("/api/v1/feeds/comments/{commentId}", commentId)
+        .then()
+
     private fun requestDelete(commentId: Long, headers: Map<String, String>): ValidatableResponse =
         RestAssured.given()
             .headers(headers)
@@ -157,6 +294,7 @@ class FeedCommentWriteControllerTest : BaseControllerTest() {
 
     companion object {
         private const val NEW_CONTENT = "새로 쓴 댓글"
+        private const val UPDATED_CONTENT = "수정한 댓글"
         private const val MISSING_COMMENT_ID = 999_999L
     }
 }

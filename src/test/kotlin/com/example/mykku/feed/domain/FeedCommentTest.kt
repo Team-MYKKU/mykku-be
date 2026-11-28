@@ -180,6 +180,24 @@ class FeedCommentTest {
 
             assertThat(comment.isOwnedBy(2L)).isFalse()
         }
+
+        @Test
+        @DisplayName("작성자가 탈퇴해 memberId가 null인 댓글은 false를 반환한다")
+        fun `소유 여부 - 작성자 탈퇴로 memberId가 null`() {
+            val createdAt = LocalDateTime.of(2026, 1, 1, 12, 0)
+            val comment = FeedComment.reconstitute(
+                id = 1L,
+                content = "탈퇴자 댓글",
+                likeCount = 0,
+                feedId = 1L,
+                parentCommentId = null,
+                memberId = null,
+                createdAt = createdAt,
+                updatedAt = createdAt
+            )
+
+            assertThat(comment.isOwnedBy(1L)).isFalse()
+        }
     }
 
     @Nested
