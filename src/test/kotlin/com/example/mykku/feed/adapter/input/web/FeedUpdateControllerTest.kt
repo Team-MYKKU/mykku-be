@@ -1,0 +1,199 @@
+package com.example.mykku.feed.adapter.input.web
+
+import com.example.mykku.BaseControllerTest
+import com.example.mykku.feed.adapter.input.web.dto.UpdateFeedRequestDto
+import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.FeedTagJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.entity.FeedTagJpaEntity
+import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
+import com.example.mykku.util.MultipartParts
+import com.fasterxml.jackson.databind.ObjectMapper
+import io.restassured.RestAssured
+import io.restassured.builder.MultiPartSpecBuilder
+import io.restassured.http.ContentType
+import io.restassured.response.ValidatableResponse
+import io.restassured.specification.MultiPartSpecification
+import io.restassured.specification.RequestSpecification
+import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.equalTo
+import org.hamcrest.Matchers.not
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.MethodSource
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.JdbcTemplate
+import java.time.LocalDateTime
+
+@DisplayName("피드 수정 API 통합 테스트")
+class FeedUpdateControllerTest : BaseControllerTest() {
+
+    private val objectMapper = ObjectMapper()
+
+    @Autowired
+    private lateinit var feedJpaRepository: FeedJpaRepository
+
+    @Autowired
+    private lateinit var feedTagJpaRepository: FeedTagJpaRepository
+
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
+
+    @ParameterizedTest(name = "{displayName} [tags={0}]")
+    @MethodSource("tagUpdates")
+    @DisplayName("피드 수정 - tags가 null이면 기존 태그를 두고, 배열이면 작성과 같은 규칙으로 정리해 통째로 바꾼다")
+    fun `updateFeed - tags가 null이면 유지하고 배열이면 정규화해 교체한다`(tags: List<String>?, expected: List<String>) {
+        val author = createAndSaveMember()
+        val feed = saveFeed(author, tags = listOf("기존1", "기존2"))
+
+        patchFeed(author.id, feed.id!!, updateRequest(title = "새 제목", tags = tags))
+            .statusCode(200)
+            .body("data.tags.title", equalTo(expected))
+
+        assertThat(tagTitles(feed.id!!)).isEqualTo(expected)
+    }
+
+    @Test
+    @DisplayName("피드 수정 - 자기 이미지 삭제와 새 이미지 추가가 함께 반영된다")
+    fun `updateFeed - 자기 이미지 삭제와 새 이미지 추가가 함께 반영된다`() {
+        val author = createAndSaveMember()
+        val feed = saveFeed(author)
+        val ids = saveImages(feed, "a.jpg", "b.jpg")
+        val keptUrl = imageUrls(feed.id!!)[1]
+
+        val json = patchFeed(author.id, feed.id!!, updateRequest(deleteImageIds = listOf(ids[0])), images = 2)
+            .statusCode(200)
+            .extract().jsonPath()
+
+        val expectedUrls = listOf(keptUrl) + testImageUploadService.uploadedUrls
+        assertThat(json.getList<String>("data.images.url")).hasSize(3).isEqualTo(expectedUrls)
+        assertThat(imageUrls(feed.id!!)).isEqualTo(expectedUrls)
+        assertThat(imageIds(feed.id!!)).doesNotContain(ids[0])
+    }
+
+    @Test
+    @DisplayName("피드 수정 - PATCH 응답 data는 같은 토큰으로 조회한 상세 data와 updatedAt만 빼고 같다")
+    fun `updateFeed - PATCH 응답은 updatedAt만 빼고 상세 조회와 같다`() {
+        val author = createAndSaveMember(role = roleJpaRepository.save(RoleJpaEntity(name = "칭호", description = "설명")))
+        val feed = saveFeed(author, tags = listOf("기존"))
+        val ids = saveImages(feed, "a.jpg", "b.jpg")
+        saveLikesCommentAndContestTag(feed.id!!, author.id, contestTag = "y")
+        val request = updateRequest("새 제목", "새 내용", listOf(" x ", "y"), listOf(ids[0]))
+
+        val patched = patchFeed(author.id, feed.id!!, request, images = 1)
+            .statusCode(200)
+            .body("data.likeCount", equalTo(2), "data.isLiked", equalTo(true), "data.commentCount", equalTo(1))
+            .body("data.tags.isContest", equalTo(listOf(false, true)))
+            .extract().jsonPath()
+        val fetched = getFeed(author.id, feed.id!!).statusCode(200).extract().jsonPath()
+
+        assertThat(patched.getMap<String, Any>("data").minus("updatedAt"))
+            .isEqualTo(fetched.getMap<String, Any>("data").minus("updatedAt"))
+    }
+
+    @Test
+    @DisplayName("피드 수정 - 현재 동작: PATCH 응답의 updatedAt은 수정 전 값이고 상세 조회의 updatedAt은 수정 뒤 값이다")
+    fun `updateFeed - 현재 동작 PATCH 응답의 updatedAt은 수정 전 값이다`() {
+        val author = createAndSaveMember()
+        val feed = saveFeed(author)
+        jdbcTemplate.update("UPDATE feed SET updated_at = ? WHERE id = ?", STORED_UPDATED_AT, feed.id)
+
+        patchFeed(author.id, feed.id!!, updateRequest(title = "새 제목"))
+            .statusCode(200)
+            .body("data.title", equalTo("새 제목"))
+            .body("data.updatedAt", equalTo(STORED_UPDATED_AT_JSON))
+        getFeed(author.id, feed.id!!)
+            .statusCode(200)
+            .body("data.title", equalTo("새 제목"))
+            .body("data.updatedAt", not(equalTo(STORED_UPDATED_AT_JSON)))
+    }
+
+    private fun patchFeed(memberPk: Long, feedId: Long, request: UpdateFeedRequestDto, images: Int = 0) =
+        multipart(request, images).headers(createAuthHeaders(memberPk)).`when`().patch(PATH, feedId).then()
+
+    private fun multipart(request: UpdateFeedRequestDto, images: Int): RequestSpecification {
+        val spec = RestAssured.given()
+            .contentType(ContentType.MULTIPART)
+            .multiPart(jsonPart(request))
+        repeat(images) { spec.multiPart(MultipartParts.image("images")) }
+        return spec
+    }
+
+    private fun jsonPart(request: UpdateFeedRequestDto): MultiPartSpecification =
+        MultiPartSpecBuilder(objectMapper.writeValueAsString(request))
+            .controlName("request")
+            .mimeType("application/json")
+            .charset(Charsets.UTF_8)
+            .build()
+
+    private fun getFeed(memberPk: Long, feedId: Long): ValidatableResponse =
+        RestAssured.given().headers(createAuthHeaders(memberPk)).`when`().get(PATH, feedId).then()
+
+    private fun saveLikesCommentAndContestTag(feedId: Long, authorPk: Long, contestTag: String) {
+        val likerPk = createAndSaveMember(memberId = "liker", email = "liker@example.com", socialId = "liker").id
+        listOf(authorPk, likerPk).forEach { jdbcTemplate.update(INSERT_LIKE, it, feedId) }
+        jdbcTemplate.update(INSERT_COMMENT, feedId, likerPk)
+        jdbcTemplate.update(INSERT_CONTEST)
+        jdbcTemplate.update(INSERT_CONTEST_TAG, contestTag)
+    }
+
+    private fun updateRequest(
+        title: String? = null,
+        content: String? = null,
+        tags: List<String>? = null,
+        deleteImageIds: List<Long>? = null
+    ) = UpdateFeedRequestDto(title, content, boardId = null, tags = tags, deleteImageIds = deleteImageIds)
+
+    private fun saveFeed(member: MemberJpaEntity?, tags: List<String> = emptyList()): FeedJpaEntity {
+        val feed = feedJpaRepository.save(
+            FeedJpaEntity(title = "원래 제목", content = "원래 내용", member = member, board = createAndSaveBoard())
+        )
+        tags.forEach { feedTagJpaRepository.save(FeedTagJpaEntity(feed = feed, title = it)) }
+        return feed
+    }
+
+    private fun saveImages(feed: FeedJpaEntity, vararg names: String): List<Long> {
+        createAndSaveFeedImages(feed, *names)
+        return imageIds(feed.id!!)
+    }
+
+    private fun tagTitles(feedId: Long): List<String> =
+        jdbcTemplate.queryForList(SELECT_TAG_TITLES, String::class.java, feedId)
+
+    private fun imageIds(feedId: Long): List<Long> =
+        jdbcTemplate.queryForList(SELECT_IMAGE_IDS, Long::class.java, feedId)
+
+    private fun imageUrls(feedId: Long): List<String> =
+        jdbcTemplate.queryForList(SELECT_IMAGE_URLS, String::class.java, feedId)
+
+    companion object {
+        private const val PATH = "/api/v1/feeds/{feedId}"
+        private const val SELECT_TAG_TITLES = "SELECT title FROM feed_tag WHERE feed_id = ? ORDER BY id"
+        private const val INSERT_LIKE =
+            "INSERT INTO like_feed (member_id, feed_id, created_at, updated_at) VALUES (?, ?, NOW(6), NOW(6))"
+        private const val INSERT_COMMENT =
+            "INSERT INTO feed_comment (content, feed_id, member_id, created_at, updated_at) " +
+                "VALUES ('댓글', ?, ?, NOW(6), NOW(6))"
+        private const val INSERT_CONTEST =
+            "INSERT INTO contest (title, started_at, expired_at, status, thumbnail_url, created_at, updated_at) " +
+                "VALUES ('콘테스트', NOW(6), NOW(6), 'ACTIVE', 'https://example.com/thumbnail.jpg', NOW(6), NOW(6))"
+        private const val INSERT_CONTEST_TAG =
+            "INSERT INTO contest_tag (title, contest_id, created_at, updated_at) " +
+                "SELECT ?, MAX(id), NOW(6), NOW(6) FROM contest"
+        private const val SELECT_IMAGE_IDS = "SELECT id FROM feed_image WHERE feed_id = ? ORDER BY id"
+        private const val SELECT_IMAGE_URLS = "SELECT url FROM feed_image WHERE feed_id = ? ORDER BY id"
+        private const val STORED_UPDATED_AT_JSON = "2001-03-01T11:00:00.12"
+        private val STORED_UPDATED_AT: LocalDateTime = LocalDateTime.of(2001, 3, 1, 11, 0, 0, 120_000_000)
+
+        @JvmStatic
+        fun tagUpdates(): List<Arguments> = listOf(
+            Arguments.of(null, listOf("기존1", "기존2")),
+            Arguments.of(emptyList<String>(), emptyList<String>()),
+            Arguments.of(listOf(" x ", "x", "", "y"), listOf("x", "y")),
+            Arguments.of(listOf(" y ", "x", "y"), listOf("y", "x"))
+        )
+    }
+}

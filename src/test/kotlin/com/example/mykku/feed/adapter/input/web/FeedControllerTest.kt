@@ -492,49 +492,6 @@ class FeedControllerTest : BaseControllerTest() {
         )
     }
 
-    // TODO: MemberArgumentResolver의 nullable 처리 문제로 인해 임시 주석 처리
-    // @Test
-    @DisplayName("피드 댓글 조회 - 인증 없이도 조회 가능")
-    fun `getComments - 인증없이도 피드 댓글을 조회할 수 있다`() {
-        // given
-        val member = memberJpaRepository.save(
-            MemberJpaEntity(
-                memberId = "testmemberid3",
-                socialId = "member1",
-                provider = SocialProvider.GOOGLE,
-                email = "member1@example.com",
-                nickname = "Member1",
-                role = null,
-                profileImage = ""
-            )
-        )
-        val board = boardJpaRepository.save(
-            BoardJpaEntity(
-                title = "테스트 게시판",
-                logo = "test_logo.png"
-            )
-        )
-        val feed = feedJpaRepository.save(
-            FeedJpaEntity(
-                title = "테스트 피드",
-                content = "테스트 내용",
-                member = member,
-                board = board
-            )
-        )
-
-        // when & then
-        RestAssured.given()
-            .queryParam("page", 0)
-            .queryParam("size", 20)
-            .`when`()
-            .get("/api/v1/feeds/{feedId}/comments", feed.id)
-            .then()
-            .statusCode(200)
-            .body("message", equalTo("댓글 목록을 성공적으로 조회했습니다."))
-            .body("data", notNullValue())
-    }
-
     @Test
     @DisplayName("피드 상세 조회 - 정상 케이스")
     fun `getFeedDetail - 정상적으로 피드 상세 정보를 조회한다`() {
