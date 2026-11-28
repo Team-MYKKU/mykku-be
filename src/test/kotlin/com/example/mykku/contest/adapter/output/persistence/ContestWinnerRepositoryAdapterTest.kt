@@ -442,9 +442,9 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
             val otherMember = createAndSaveMember(memberId = "member2", email = "other@example.com", socialId = "67890")
             val contest1 = createAndSaveContest(title = "콘테스트1")
             val contest2 = createAndSaveContest(title = "콘테스트2")
-            val myWinner = createAndSaveWinner(contest1, participationOf(contest1, member), winnerRank = 2)
-            createAndSaveWinner(contest1, participationOf(contest1, otherMember), winnerRank = 1)
-            createAndSaveWinner(contest2, participationOf(contest2, otherMember), winnerRank = 1)
+            val myWinner = createAndSaveWinner(contest1, saveParticipation(contest1, member), winnerRank = 2)
+            createAndSaveWinner(contest1, saveParticipation(contest1, otherMember), winnerRank = 1)
+            createAndSaveWinner(contest2, saveParticipation(contest2, otherMember), winnerRank = 1)
             flushAndClear()
 
             val contestIds = listOf(ContestId(contest1.id!!), ContestId(contest2.id!!))
@@ -460,8 +460,8 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
             val member = createAndSaveMember()
             val requested = createAndSaveContest(title = "요청 콘테스트")
             val notRequested = createAndSaveContest(title = "요청하지 않은 콘테스트")
-            val requestedWinner = createAndSaveWinner(requested, participationOf(requested, member))
-            createAndSaveWinner(notRequested, participationOf(notRequested, member))
+            val requestedWinner = createAndSaveWinner(requested, saveParticipation(requested, member))
+            createAndSaveWinner(notRequested, saveParticipation(notRequested, member))
             flushAndClear()
 
             val winners = contestWinnerRepository.findByMemberIdAndContestIds(
@@ -477,16 +477,12 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
         fun `회원별 수상 조회 - 빈 콘테스트 ID 목록이면 빈 리스트다`() {
             val member = createAndSaveMember()
             val contest = createAndSaveContest()
-            createAndSaveWinner(contest, participationOf(contest, member))
+            createAndSaveWinner(contest, saveParticipation(contest, member))
             flushAndClear()
 
             val winners = contestWinnerRepository.findByMemberIdAndContestIds(member.id, emptyList())
 
             assertThat(winners).isEmpty()
-        }
-
-        private fun participationOf(contest: ContestJpaEntity, member: MemberJpaEntity): ContestParticipationJpaEntity {
-            return createAndSaveParticipation(contest, member, createAndSaveFeed(member = member))
         }
     }
 
