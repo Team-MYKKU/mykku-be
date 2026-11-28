@@ -31,15 +31,39 @@ class EventListPagingControllerTest : BaseControllerTest() {
     @DisplayName("이벤트 목록 조회 - status를 생략하면 ACTIVE라 종료된 이벤트(발표 완료 포함)는 content와 totalElements에서 빠진다")
     fun `getEvents - status 기본값 ACTIVE는 종료된 이벤트를 content와 totalElements에서 뺀다`() {
         val member = createAndSaveMember()
-        val newer = saveEvent(LocalDateTime.now().plusDays(30), EventStatusType.ACTIVE, createdHour = 2)
-        saveEvent(LocalDateTime.now().minusDays(1), EventStatusType.ACTIVE, createdHour = 4)
-        saveEvent(LocalDateTime.now().minusDays(2), EventStatusType.WINNER_SELECTED, createdHour = 3)
-        val older = saveEvent(LocalDateTime.now().plusDays(30), EventStatusType.ACTIVE, createdHour = 1)
+        val fixture = saveListFixture()
 
         getWithToken("/api/v1/events", member.id)
             .statusCode(200)
-            .body("data.content.id", contains(newer.id!!.toInt(), older.id!!.toInt()))
+            .body("data.content.id", contains(fixture.newer.id!!.toInt(), fixture.older.id!!.toInt()))
             .body("data.content.status", contains("ACTIVE", "ACTIVE"))
+            .body("data.totalElements", equalTo(2))
+    }
+
+    @Test
+    @DisplayName("이벤트 목록 조회 - 기본 ACTIVE에 size=1이면 첫 페이지가 가득 차 건수 조회로 센 totalElements도 종료된 이벤트를 뺀 2다")
+    fun `getEvents - ACTIVE size 1이면 totalElements·totalPages가 종료된 이벤트를 뺀 건수다`() {
+        val member = createAndSaveMember()
+        val fixture = saveListFixture()
+
+        getWithToken("/api/v1/events?size=1", member.id)
+            .statusCode(200)
+            .body("data.content.id", contains(fixture.newer.id!!.toInt()))
+            .body("data.totalElements", equalTo(2))
+            .body("data.totalPages", equalTo(2))
+            .body("data.isLast", equalTo(false))
+    }
+
+    @Test
+    @DisplayName("이벤트 목록 조회 - status=EXPIRED는 종료된 이벤트를 등록일시 최신순으로 주고 발표 완료 이벤트도 들어가 응답 status가 WINNER_SELECTED다")
+    fun `getEvents - EXPIRED는 발표 완료 이벤트를 포함하고 응답 status가 WINNER_SELECTED다`() {
+        val member = createAndSaveMember()
+        val fixture = saveListFixture()
+
+        getWithToken("/api/v1/events?status=EXPIRED", member.id)
+            .statusCode(200)
+            .body("data.content.id", contains(fixture.endedSelected.id!!.toInt(), fixture.endedActive.id!!.toInt()))
+            .body("data.content.status", contains("WINNER_SELECTED", "EXPIRED"))
             .body("data.totalElements", equalTo(2))
     }
 
@@ -127,6 +151,14 @@ class EventListPagingControllerTest : BaseControllerTest() {
             .then()
     }
 
+    private fun saveListFixture(): ListFixture {
+        val newer = saveEvent(LocalDateTime.now().plusDays(30), EventStatusType.ACTIVE, createdHour = 2)
+        val endedActive = saveEvent(LocalDateTime.now().minusDays(1), EventStatusType.ACTIVE, createdHour = 3)
+        val endedSelected = saveEvent(LocalDateTime.now().minusDays(2), EventStatusType.WINNER_SELECTED, 4)
+        val older = saveEvent(LocalDateTime.now().plusDays(30), EventStatusType.ACTIVE, createdHour = 1)
+        return ListFixture(newer = newer, older = older, endedActive = endedActive, endedSelected = endedSelected)
+    }
+
     private fun saveEvent(expiredAt: LocalDateTime, status: EventStatusType, createdHour: Long): EventJpaEntity {
         val event = eventJpaRepository.save(
             EventJpaEntity(
@@ -140,6 +172,13 @@ class EventListPagingControllerTest : BaseControllerTest() {
         jdbcTemplate.update(UPDATE_CREATED_AT, BASE_CREATED_AT.plusHours(createdHour), event.id)
         return event
     }
+
+    private data class ListFixture(
+        val newer: EventJpaEntity,
+        val older: EventJpaEntity,
+        val endedActive: EventJpaEntity,
+        val endedSelected: EventJpaEntity
+    )
 
     private companion object {
         val BASE_CREATED_AT: LocalDateTime = LocalDateTime.of(2026, 1, 1, 9, 0)

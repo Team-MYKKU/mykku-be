@@ -32,7 +32,7 @@ class EventListFilterRepositoryAdapterTest : BaseRepositoryTest() {
     private lateinit var jdbcTemplate: JdbcTemplate
 
     @Test
-    @DisplayName("ACTIVE·LATEST - 종료 일시가 현재 시각과 같거나 지난 이벤트를 빼고 진행 중 이벤트만 등록일시 최신순으로 돌려준다")
+    @DisplayName("ACTIVE·LATEST - 종료 일시가 현재 시각과 같거나 지난 이벤트를 빼고 종료 전 이벤트만 등록일시 최신순으로 돌려준다")
     fun `findWithPagination - ACTIVE LATEST는 만료·경계 이벤트를 빼고 등록일시 최신순이다`() {
         val fixture = saveFixture()
 
@@ -42,7 +42,7 @@ class EventListFilterRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Test
-    @DisplayName("ACTIVE·OLDEST - 종료 일시가 현재 시각과 같거나 지난 이벤트를 빼고 진행 중 이벤트만 등록일시 오래된순으로 돌려준다")
+    @DisplayName("ACTIVE·OLDEST - 종료 일시가 현재 시각과 같거나 지난 이벤트를 빼고 종료 전 이벤트만 등록일시 오래된순으로 돌려준다")
     fun `findWithPagination - ACTIVE OLDEST는 만료·경계 이벤트를 빼고 등록일시 오래된순이다`() {
         val fixture = saveFixture()
 
@@ -93,6 +93,16 @@ class EventListFilterRepositoryAdapterTest : BaseRepositoryTest() {
         )
     }
 
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(EventSortType::class)
+    @DisplayName("ACTIVE·EXPIRED - 첫 페이지가 가득 차 건수 조회를 따로 할 때도 totalElements는 같은 경계로 센 ACTIVE 2건·EXPIRED 3건이다")
+    fun `findWithPagination - 건수 조회의 totalElements도 만료·경계 판정이 같다`(sortType: EventSortType) {
+        saveFixture()
+
+        assertThat(totalOf(EventListFilter.ACTIVE, sortType)).isEqualTo(2)
+        assertThat(totalOf(EventListFilter.EXPIRED, sortType)).isEqualTo(3)
+    }
+
     private class ListFixture(
         val newerActive: EventId,
         val olderActive: EventId,
@@ -135,6 +145,10 @@ class EventListFilterRepositoryAdapterTest : BaseRepositoryTest() {
 
     private fun find(filter: EventListFilter, sortType: EventSortType): List<Event> {
         return eventRepository.findWithPagination(filter, sortType, PageRequest.of(0, 100), CURRENT_TIME).content
+    }
+
+    private fun totalOf(filter: EventListFilter, sortType: EventSortType): Long {
+        return eventRepository.findWithPagination(filter, sortType, PageRequest.of(0, 1), CURRENT_TIME).totalElements
     }
 
     private companion object {
