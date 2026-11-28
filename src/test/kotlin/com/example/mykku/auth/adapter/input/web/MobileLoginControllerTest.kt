@@ -209,12 +209,29 @@ class MobileLoginControllerTest : BaseControllerTest() {
         assertNewSocialMember(created, "naver_naver-4001@naver.com", NAVER_IMAGE)
     }
 
+    @ParameterizedTest(name = "{0} 응답 이메일 {2}로 신규 가입")
+    @MethodSource("socialAccountsWithEmail")
+    fun `Kakao·Naver 응답에 이메일이 있으면 대체 이메일이 아니라 그 이메일로 가입하고 응답한다`(
+        provider: SocialProvider,
+        socialId: String,
+        email: String,
+        profileImage: String
+    ) {
+        val token = expectOauthLogin(provider, socialId, email)
+
+        val response = login(provider, token).expectLogin(LoginExpectation(email, profileImage, isExistingUser = false))
+
+        val created = savedMember(provider, socialId)
+        assertNewSocialMember(created, email, profileImage)
+        response.assertTokensBelongTo(created.id, email)
+    }
+
     @Test
     fun `Naver resultcode가 00이 아니면 사용자 정보가 있어도 400 AU101이고 회원을 만들지 않는다`() {
         val bystander = createBystander()
         expectUserInfo(SocialProvider.NAVER, naverUser("024", mapOf("id" to "naver-4002")))
 
-        login(SocialProvider.NAVER, ACCESS_TOKEN).expectError(AuthErrorCode.OAUTH_USER_INFO_FAILED)
+        login(SocialProvider.NAVER, ACCESS_TOKEN).expectError(400, AuthErrorCode.OAUTH_USER_INFO_FAILED)
 
         assertThat(memberIds()).containsExactly(bystander.id)
     }
@@ -242,44 +259,88 @@ class MobileLoginControllerTest : BaseControllerTest() {
         assertNewSocialMember(savedMember(SocialProvider.APPLE, "apple-sub-2"), fallbackEmail, "")
     }
 
-    @ParameterizedTest(name = "{0} 응답 {1} -> {2}")
+    @ParameterizedTest(name = "{0} 기존 회원 - 이번 이메일 {2}")
+    @MethodSource("nonGoogleSocialAccounts")
+    fun `Kakao·Naver·Apple 기존 회원은 저장된 프로필과 이번 제공자 이메일로 응답하고 회원 행을 늘리지 않는다`(
+        provider: SocialProvider,
+        socialId: String,
+        oauthEmail: String
+    ) {
+        saveFirstMeetingRole()
+        val googleMember = createGoogleMemberWithSocialId(socialId)
+        val existing = createAndSaveMember(
+            memberId = "existinguser", nickname = "기존유저", email = STORED_EMAIL,
+            socialId = socialId, provider = provider, profileImage = STORED_IMAGE
+        )
+        val token = expectOauthLogin(provider, socialId, oauthEmail)
+
+        val response = login(provider, token).expectLogin(completeExistingMember(oauthEmail))
+
+        response.assertTokensBelongTo(existing.id, oauthEmail)
+        assertThat(memberIds()).containsExactlyInAnyOrder(googleMember.id, existing.id)
+        assertStoredEmailAndImage(existing.id, STORED_EMAIL, STORED_IMAGE)
+        assertNoFirstLoginReward(existing.id)
+    }
+
+    @ParameterizedTest(name = "{0} socialId {1} - 같은 socialId의 GOOGLE 회원은 쓰지 않음")
+    @MethodSource("nonGoogleSocialAccounts")
+    fun `같은 socialId의 Google 회원만 있으면 Kakao·Naver·Apple 로그인은 그 회원을 쓰지 않고 새 회원으로 가입한다`(
+        provider: SocialProvider,
+        socialId: String,
+        oauthEmail: String
+    ) {
+        val googleMember = createGoogleMemberWithSocialId(socialId)
+        val token = expectOauthLogin(provider, socialId, oauthEmail)
+
+        val response = login(provider, token).statusCode(200).body("data.isExistingUser", equalTo(false))
+
+        val created = savedMember(provider, socialId)
+        response.assertTokensBelongTo(created.id, oauthEmail)
+        assertThat(memberIds()).containsExactlyInAnyOrder(googleMember.id, created.id)
+        assertThat(created.provider).isEqualTo(provider)
+        assertStoredEmailAndImage(googleMember.id, GOOGLE_MEMBER_EMAIL, GOOGLE_PICTURE)
+    }
+
+    @ParameterizedTest(name = "{0} 응답 {1} -> {3}")
     @MethodSource("providerFailures")
     fun `Google·Kakao·Naver 오류 응답은 401 AU203, 403 AU204, 그 밖의 4xx 400 AU101, 5xx 503 AU402로 거부된다`(
         provider: SocialProvider,
         status: Int,
+        expectedStatus: Int,
         expected: AuthErrorCode
     ) {
         val bystander = createBystander()
         expectUserInfo(provider, withRawStatus(status))
 
-        login(provider, ACCESS_TOKEN).expectError(expected)
+        login(provider, ACCESS_TOKEN).expectError(expectedStatus, expected)
 
         assertThat(memberIds()).containsExactly(bystander.id)
     }
 
     @ParameterizedTest(name = "{0} 연결 실패 -> OAUTH_USER_INFO_FAILED")
     @EnumSource(value = SocialProvider::class, names = ["GOOGLE", "KAKAO", "NAVER"])
-    fun `Google·Kakao·Naver 연결 실패는 400 AU101이고 회원을 만들지 않는다`(provider: SocialProvider) {
+    fun `현재 동작 - Google·Kakao·Naver 연결 실패는 503 AU401이 아니라 400 AU101이고 회원을 만들지 않는다`(provider: SocialProvider) {
         val bystander = createBystander()
         expectUserInfo(provider, withException(IOException("connection refused")))
 
-        login(provider, ACCESS_TOKEN).expectError(AuthErrorCode.OAUTH_USER_INFO_FAILED)
+        login(provider, ACCESS_TOKEN).expectError(400, AuthErrorCode.OAUTH_USER_INFO_FAILED)
 
         assertThat(memberIds()).containsExactly(bystander.id)
     }
 
     @ParameterizedTest(name = "Apple {0}")
     @MethodSource("appleRejections")
-    fun `Apple idToken 검증 실패는 지금 매핑대로 거부되고 회원을 만들지 않는다`(
+    fun `현재 동작 - Apple idToken 검증 실패는 지금 매핑대로 거부되고 회원을 만들지 않는다`(
         case: String,
         idToken: String,
         jwks: ResponseCreator?,
+        expectedStatus: Int,
         expected: AuthErrorCode
     ) {
         val bystander = createBystander()
         expectJwksOrNone(jwks)
 
-        login(SocialProvider.APPLE, idToken).expectError(expected)
+        login(SocialProvider.APPLE, idToken).expectError(expectedStatus, expected)
 
         assertThat(memberIds()).containsExactly(bystander.id)
     }
@@ -290,7 +351,7 @@ class MobileLoginControllerTest : BaseControllerTest() {
         expectJwks(appleJwks())
 
         login(SocialProvider.APPLE, appleIdToken(sub = "apple-sub-3", kid = "apple-kid-unknown"))
-            .expectError(AuthErrorCode.OAUTH_SERVER_ERROR)
+            .expectError(503, AuthErrorCode.OAUTH_SERVER_ERROR)
 
         assertThat(memberIds()).containsExactly(bystander.id)
     }
@@ -301,7 +362,7 @@ class MobileLoginControllerTest : BaseControllerTest() {
         val second = createAndSaveMember(memberId = null, email = "duplicate2@example.com", socialId = DUPLICATE_ID)
         expectUserInfo(SocialProvider.GOOGLE, googleUser(DUPLICATE_ID, "duplicate@gmail.com", picture = null))
 
-        login(SocialProvider.GOOGLE, ACCESS_TOKEN).expectError(CommonErrorCode.INTERNAL_SERVER_ERROR)
+        login(SocialProvider.GOOGLE, ACCESS_TOKEN).expectError(500, CommonErrorCode.INTERNAL_SERVER_ERROR)
 
         assertThat(memberIds()).containsExactlyInAnyOrder(first.id, second.id)
         assertThat(listOf(firstLoginCount(first.id), firstLoginCount(second.id))).containsOnlyNulls()
@@ -340,8 +401,8 @@ class MobileLoginControllerTest : BaseControllerTest() {
             .body("data.isExistingUser", equalTo(expected.isExistingUser))
             .body("data.isProfileComplete", equalTo(expected.isProfileComplete))
 
-    private fun ValidatableResponse.expectError(errorCode: DomainErrorCode): ValidatableResponse =
-        statusCode(errorCode.status.value()).body("code", equalTo(errorCode.code))
+    private fun ValidatableResponse.expectError(status: Int, errorCode: DomainErrorCode): ValidatableResponse =
+        statusCode(status).body("code", equalTo(errorCode.code))
 
     private fun ValidatableResponse.assertTokensBelongTo(memberPk: Long, oauthEmail: String) {
         val accessToken = extract().path<String>("data.accessToken")
@@ -361,6 +422,38 @@ class MobileLoginControllerTest : BaseControllerTest() {
         nickname = "구글유저",
         isProfileComplete = true
     )
+
+    private fun completeExistingMember(email: String): LoginExpectation = LoginExpectation(
+        email = email,
+        profileImage = STORED_IMAGE,
+        isExistingUser = true,
+        memberId = "existinguser",
+        nickname = "기존유저",
+        isProfileComplete = true
+    )
+
+    private fun expectOauthLogin(provider: SocialProvider, socialId: String, email: String): String {
+        if (provider == SocialProvider.APPLE) {
+            expectJwks(appleJwks())
+            return appleIdToken(sub = socialId, email = email)
+        }
+        expectUserInfo(provider, userInfoWithEmail(provider, socialId, email))
+        return ACCESS_TOKEN
+    }
+
+    private fun userInfoWithEmail(provider: SocialProvider, socialId: String, email: String): ResponseCreator =
+        when (provider) {
+            SocialProvider.KAKAO -> kakaoUser(
+                socialId.toLong(),
+                properties = mapOf("profile_image" to KAKAO_PROPERTIES_IMAGE),
+                account = mapOf("has_email" to true, "email" to email)
+            )
+            SocialProvider.NAVER -> naverUser(
+                "00",
+                mapOf("id" to socialId, "email" to email, "profile_image" to NAVER_IMAGE)
+            )
+            else -> throw IllegalArgumentException(provider.name)
+        }
 
     private fun expectUserInfo(
         provider: SocialProvider,
@@ -409,6 +502,10 @@ class MobileLoginControllerTest : BaseControllerTest() {
     private fun createBystander(): MemberJpaEntity =
         createAndSaveMember(memberId = "bystander", email = "bystander@example.com", socialId = "bystander-social")
 
+    private fun createGoogleMemberWithSocialId(socialId: String): MemberJpaEntity = createAndSaveMember(
+        memberId = "googlemember", email = GOOGLE_MEMBER_EMAIL, socialId = socialId, profileImage = GOOGLE_PICTURE
+    )
+
     private fun saveFirstMeetingRole(): RoleJpaEntity =
         roleJpaRepository.save(RoleJpaEntity(name = TitleThreshold.FIRST_MEETING.roleName, description = "첫 로그인"))
 
@@ -425,6 +522,17 @@ class MobileLoginControllerTest : BaseControllerTest() {
         assertThat(listOf(member.memberId, member.nickname, member.password)).containsOnlyNulls()
         assertThat(member.emailVerified).isTrue()
         assertThat(firstLoginCount(member.id)).isEqualTo(1L)
+    }
+
+    private fun assertStoredEmailAndImage(memberPk: Long, email: String, profileImage: String) {
+        val stored = memberJpaRepository.findById(memberPk).get()
+        assertThat(listOf(stored.email, stored.profileImage)).containsExactly(email, profileImage)
+    }
+
+    private fun assertNoFirstLoginReward(memberPk: Long) {
+        assertThat(firstLoginCount(memberPk)).isNull()
+        assertThat(memberRoleJpaRepository.findByMemberIdWithRole(memberPk)).isEmpty()
+        assertThat(memberJpaRepository.findById(memberPk).get().role).isNull()
     }
 
     private fun assertFirstMeetingAwardedOnce(memberPk: Long, firstMeeting: RoleJpaEntity) {
@@ -452,6 +560,10 @@ class MobileLoginControllerTest : BaseControllerTest() {
         private const val REFRESH_TOKEN_EXPIRES_IN = 1209600000
         private const val GOOGLE_PICTURE = "https://lh3.googleusercontent.com/google-new.png"
         private const val STORED_IMAGE = "https://cdn.example.com/stored-profile.png"
+        private const val STORED_EMAIL = "stored@example.com"
+        private const val GOOGLE_MEMBER_EMAIL = "google-member@example.com"
+        private const val KAKAO_EMAIL = "kakao-user@daum.net"
+        private const val NAVER_EMAIL = "naver-user@naver.com"
         private const val KAKAO_PROPERTIES_IMAGE = "https://k.kakaocdn.net/properties.png"
         private const val KAKAO_ACCOUNT_IMAGE = "https://k.kakaocdn.net/account.png"
         private const val NAVER_IMAGE = "https://phinf.pstatic.net/naver-4001.png"
@@ -469,18 +581,31 @@ class MobileLoginControllerTest : BaseControllerTest() {
             SocialProvider.NAVER to "https://openapi.naver.com/v1/nid/me"
         )
         private val PROVIDER_FAILURES = listOf(
-            401 to AuthErrorCode.OAUTH_INVALID_TOKEN,
-            403 to AuthErrorCode.OAUTH_ACCESS_DENIED,
-            400 to AuthErrorCode.OAUTH_USER_INFO_FAILED,
-            404 to AuthErrorCode.OAUTH_USER_INFO_FAILED,
-            500 to AuthErrorCode.OAUTH_SERVER_ERROR,
-            503 to AuthErrorCode.OAUTH_SERVER_ERROR
+            Triple(401, 401, AuthErrorCode.OAUTH_INVALID_TOKEN),
+            Triple(403, 403, AuthErrorCode.OAUTH_ACCESS_DENIED),
+            Triple(400, 400, AuthErrorCode.OAUTH_USER_INFO_FAILED),
+            Triple(404, 400, AuthErrorCode.OAUTH_USER_INFO_FAILED),
+            Triple(500, 503, AuthErrorCode.OAUTH_SERVER_ERROR),
+            Triple(503, 503, AuthErrorCode.OAUTH_SERVER_ERROR)
         )
 
         @JvmStatic
         fun providerFailures(): List<Arguments> = USER_INFO_URLS.keys.flatMap { provider ->
-            PROVIDER_FAILURES.map { (status, code) -> Arguments.of(provider, status, code) }
+            PROVIDER_FAILURES.map { (status, httpStatus, code) -> Arguments.of(provider, status, httpStatus, code) }
         }
+
+        @JvmStatic
+        fun socialAccountsWithEmail(): List<Arguments> = listOf(
+            Arguments.of(SocialProvider.KAKAO, "3003", KAKAO_EMAIL, KAKAO_PROPERTIES_IMAGE),
+            Arguments.of(SocialProvider.NAVER, "naver-4003", NAVER_EMAIL, NAVER_IMAGE)
+        )
+
+        @JvmStatic
+        fun nonGoogleSocialAccounts(): List<Arguments> = listOf(
+            Arguments.of(SocialProvider.KAKAO, "3101", KAKAO_EMAIL),
+            Arguments.of(SocialProvider.NAVER, "naver-4101", NAVER_EMAIL),
+            Arguments.of(SocialProvider.APPLE, "apple-sub-11", APPLE_EMAIL)
+        )
 
         @JvmStatic
         fun kakaoProfileImages(): List<Arguments> = listOf(
@@ -500,31 +625,36 @@ class MobileLoginControllerTest : BaseControllerTest() {
         )
 
         @JvmStatic
-        fun appleRejections(): List<Arguments> = listOf(
-            Arguments.of("세 부분이 아닌 idToken 401 AU203", "header.payload", null, AuthErrorCode.OAUTH_INVALID_TOKEN),
+        fun appleRejections(): List<Arguments> =
+            appleInvalidTokenCases() + appleUserInfoFailedCases() + appleServerErrorCases()
+
+        private fun appleInvalidTokenCases(): List<Arguments> = listOf(
+            Arguments.of("세 부분이 아닌 idToken 401 AU203", "header.payload", null, 401, AuthErrorCode.OAUTH_INVALID_TOKEN),
             Arguments.of(
                 "Apple이 아닌 발급자 401 AU203",
                 appleIdToken(sub = "apple-sub-9", issuer = "https://evil.example.com"),
-                appleJwks(),
-                AuthErrorCode.OAUTH_INVALID_TOKEN
-            ),
+                appleJwks(), 401, AuthErrorCode.OAUTH_INVALID_TOKEN
+            )
+        )
+
+        private fun appleUserInfoFailedCases(): List<Arguments> = listOf(
             Arguments.of(
                 "exp가 지난 idToken 400 AU101",
                 appleIdToken(sub = "apple-sub-9", expiresAt = minutesFromNow(-1)),
-                appleJwks(),
-                AuthErrorCode.OAUTH_USER_INFO_FAILED
+                appleJwks(), 400, AuthErrorCode.OAUTH_USER_INFO_FAILED
             ),
             Arguments.of(
                 "JWKS와 다른 키로 서명한 idToken 400 AU101",
                 appleIdToken(sub = "apple-sub-9", signer = OTHER_APPLE_KEY.private),
-                appleJwks(),
-                AuthErrorCode.OAUTH_USER_INFO_FAILED
-            ),
+                appleJwks(), 400, AuthErrorCode.OAUTH_USER_INFO_FAILED
+            )
+        )
+
+        private fun appleServerErrorCases(): List<Arguments> = listOf(
             Arguments.of(
                 "JWKS 조회 503 AU402",
                 appleIdToken(sub = "apple-sub-9"),
-                withRawStatus(503),
-                AuthErrorCode.OAUTH_SERVER_ERROR
+                withRawStatus(503), 503, AuthErrorCode.OAUTH_SERVER_ERROR
             )
         )
 

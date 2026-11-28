@@ -80,7 +80,10 @@ class AppleOauthClientTest {
 
     @ParameterizedTest(name = "{0} -> OAUTH_USER_INFO_FAILED")
     @MethodSource("undecodableHeaders")
-    fun `헤더를 Base64 URL JSON으로 읽을 수 없으면 JWKS를 부르지 않고 400 AU101이다`(case: String, token: String) {
+    fun `현재 동작 - 헤더를 Base64 URL JSON으로 읽을 수 없으면 JWKS를 부르지 않고 401 AU203이 아니라 400 AU101이다`(
+        case: String,
+        token: String
+    ) {
         server.expect(ExpectedCount.never(), requestTo(APPLE_KEYS_URL))
 
         assertRejected(token, AuthErrorCode.OAUTH_USER_INFO_FAILED)
@@ -94,14 +97,14 @@ class AppleOauthClientTest {
     }
 
     @Test
-    fun `헤더 kid의 JWKS 공개키와 다른 키로 서명했으면 400 AU101이다`() {
+    fun `현재 동작 - 헤더 kid의 JWKS 공개키와 다른 키로 서명했으면 401 AU203이 아니라 400 AU101이다`() {
         expectJwks(jwksOf(KID to SIGNING_KEY))
 
         assertRejected(idToken(signer = OTHER_KEY.private), AuthErrorCode.OAUTH_USER_INFO_FAILED)
     }
 
     @Test
-    fun `exp가 지난 idToken은 400 AU101이다`() {
+    fun `현재 동작 - exp가 지난 idToken은 401 AU203이 아니라 400 AU101이다`() {
         expectJwks(jwksOf(KID to SIGNING_KEY))
 
         assertRejected(idToken(expiresAt = minutesFromNow(-1)), AuthErrorCode.OAUTH_USER_INFO_FAILED)
