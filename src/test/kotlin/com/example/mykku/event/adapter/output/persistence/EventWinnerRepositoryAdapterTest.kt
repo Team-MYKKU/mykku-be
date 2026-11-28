@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.data.domain.PageRequest
+import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDateTime
 
 @DisplayName("EventWinnerRepositoryAdapter 통합 테스트")
@@ -38,6 +39,9 @@ class EventWinnerRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
     private lateinit var eventWinnerJpaRepository: EventWinnerJpaRepository
+
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
 
     @Nested
     @DisplayName("save 메서드")
@@ -204,6 +208,31 @@ class EventWinnerRepositoryAdapterTest : BaseRepositoryTest() {
             assertThat(page.content).hasSize(2)
             assertThat(page.totalElements).isEqualTo(2)
         }
+
+        @Test
+        @DisplayName("같은 이벤트·다른 이벤트의 다른 회원 당첨은 빼고 회원의 당첨만 당첨 기록 생성 시각 최신순으로 조회한다")
+        fun findByMemberIdExcludesOtherMembersLatestFirst() {
+            val awards = createMixedAwards()
+
+            val page = eventWinnerRepository.findByMemberId(awards.member.id, PageRequest.of(0, 10))
+
+            assertThat(page.content.map { it.id.value }).containsExactlyElementsOf(awards.memberWinIdsLatestFirst())
+            assertThat(page.content.map { it.createdAt }).containsExactly(wonAt(4), wonAt(2), wonAt(1))
+            assertThat(page.totalElements).isEqualTo(3)
+        }
+
+        @Test
+        @DisplayName("한 건씩 나눠 조회하면 페이지마다 최신순으로 한 건이고 totalElements·isLast는 회원의 당첨 수 기준이다")
+        fun findByMemberIdOnePerPage() {
+            val awards = createMixedAwards()
+
+            val pages = (0..2).map { eventWinnerRepository.findByMemberId(awards.member.id, PageRequest.of(it, 1)) }
+
+            assertThat(pages.map { page -> page.content.map { it.id.value } })
+                .containsExactlyElementsOf(awards.memberWinIdsLatestFirst().map { listOf(it) })
+            assertThat(pages.map { it.totalElements to it.totalPages }).containsOnly(3L to 3)
+            assertThat(pages.map { it.isLast }).containsExactly(false, false, true)
+        }
     }
 
     @Nested
@@ -230,6 +259,18 @@ class EventWinnerRepositoryAdapterTest : BaseRepositoryTest() {
             val winners = eventWinnerRepository.findByMemberIdAndEventIds(member.id, emptyList())
 
             assertThat(winners).isEmpty()
+        }
+
+        @Test
+        @DisplayName("같은 이벤트·다른 이벤트의 다른 회원 당첨과 요청하지 않은 이벤트의 당첨은 빼고 조회한다")
+        fun findByMemberIdAndEventIdsExcludesOtherMembers() {
+            val awards = createMixedAwards()
+            val (_, sharedWin, oldestWin) = awards.memberWinsLatestFirst
+            val eventIds = listOf(sharedWin.event, oldestWin.event, awards.otherOnlyEvent).map { EventId(it.id!!) }
+
+            val winners = eventWinnerRepository.findByMemberIdAndEventIds(awards.member.id, eventIds)
+
+            assertThat(winners.map { it.id.value }).containsExactlyInAnyOrder(sharedWin.id!!, oldestWin.id!!)
         }
     }
 
@@ -284,5 +325,62 @@ class EventWinnerRepositoryAdapterTest : BaseRepositoryTest() {
         return eventWinnerJpaRepository.save(
             EventWinnerJpaEntity(event = event, participation = participation)
         )
+    }
+
+    private fun createMixedAwards(): MixedAwards {
+        val other = createAndSaveMember(
+            memberId = "othermember",
+            nickname = "다른유저",
+            email = "other@example.com",
+            socialId = "67890"
+        )
+        val member = createAndSaveMember()
+        val events = (1..4).map { createAndSaveSelectedEvent("이벤트$it") }
+        val otherShared = win(events[0], other)
+        val mineShared = win(events[0], member)
+        val mineOldest = win(events[1], member)
+        val otherOnly = win(events[3], other)
+        val mineLatest = win(events[2], member)
+        setWonAt(listOf(otherShared to 5L, mineShared to 2L, mineOldest to 1L, otherOnly to 3L, mineLatest to 4L))
+        return MixedAwards(member, events[3], listOf(mineLatest, mineShared, mineOldest))
+    }
+
+    private fun createAndSaveSelectedEvent(title: String): EventJpaEntity {
+        return eventJpaRepository.save(
+            EventJpaEntity(
+                title = title,
+                startedAt = LocalDateTime.of(2026, 1, 1, 0, 0),
+                expiredAt = LocalDateTime.of(2026, 1, 31, 23, 59, 59),
+                status = EventStatusType.WINNER_SELECTED,
+                thumbnailUrl = "https://example.com/thumbnail.jpg"
+            )
+        )
+    }
+
+    private fun win(event: EventJpaEntity, member: MemberJpaEntity): EventWinnerJpaEntity {
+        return createAndSaveWinner(event, createAndSaveParticipation(event, member))
+    }
+
+    private fun setWonAt(winners: List<Pair<EventWinnerJpaEntity, Long>>) {
+        val updatedRows = winners.map { (winner, hours) ->
+            jdbcTemplate.update(UPDATE_WON_AT, wonAt(hours), winner.id)
+        }
+        assertThat(updatedRows).containsOnly(1)
+        flushAndClear()
+    }
+
+    private fun wonAt(hours: Long): LocalDateTime = BASE_TIME.plusHours(hours)
+
+    private data class MixedAwards(
+        val member: MemberJpaEntity,
+        val otherOnlyEvent: EventJpaEntity,
+        val memberWinsLatestFirst: List<EventWinnerJpaEntity>
+    ) {
+        fun memberWinIdsLatestFirst(): List<Long> = memberWinsLatestFirst.map { it.id!! }
+    }
+
+    private companion object {
+        val BASE_TIME: LocalDateTime = LocalDateTime.of(2026, 2, 1, 9, 0)
+        const val UPDATE_WON_AT = "UPDATE event_winner SET created_at = ? WHERE id = ?"
     }
 }
