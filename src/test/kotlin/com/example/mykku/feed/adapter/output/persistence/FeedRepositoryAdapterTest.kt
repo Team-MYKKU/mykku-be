@@ -7,6 +7,8 @@ import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.feed.exception.FeedErrorCode
+import com.example.mykku.like.application.port.output.LikeFeedPort
+import com.example.mykku.like.domain.entity.LikeFeedEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
@@ -329,34 +331,22 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
     @DisplayName("findPopularFeedsByBoardId 메서드")
     inner class FindPopularFeedsByBoardId {
 
+        @Autowired
+        private lateinit var likeFeedPort: LikeFeedPort
+
         @Test
         @DisplayName("인기 피드를 좋아요 수 기준 내림차순으로 조회한다")
         fun `인기 피드 조회 - 정상 케이스`() {
-            val feed1 = feedRepository.save(
-                Feed.create(
-                    title = "피드 1",
-                    content = "내용 1",
-                    boardId = board.id!!,
-                    memberId = member.id
-                ),
-                board.id!!,
-                member.id
-            )
-            val feed2 = feedRepository.save(
-                Feed.create(
-                    title = "피드 2",
-                    content = "내용 2",
-                    boardId = board.id!!,
-                    memberId = member.id
-                ),
-                board.id!!,
-                member.id
-            )
+            val likers = createLikers()
+            val oneLike = savePopularFeed("좋아요 하나", likers.take(1))
+            val threeLikes = savePopularFeed("좋아요 셋", likers)
+            val twoLikes = savePopularFeed("좋아요 둘", likers.take(2))
+            savePopularFeed("다른 게시판 좋아요 셋", likers, createAndSaveBoard(title = "다른 게시판"))
 
             val result = feedRepository.findPopularFeedsByBoardId(board.id!!, 3, 7)
 
-            assertThat(result).isNotEmpty()
-            assertThat(result.size).isLessThanOrEqualTo(3)
+            assertThat(result.map { it.id!!.value })
+                .containsExactly(threeLikes.id!!.value, twoLikes.id!!.value, oneLike.id!!.value)
         }
 
         @Test
@@ -377,7 +367,22 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
 
             val result = feedRepository.findPopularFeedsByBoardId(board.id!!, 5, 7)
 
-            assertThat(result.size).isLessThanOrEqualTo(5)
+            assertThat(result).hasSize(5)
+        }
+
+        private fun createLikers(): List<MemberJpaEntity> = (1..3).map {
+            createAndSaveMember(memberId = "liker-$it", email = "liker$it@example.com", socialId = "liker-$it")
+        }
+
+        private fun savePopularFeed(
+            title: String,
+            likers: List<MemberJpaEntity>,
+            target: BoardJpaEntity = board
+        ): Feed {
+            val feed = Feed.create(title = title, content = "내용", boardId = target.id!!, memberId = member.id)
+            val saved = feedRepository.save(feed, target.id!!, member.id)
+            likers.forEach { likeFeedPort.save(LikeFeedEntity.create(memberId = it.id, feedId = saved.id!!.value)) }
+            return saved
         }
     }
 
