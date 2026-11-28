@@ -14,6 +14,7 @@ import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import io.restassured.RestAssured
 import io.restassured.builder.MultiPartSpecBuilder
 import io.restassured.http.ContentType
+import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.startsWith
 import org.junit.jupiter.api.DisplayName
@@ -159,6 +160,9 @@ class MemberControllerTest : BaseControllerTest() {
             .patch("/api/v1/members/me")
             .then()
             .statusCode(409)
+            .body("code", equalTo(MemberErrorCode.NICKNAME_ALREADY_EXISTS.code))
+
+        assertThat(reloaded(member).nickname).isEqualTo("원래닉네임")
     }
 
     @Test
@@ -388,6 +392,9 @@ class MemberControllerTest : BaseControllerTest() {
             .put("/api/v1/members/password")
             .then()
             .statusCode(400)
+            .body("code", equalTo(MemberErrorCode.INVALID_CURRENT_PASSWORD.code))
+
+        assertThat(passwordEncoder.matches("oldPassword123!", reloaded(member).password)).isTrue()
     }
 
     private fun createMemberWithoutProfile(
@@ -469,6 +476,11 @@ class MemberControllerTest : BaseControllerTest() {
             .post("/api/v1/members/setup-profile")
             .then()
             .statusCode(409)
+            .body("code", equalTo(MemberErrorCode.MEMBER_ID_ALREADY_EXISTS.code))
+
+        val saved = reloaded(member)
+        assertThat(saved.memberId).isNull()
+        assertThat(saved.nickname).isNull()
     }
 
     @Test
@@ -574,7 +586,9 @@ class MemberControllerTest : BaseControllerTest() {
             .patch("/api/v1/members/me/member-id")
             .then()
             .statusCode(409)
-            .body("code", equalTo("MB302"))
+            .body("code", equalTo(MemberErrorCode.MEMBER_ID_ALREADY_EXISTS.code))
+
+        assertThat(reloaded(member).memberId).isEqualTo("mychangeid")
     }
 
     @Test
@@ -674,4 +688,6 @@ class MemberControllerTest : BaseControllerTest() {
             .then()
             .statusCode(401)
     }
+
+    private fun reloaded(member: MemberJpaEntity): MemberJpaEntity = memberJpaRepository.findById(member.id).get()
 }
