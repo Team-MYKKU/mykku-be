@@ -18,11 +18,14 @@ import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.data.domain.PageRequest
+import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDateTime
 
 @DisplayName("ContestWinnerRepositoryAdapter 통합 테스트")
@@ -39,6 +42,9 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
     private lateinit var feedJpaRepository: FeedJpaRepository
+
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
 
     private fun createAndSaveFeed(
         title: String = "테스트 피드",
@@ -96,9 +102,12 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
         )
     }
 
+    private fun saveParticipation(contest: ContestJpaEntity, member: MemberJpaEntity): ContestParticipationJpaEntity {
+        return createAndSaveParticipation(contest, member, createAndSaveFeed(member = member))
+    }
+
     private fun awardOf(contest: ContestJpaEntity, member: MemberJpaEntity, winnerRank: Int): ContestWinnerJpaEntity {
-        val participation = createAndSaveParticipation(contest, member, createAndSaveFeed(member = member))
-        return createAndSaveWinner(contest, participation, winnerRank = winnerRank)
+        return createAndSaveWinner(contest, saveParticipation(contest, member), winnerRank = winnerRank)
     }
 
     private fun saveTwoWinnersOf(contest: ContestJpaEntity): List<Long> {
@@ -481,8 +490,144 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
         }
     }
 
+    @Nested
+    @DisplayName("findByContestIdAndMemberId 메서드")
+    inner class FindByContestIdAndMemberIdTest {
+
+        @Test
+        @DisplayName("같은 콘테스트의 다른 회원 수상과 다른 콘테스트의 그 회원 수상은 빼고 요청한 콘테스트·회원의 수상을 돌려준다")
+        fun `콘테스트·회원 수상 조회 - 요청한 콘테스트와 회원의 수상만 돌려준다`() {
+            val member = saveMember(1)
+            val contest = createAndSaveSelectedContest("요청 콘테스트")
+            val otherContest = createAndSaveSelectedContest("다른 콘테스트")
+            val myWinner = awardOf(contest, member, 2)
+            awardOf(contest, saveMember(2), 1)
+            awardOf(otherContest, member, 1)
+            flushAndClear()
+
+            val found = contestWinnerRepository.findByContestIdAndMemberId(ContestId(contest.id!!), member.id)
+
+            assertThat(found?.id?.value).isEqualTo(myWinner.id)
+            assertThat(found?.winnerRank).isEqualTo(2)
+        }
+
+        @Test
+        @DisplayName("그 회원이 참여만 하고 다른 회원이 수상한 콘테스트면 null을 돌려준다")
+        fun `콘테스트·회원 수상 조회 - 다른 회원만 수상한 콘테스트면 null이다`() {
+            val member = saveMember(1)
+            val contest = createAndSaveSelectedContest("다른 회원 수상 콘테스트")
+            saveParticipation(contest, member)
+            awardOf(contest, saveMember(2), 1)
+            flushAndClear()
+
+            val found = contestWinnerRepository.findByContestIdAndMemberId(ContestId(contest.id!!), member.id)
+
+            assertThat(found).isNull()
+        }
+
+        @Test
+        @DisplayName("그 회원의 수상이 다른 콘테스트에만 있으면 참여 중인 요청 콘테스트는 null을 돌려준다")
+        fun `콘테스트·회원 수상 조회 - 다른 콘테스트의 수상만 있으면 null이다`() {
+            val member = saveMember(1)
+            val contest = createAndSaveContest(title = "진행 중 콘테스트")
+            saveParticipation(contest, member)
+            awardOf(createAndSaveSelectedContest("수상한 콘테스트"), member, 1)
+            flushAndClear()
+
+            val found = contestWinnerRepository.findByContestIdAndMemberId(ContestId(contest.id!!), member.id)
+
+            assertThat(found).isNull()
+        }
+    }
+
+    @Nested
+    @DisplayName("findByMemberId 메서드")
+    inner class FindByMemberIdTest {
+
+        private lateinit var member: MemberJpaEntity
+        private lateinit var newestFirst: List<Long>
+
+        @BeforeEach
+        fun saveAwardsOfTwoMembers() {
+            member = saveMember(1)
+            val other = saveMember(2)
+            val contests = (1..4).map { createAndSaveSelectedContest("콘테스트$it") }
+            val oldest = awardAt(contests[0], member, 2, AWARDED_AT.minusDays(3))
+            val newest = awardAt(contests[1], member, 1, AWARDED_AT.minusDays(1))
+            val middle = awardAt(contests[2], member, 1, AWARDED_AT.minusDays(2))
+            awardAt(contests[0], other, 1, AWARDED_AT)
+            awardAt(contests[3], other, 1, AWARDED_AT.minusDays(4))
+            flushAndClear()
+            newestFirst = listOf(newest, middle, oldest)
+        }
+
+        @Test
+        @DisplayName("정렬 없는 첫 페이지(크기 2)는 다른 회원 수상 없이 그 회원의 수상을 선정 시각(created_at) 내림차순으로 2건 담는다")
+        fun `회원 수상 페이지 조회 - 첫 페이지는 최신 수상 2건이다`() {
+            val page = contestWinnerRepository.findByMemberId(member.id, PageRequest.of(0, 2))
+
+            assertThat(page.content.map { it.id.value }).containsExactlyElementsOf(newestFirst.take(2))
+            assertThat(page.number).isEqualTo(0)
+            assertThat(page.size).isEqualTo(2)
+            assertThat(page.totalElements).isEqualTo(3)
+            assertThat(page.totalPages).isEqualTo(2)
+            assertThat(page.isLast).isFalse()
+        }
+
+        @Test
+        @DisplayName("정렬 없는 두 번째 페이지(크기 2)에는 그 회원의 가장 오래된 수상 1건만 남고 마지막 페이지다")
+        fun `회원 수상 페이지 조회 - 마지막 페이지는 가장 오래된 수상이다`() {
+            val page = contestWinnerRepository.findByMemberId(member.id, PageRequest.of(1, 2))
+
+            assertThat(page.content.map { it.id.value }).containsExactly(newestFirst.last())
+            assertThat(page.number).isEqualTo(1)
+            assertThat(page.totalElements).isEqualTo(3)
+            assertThat(page.totalPages).isEqualTo(2)
+            assertThat(page.isLast).isTrue()
+        }
+
+        @Test
+        @DisplayName("페이지 없이 조회하면 다른 회원의 수상은 빼고 그 회원의 수상 전체를 선정 시각 내림차순으로 돌려준다")
+        fun `회원 수상 전체 조회 - 그 회원의 수상만 최신순으로 돌려준다`() {
+            val winners = contestWinnerRepository.findByMemberId(member.id)
+
+            assertThat(winners.map { it.id.value }).containsExactlyElementsOf(newestFirst)
+        }
+
+        private fun awardAt(contest: ContestJpaEntity, owner: MemberJpaEntity, rank: Int, at: LocalDateTime): Long {
+            val winner = awardOf(contest, owner, rank)
+            jdbcTemplate.update("UPDATE contest_winner SET created_at = ? WHERE id = ?", at, winner.id)
+            return winner.id!!
+        }
+    }
+
+    @Nested
+    @DisplayName("countByContestIds 메서드")
+    inner class CountByContestIdsTest {
+
+        @Test
+        @DisplayName("요청한 콘테스트마다 수상자 수를 콘테스트 id 키로 주고, 수상자 없는 콘테스트와 요청하지 않은 콘테스트는 키가 없다")
+        fun `콘테스트별 수상자 수 - 수상자가 있는 요청 콘테스트만 키가 된다`() {
+            val members = (1..3).map { saveMember(it) }
+            val threeWinners = createAndSaveSelectedContest("수상자 3명")
+            val oneWinner = createAndSaveSelectedContest("수상자 1명")
+            val noWinner = createAndSaveContest(title = "참여만 있는 콘테스트")
+            members.forEachIndexed { index, member -> awardOf(threeWinners, member, index + 1) }
+            awardOf(oneWinner, members[0], 1)
+            saveParticipation(noWinner, members[1])
+            awardOf(createAndSaveSelectedContest("요청하지 않은 콘테스트"), members[2], 1)
+            flushAndClear()
+
+            val requested = listOf(threeWinners, oneWinner, noWinner).map { ContestId(it.id!!) }
+            val counts = contestWinnerRepository.countByContestIds(requested)
+
+            assertThat(counts).isEqualTo(mapOf(threeWinners.id!! to 3, oneWinner.id!! to 1))
+        }
+    }
+
     private companion object {
         val SELECTED_CONTEST_STARTED_AT: LocalDateTime = LocalDateTime.of(2026, 10, 1, 0, 0)
         val SELECTED_CONTEST_EXPIRED_AT: LocalDateTime = LocalDateTime.of(2026, 10, 15, 0, 0)
+        val AWARDED_AT: LocalDateTime = LocalDateTime.of(2026, 11, 1, 12, 0)
     }
 }

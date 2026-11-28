@@ -1,6 +1,7 @@
 package com.example.mykku.contest.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
 import com.example.mykku.contest.application.port.output.ContestTagRepository
 import com.example.mykku.contest.domain.entity.ContestTag
 import com.example.mykku.contest.domain.vo.ContestId
@@ -208,6 +209,46 @@ class ContestTagRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(tags.map { it.id }).containsExactly(savedTags.single().id)
             assertThat(tags[0].title).isEqualTo("존재하는태그")
+        }
+    }
+
+    @Nested
+    @DisplayName("deleteAllByContestId 메서드")
+    inner class DeleteAllByContestIdTest {
+
+        @Test
+        @DisplayName("그 콘테스트의 태그만 지우고 같은 제목이 있어도 다른 콘테스트의 태그는 남긴다")
+        fun `콘테스트 태그 삭제 - 다른 콘테스트의 태그는 같은 제목이어도 남는다`() {
+            val target = createAndSaveContest(title = "태그를 지울 콘테스트")
+            val other = createAndSaveContest(title = "태그가 남는 콘테스트")
+            saveTags(target, "덕질", "굿즈")
+            val keptIds = saveTags(other, "덕질", "포토카드")
+
+            contestTagRepository.deleteAllByContestId(ContestId(target.id!!))
+            flushAndClear()
+
+            assertThat(tagIdsOf(target, other)).containsExactlyInAnyOrderElementsOf(keptIds)
+        }
+
+        @Test
+        @DisplayName("없는 콘테스트 ID면 예외 없이 끝나고 있는 콘테스트의 태그는 그대로 남긴다")
+        fun `콘테스트 태그 삭제 - 없는 콘테스트 ID는 아무것도 지우지 않는다`() {
+            val contest = createAndSaveContest()
+            val keptIds = saveTags(contest, "덕질", "굿즈")
+
+            contestTagRepository.deleteAllByContestId(ContestId(999999L))
+            flushAndClear()
+
+            assertThat(tagIdsOf(contest)).containsExactlyInAnyOrderElementsOf(keptIds)
+        }
+
+        private fun saveTags(contest: ContestJpaEntity, vararg titles: String): List<Long> {
+            val tags = titles.map { ContestTag.create(it, ContestId(contest.id!!)) }
+            return contestTagRepository.saveAll(tags).map { it.id.value }
+        }
+
+        private fun tagIdsOf(vararg contests: ContestJpaEntity): List<Long> {
+            return contestTagRepository.findByContestIds(contests.map { ContestId(it.id!!) }).map { it.id.value }
         }
     }
 }
