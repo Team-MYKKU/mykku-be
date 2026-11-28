@@ -9,6 +9,8 @@ import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberErrorCode
+import com.example.mykku.notification.adapter.output.persistence.entity.FcmTokenJpaEntity
+import com.example.mykku.notification.adapter.output.persistence.repository.FcmTokenJpaRepository
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import com.example.mykku.util.JwtTestTokens
 import io.restassured.RestAssured
@@ -26,6 +28,9 @@ class AuthControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var tokenProvider: TokenProvider
+
+    @Autowired
+    private lateinit var fcmTokenJpaRepository: FcmTokenJpaRepository
 
     @Test
     @DisplayName("리프레시 토큰으로 액세스 토큰 재발급 - 정상 케이스")
@@ -183,6 +188,37 @@ class AuthControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("로그아웃 - 요청 회원의 해당 기기 FCM 토큰만 삭제")
+    fun `logout - 요청 회원의 그 deviceId 토큰만 지우고 다른 회원의 같은 deviceId 토큰과 본인의 다른 기기 토큰은 남긴다`() {
+        val member = createMember("logoutowner")
+        val otherMember = createMember("logoutother")
+        val loggedOutDevice = saveFcmToken(member, "owner-token-123", "device-123")
+        val ownOtherDevice = saveFcmToken(member, "owner-token-456", "device-456")
+        val otherSameDevice = saveFcmToken(otherMember, "other-token-123", "device-123")
+
+        postLogout(getBearerToken(member.id), "device-123")
+            .statusCode(200)
+            .body("message", equalTo("로그아웃 되었습니다"))
+
+        assertThat(fcmTokenJpaRepository.findById(loggedOutDevice.id!!)).isEmpty()
+        assertThat(fcmTokenIdsOf(member)).containsExactly(ownOtherDevice.id)
+        assertThat(fcmTokenIdsOf(otherMember)).containsExactly(otherSameDevice.id)
+    }
+
+    @Test
+    @DisplayName("로그아웃 - 만료된 액세스 토큰")
+    fun `logout - 만료된 액세스 토큰이면 401 AU201이고 그 기기의 FCM 토큰은 남는다`() {
+        val member = createMember("expiredlogout")
+        val fcmToken = saveFcmToken(member, "expired-owner-token", "device-123")
+
+        postLogout(JwtTestTokens.bearer(jwtTestTokens.expiredAccess(member.id)), "device-123")
+            .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
+
+        assertThat(fcmTokenIdsOf(member)).containsExactly(fcmToken.id)
+    }
+
+    @Test
     @DisplayName("로그아웃 - 인증되지 않은 사용자")
     fun `logout - 인증되지 않은 사용자는 로그아웃할 수 없다`() {
         val request = LogoutRequest(deviceId = "device-123")
@@ -249,6 +285,24 @@ class AuthControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("data.memberId", equalTo(member.memberId))
     }
+
+    private fun createMember(memberId: String): MemberJpaEntity =
+        createAndSaveMember(memberId = memberId, email = "$memberId@example.com", socialId = memberId)
+
+    private fun saveFcmToken(member: MemberJpaEntity, token: String, deviceId: String): FcmTokenJpaEntity =
+        fcmTokenJpaRepository.save(FcmTokenJpaEntity(member = member, token = token, deviceId = deviceId))
+
+    private fun fcmTokenIdsOf(member: MemberJpaEntity): List<Long?> =
+        fcmTokenJpaRepository.findAllByMemberId(member.id).map { it.id }
+
+    private fun postLogout(authorization: String, deviceId: String): ValidatableResponse =
+        RestAssured.given()
+            .header("Authorization", authorization)
+            .contentType(ContentType.JSON)
+            .body(LogoutRequest(deviceId = deviceId))
+            .`when`()
+            .post("/api/v1/auth/logout")
+            .then()
 
     private fun postMobileLogin(request: Map<String, String?>): ValidatableResponse =
         RestAssured.given()

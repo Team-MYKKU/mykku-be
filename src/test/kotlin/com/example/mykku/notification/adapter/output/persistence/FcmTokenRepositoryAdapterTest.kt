@@ -319,6 +319,22 @@ class FcmTokenRepositoryAdapterTest : BaseRepositoryTest() {
             assertThat(remaining).hasSize(1)
             assertThat(remaining[0].deviceId).isEqualTo("device-002")
         }
+
+        @Test
+        @DisplayName("다른 회원의 같은 디바이스 토큰은 삭제되지 않는다")
+        fun `회원ID_디바이스ID로 삭제 - 다른 회원의 같은 디바이스`() {
+            val otherMember = createAndSaveMember(memberId = "fcm_other", email = "other@example.com")
+            val mine = fcmTokenRepository.save(createFcmToken())
+            val others = fcmTokenRepository.save(
+                FcmToken.create(memberId = otherMember.id, token = "other-fcm-token", deviceId = "device-001")
+            )
+
+            fcmTokenRepository.deleteByMemberIdAndDeviceId(memberId, "device-001")
+            flushAndClear()
+
+            assertThat(fcmTokenRepository.findById(mine.id!!)).isNull()
+            assertThat(fcmTokenRepository.findAllByMemberId(otherMember.id).map { it.id }).containsExactly(others.id)
+        }
     }
 
     @Nested
