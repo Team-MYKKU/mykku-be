@@ -525,6 +525,38 @@ class MemberControllerTest : BaseControllerTest() {
         assertThat(passwordEncoder.matches("oldPassword123!", reloaded(member).password)).isTrue()
     }
 
+    @Test
+    @DisplayName("비밀번호 변경 - 비밀번호가 없는 소셜 회원")
+    fun `changePassword - 비밀번호가 없는 소셜 회원은 유효한 요청이어도 MB103으로 거부한다`() {
+        val member = createAndSaveMember(provider = SocialProvider.GOOGLE)
+        val request = ChangePasswordRequest(currentPassword = "anyPassword123!", newPassword = "newPassword123!")
+
+        jsonRequest(member.id, request)
+            .`when`()
+            .put("/api/v1/members/password")
+            .then()
+            .statusCode(400)
+            .body("code", equalTo(MemberErrorCode.INVALID_CURRENT_PASSWORD.code))
+
+        assertThat(reloaded(member).password).isNull()
+    }
+
+    @Test
+    @DisplayName("비밀번호 변경 - 새 비밀번호 규칙 위반")
+    fun `changePassword - 새 비밀번호가 규칙에 맞지 않으면 C101로 거부하고 비밀번호를 바꾸지 않는다`() {
+        val member = createMemberWithPassword(password = "oldPassword123!")
+        val request = ChangePasswordRequest(currentPassword = "oldPassword123!", newPassword = "abc")
+
+        jsonRequest(member.id, request)
+            .`when`()
+            .put("/api/v1/members/password")
+            .then()
+            .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+
+        assertThat(passwordEncoder.matches("oldPassword123!", reloaded(member).password)).isTrue()
+    }
+
     private fun createMemberWithoutProfile(
         email: String = "noprofile@example.com"
     ): MemberJpaEntity {
@@ -638,6 +670,57 @@ class MemberControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("프로필 설정 - 설정을 마친 회원이 자기 현재 아이디로 다시 설정")
+    fun `setupProfile - 프로필 설정을 마친 회원이 자기 현재 아이디를 보내면 본인을 빼지 않아 MB302로 거부한다`() {
+        val member = createAndSaveMember(memberId = "doneuser", nickname = "설정완료")
+        val request = SetupProfileRequest(memberId = "doneuser", nickname = "새닉네임")
+
+        jsonRequest(member.id, request)
+            .`when`()
+            .post("/api/v1/members/setup-profile")
+            .then()
+            .statusCode(409)
+            .body("code", equalTo(MemberErrorCode.MEMBER_ID_ALREADY_EXISTS.code))
+
+        assertThat(reloaded(member).nickname).isEqualTo("설정완료")
+    }
+
+    @Test
+    @DisplayName("프로필 설정 - 아이디 형식 오류")
+    fun `setupProfile - 아이디에 영문과 숫자 외 문자가 있으면 C101로 거부한다`() {
+        val member = createMemberWithoutProfile(email = "badid@example.com")
+        val request = SetupProfileRequest(memberId = "bad-id!", nickname = "새닉네임")
+
+        jsonRequest(member.id, request)
+            .`when`()
+            .post("/api/v1/members/setup-profile")
+            .then()
+            .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+
+        val saved = reloaded(member)
+        assertThat(saved.memberId).isNull()
+        assertThat(saved.nickname).isNull()
+    }
+
+    @Test
+    @DisplayName("프로필 설정 - 다른 회원 아이디의 대소문자 변형")
+    fun `setupProfile - 다른 회원 아이디와 대소문자만 다른 아이디는 MB302로 거부한다`() {
+        saveOtherMember(memberId = "takenid")
+        val member = createMemberWithoutProfile(email = "casesetup@example.com")
+        val request = SetupProfileRequest(memberId = "TakenId", nickname = "새닉네임")
+
+        jsonRequest(member.id, request)
+            .`when`()
+            .post("/api/v1/members/setup-profile")
+            .then()
+            .statusCode(409)
+            .body("code", equalTo(MemberErrorCode.MEMBER_ID_ALREADY_EXISTS.code))
+
+        assertThat(reloaded(member).memberId).isNull()
+    }
+
+    @Test
     @DisplayName("아이디 중복 확인 - 사용 가능")
     fun `checkMemberId - 사용 가능한 아이디를 확인한다`() {
         val request = CheckMemberIdRequest(memberId = "availableid")
@@ -673,6 +756,23 @@ class MemberControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("message", equalTo("아이디 중복 확인 완료"))
             .body("data.memberId", equalTo("takenid2"))
+            .body("data.available", equalTo(false))
+    }
+
+    @Test
+    @DisplayName("아이디 중복 확인 - 사용 중인 아이디의 대소문자 변형")
+    fun `checkMemberId - 사용 중인 아이디와 대소문자만 다른 아이디도 사용할 수 없다고 응답한다`() {
+        saveOtherMember(memberId = "takenid2")
+
+        RestAssured.given()
+            .contentType(ContentType.JSON)
+            .body(CheckMemberIdRequest(memberId = "TAKENID2"))
+            .`when`()
+            .post("/api/v1/members/check-id")
+            .then()
+            .statusCode(200)
+            .body("message", equalTo("아이디 중복 확인 완료"))
+            .body("data.memberId", equalTo("TAKENID2"))
             .body("data.available", equalTo(false))
     }
 
