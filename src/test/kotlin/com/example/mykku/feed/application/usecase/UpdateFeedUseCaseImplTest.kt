@@ -2,6 +2,8 @@ package com.example.mykku.feed.application.usecase
 
 import com.example.mykku.block.application.port.input.BlockFilterUseCase
 import com.example.mykku.board.application.port.output.BoardRepository
+import com.example.mykku.board.domain.entity.Board
+import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.contest.application.port.output.ContestTagRepository
 import com.example.mykku.feed.application.dto.UpdateFeedCommand
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
@@ -9,6 +11,7 @@ import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.application.port.output.FeedTagRepository
 import com.example.mykku.feed.domain.entity.Feed
+import com.example.mykku.feed.domain.entity.FeedImage
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.feed.exception.FeedException
@@ -102,6 +105,21 @@ class UpdateFeedUseCaseImplTest {
         verify(feedRepository, never()).update(any())
     }
 
+    @Test
+    @DisplayName("이미지 삭제 포트에는 조회 결과가 아니라 요청한 deleteImageIds를 순서 그대로 넘긴다")
+    fun `deleteAllByIds에는 요청한 deleteImageIds를 순서 그대로 넘긴다`() {
+        val requested = listOf(3L, 1L, 2L)
+        whenever(feedImageRepository.findByFeedId(FeedId.of(FEED_ID))).thenReturn(images(1L, 2L, 3L))
+        whenever(feedImageRepository.findAllByIdInAndFeedId(requested, FeedId.of(FEED_ID)))
+            .thenReturn(images(1L, 2L, 3L))
+        whenever(feedRepository.update(any())).thenAnswer { it.getArgument<Feed>(0) }
+        whenever(boardRepository.findById(BoardId(BOARD_ID))).thenReturn(board())
+
+        useCase.execute(command(OWNER_PK, requested, newImages = emptyList(), tags = null), member(OWNER_PK))
+
+        verify(feedImageRepository).deleteAllByIds(listOf(3L, 1L, 2L))
+    }
+
     private fun command(
         memberPk: Long,
         deleteImageIds: List<Long>,
@@ -120,6 +138,11 @@ class UpdateFeedUseCaseImplTest {
 
     private fun newImage(): MultipartFile =
         MockMultipartFile("images", "new.png", "image/png", "fake-image".toByteArray())
+
+    private fun images(vararg ids: Long): List<FeedImage> =
+        ids.map { FeedImage.reconstitute(it, "https://cdn.example.com/feed/$it.jpg", 10, 10, FEED_ID, NOW, NOW) }
+
+    private fun board(): Board = Board.reconstitute(BoardId(BOARD_ID), "게시판", "logo.png", NOW, NOW)
 
     private fun feed(): Feed = Feed.reconstitute(
         id = FEED_ID,

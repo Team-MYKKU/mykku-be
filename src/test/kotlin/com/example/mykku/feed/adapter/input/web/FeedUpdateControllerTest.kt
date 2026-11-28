@@ -15,6 +15,7 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import io.restassured.RestAssured
 import io.restassured.builder.MultiPartSpecBuilder
 import io.restassured.http.ContentType
+import io.restassured.path.json.JsonPath
 import io.restassured.response.ValidatableResponse
 import io.restassured.specification.MultiPartSpecification
 import io.restassured.specification.RequestSpecification
@@ -28,6 +29,8 @@ import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.core.RowMapper
+import java.sql.ResultSet
 import java.time.LocalDateTime
 
 @DisplayName("피드 수정 API 통합 테스트")
@@ -170,6 +173,85 @@ class FeedUpdateControllerTest : BaseControllerTest() {
         assertThat(testImageUploadService.uploadedUrls).isEmpty()
     }
 
+    @Test
+    @DisplayName("피드 수정 - deleteImageIds에 다른 피드의 이미지 ID를 섞으면 400 FD103이고 두 피드의 이미지 행이 그대로다")
+    fun `updateFeed - 다른 피드의 이미지 ID를 섞으면 400 FD103`() {
+        val author = createAndSaveMember()
+        val feed = saveFeed(author)
+        val ids = saveImages(feed, "a.jpg", "b.jpg")
+        val otherFeed = saveFeed(otherMember())
+        val otherIds = saveImages(otherFeed, "c.jpg")
+
+        patchFeed(author.id, feed.id!!, updateRequest(deleteImageIds = listOf(ids[0], otherIds[0])))
+            .statusCode(400)
+            .body("code", equalTo(FeedErrorCode.FEED_IMAGE_NOT_FOUND.code))
+
+        assertThat(imageIds(feed.id!!)).isEqualTo(ids)
+        assertThat(imageIds(otherFeed.id!!)).isEqualTo(otherIds)
+    }
+
+    @Test
+    @DisplayName("피드 수정 - deleteImageIds에 같은 ID가 두 번 있으면 400 FD103이고 이미지 행이 그대로다")
+    fun `updateFeed - 중복 이미지 ID는 400 FD103`() {
+        val author = createAndSaveMember()
+        val feed = saveFeed(author)
+        val ids = saveImages(feed, "a.jpg", "b.jpg")
+
+        patchFeed(author.id, feed.id!!, updateRequest(deleteImageIds = listOf(ids[0], ids[0])))
+            .statusCode(400)
+            .body("code", equalTo(FeedErrorCode.FEED_IMAGE_NOT_FOUND.code))
+
+        assertThat(imageIds(feed.id!!)).isEqualTo(ids)
+    }
+
+    @Test
+    @DisplayName("피드 수정 - 기존 10장에 새 이미지 1장을 더하면 400 FD102이고 업로드 없이 이미지 행이 그대로다")
+    fun `updateFeed - 최종 이미지가 11장이면 400 FD102`() {
+        val author = createAndSaveMember()
+        val feed = saveFeed(author)
+        val ids = saveImages(feed, *TEN_IMAGES)
+
+        patchFeed(author.id, feed.id!!, updateRequest(title = "새 제목"), images = 1)
+            .statusCode(400)
+            .body("code", equalTo(FeedErrorCode.FEED_IMAGE_LIMIT_EXCEEDED.code))
+
+        assertThat(imageIds(feed.id!!)).isEqualTo(ids)
+        assertThat(testImageUploadService.uploadedUrls).isEmpty()
+    }
+
+    @Test
+    @DisplayName("피드 수정 - 10장 중 1장 삭제와 1장 추가는 200이고 응답 images 10개가 DB 이미지 행(id 오름차순)과 같다")
+    fun `updateFeed - 10장에서 1장 삭제와 1장 추가는 200`() {
+        val author = createAndSaveMember()
+        val feed = saveFeed(author)
+        val ids = saveImages(feed, *TEN_IMAGES)
+
+        val json = patchFeed(author.id, feed.id!!, updateRequest(deleteImageIds = listOf(ids[3])), images = 1)
+            .statusCode(200)
+            .body("data.images.size()", equalTo(10))
+            .extract().jsonPath()
+
+        assertThat(responseImages(json)).isEqualTo(imageRows(feed.id!!))
+        assertThat(imageIds(feed.id!!)).doesNotContain(ids[3]).containsAll(ids - ids[3])
+        assertThat(imageUrls(feed.id!!).last()).isEqualTo(testImageUploadService.uploadedUrls.single())
+    }
+
+    @Test
+    @DisplayName("피드 수정 - 최종 이미지 수 검사가 삭제 ID 검사보다 먼저라 남의 이미지 ID를 섞고 10장을 넘기면 400 FD102다")
+    fun `updateFeed - 남의 이미지 ID를 섞고 10장을 넘기면 FD102가 먼저다`() {
+        val author = createAndSaveMember()
+        val feed = saveFeed(author)
+        val ids = saveImages(feed, *TEN_IMAGES)
+        val otherIds = saveImages(saveFeed(otherMember()), "c.jpg")
+
+        patchFeed(author.id, feed.id!!, updateRequest(deleteImageIds = otherIds), images = 2)
+            .statusCode(400)
+            .body("code", equalTo(FeedErrorCode.FEED_IMAGE_LIMIT_EXCEEDED.code))
+
+        assertThat(imageIds(feed.id!!)).isEqualTo(ids)
+        assertThat(testImageUploadService.uploadedUrls).isEmpty()
+    }
+
     private fun patchFeed(memberPk: Long, feedId: Long, request: UpdateFeedRequestDto, images: Int = 0) =
         multipart(request, images).headers(createAuthHeaders(memberPk)).`when`().patch(PATH, feedId).then()
 
@@ -240,6 +322,18 @@ class FeedUpdateControllerTest : BaseControllerTest() {
     private fun imageUrls(feedId: Long): List<String> =
         jdbcTemplate.queryForList(SELECT_IMAGE_URLS, String::class.java, feedId)
 
+    private fun imageRows(feedId: Long): List<List<Any>> =
+        jdbcTemplate.query(SELECT_IMAGE_ROWS, RowMapper { rs, _ -> imageRow(rs) }, feedId)
+
+    private fun imageRow(rs: ResultSet): List<Any> =
+        listOf(rs.getLong("id"), rs.getString("url"), rs.getInt("width"), rs.getInt("height"))
+
+    private fun responseImages(json: JsonPath): List<List<Any>> =
+        json.getList<Map<String, Any>>("data.images").map(::responseImage)
+
+    private fun responseImage(image: Map<String, Any>): List<Any> =
+        listOf((image["id"] as Number).toLong(), image["url"]!!, image["width"]!!, image["height"]!!)
+
     companion object {
         private const val PATH = "/api/v1/feeds/{feedId}"
         private const val NON_EXISTENT_FEED_ID = 99999L
@@ -257,8 +351,11 @@ class FeedUpdateControllerTest : BaseControllerTest() {
                 "SELECT ?, MAX(id), NOW(6), NOW(6) FROM contest"
         private const val SELECT_IMAGE_IDS = "SELECT id FROM feed_image WHERE feed_id = ? ORDER BY id"
         private const val SELECT_IMAGE_URLS = "SELECT url FROM feed_image WHERE feed_id = ? ORDER BY id"
+        private const val SELECT_IMAGE_ROWS =
+            "SELECT id, url, width, height FROM feed_image WHERE feed_id = ? ORDER BY id"
         private const val STORED_UPDATED_AT_JSON = "2001-03-01T11:00:00.12"
         private val STORED_UPDATED_AT: LocalDateTime = LocalDateTime.of(2001, 3, 1, 11, 0, 0, 120_000_000)
+        private val TEN_IMAGES = Array(10) { "image-$it.jpg" }
 
         @JvmStatic
         fun tagUpdates(): List<Arguments> = listOf(
