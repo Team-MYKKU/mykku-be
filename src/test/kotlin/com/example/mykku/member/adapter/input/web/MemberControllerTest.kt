@@ -195,8 +195,7 @@ class MemberControllerTest : BaseControllerTest() {
             .then()
             .statusCode(409)
             .body("code", equalTo(MemberErrorCode.NICKNAME_ALREADY_EXISTS.code))
-
-        assertThat(reloaded(member).nickname).isEqualTo("원래닉네임")
+        assertMemberUnchanged(member)
     }
 
     @Test
@@ -521,8 +520,7 @@ class MemberControllerTest : BaseControllerTest() {
             .then()
             .statusCode(400)
             .body("code", equalTo(MemberErrorCode.INVALID_CURRENT_PASSWORD.code))
-
-        assertThat(passwordEncoder.matches("oldPassword123!", reloaded(member).password)).isTrue()
+        assertMemberUnchanged(member)
     }
 
     @Test
@@ -663,10 +661,7 @@ class MemberControllerTest : BaseControllerTest() {
             .then()
             .statusCode(409)
             .body("code", equalTo(MemberErrorCode.MEMBER_ID_ALREADY_EXISTS.code))
-
-        val saved = reloaded(member)
-        assertThat(saved.memberId).isNull()
-        assertThat(saved.nickname).isNull()
+        assertMemberUnchanged(member)
     }
 
     @Test
@@ -867,8 +862,7 @@ class MemberControllerTest : BaseControllerTest() {
             .then()
             .statusCode(409)
             .body("code", equalTo(MemberErrorCode.MEMBER_ID_ALREADY_EXISTS.code))
-
-        assertThat(reloaded(member).memberId).isEqualTo("mychangeid")
+        assertMemberUnchanged(member)
     }
 
     @Test
@@ -1008,4 +1002,11 @@ class MemberControllerTest : BaseControllerTest() {
         body("data.role.id", equalTo(role.id!!.toInt()))
             .body("data.role.name", equalTo(role.name))
             .body("data.role.description", equalTo(role.description))
+
+    private fun assertMemberUnchanged(member: MemberJpaEntity) {
+        assertThat(reloaded(member).updatableFields()).isEqualTo(member.updatableFields())
+    }
+
+    private fun MemberJpaEntity.updatableFields(): List<Any?> =
+        listOf(memberId, nickname, profileImage, password, emailVerified)
 }
