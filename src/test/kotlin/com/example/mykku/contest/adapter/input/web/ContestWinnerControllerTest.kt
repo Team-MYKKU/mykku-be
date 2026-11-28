@@ -18,7 +18,6 @@ import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntit
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import org.hamcrest.Matchers.equalTo
-import org.hamcrest.Matchers.notNullValue
 import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -59,7 +58,8 @@ class ContestWinnerControllerTest : BaseControllerTest() {
             .then()
             .statusCode(200)
             .body("message", equalTo("수상작 목록을 성공적으로 조회했습니다."))
-            .body("data.contests", notNullValue())
+            .body("data.contests.size()", equalTo(1))
+            .body("data.contests[0].contestId", equalTo(contest.id!!.toInt()))
     }
 
     @Test
