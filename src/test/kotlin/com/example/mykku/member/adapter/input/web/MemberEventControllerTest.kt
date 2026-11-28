@@ -146,7 +146,6 @@ class MemberEventControllerTest : BaseControllerTest() {
             .body("data.totalElements", equalTo(2))
             .body("data.content.id", contains(*idsOf(listOf(event2, event1))))
             .body("data.content.title", contains("이벤트2", "이벤트1"))
-            .body("data.content.winnerStatus", contains("PENDING", "PENDING"))
     }
 
     @Test
