@@ -124,45 +124,19 @@ class MemberContestControllerTest : BaseControllerTest() {
     @DisplayName("내가 참여한 콘테스트 목록 조회 - 수상 시 winnerStatus가 WON, 미수상 발표완료 시 LOST, 발표 전 PENDING")
     fun `getMyParticipatedContests - winnerStatus 3상태를 구분한다`() {
         val member = createAndSaveMember()
-        val board = createAndSaveBoard()
-        val authHeader = getBearerToken(member.id)
+        val wonContest = saveAnnouncedContest(title = "수상 콘테스트")
+        val lostContest = saveAnnouncedContest(title = "낙선 콘테스트")
+        val pendingContest = saveContest(title = "진행중 콘테스트")
+        saveWinner(participate(member, wonContest), winnerRank = 1)
+        listOf(lostContest, pendingContest).forEach { participate(member, it) }
 
-        val wonContest = contestJpaRepository.save(
-            ContestJpaEntity(
-                title = "수상 콘테스트",
-                startedAt = LocalDateTime.now().minusDays(7),
-                expiredAt = LocalDateTime.now().minusDays(1),
-                status = ContestStatusType.WINNER_SELECTED,
-                thumbnailUrl = "https://example.com/thumbnail.jpg"
-            )
-        )
-        val feed = feedJpaRepository.save(
-            FeedJpaEntity(title = "수상작", content = "내용", board = board, member = member)
-        )
-        val participation = contestParticipationJpaRepository.save(
-            ContestParticipationJpaEntity(member = member, contest = wonContest, feed = feed)
-        )
-        contestWinnerJpaRepository.save(
-            ContestWinnerJpaEntity(
-                winnerRank = 1,
-                description = "수상 설명",
-                acceptanceSpeech = "",
-                contest = wonContest,
-                participation = participation
-            )
-        )
-
-        RestAssured.given()
-            .header("Authorization", authHeader)
-            .queryParam("page", 0)
-            .queryParam("size", 20)
-        .`when`()
-            .get("/api/v1/members/me/contests")
-        .then()
+        requestMyContests(member.id, page = 0, size = 20)
             .statusCode(200)
-            .body("data.content[0].status", equalTo("EXPIRED"))
-            .body("data.content[0].winnerStatus", equalTo("WON"))
-            .body("data.content[0].winnerRank", equalTo(1))
+            .body("data.totalElements", equalTo(3))
+            .body("data.content.id", containsInAnyOrder(*idsOf(listOf(wonContest, lostContest, pendingContest))))
+            .hasContestItem(wonContest, status = "EXPIRED", winnerStatus = "WON", winnerRank = 1)
+            .hasContestItem(lostContest, status = "EXPIRED", winnerStatus = "LOST", winnerRank = null)
+            .hasContestItem(pendingContest, status = "ACTIVE", winnerStatus = "PENDING", winnerRank = null)
     }
 
     @Test
