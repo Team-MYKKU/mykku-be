@@ -44,12 +44,11 @@ class OpenEntityManagerInViewChainTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("현재 동작 - email-auth 엔드포인트 6개와 그 아래 없는 경로도 다른 API와 같은 체인(OSIV 포함)을 지난다")
-    fun `현재 동작 - email-auth 엔드포인트 6개와 그 아래 없는 경로도 다른 API와 같은 체인(OSIV 포함)을 지난다`() {
+    fun `email-auth 엔드포인트 6개와 그 아래 없는 경로는 다른 API 체인에서 OSIV 인터셉터만 빠진 체인을 지난다`() {
         val chains = endpoints().filter(::isEmailAuth).map(::chainOf)
 
-        assertThat(chains).hasSize(EMAIL_AUTH_ENDPOINTS).containsOnly(API_CHAIN)
-        assertThat(dispatchedChain("GET", "/api/v1/email-auth/unknown")).isEqualTo(RESOURCE_CHAIN)
+        assertThat(chains).hasSize(EMAIL_AUTH_ENDPOINTS).containsOnly(API_CHAIN - OSIV)
+        assertThat(dispatchedChain("GET", "/api/v1/email-auth/unknown")).isEqualTo(RESOURCE_CHAIN - OSIV)
     }
 
     @ParameterizedTest(name = "{0} {1}")

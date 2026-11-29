@@ -1,10 +1,12 @@
 package com.example.mykku.email.adapter.input.web
 
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.sendCode
+import com.example.mykku.email.adapter.input.web.EmailAuthApi.sendTemporaryPassword
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.uniqueEmail
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.verifyCode
 import com.example.mykku.email.domain.VerificationPurpose
 import com.example.mykku.email.domain.VerificationPurpose.PASSWORD_RESET
+import com.example.mykku.email.domain.VerificationPurpose.SIGNUP
 import com.example.mykku.util.CallGate
 import io.restassured.response.Response
 import org.assertj.core.api.Assertions.assertThat
@@ -39,6 +41,27 @@ class EmailAuthConnectionHoldTest : EmailAuthConnectionTestSupport() {
         assertThat(activeWhileWaiting).isZero()
         assertBody(response, 200, SENT_CODE_BODY)
         assertThat(recordingEmailSender.sentCodes.single().code).isEqualTo(storedCode(email, PASSWORD_RESET))
+    }
+
+    @Test
+    fun `OSIV를 뺀 SIGNUP send-code는 가입 여부 조회 뒤 SMTP 응답을 기다리는 동안 Hikari active 커넥션이 0이고 응답은 그대로 200이다`() {
+        val (activeWhileWaiting, response) = activeWhileMailHeld { sendCode(email, SIGNUP) }
+
+        assertThat(activeWhileWaiting).isZero()
+        assertBody(response, 200, SENT_CODE_BODY)
+        assertThat(recordingEmailSender.sentCodes.single().code).isEqualTo(storedCode(email, SIGNUP))
+    }
+
+    @Test
+    fun `OSIV를 뺀 임시 비밀번호는 회원 조회 뒤 SMTP 응답을 기다리는 동안 Hikari active 커넥션이 0이고 보낸 값이 저장된다`() {
+        val member = createAndSaveEmailMember(email, passwordEncoder.encode(OLD_PASSWORD)!!)
+
+        val (activeWhileWaiting, response) = activeWhileMailHeld { sendTemporaryPassword(email) }
+
+        assertThat(activeWhileWaiting).isZero()
+        assertBody(response, 200, TEMPORARY_BODY)
+        val mailed = recordingEmailSender.sentTemporaryPasswords.single().temporaryPassword
+        assertThat(passwordEncoder.matches(mailed, storedPassword(member))).isTrue()
     }
 
     @ParameterizedTest(name = "verify-code Redis 대기 - {0}")
