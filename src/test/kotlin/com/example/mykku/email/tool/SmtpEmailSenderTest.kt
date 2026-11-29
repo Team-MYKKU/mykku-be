@@ -11,12 +11,14 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.EnumSource
 import org.springframework.mail.SimpleMailMessage
 import org.springframework.mail.javamail.JavaMailSender
 import org.thymeleaf.spring6.SpringTemplateEngine
 import org.thymeleaf.templatemode.TemplateMode
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
 import java.io.InputStream
+import java.nio.charset.StandardCharsets.UTF_8
 import java.util.Properties
 
 @DisplayName("SmtpEmailSender 메일 템플릿 렌더링·발송 단위 테스트")
@@ -61,6 +63,20 @@ class SmtpEmailSenderTest {
         emailSender.sendVerificationCode(RECIPIENT, VERIFICATION_CODE, VerificationPurpose.SIGNUP)
 
         assertThat(htmlBody(mailSender.sent.single())).contains("<strong>5분간</strong> 유효합니다")
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(VerificationPurpose::class)
+    fun `인증 코드 메일 본문은 BUG-46 수정 전 템플릿으로 렌더링한 기준본과 바이트까지 같다`(purpose: VerificationPurpose) {
+        emailSender.sendVerificationCode(RECIPIENT, VERIFICATION_CODE, purpose)
+
+        assertThat(htmlBody(mailSender.sent.single())).isEqualTo(renderedBaseline(purpose))
+    }
+
+    private fun renderedBaseline(purpose: VerificationPurpose): String {
+        val resource = "/email/verification-code-${purpose.name}.html"
+        val stream = requireNotNull(javaClass.getResourceAsStream(resource)) { "렌더링 기준본 $resource 이 없다" }
+        return stream.use { String(it.readAllBytes(), UTF_8) }
     }
 
     private fun emailTemplateEngine(): SpringTemplateEngine {
