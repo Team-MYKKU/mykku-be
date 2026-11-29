@@ -28,7 +28,7 @@ class LogbackSpringConfigTest {
         assertThat(loggerLevels("prod")).isEqualTo(mapOf(SPRING to "WARN", MYKKU to "INFO"))
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "요청 ID·trace-id - {0}")
     @ValueSource(strings = ["CONSOLE_LOG_PATTERN_SIMPLE", "FILE_LOG_PATTERN"])
     fun `dev·prod 패턴은 메시지 바로 앞에 요청 ID와 trace-id를 찍는다`(propertyName: String) {
         val line = render(property(propertyName), mapOf(REQUEST_ID_KEY to "abc-123", TRACE_ID_KEY to TRACE_ID))
@@ -36,7 +36,7 @@ class LogbackSpringConfigTest {
         assertThat(line).matches(LINE_PREFIX + "\\[abc-123\\|$TRACE_ID] probe message\\R")
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "요청 밖 로그 - {0}")
     @ValueSource(strings = ["CONSOLE_LOG_PATTERN_SIMPLE", "FILE_LOG_PATTERN"])
     fun `dev·prod 패턴은 요청 밖 로그에 요청 ID unknown과 trace-id 하이픈을 찍는다`(propertyName: String) {
         val line = render(property(propertyName), emptyMap())

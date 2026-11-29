@@ -17,7 +17,7 @@ class AdminRedirectForwardedHeadersTest : BaseControllerTest() {
     @Value("\${admin.token}")
     private lateinit var adminToken: String
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "틀린 토큰 로그인 - {0}")
     @EnumSource(Forwarding::class)
     @DisplayName("틀린 토큰 로그인 - 302 Location은 http 절대 URL /admin/login?error이고 세션 쿠키가 없다")
     fun `틀린 토큰 로그인 - Location과 헤더 목록이 같다`(forwarding: Forwarding) {
@@ -27,7 +27,7 @@ class AdminRedirectForwardedHeadersTest : BaseControllerTest() {
         assertThat(HeaderSummary.of(response, null)).isEqualTo(CONTROLLER_REDIRECT)
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "맞는 토큰 로그인 - {0}")
     @EnumSource(Forwarding::class)
     @DisplayName("맞는 토큰 로그인 - 302 Location은 http 절대 URL /admin이고 세션 쿠키 속성은 Path·HttpOnly뿐이다")
     fun `맞는 토큰 로그인 - Location과 세션 쿠키 속성이 같다`(forwarding: Forwarding) {
@@ -37,7 +37,7 @@ class AdminRedirectForwardedHeadersTest : BaseControllerTest() {
         assertThat(HeaderSummary.of(response, null)).isEqualTo(CONTROLLER_REDIRECT_WITH_SESSION)
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "로그아웃 - {0}")
     @EnumSource(Forwarding::class)
     @DisplayName("로그아웃 - 302 Location은 http 절대 URL /admin/login이고 세션 쿠키가 없다")
     fun `로그아웃 - Location과 헤더 목록이 같다`(forwarding: Forwarding) {
@@ -49,7 +49,7 @@ class AdminRedirectForwardedHeadersTest : BaseControllerTest() {
         assertThat(HeaderSummary.of(response, null)).isEqualTo(CONTROLLER_REDIRECT)
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "미인증 GET /admin - {0}")
     @EnumSource(Forwarding::class)
     @DisplayName("미인증 GET /admin - 302 Location은 http 절대 URL /admin/login이고 세션 쿠키가 없다")
     fun `미인증 접근 - Location과 헤더 목록이 같다`(forwarding: Forwarding) {
