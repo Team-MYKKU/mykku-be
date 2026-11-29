@@ -2,10 +2,13 @@ package com.example.mykku.email.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.config.RecordingEmailSender
+import com.example.mykku.email.TemporaryPasswordIssuer
 import com.example.mykku.email.domain.VerificationPurpose
+import com.example.mykku.email.tool.EmailSender
 import com.example.mykku.email.tool.RedisVerificationCodeManager
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.util.CallGate
+import com.example.mykku.util.UnavailableRedis
 import com.zaxxer.hikari.HikariDataSource
 import io.restassured.response.Response
 import org.assertj.core.api.Assertions.assertThat
@@ -13,12 +16,14 @@ import org.redisson.api.RBucket
 import org.redisson.api.RedissonClient
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.security.crypto.password.PasswordEncoder
+import org.springframework.test.util.AopTestUtils
 import org.springframework.test.util.ReflectionTestUtils
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method
 import java.lang.reflect.Proxy
 import java.nio.charset.StandardCharsets.UTF_8
 import java.sql.Connection
+import java.time.Duration
 import javax.sql.DataSource
 
 abstract class EmailAuthConnectionTestSupport : BaseControllerTest() {
@@ -38,8 +43,15 @@ abstract class EmailAuthConnectionTestSupport : BaseControllerTest() {
     @Autowired
     private lateinit var dataSource: DataSource
 
+    @Autowired
+    private lateinit var temporaryPasswordIssuer: TemporaryPasswordIssuer
+
     protected fun storedCode(email: String, purpose: VerificationPurpose): String? =
         redisVerificationCodeManager.getVerificationCode(email, purpose.name)
+
+    protected fun seedCode(email: String, purpose: VerificationPurpose, code: String) {
+        redissonClient.getBucket<String>(RedisVerificationCodeManager.keyOf(email, purpose.name)).set(code, CODE_TTL)
+    }
 
     protected fun storedPassword(member: MemberJpaEntity): String? =
         memberJpaRepository.findById(member.id).orElseThrow().password
@@ -53,19 +65,10 @@ abstract class EmailAuthConnectionTestSupport : BaseControllerTest() {
         assertThat(response.asByteArray()).isEqualTo(body.toByteArray(UTF_8))
     }
 
-    protected fun <T> whileConnectionsExhausted(call: () -> T): T {
-        val hikari = hikari()
-        val held = mutableListOf<Connection>()
-        val originalTimeout = hikari.connectionTimeout
-        try {
-            repeat(hikari.maximumPoolSize) { held.add(hikari.connection) }
-            setConnectionTimeout(hikari, SHORT_CONNECTION_TIMEOUT_MILLIS)
-            return call()
-        } finally {
-            setConnectionTimeout(hikari, originalTimeout)
-            held.forEach { it.close() }
-        }
-    }
+    protected fun <T> whileConnectionsExhausted(call: () -> T): T = holdingConnections(hikari().maximumPoolSize, call)
+
+    protected fun <T> whileRemainingConnectionsExhausted(call: () -> T): T =
+        holdingConnections(hikari().maximumPoolSize - activeConnections(), call)
 
     protected fun <T> withCodeStoreReadsHeld(gate: CallGate, block: () -> T): T {
         val original = ReflectionTestUtils.getField(redisVerificationCodeManager, CODE_STORE_FIELD) as RedissonClient
@@ -75,6 +78,44 @@ abstract class EmailAuthConnectionTestSupport : BaseControllerTest() {
         } finally {
             gate.release()
             ReflectionTestUtils.setField(redisVerificationCodeManager, CODE_STORE_FIELD, original)
+        }
+    }
+
+    protected fun <T> withCodeStoreUnavailable(block: () -> T): T {
+        val unavailable = UnavailableRedis.client(UnavailableRedis.closedPortAddress(), UNAVAILABLE_REDIS_TIMEOUT)
+        val original = ReflectionTestUtils.getField(redisVerificationCodeManager, CODE_STORE_FIELD)
+        ReflectionTestUtils.setField(redisVerificationCodeManager, CODE_STORE_FIELD, unavailable)
+        try {
+            return block()
+        } finally {
+            ReflectionTestUtils.setField(redisVerificationCodeManager, CODE_STORE_FIELD, original)
+            UnavailableRedis.shutdown(unavailable)
+        }
+    }
+
+    protected fun <T> withTemporaryPasswordMailHeld(gate: CallGate, block: () -> T): T {
+        val issuer = AopTestUtils.getTargetObject<TemporaryPasswordIssuer>(temporaryPasswordIssuer)
+        val original = ReflectionTestUtils.getField(issuer, EMAIL_SENDER_FIELD) as EmailSender
+        ReflectionTestUtils.setField(issuer, EMAIL_SENDER_FIELD, HeldTemporaryPasswordSender(original, gate))
+        try {
+            return block()
+        } finally {
+            gate.release()
+            ReflectionTestUtils.setField(issuer, EMAIL_SENDER_FIELD, original)
+        }
+    }
+
+    private fun <T> holdingConnections(count: Int, call: () -> T): T {
+        val hikari = hikari()
+        val held = mutableListOf<Connection>()
+        val originalTimeout = hikari.connectionTimeout
+        try {
+            repeat(count) { held.add(hikari.connection) }
+            setConnectionTimeout(hikari, SHORT_CONNECTION_TIMEOUT_MILLIS)
+            return call()
+        } finally {
+            setConnectionTimeout(hikari, originalTimeout)
+            held.forEach { it.close() }
         }
     }
 
@@ -106,6 +147,16 @@ abstract class EmailAuthConnectionTestSupport : BaseControllerTest() {
         throw exception.targetException
     }
 
+    private class HeldTemporaryPasswordSender(
+        private val delegate: EmailSender,
+        private val gate: CallGate
+    ) : EmailSender by delegate {
+        override fun sendTemporaryPassword(to: String, temporaryPassword: String) {
+            gate.holdFirstCall()
+            delegate.sendTemporaryPassword(to, temporaryPassword)
+        }
+    }
+
     protected companion object {
         const val OLD_PASSWORD = "oldPassword123!"
         const val SENT_CODE_BODY = """{"message":"인증 코드가 발송되었습니다","data":{}}"""
@@ -114,8 +165,11 @@ abstract class EmailAuthConnectionTestSupport : BaseControllerTest() {
         private const val LIMIT_KEYS = "email-auth:limit:*"
         private const val CONNECTION_TIMEOUT_FIELD = "connectionTimeout"
         private const val CODE_STORE_FIELD = "redissonClient"
+        private const val EMAIL_SENDER_FIELD = "emailSender"
         private const val GET_BUCKET = "getBucket"
         private const val GET = "get"
         private const val SHORT_CONNECTION_TIMEOUT_MILLIS = 250L
+        private val UNAVAILABLE_REDIS_TIMEOUT: Duration = Duration.ofMillis(300)
+        private val CODE_TTL: Duration = Duration.ofMinutes(3)
     }
 }
