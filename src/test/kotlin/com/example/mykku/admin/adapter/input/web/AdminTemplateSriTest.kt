@@ -76,7 +76,7 @@ class AdminTemplateSriTest : BaseControllerTest() {
         Pattern.compile("$name\\s*=\\s*[\"']${Pattern.quote(value)}[\"']", Pattern.CASE_INSENSITIVE)
 
     companion object {
-        private const val MIN_TEMPLATES_WITH_CDN = 24
+        private const val MIN_TEMPLATES_WITH_CDN = 25
         private const val BOOTSTRAP_CSS = "https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
         private const val BOOTSTRAP_JS = "https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"
         private const val BOOTSTRAP_ICONS =
