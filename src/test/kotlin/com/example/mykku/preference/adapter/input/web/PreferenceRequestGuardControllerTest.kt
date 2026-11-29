@@ -47,6 +47,18 @@ class PreferenceRequestGuardControllerTest : BaseControllerTest() {
     }
 
     @ParameterizedTest(name = "{displayName} [{0} · {1}]")
+    @MethodSource("kindsAndNullElementBodies")
+    @DisplayName("취향 저장 - [A]가 저장된 상태에서 토큰 없이 [null]이나 [A, null]을 보내면 401 AU201이고 DB 저장값은 [A] 그대로다")
+    fun `토큰 없는 null 원소 저장 요청은 AU201이고 저장값이 그대로다`(kind: PreferenceKind, body: NullElementBody) {
+        saveExisting(kind)
+
+        postRaw(kind, null, body.of(kind))
+            .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
+        assertThat(storedValues(kind)).containsExactly(kind.first)
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0} · {1}]")
     @MethodSource("kindsAndReadTokens")
     @DisplayName("취향 조회 - 서명 오류·만료·Bearer 없는 토큰이면 401 AU201이다")
     fun `조회 요청의 토큰이 무효하면 AU201이다`(kind: PreferenceKind, token: TokenCase) {
@@ -73,7 +85,7 @@ class PreferenceRequestGuardControllerTest : BaseControllerTest() {
     @ParameterizedTest(name = "{displayName} [{0} · {1}]")
     @MethodSource("kindsAndBadBodiesWithoutBrokenJson")
     @DisplayName("현재 동작 - 토큰 없이 정의되지 않은 값·필드 누락·null·빈 본문을 보내면 401이 아니라 400 C101이다(MAINT-53)")
-    fun `토큰 없는 잘못된 본문은 AU201보다 C101이 먼저다`(kind: PreferenceKind, body: BadBody) {
+    fun `현재 동작 - 토큰 없는 잘못된 본문은 AU201보다 C101이 먼저다`(kind: PreferenceKind, body: BadBody) {
         postRaw(kind, null, body.of(kind))
             .statusCode(400)
             .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
@@ -114,9 +126,17 @@ class PreferenceRequestGuardControllerTest : BaseControllerTest() {
         EMPTY_BODY({ "" })
     }
 
+    enum class NullElementBody(val of: (PreferenceKind) -> String) {
+        NULL_ONLY({ """{"${it.bodyField}":[null]}""" }),
+        VALUE_AND_NULL({ """{"${it.bodyField}":["${it.first}",null]}""" })
+    }
+
     companion object {
         @JvmStatic
         fun kindsAndSaveTokens(): List<Arguments> = combine(TokenCase.entries)
+
+        @JvmStatic
+        fun kindsAndNullElementBodies(): List<Arguments> = combine(NullElementBody.entries)
 
         @JvmStatic
         fun kindsAndReadTokens(): List<Arguments> =

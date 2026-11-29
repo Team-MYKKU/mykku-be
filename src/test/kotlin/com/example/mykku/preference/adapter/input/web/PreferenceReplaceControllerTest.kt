@@ -47,7 +47,7 @@ class PreferenceReplaceControllerTest : BaseControllerTest() {
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(PreferenceKind::class)
     @DisplayName("현재 동작 - [A]가 저장된 회원이 [A, B]를 보내면 409 C302이고 조회 결과는 [A] 그대로다(BUG-04)")
-    fun `저장된 값을 포함해 다시 보내면 C302이고 저장값이 그대로다`(kind: PreferenceKind) {
+    fun `현재 동작 - 저장된 값을 포함해 다시 보내면 C302이고 저장값이 그대로다`(kind: PreferenceKind) {
         saveExisting(kind, kind.first)
 
         assertDataIntegrityViolation(post(kind, kind.body(kind.first, kind.second)))
@@ -57,7 +57,7 @@ class PreferenceReplaceControllerTest : BaseControllerTest() {
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(PreferenceKind::class)
     @DisplayName("현재 동작 - [A]가 저장된 회원이 [A]를 다시 보내면 409 C302이고 조회 결과는 [A] 그대로다(BUG-04)")
-    fun `같은 목록을 다시 보내면 C302이고 저장값이 그대로다`(kind: PreferenceKind) {
+    fun `현재 동작 - 같은 목록을 다시 보내면 C302이고 저장값이 그대로다`(kind: PreferenceKind) {
         saveExisting(kind, kind.first)
 
         assertDataIntegrityViolation(post(kind, kind.body(kind.first)))
@@ -67,7 +67,7 @@ class PreferenceReplaceControllerTest : BaseControllerTest() {
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(PreferenceKind::class)
     @DisplayName("현재 동작 - [B]가 저장된 회원이 [A, A]를 보내면 409 C302이고 조회 결과는 [B] 그대로다(BUG-04)")
-    fun `같은 값을 두 번 보내면 C302이고 저장값이 그대로다`(kind: PreferenceKind) {
+    fun `현재 동작 - 같은 값을 두 번 보내면 C302이고 저장값이 그대로다`(kind: PreferenceKind) {
         saveExisting(kind, kind.second)
 
         assertDataIntegrityViolation(post(kind, kind.body(kind.first, kind.first)))
@@ -100,7 +100,7 @@ class PreferenceReplaceControllerTest : BaseControllerTest() {
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(PreferenceKind::class)
     @DisplayName("현재 동작 - [B]가 저장된 회원이 [null]이나 [A, null]을 보내면 500 C402이고 DB 저장값은 [B] 그대로다(BUG-35)")
-    fun `null 원소를 보내면 C402이고 저장값이 그대로다`(kind: PreferenceKind) {
+    fun `현재 동작 - null 원소를 보내면 C402이고 저장값이 그대로다`(kind: PreferenceKind) {
         saveExisting(kind, kind.second)
 
         listOf(kind.body(null), kind.body(kind.first, null)).forEach { body ->
