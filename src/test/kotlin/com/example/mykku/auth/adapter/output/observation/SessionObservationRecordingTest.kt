@@ -11,12 +11,15 @@ import org.assertj.core.api.Assertions.assertThat
 import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import org.redisson.client.codec.StringCodec
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.core.task.TaskExecutor
 import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
@@ -179,6 +182,23 @@ class SessionObservationRecordingTest : SessionObservationTestSupport() {
     }
 
     @Test
+    fun `커밋 직전에 실패해 롤백된 트랜잭션에서 발행한 세션 관측 이벤트도 관측 작업과 기록을 남기지 않는다`() {
+        val member = emailMember()
+        val tokens = IssuedTokens(jwtTestTokens.access(member.id), jwtTestTokens.refresh(member.id))
+
+        assertThrows<IllegalStateException> {
+            TransactionTemplate(transactionManager).executeWithoutResult {
+                sessionObservationPort.sessionStarted(member.id, tokens.access, tokens.refresh)
+                TransactionSynchronizationManager.registerSynchronization(FailingBeforeCommit)
+            }
+        }
+
+        awaitObservationIdle()
+        assertThat(observationTasks.submitted).isZero()
+        assertThat(observationKeys()).isEmpty()
+    }
+
+    @Test
     fun `관측 작업이 늦게 처리돼도 세션 시작 시각은 실행기 처리 시각이 아니라 요청 트랜잭션 안의 발행 시각이다`() {
         emailMember()
         val held = HeldTasks()
@@ -283,6 +303,12 @@ class SessionObservationRecordingTest : SessionObservationTestSupport() {
         assertThat(texts).allSatisfy { text -> assertThat(text).doesNotContain(tokens) }
     }
 
+    private object FailingBeforeCommit : TransactionSynchronization {
+        override fun beforeCommit(readOnly: Boolean) {
+            throw IllegalStateException(COMMIT_FAILURE)
+        }
+    }
+
     private class HeldTasks : TaskExecutor {
         private val held = CopyOnWriteArrayList<Runnable>()
 
@@ -296,6 +322,7 @@ class SessionObservationRecordingTest : SessionObservationTestSupport() {
     }
 
     private companion object {
+        const val COMMIT_FAILURE = "커밋 직전 동기화 실패 주입"
         const val PROCESSING_DELAY_MS = 200L
         const val REUSING_AGENT = "mykku-reuse-agent/1.0"
         val ROTATED_LONG_AGO: Duration = Duration.ofHours(1)
