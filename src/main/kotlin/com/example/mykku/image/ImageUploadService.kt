@@ -31,4 +31,6 @@ interface ImageUploadService {
     ): FanNoteImagesUploadResult
 
     fun delete(url: String)
+
+    fun deleteAll(urls: Collection<String>)
 }

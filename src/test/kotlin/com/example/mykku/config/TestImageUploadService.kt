@@ -7,6 +7,8 @@ import com.example.mykku.image.dto.FanNoteImagesUploadResult
 import com.example.mykku.image.dto.ImageUploadResult
 import org.springframework.web.multipart.MultipartFile
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 
 class TestImageUploadService : ImageUploadService {
@@ -15,11 +17,21 @@ class TestImageUploadService : ImageUploadService {
         private const val BASE_URL = "https://test-bucket.s3.amazonaws.com"
         private const val IMAGE_WIDTH = 800
         private const val IMAGE_HEIGHT = 600
+        private const val HOLD_TIMEOUT_SECONDS = 10L
         private val SEQUENCE = AtomicLong()
     }
 
+    data class DeleteAllCall(val urls: List<String>, val threadName: String)
+
     private val uploaded = CopyOnWriteArrayList<String>()
     private val deleted = CopyOnWriteArrayList<String>()
+    private val deleteAllCallLog = CopyOnWriteArrayList<DeleteAllCall>()
+
+    @Volatile
+    private var deleteAllFailure: RuntimeException? = null
+
+    @Volatile
+    private var deleteAllHold: CountDownLatch? = null
 
     val uploadedUrls: List<String>
         get() = uploaded.toList()
@@ -27,9 +39,24 @@ class TestImageUploadService : ImageUploadService {
     val deletedUrls: List<String>
         get() = deleted.toList()
 
+    val deleteAllCalls: List<DeleteAllCall>
+        get() = deleteAllCallLog.toList()
+
     fun reset() {
         uploaded.clear()
         deleted.clear()
+        deleteAllCallLog.clear()
+        deleteAllFailure = null
+        deleteAllHold?.countDown()
+        deleteAllHold = null
+    }
+
+    fun failDeleteAll(failure: RuntimeException) {
+        deleteAllFailure = failure
+    }
+
+    fun holdDeleteAll(): CountDownLatch {
+        return CountDownLatch(1).also { deleteAllHold = it }
     }
 
     override fun uploadImages(images: List<MultipartFile>, pathPrefix: String): List<ImageUploadResult> {
@@ -92,6 +119,13 @@ class TestImageUploadService : ImageUploadService {
 
     override fun delete(url: String) {
         deleted.add(url)
+    }
+
+    override fun deleteAll(urls: Collection<String>) {
+        deleteAllCallLog.add(DeleteAllCall(urls.toList(), Thread.currentThread().name))
+        deleteAllHold?.await(HOLD_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        deleteAllFailure?.let { throw it }
+        deleted.addAll(urls)
     }
 
     private fun testUrl(label: String): String {

@@ -678,7 +678,7 @@ class FeedControllerTest : BaseControllerTest() {
             .then()
             .statusCode(200)
 
-        assertThat(testImageUploadService.deletedUrls).containsExactlyInAnyOrderElementsOf(deletedImages)
+        assertThat(awaitDeletedImageUrls()).containsExactlyInAnyOrderElementsOf(deletedImages)
     }
 
     @Test

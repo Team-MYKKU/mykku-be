@@ -149,7 +149,7 @@ class AdminFanNoteApiControllerTest : BaseControllerTest() {
             .then()
             .statusCode(200)
 
-        assertThat(testImageUploadService.deletedUrls).containsExactly(COVER_URL, PAGE_URL_1, PAGE_URL_2)
+        assertThat(awaitDeletedImageUrls()).containsExactly(COVER_URL, PAGE_URL_1, PAGE_URL_2)
         assertThat(pageIds.filter { fanNotePageJpaRepository.existsById(it) }).isEmpty()
     }
 

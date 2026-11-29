@@ -522,7 +522,7 @@ class AdminEventApiControllerTest : BaseControllerTest() {
             .then()
             .statusCode(200)
 
-        assertThat(testImageUploadService.deletedUrls).containsExactlyInAnyOrderElementsOf(images + event.thumbnailUrl)
+        assertThat(awaitDeletedImageUrls()).containsExactlyInAnyOrderElementsOf(images + event.thumbnailUrl)
     }
 
     @Test

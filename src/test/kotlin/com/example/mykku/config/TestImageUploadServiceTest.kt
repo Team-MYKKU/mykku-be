@@ -34,6 +34,36 @@ class TestImageUploadServiceTest {
     }
 
     @Test
+    fun `일괄 삭제는 URL과 부른 스레드를 기록해 지운 URL에 더하고, 실패를 설정하면 기록만 하고 예외를 낸다`() {
+        service.deleteAll(listOf(OTHER_URL, SECOND_URL))
+        service.failDeleteAll(IllegalStateException("S3 오류"))
+        val failure = runCatching { service.deleteAll(listOf(THIRD_URL)) }.exceptionOrNull()
+
+        assertThat(service.deleteAllCalls.map { it.urls })
+            .containsExactly(listOf(OTHER_URL, SECOND_URL), listOf(THIRD_URL))
+        assertThat(service.deleteAllCalls.map { it.threadName }).containsOnly(Thread.currentThread().name)
+        assertThat(service.deletedUrls).containsExactly(OTHER_URL, SECOND_URL)
+        assertThat(failure).isInstanceOf(IllegalStateException::class.java)
+        service.reset()
+        assertThat(service.deleteAllCalls).isEmpty()
+        service.deleteAll(listOf(THIRD_URL))
+        assertThat(service.deletedUrls).containsExactly(THIRD_URL)
+    }
+
+    @Test
+    fun `holdDeleteAll로 잡으면 일괄 삭제는 풀어 줄 때까지 지운 URL에 더하지 않는다`() {
+        val release = service.holdDeleteAll()
+        val worker = Thread { service.deleteAll(listOf(OTHER_URL)) }.apply { start() }
+
+        worker.join(HOLD_CHECK_MILLIS)
+        assertThat(worker.isAlive).isTrue()
+        assertThat(service.deletedUrls).isEmpty()
+        release.countDown()
+        worker.join()
+        assertThat(service.deletedUrls).containsExactly(OTHER_URL)
+    }
+
+    @Test
     fun `덕질노트 생성 업로드는 실제처럼 빈 커버와 빈 페이지를 거른다`() {
         val result = service.uploadFanNoteImages(empty(), listOf(file("1.png"), empty(), file("2.png")))
 
@@ -66,5 +96,8 @@ class TestImageUploadServiceTest {
 
     companion object {
         private const val OTHER_URL = "https://example.com/other.jpg"
+        private const val SECOND_URL = "https://example.com/second.jpg"
+        private const val THIRD_URL = "https://example.com/third.jpg"
+        private const val HOLD_CHECK_MILLIS = 200L
     }
 }

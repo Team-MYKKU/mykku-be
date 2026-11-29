@@ -444,7 +444,7 @@ class AdminContestApiControllerTest : BaseControllerTest() {
             .statusCode(200)
 
         val expected = images + contest.thumbnailUrl
-        assertThat(testImageUploadService.deletedUrls).containsExactlyInAnyOrderElementsOf(expected)
+        assertThat(awaitDeletedImageUrls()).containsExactlyInAnyOrderElementsOf(expected)
     }
 
     @Test
