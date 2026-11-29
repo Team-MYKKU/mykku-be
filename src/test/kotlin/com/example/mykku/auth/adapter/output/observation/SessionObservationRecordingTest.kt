@@ -55,7 +55,7 @@ class SessionObservationRecordingTest : SessionObservationTestSupport() {
         val family = familyOf(first.refresh)!!
         assertThat(logs.info).isEmpty()
         assertThat(logs.warn).singleElement().asString()
-            .contains("회전된 리프레시 토큰", "memberPk=${member.id}", "family=${family.take(8)}")
+            .contains("회전된 리프레시 토큰", "memberPk=${member.id}", "family=${family.take(8)}", "userAgent=$REUSING_AGENT")
         assertThat(numberField(logs.warn.single(), SINCE_ROTATION)).isBetween(0L, elapsed)
         assertNoTokenOrHash(logs.warn, first)
     }
@@ -216,7 +216,7 @@ class SessionObservationRecordingTest : SessionObservationTestSupport() {
         awaitObservationIdle()
         assertThat(rotated.refresh).isNotEqualTo(first.refresh)
         assertThat(familyOf(rotated.refresh)).isEqualTo(familyOf(first.refresh))
-        SessionApi.refresh(first.refresh).then().statusCode(200)
+        SessionApi.refresh(first.refresh, mapOf("User-Agent" to REUSING_AGENT)).then().statusCode(200)
     }
 
     private fun changeWithoutSession(change: CredentialChange) {
@@ -297,6 +297,7 @@ class SessionObservationRecordingTest : SessionObservationTestSupport() {
 
     private companion object {
         const val PROCESSING_DELAY_MS = 200L
+        const val REUSING_AGENT = "mykku-reuse-agent/1.0"
         val ROTATED_LONG_AGO: Duration = Duration.ofHours(1)
         const val SINCE_ROTATION = "sinceRotationMillis"
         const val SESSION_AGE = "sessionAgeSeconds"

@@ -9,8 +9,8 @@ import org.springframework.http.HttpHeaders
 
 object SessionApi {
 
-    fun refresh(refreshToken: String): Response =
-        json().body(mapOf("refreshToken" to refreshToken)).`when`().post("/api/v1/auth/refresh")
+    fun refresh(refreshToken: String, headers: Map<String, String> = emptyMap()): Response =
+        json().headers(headers).body(mapOf("refreshToken" to refreshToken)).`when`().post("/api/v1/auth/refresh")
 
     fun logout(accessToken: String, deviceId: String): Response =
         authorized(accessToken).body(mapOf("deviceId" to deviceId)).`when`().post("/api/v1/auth/logout")
