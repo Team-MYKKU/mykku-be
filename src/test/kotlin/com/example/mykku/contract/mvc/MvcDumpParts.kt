@@ -30,7 +30,7 @@ import kotlin.reflect.full.starProjectedType
 class HandlerMappingLines(private val context: ApplicationContext) {
 
     fun render(): List<String> = context.getBeansOfType(HandlerMapping::class.java).values
-        .filterNot { it.javaClass.name.startsWith(ACTUATOR_PACKAGE) }
+        .filterNot { mapping -> ACTUATOR_PACKAGES.any { mapping.javaClass.name.startsWith(it) } }
         .sortedWith(AnnotationAwareOrderComparator.INSTANCE)
         .flatMap { listOf("${orderOf(it)} ${it.javaClass.simpleName}") + urlLines(it) + routeLines(it) }
 
@@ -61,7 +61,7 @@ class HandlerMappingLines(private val context: ApplicationContext) {
     private fun orderOf(bean: Any): String = (bean as? Ordered)?.order?.toString() ?: "-"
 
     private companion object {
-        const val ACTUATOR_PACKAGE = "org.springframework.boot.actuate."
+        val ACTUATOR_PACKAGES = listOf("org.springframework.boot.actuate.", "org.springframework.boot.webmvc.actuate.")
         const val NO_ROUTES = "(없음)"
         val EXCLUDED_PATTERNS = listOf("/actuator", "/docs")
     }

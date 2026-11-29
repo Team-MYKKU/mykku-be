@@ -72,3 +72,9 @@ aws:
 
 admin:
   token: "test-admin-token"
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true

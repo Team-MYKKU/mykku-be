@@ -81,7 +81,8 @@ class ExceptionLoggingSupportTest {
         val event = appender.list.single()
         assertThat(event.level).isEqualTo(Level.WARN)
         assertThat(event.throwableProxy).isNull()
-        assertThat(event.formattedMessage).isEqualTo("[abcd1234] NoResourceFoundException: No static resource .env.")
+        assertThat(event.formattedMessage)
+            .isEqualTo("[abcd1234] NoResourceFoundException: No static resource .env for request '/.env'.")
     }
 
     @Test

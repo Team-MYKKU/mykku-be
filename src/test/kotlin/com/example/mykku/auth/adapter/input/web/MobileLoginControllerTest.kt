@@ -86,7 +86,7 @@ class MobileLoginControllerTest : BaseControllerTest() {
 
     @BeforeEach
     fun bindOauthClientsToMockServer() {
-        val builder = RestClient.builder()
+        val builder = restClient.mutate()
         server = MockRestServiceServer.bindTo(builder).build()
         replaceRestClient(builder.build())
         resetAppleKeyCache()
