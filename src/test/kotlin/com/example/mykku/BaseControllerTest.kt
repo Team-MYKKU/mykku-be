@@ -121,7 +121,7 @@ abstract class BaseControllerTest : BaseFixtureTest() {
                 .post("/admin/api/login")
             .then()
                 .statusCode(302)
-                .header("Location", matchesPattern("http://[^/]+/admin(;jsessionid=[0-9A-F]+)?"))
+                .header("Location", matchesPattern("http://[^/]+/admin"))
                 .extract()
                 .sessionId()
     }

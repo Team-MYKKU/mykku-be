@@ -5,6 +5,7 @@ server:
       cookie:
         same-site: lax
         secure: true
+      tracking-modes: cookie
 
 spring:
   config:

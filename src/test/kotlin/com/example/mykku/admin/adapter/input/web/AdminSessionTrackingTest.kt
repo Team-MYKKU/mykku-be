@@ -20,12 +20,12 @@ class AdminSessionTrackingTest : BaseControllerTest() {
     private lateinit var adminToken: String
 
     @Test
-    @DisplayName("로그인 성공 - 현재 동작 - 302 Location에 세션 ID가 ;jsessionid로 붙고 같은 ID를 JSESSIONID 쿠키로도 준다")
-    fun `login 성공 - 현재 동작 - Location에 jsessionid가 붙는다`() {
+    @DisplayName("로그인 성공 - 302 Location은 세션 ID가 붙지 않은 /admin이고 세션 ID는 JSESSIONID 쿠키로만 준다")
+    fun `login 성공 - Location에 jsessionid가 없고 세션 ID는 쿠키로만 준다`() {
         val response = login(adminToken)
 
         assertThat(response.sessionId()).matches(SESSION_ID)
-        assertThat(response.header("Location")).isEqualTo(url("/admin;jsessionid=${response.sessionId()}"))
+        assertThat(response.header("Location")).isEqualTo(url("/admin"))
     }
 
     @Test
@@ -57,13 +57,13 @@ class AdminSessionTrackingTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("URL 세션 ID - 현재 동작 - 쿠키 없이 경로의 ;jsessionid로 보낸 세션도 인증되고 화면 링크에 ;jsessionid가 붙는다")
-    fun `URL 세션 ID - 현재 동작 - 경로의 세션 ID로 인증되고 링크에 붙는다`() {
+    @DisplayName("URL 세션 ID - 쿠키 없이 경로의 ;jsessionid로 보낸 세션은 인증하지 않고 세션 ID가 붙지 않은 /admin/login으로 보낸다")
+    fun `URL 세션 ID - 경로의 세션 ID로는 인증되지 않는다`() {
         val sessionId = login(adminToken).sessionId()
 
         requestReportWithPathSessionId(sessionId)
-            .statusCode(200)
-            .body(containsString("href=\"/admin/report;jsessionid=$sessionId?status=PENDING\""))
+            .statusCode(302)
+            .header("Location", equalTo(url("/admin/login")))
     }
 
     @Test
