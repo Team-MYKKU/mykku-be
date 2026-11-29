@@ -1,6 +1,7 @@
 package com.example.mykku.preference.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.preference.domain.vo.GenreType
 import com.example.mykku.preference.domain.vo.GoodsType
 import com.example.mykku.preference.domain.vo.MoodType
@@ -40,15 +41,8 @@ class PreferenceControllerTest : BaseControllerTest() {
     fun `getGenrePreferences - 장르 취향을 조회한다`() {
         val member = createAndSaveMember()
         val authHeader = getBearerToken(member.id)
-
-        val request = UpdateGenrePreferenceRequest(
-            genreTypes = listOf(GenreType.KPOP, GenreType.GAME_ESPORTS)
-        )
-        RestAssured.given()
-            .header("Authorization", authHeader)
-            .contentType(ContentType.JSON)
-            .body(request)
-            .post("/api/v1/preferences/genre")
+        val request = UpdateGenrePreferenceRequest(genreTypes = listOf(GenreType.KPOP, GenreType.GAME_ESPORTS))
+        savePreferences(authHeader, "/api/v1/preferences/genre", request)
 
         RestAssured.given()
             .header("Authorization", authHeader)
@@ -86,15 +80,8 @@ class PreferenceControllerTest : BaseControllerTest() {
     fun `getGoodsPreferences - 굿즈 취향을 조회한다`() {
         val member = createAndSaveMember()
         val authHeader = getBearerToken(member.id)
-
-        val request = UpdateGoodsPreferenceRequest(
-            goodsTypes = listOf(GoodsType.PHOTOCARD_HOLDER, GoodsType.NAME_BOARD)
-        )
-        RestAssured.given()
-            .header("Authorization", authHeader)
-            .contentType(ContentType.JSON)
-            .body(request)
-            .post("/api/v1/preferences/goods")
+        val request = UpdateGoodsPreferenceRequest(listOf(GoodsType.PHOTOCARD_HOLDER, GoodsType.NAME_BOARD))
+        savePreferences(authHeader, "/api/v1/preferences/goods", request)
 
         RestAssured.given()
             .header("Authorization", authHeader)
@@ -132,15 +119,8 @@ class PreferenceControllerTest : BaseControllerTest() {
     fun `getMoodPreferences - 분위기 취향을 조회한다`() {
         val member = createAndSaveMember()
         val authHeader = getBearerToken(member.id)
-
-        val request = UpdateMoodPreferenceRequest(
-            moodTypes = listOf(MoodType.FRESH, MoodType.Y2K)
-        )
-        RestAssured.given()
-            .header("Authorization", authHeader)
-            .contentType(ContentType.JSON)
-            .body(request)
-            .post("/api/v1/preferences/mood")
+        val request = UpdateMoodPreferenceRequest(moodTypes = listOf(MoodType.FRESH, MoodType.Y2K))
+        savePreferences(authHeader, "/api/v1/preferences/mood", request)
 
         RestAssured.given()
             .header("Authorization", authHeader)
@@ -167,5 +147,16 @@ class PreferenceControllerTest : BaseControllerTest() {
             .post("/api/v1/preferences/genre")
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
+    }
+
+    private fun savePreferences(authHeader: String, path: String, request: Any) {
+        RestAssured.given()
+            .header("Authorization", authHeader)
+            .contentType(ContentType.JSON)
+            .body(request)
+            .post(path)
+            .then()
+            .statusCode(200)
     }
 }
