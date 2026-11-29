@@ -14,10 +14,11 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import org.springframework.core.task.TaskExecutor
 import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 @DisplayName("ImageCleanupService 테스트")
@@ -25,10 +26,12 @@ class ImageCleanupServiceTest {
 
     private val deleteThreads = CopyOnWriteArrayList<String>()
     private val imageUploadService: ImageUploadService = mock()
-    private val executor = ImageCleanupAsyncConfig().imageCleanupExecutor().apply { initialize() }
     private val submitted = AtomicInteger()
-    private val countingExecutor = TaskExecutor { task -> submitted.incrementAndGet().also { executor.execute(task) } }
-    private val imageCleanupService = ImageCleanupService(imageUploadService, countingExecutor)
+    private val executor = ImageCleanupAsyncConfig().imageCleanupExecutor().apply {
+        setTaskDecorator { task -> task.also { submitted.incrementAndGet() } }
+        initialize()
+    }
+    private val imageCleanupService = ImageCleanupService(imageUploadService, executor)
 
     @AfterEach
     fun tearDown() {
@@ -94,7 +97,7 @@ class ImageCleanupServiceTest {
             capture.messages(Level.WARN)
         }
 
-        assertThat(warnings).containsExactly("이미지 2개를 지우지 못했습니다")
+        assertThat(warnings).containsExactly("이미지 2개를 지우지 못했습니다: urls=[$URL_1, $URL_2]")
     }
 
     @Test
@@ -107,7 +110,51 @@ class ImageCleanupServiceTest {
             capture.messages(Level.WARN)
         }
 
-        assertThat(warnings).containsExactly("이미지 1개를 지우지 못했습니다")
+        assertThat(warnings).containsExactly("이미지 1개를 지우지 못했습니다: urls=[$URL_1]")
+    }
+
+    @Test
+    @DisplayName("실행기가 가득 차 커밋한 스레드에서 바로 지울 때 실패해도 afterCommit은 예외를 내지 않고 WARN 로그를 남긴다")
+    fun `포화 - 커밋한 스레드에서 지우다 실패해도 예외 없음`() {
+        doAnswer { deleteThreads.add(Thread.currentThread().name).also { error("S3 오류") } }
+            .whenever(imageUploadService).deleteAll(any())
+        val release = saturateExecutor()
+        startTransaction()
+        imageCleanupService.deleteAfterCommit(listOf(URL_1))
+
+        val warnings = LogCapture(ImageCleanupService::class.java).use { capture ->
+            synchronizations().forEach { it.afterCommit() }
+            capture.messages(Level.WARN)
+        }
+
+        release.countDown()
+        assertThat(deleteThreads).containsExactly(Thread.currentThread().name)
+        assertThat(warnings).containsExactly("이미지 1개를 지우지 못했습니다: urls=[$URL_1]")
+    }
+
+    @Test
+    @DisplayName("소멸될 때 실행기를 닫으며 맡긴 삭제가 끝날 때까지 기다린다")
+    fun `소멸 - 남은 삭제를 끝낸 뒤 닫는다`() {
+        val release = CountDownLatch(1)
+        doAnswer { release.await(10, TimeUnit.SECONDS).also { deleteThreads.add(Thread.currentThread().name) } }
+            .whenever(imageUploadService).deleteAll(any())
+        startTransaction()
+        imageCleanupService.deleteAfterCommit(listOf(URL_1))
+        synchronizations().forEach { it.afterCommit() }
+
+        Thread { Thread.sleep(RELEASE_DELAY_MILLIS).also { release.countDown() } }.start()
+        imageCleanupService.destroy()
+
+        assertThat(deleteThreads).hasSize(1)
+        assertThat(executor.threadPoolExecutor.isTerminated).isTrue()
+    }
+
+    private fun saturateExecutor(): CountDownLatch {
+        val release = CountDownLatch(1)
+        repeat(executor.maxPoolSize + executor.queueCapacity) {
+            executor.execute { release.await(10, TimeUnit.SECONDS) }
+        }
+        return release
     }
 
     private fun recordDeleteThreads() {
@@ -115,7 +162,7 @@ class ImageCleanupServiceTest {
     }
 
     private fun awaitCleanup() {
-        executor.shutdown()
+        imageCleanupService.destroy()
     }
 
     private fun startTransaction() {
@@ -131,5 +178,6 @@ class ImageCleanupServiceTest {
         private const val URL_1 = "https://cdn.test.com/feed-images/1.png"
         private const val URL_2 = "https://cdn.test.com/feed-images/2.png"
         private const val URL_3 = "https://cdn.test.com/feed-images/3.png"
+        private const val RELEASE_DELAY_MILLIS = 300L
     }
 }

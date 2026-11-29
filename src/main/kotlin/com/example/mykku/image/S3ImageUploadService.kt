@@ -284,7 +284,7 @@ class S3ImageUploadService(
     private fun deleteObjects(keys: List<String>) {
         runCatching { s3Client.deleteObjects(deleteObjectsRequest(keys)) }
             .onSuccess { response -> response.errors().forEach(::logDeleteError) }
-            .onFailure { log.warn("S3 이미지 {}개 묶음 삭제에 실패했습니다", keys.size, it) }
+            .onFailure { log.warn("S3 이미지 {}개 묶음 삭제에 실패했습니다: keys={}", keys.size, keys, it) }
     }
 
     private fun deleteObjectsRequest(keys: List<String>): DeleteObjectsRequest {
