@@ -11,6 +11,7 @@ import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Repository
+import java.time.LocalDateTime
 
 @Repository
 class MemberRepositoryAdapter(
@@ -42,6 +43,10 @@ class MemberRepositoryAdapter(
 
     override fun assignRoleIfAbsent(id: MemberPk, roleId: Long): Boolean {
         return memberJpaRepository.assignRoleIfAbsent(id.value, roleId) == 1
+    }
+
+    override fun updatePassword(id: MemberPk, encodedPassword: String): Boolean {
+        return memberJpaRepository.updatePassword(id.value, encodedPassword, LocalDateTime.now()) == 1
     }
 
     override fun findById(id: MemberPk): Member? {

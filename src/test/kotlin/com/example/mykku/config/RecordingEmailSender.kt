@@ -20,6 +20,8 @@ class RecordingEmailSender : EmailSender {
 
     private val delayedSends = AtomicInteger(0)
 
+    private val pendingDuringSend = AtomicReference<(() -> Unit)?>(null)
+
     val sentCodes: List<SentCode>
         get() = codes.toList()
 
@@ -44,22 +46,29 @@ class RecordingEmailSender : EmailSender {
         pendingSendDelay.set(delay)
     }
 
+    fun duringNextSend(action: () -> Unit) {
+        pendingDuringSend.set(action)
+    }
+
     fun reset() {
         codes.clear()
         temporaryPasswords.clear()
         pendingFailureDelay.set(null)
         pendingSendDelay.set(null)
+        pendingDuringSend.set(null)
     }
 
     override fun sendVerificationCode(to: String, code: String, purpose: VerificationPurpose) {
         failIfRequested()
         delayIfRequested()
+        runDuringSendIfRequested()
         codes.add(SentCode(to, code, purpose))
     }
 
     override fun sendTemporaryPassword(to: String, temporaryPassword: String) {
         failIfRequested()
         delayIfRequested()
+        runDuringSendIfRequested()
         temporaryPasswords.add(SentTemporaryPassword(to, temporaryPassword))
     }
 
@@ -77,6 +86,10 @@ class RecordingEmailSender : EmailSender {
         } finally {
             delayedSends.decrementAndGet()
         }
+    }
+
+    private fun runDuringSendIfRequested() {
+        pendingDuringSend.getAndSet(null)?.invoke()
     }
 
     data class SentCode(val to: String, val code: String, val purpose: VerificationPurpose)

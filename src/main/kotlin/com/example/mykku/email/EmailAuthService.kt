@@ -188,7 +188,7 @@ class EmailAuthService(
     private fun issueTemporaryPassword(issuance: TemporaryPasswordIssuance) {
         val delivered = temporaryPasswordIssuer.deliver(issuance) ?: return
         temporaryPasswordIssuer.store(delivered)
-        issuance.issuedMemberPk = delivered.member.id.value
+        issuance.issuedMemberPk = delivered.memberPk
     }
 
     private fun newBudget(): RedisCallBudget = RedisCallBudget.of(limitProperties.redisBudget)

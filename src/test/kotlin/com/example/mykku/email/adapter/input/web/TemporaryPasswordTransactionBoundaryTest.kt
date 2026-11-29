@@ -11,7 +11,7 @@ import com.example.mykku.email.exception.EmailAuthErrorCode.INVALID_EMAIL_OR_PAS
 import com.example.mykku.email.tool.EmailSender
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.application.port.output.MemberRepository
-import com.example.mykku.member.domain.entity.Member
+import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import jakarta.persistence.EntityManagerFactory
 import org.assertj.core.api.Assertions.assertThat
@@ -169,7 +169,7 @@ class TemporaryPasswordTransactionBoundaryTest : EmailAuthConnectionTestSupport(
     }
 
     private inner class SaveProbingRepository(private val delegate: MemberRepository) : MemberRepository by delegate {
-        override fun save(member: Member): Member {
+        override fun updatePassword(id: MemberPk, encodedPassword: String): Boolean {
             saves.add(
                 SaveObservation(
                     TransactionSynchronizationManager.isActualTransactionActive(),
@@ -177,12 +177,13 @@ class TemporaryPasswordTransactionBoundaryTest : EmailAuthConnectionTestSupport(
                     recordingEmailSender.sentTemporaryPasswords.size
                 )
             )
-            return delegate.save(member)
+            return delegate.updatePassword(id, encodedPassword)
         }
     }
 
     private class FailingSaveRepository(delegate: MemberRepository) : MemberRepository by delegate {
-        override fun save(member: Member): Member = throw DataAccessResourceFailureException("발송 뒤 저장 실패 주입")
+        override fun updatePassword(id: MemberPk, encodedPassword: String): Boolean =
+            throw DataAccessResourceFailureException("발송 뒤 저장 실패 주입")
     }
 
     private companion object {

@@ -12,6 +12,7 @@ import com.example.mykku.email.tool.RedisVerificationCodeManager
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
+import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.util.UnavailableRedis
 import io.restassured.response.Response
 import org.assertj.core.api.Assertions.assertThat
@@ -181,7 +182,8 @@ abstract class EmailAuthLimitControllerTestSupport : BaseControllerTest() {
     }
 
     private class FailingSaveMemberRepository(delegate: MemberRepository) : MemberRepository by delegate {
-        override fun save(member: Member): Member = throw DataAccessResourceFailureException("저장 실패 주입")
+        override fun updatePassword(id: MemberPk, encodedPassword: String): Boolean =
+            throw DataAccessResourceFailureException("저장 실패 주입")
     }
 
     private class SlowLookupMemberRepository(

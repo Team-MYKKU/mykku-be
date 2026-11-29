@@ -8,6 +8,8 @@ import com.example.mykku.email.tool.EmailSender
 import com.example.mykku.email.util.TemporaryPasswordGenerator
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
+import com.example.mykku.member.domain.vo.MemberPk
+import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
@@ -34,8 +36,10 @@ class TemporaryPasswordIssuer(
 
     @Transactional
     fun store(delivered: DeliveredTemporaryPassword) {
-        memberRepository.save(delivered.member)
-        sessionObservationPort.credentialChanged(delivered.member.id.value, CredentialChange.TEMPORARY_PASSWORD)
+        if (!memberRepository.updatePassword(MemberPk(delivered.memberPk), delivered.encodedPassword)) {
+            throw OptimisticLockingFailureException("$MEMBER_GONE: memberPk=${delivered.memberPk}")
+        }
+        sessionObservationPort.credentialChanged(delivered.memberPk, CredentialChange.TEMPORARY_PASSWORD)
     }
 
     private fun deliverTemporaryPassword(member: Member, email: String): DeliveredTemporaryPassword {
@@ -51,7 +55,10 @@ class TemporaryPasswordIssuer(
             throw EmailAuthException.emailSendFailed(e)
         }
 
-        member.changePassword(encodedPassword)
-        return DeliveredTemporaryPassword(member)
+        return DeliveredTemporaryPassword(member.id.value, encodedPassword)
+    }
+
+    private companion object {
+        const val MEMBER_GONE = "임시 비밀번호를 보내는 동안 회원 행이 없어져 저장하지 못했습니다"
     }
 }

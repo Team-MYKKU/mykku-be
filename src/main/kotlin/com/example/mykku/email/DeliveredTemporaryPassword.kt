@@ -1,5 +1,3 @@
 package com.example.mykku.email
 
-import com.example.mykku.member.domain.entity.Member
-
-class DeliveredTemporaryPassword internal constructor(val member: Member)
+class DeliveredTemporaryPassword internal constructor(val memberPk: Long, val encodedPassword: String)
