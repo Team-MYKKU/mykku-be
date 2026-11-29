@@ -98,7 +98,7 @@ class FcmTokenControllerTest : BaseControllerTest() {
             .body("message", equalTo("FCM 토큰이 성공적으로 등록되었습니다."))
 
         val updatedToken = fcmTokenJpaRepository.findById(existingToken.id!!).get()
-        assert(updatedToken.token == "new_token_updated")
+        assertThat(updatedToken.token).isEqualTo("new_token_updated")
     }
 
     @Test
@@ -229,7 +229,7 @@ class FcmTokenControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("message", equalTo("FCM 토큰이 삭제되었습니다."))
 
-        assert(!fcmTokenJpaRepository.existsByMemberIdAndDeviceId(member.id, "device_001"))
+        assertThat(fcmTokenJpaRepository.existsByMemberIdAndDeviceId(member.id, "device_001")).isFalse()
     }
 
     @Test
