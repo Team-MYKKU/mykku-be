@@ -2,7 +2,6 @@ package com.example.mykku.common.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.common.exception.DomainErrorCode
-import com.example.mykku.common.exception.ErrorCodeRegistry
 import com.example.mykku.fannote.exception.FanNoteErrorCode
 import com.example.mykku.role.exception.RoleErrorCode
 import io.restassured.RestAssured
@@ -15,14 +14,22 @@ import org.junit.jupiter.api.Test
 class ErrorCodeControllerTest : BaseControllerTest() {
 
     @Test
-    @DisplayName("도메인 목록은 레지스트리에 등록된 도메인 키 18개를 String 자연 순서로 돌려준다")
-    fun `도메인 목록은 레지스트리 도메인 키를 자연 순서로 돌려준다`() {
-        val registeredDomains = ErrorCodeRegistry.getAllErrorCodes().map { it.domain }.distinct()
+    @DisplayName("전체 목록은 code 문자열 오름차순이고 도메인별 목록을 모두 합친 것과 같다")
+    fun `전체 목록은 code 오름차순이고 도메인별 목록을 모두 합친 것과 같다`() {
+        val codes = codesOf("/api/error-codes")
+        val byDomain = BASELINE_DOMAINS.flatMap { codesOf("/api/error-codes/$it") }
 
+        assertThat(codes).isSorted()
+        assertThat(codes).containsExactlyInAnyOrderElementsOf(byDomain)
+    }
+
+    @Test
+    @DisplayName("도메인 목록은 기준선과 같은 도메인 키 18개를 String 자연 순서로 돌려준다")
+    fun `도메인 목록은 기준선 도메인 키 18개를 자연 순서로 돌려준다`() {
         val domains = getData("/api/error-codes/domains").getList<String>("data")
 
-        assertThat(domains).hasSize(18)
-        assertThat(domains).containsExactlyElementsOf(registeredDomains.sorted())
+        assertThat(domains).containsExactlyElementsOf(BASELINE_DOMAINS)
+        assertThat(domains).isSorted()
     }
 
     @Test
@@ -55,6 +62,10 @@ class ErrorCodeControllerTest : BaseControllerTest() {
         return items.map { item -> ITEM_FIELDS.map { item.getValue(it) } }
     }
 
+    private fun codesOf(path: String): List<String> {
+        return getData(path).getList("data.code")
+    }
+
     private fun itemOf(domain: String, errorCode: DomainErrorCode): List<Any> {
         return listOf(errorCode.code, domain, errorCode.name, errorCode.status.value(), errorCode.message)
     }
@@ -71,5 +82,9 @@ class ErrorCodeControllerTest : BaseControllerTest() {
 
     companion object {
         private val ITEM_FIELDS = listOf("code", "domain", "name", "status", "message")
+        private val BASELINE_DOMAINS = listOf(
+            "admin", "auth", "block", "board", "common", "contest", "dailyMessage", "email", "event",
+            "fanNote", "feed", "image", "like", "member", "notification", "preference", "report", "role"
+        )
     }
 }
