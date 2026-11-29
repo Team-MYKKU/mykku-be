@@ -80,8 +80,8 @@ class ContestWinnerControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("수상작 상세 조회 - 피드 이미지가 없고 작성자가 탈퇴했으면 빈 문자열을 준다")
-    fun `getContestWinnerDetail - 이미지 없음과 탈퇴 작성자는 빈 문자열이다`() {
+    @DisplayName("수상작 상세 조회 - 피드 이미지가 없으면 콘테스트 썸네일을 주고 작성자가 탈퇴했으면 닉네임·프로필 이미지는 빈 문자열이다")
+    fun `getContestWinnerDetail - 이미지 없음은 콘테스트 썸네일이고 탈퇴 작성자는 빈 문자열이다`() {
         val member = createAndSaveMember()
         val contest = createAndSaveContest(status = ContestStatusType.WINNER_SELECTED)
         val feed = createAndSaveFeed(member, createAndSaveBoard())
@@ -94,7 +94,7 @@ class ContestWinnerControllerTest : BaseControllerTest() {
             .get("/api/v1/contests/{contestId}/winners", contest.id)
             .then()
             .statusCode(200)
-            .body("data.winners[0].feedImageUrl", equalTo(""))
+            .body("data.winners[0].feedImageUrl", equalTo("https://example.com/thumbnail.jpg"))
             .body("data.winners[0].authorProfileImage", equalTo(""))
             .body("data.winners[0].authorNickname", equalTo(""))
     }

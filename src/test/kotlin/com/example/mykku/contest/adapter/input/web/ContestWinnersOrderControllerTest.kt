@@ -101,8 +101,8 @@ class ContestWinnersOrderControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("수상작 목록·상세 조회 - 현재 동작 - 이미지 없는 수상 피드의 feedImageUrl은 목록에서 콘테스트 썸네일, 상세에서 빈 문자열이다")
-    fun `getContestsWithWinners·getContestWinnerDetail - 현재 동작 - 이미지 없는 수상 피드는 목록이 썸네일이고 상세가 빈 문자열이다`() {
+    @DisplayName("수상작 목록·상세 조회 - 이미지 없는 수상 피드의 feedImageUrl은 목록과 상세 모두 콘테스트 썸네일이다")
+    fun `getContestsWithWinners·getContestWinnerDetail - 이미지 없는 수상 피드는 목록과 상세 모두 콘테스트 썸네일이다`() {
         val contest = saveContestWithOneWinner("no-image", ContestStatusType.WINNER_SELECTED, authorIndex = 1)
 
         requestWinners()
@@ -110,7 +110,28 @@ class ContestWinnersOrderControllerTest : BaseControllerTest() {
             .body("data.contests[0].winners[0].feedImageUrl", equalTo(contest.thumbnailUrl))
         requestWinnerDetail(contest.id!!.toInt())
             .statusCode(200)
-            .body("data.winners[0].feedImageUrl", equalTo(""))
+            .body("data.winners[0].feedImageUrl", equalTo(contest.thumbnailUrl))
+    }
+
+    @Test
+    @DisplayName(
+        "수상작 목록·상세 조회 - 이미지 있는 수상 피드는 첫 이미지, 이미지 없는 수상 피드는 콘테스트 썸네일이고 " +
+            "상세의 feedImageUrl은 목록과 같다"
+    )
+    fun `getContestsWithWinners·getContestWinnerDetail - 이미지 유무가 섞인 수상작의 feedImageUrl은 목록과 상세가 같다`() {
+        val contest = saveContest("mixed", ContestStatusType.WINNER_SELECTED)
+        val withImages = enterWithTwoImages(contest, rank = 1)
+        val author = saveMember(2)
+        saveWinner(withImages.participation, rank = 1)
+        saveWinner(saveParticipation(author, contest, saveFeed(author, "이미지 없는 2위 피드")), rank = 2)
+        val expected = arrayOf(withImages.imageUrls.first(), contest.thumbnailUrl)
+
+        requestWinners()
+            .statusCode(200)
+            .body("data.contests[0].winners.feedImageUrl", contains(*expected))
+        requestWinnerDetail(contest.id!!.toInt())
+            .statusCode(200)
+            .body("data.winners.feedImageUrl", contains(*expected))
     }
 
     @Test

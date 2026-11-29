@@ -199,7 +199,7 @@ class ContestWinnerDocumentTest : BaseDocumentTest() {
                             fieldWithPath("data.winners[].feedId").type(JsonFieldType.NUMBER).description("피드 ID"),
                             fieldWithPath("data.winners[].feedTitle").type(JsonFieldType.STRING).description("피드 제목"),
                             fieldWithPath("data.winners[].feedImageUrl").type(JsonFieldType.STRING)
-                                .description("수상 피드의 첫 번째 이미지 URL (이미지가 없는 피드면 빈 문자열(\"\"))"),
+                                .description("수상 피드의 첫 번째 이미지 URL (이미지가 없는 피드면 콘테스트 썸네일 URL)"),
                             fieldWithPath("data.winners[].authorNickname").type(JsonFieldType.STRING)
                                 .description("작성자 닉네임 (탈퇴한 회원이면 빈 문자열(\"\"))"),
                             fieldWithPath("data.winners[].authorProfileImage").type(JsonFieldType.STRING)
