@@ -113,6 +113,18 @@ class VerificationLimitObservationControllerTest : EmailAuthLimitControllerTestS
     }
 
     @Test
+    fun `메일이 나가지 않은 발송만 있었으면 되돌린 발송 카운터 키를 남기지 않는다`() {
+        recordingEmailSender.failNext()
+        record(sendCode(email, PASSWORD_RESET)).assertError(EMAIL_SEND_FAILED)
+
+        withCodeStoreRedis(UnavailableRedis.client(UnavailableRedis.closedPortAddress(), SHORT_TIMEOUT)) {
+            record(sendCode(email, SIGNUP)).assertError(CommonErrorCode.REDIS_CONNECTION_FAILURE)
+        }
+
+        assertThat(limitKeys()).isEmpty()
+    }
+
+    @Test
     fun `한도용 Redis가 연결을 거부해도 발송·검증·재설정 응답이 같고 fail-open WARN만 남는다`() {
         val warnings = LogCapture(LimitRedisClient::class.java).use { logs ->
             withLimitRedis(UnavailableRedis.client(UnavailableRedis.closedPortAddress(), SHORT_TIMEOUT)) {

@@ -75,7 +75,8 @@ class VerificationSendLimiter(
         """.trimIndent()
         val RELEASE = """
             for i = 1, #KEYS do
-              if tonumber(redis.call('get', KEYS[i]) or '0') > 0 then redis.call('decr', KEYS[i]) end
+              local sent = tonumber(redis.call('get', KEYS[i]) or '0')
+              if sent > 1 then redis.call('decr', KEYS[i]) elseif sent == 1 then redis.call('del', KEYS[i]) end
             end
             return 1
         """.trimIndent()
