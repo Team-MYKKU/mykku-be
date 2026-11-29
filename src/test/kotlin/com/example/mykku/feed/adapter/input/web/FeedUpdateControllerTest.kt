@@ -10,8 +10,8 @@ import com.example.mykku.feed.adapter.output.persistence.entity.FeedTagJpaEntity
 import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
+import com.example.mykku.util.Jackson2Mappers
 import com.example.mykku.util.MultipartParts
-import com.fasterxml.jackson.databind.ObjectMapper
 import io.restassured.RestAssured
 import io.restassured.builder.MultiPartSpecBuilder
 import io.restassured.http.ContentType
@@ -38,7 +38,7 @@ import java.time.LocalDateTime
 @DisplayName("피드 수정 API 통합 테스트")
 class FeedUpdateControllerTest : BaseControllerTest() {
 
-    private val objectMapper = ObjectMapper()
+    private val objectMapper = Jackson2Mappers.PLAIN
 
     @Autowired
     private lateinit var feedJpaRepository: FeedJpaRepository

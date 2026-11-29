@@ -37,7 +37,7 @@ class PrecisionProbeTest : ContractSnapshotTest() {
                 "[API 계약 위반] 정밀도 프로브 요청 실패: ${lastRequestLine()} -> ${response.statusCode} ${response.asString()}"
             )
         }
-        val text = JsonPath.select(jsonOf(response), probe.path).single().asText()
+        val text = JsonPath.select(jsonOf(response), probe.path).single().asString()
         ServerTime.token(probe.path, text, jvmNow())
         return text.substringAfter('.', "").length
     }

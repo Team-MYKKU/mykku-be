@@ -1,22 +1,22 @@
 package com.example.mykku.contract.schema
 
-import com.fasterxml.jackson.databind.BeanProperty
-import com.fasterxml.jackson.databind.JavaType
-import com.fasterxml.jackson.databind.SerializerProvider
-import com.fasterxml.jackson.databind.introspect.AnnotatedMember
-import com.fasterxml.jackson.databind.jsonFormatVisitors.JsonAnyFormatVisitor
-import com.fasterxml.jackson.databind.jsonFormatVisitors.JsonArrayFormatVisitor
-import com.fasterxml.jackson.databind.jsonFormatVisitors.JsonBooleanFormatVisitor
-import com.fasterxml.jackson.databind.jsonFormatVisitors.JsonFormatVisitable
-import com.fasterxml.jackson.databind.jsonFormatVisitors.JsonFormatVisitorWrapper
-import com.fasterxml.jackson.databind.jsonFormatVisitors.JsonIntegerFormatVisitor
-import com.fasterxml.jackson.databind.jsonFormatVisitors.JsonMapFormatVisitor
-import com.fasterxml.jackson.databind.jsonFormatVisitors.JsonNullFormatVisitor
-import com.fasterxml.jackson.databind.jsonFormatVisitors.JsonNumberFormatVisitor
-import com.fasterxml.jackson.databind.jsonFormatVisitors.JsonObjectFormatVisitor
-import com.fasterxml.jackson.databind.jsonFormatVisitors.JsonStringFormatVisitor
-import com.fasterxml.jackson.databind.jsonFormatVisitors.JsonValueFormat
-import com.fasterxml.jackson.databind.ser.BeanPropertyWriter
+import tools.jackson.databind.BeanProperty
+import tools.jackson.databind.JavaType
+import tools.jackson.databind.SerializationContext
+import tools.jackson.databind.introspect.AnnotatedMember
+import tools.jackson.databind.jsonFormatVisitors.JsonAnyFormatVisitor
+import tools.jackson.databind.jsonFormatVisitors.JsonArrayFormatVisitor
+import tools.jackson.databind.jsonFormatVisitors.JsonBooleanFormatVisitor
+import tools.jackson.databind.jsonFormatVisitors.JsonFormatVisitable
+import tools.jackson.databind.jsonFormatVisitors.JsonFormatVisitorWrapper
+import tools.jackson.databind.jsonFormatVisitors.JsonIntegerFormatVisitor
+import tools.jackson.databind.jsonFormatVisitors.JsonMapFormatVisitor
+import tools.jackson.databind.jsonFormatVisitors.JsonNullFormatVisitor
+import tools.jackson.databind.jsonFormatVisitors.JsonNumberFormatVisitor
+import tools.jackson.databind.jsonFormatVisitors.JsonObjectFormatVisitor
+import tools.jackson.databind.jsonFormatVisitors.JsonStringFormatVisitor
+import tools.jackson.databind.jsonFormatVisitors.JsonValueFormat
+import tools.jackson.databind.ser.BeanPropertyWriter
 
 data class SchemaChild(
     val name: String,
@@ -42,17 +42,17 @@ class SchemaShape {
 
 class SchemaShapeVisitor(
     private val shape: SchemaShape,
-    provider: SerializerProvider
-) : JsonFormatVisitorWrapper.Base(provider) {
+    context: SerializationContext
+) : JsonFormatVisitorWrapper.Base(context) {
 
     override fun expectObjectFormat(type: JavaType?): JsonObjectFormatVisitor =
-        mark("object", PropertyCollector(shape, provider))
+        mark("object", PropertyCollector(shape, context))
 
     override fun expectArrayFormat(type: JavaType?): JsonArrayFormatVisitor =
-        mark("array", ElementCollector(shape, provider))
+        mark("array", ElementCollector(shape, context))
 
     override fun expectMapFormat(type: JavaType?): JsonMapFormatVisitor =
-        mark("map", MapValueCollector(shape, provider))
+        mark("map", MapValueCollector(shape, context))
 
     override fun expectStringFormat(type: JavaType?): JsonStringFormatVisitor = mark("string", StringDetails(shape))
 
@@ -74,8 +74,8 @@ class SchemaShapeVisitor(
 
 private class PropertyCollector(
     private val shape: SchemaShape,
-    provider: SerializerProvider
-) : JsonObjectFormatVisitor.Base(provider) {
+    context: SerializationContext
+) : JsonObjectFormatVisitor.Base(context) {
 
     override fun property(writer: BeanProperty) {
         shape.properties += SchemaChild.of(writer)
@@ -96,8 +96,8 @@ private class PropertyCollector(
 
 private class ElementCollector(
     private val shape: SchemaShape,
-    provider: SerializerProvider
-) : JsonArrayFormatVisitor.Base(provider) {
+    context: SerializationContext
+) : JsonArrayFormatVisitor.Base(context) {
 
     override fun itemsFormat(handler: JsonFormatVisitable?, elementType: JavaType?) {
         shape.element = SchemaChild(ELEMENT, elementType, handler, null)
@@ -106,8 +106,8 @@ private class ElementCollector(
 
 private class MapValueCollector(
     private val shape: SchemaShape,
-    provider: SerializerProvider
-) : JsonMapFormatVisitor.Base(provider) {
+    context: SerializationContext
+) : JsonMapFormatVisitor.Base(context) {
 
     override fun valueFormat(handler: JsonFormatVisitable?, valueType: JavaType?) {
         shape.element = SchemaChild(ELEMENT, valueType, handler, null)

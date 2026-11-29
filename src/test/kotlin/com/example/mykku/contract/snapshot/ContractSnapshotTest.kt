@@ -10,8 +10,7 @@ import com.example.mykku.contract.support.JsonPath
 import com.example.mykku.contract.support.LoginTokens
 import com.example.mykku.contract.support.SqlFixtureLoader
 import com.example.mykku.email.tool.RedisVerificationCodeManager
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import com.example.mykku.util.Jackson2Mappers
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import io.restassured.response.Response
@@ -21,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.redisson.api.RedissonClient
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
+import tools.jackson.databind.JsonNode
 import java.time.LocalDate
 import java.time.LocalDateTime
 import javax.sql.DataSource
@@ -137,7 +137,7 @@ abstract class ContractSnapshotTest : BaseControllerTest(), SnapshotSession, Sna
         }
         val body = jsonOf(response)
         return case.tokens.joinToString("") { path ->
-            JwtClaims.render("$requestLine $path", JsonPath.select(body, path).single().asText())
+            JwtClaims.render("$requestLine $path", JsonPath.select(body, path).single().asString())
         }
     }
 
@@ -170,6 +170,6 @@ abstract class ContractSnapshotTest : BaseControllerTest(), SnapshotSession, Sna
         const val CODE_TOKEN = "\"code\":\"<CODE>\""
         val VERIFICATION_CODE = Regex("\"code\":\"\\d{6}\"")
         val JWT = Regex("[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}")
-        val objectMapper = jacksonObjectMapper()
+        val objectMapper = Jackson2Mappers.KOTLIN
     }
 }

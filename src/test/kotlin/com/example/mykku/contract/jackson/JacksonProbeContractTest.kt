@@ -4,11 +4,11 @@ import com.example.mykku.BaseControllerTest
 import com.example.mykku.contract.dump.MvcJackson
 import com.example.mykku.contract.support.ContractGolden
 import com.example.mykku.contract.support.ContractJson
-import com.fasterxml.jackson.databind.node.JsonNodeFactory
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter
+import tools.jackson.databind.node.JsonNodeFactory
 
 @DisplayName("Jackson 직렬화·역직렬화 프로브 계약")
 class JacksonProbeContractTest : BaseControllerTest() {

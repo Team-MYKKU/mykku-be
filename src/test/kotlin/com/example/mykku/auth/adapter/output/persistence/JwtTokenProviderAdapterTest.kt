@@ -4,14 +4,14 @@ import com.example.mykku.auth.application.dto.MemberInfoResult
 import com.example.mykku.auth.config.JwtProperties
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.SocialProvider
+import com.example.mykku.util.Jackson2Mappers
 import com.example.mykku.util.JwtTestTokens
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.node.ObjectNode
 import io.jsonwebtoken.Jwts
 import io.jsonwebtoken.security.Keys
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import tools.jackson.databind.node.ObjectNode
 import java.time.LocalDateTime
 import java.util.Base64
 import java.util.Date
@@ -25,7 +25,7 @@ class JwtTokenProviderAdapterTest {
     private val configuredAdapter = JwtTokenProviderAdapter(
         JwtProperties(secret = secret, accessTokenExpiration = ACCESS_MILLIS, refreshTokenExpiration = REFRESH_MILLIS)
     )
-    private val objectMapper = ObjectMapper()
+    private val objectMapper = Jackson2Mappers.PLAIN
 
     @Test
     fun `액세스 토큰은 isAccessToken만 참이다`() {

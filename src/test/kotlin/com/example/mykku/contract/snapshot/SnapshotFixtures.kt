@@ -1,6 +1,6 @@
 package com.example.mykku.contract.snapshot
 
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import com.example.mykku.util.Jackson2Mappers
 import io.restassured.builder.MultiPartSpecBuilder
 import io.restassured.response.Response
 import io.restassured.specification.MultiPartSpecification
@@ -23,7 +23,7 @@ object SnapshotFixtures {
 
     private const val OK = 200
     private const val SIGNUP = "SIGNUP"
-    private val objectMapper = jacksonObjectMapper()
+    private val objectMapper = Jackson2Mappers.KOTLIN
 
     fun jsonPart(name: String, body: Any): MultiPartSpecification =
         MultiPartSpecBuilder(objectMapper.writeValueAsString(body))

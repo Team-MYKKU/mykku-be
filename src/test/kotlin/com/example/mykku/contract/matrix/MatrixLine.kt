@@ -3,10 +3,10 @@ package com.example.mykku.contract.matrix
 import com.example.mykku.contract.support.ContractJson
 import com.example.mykku.contract.support.ContractViolationError
 import com.example.mykku.contract.support.JsonRules
-import com.fasterxml.jackson.databind.ObjectWriter
-import com.fasterxml.jackson.databind.json.JsonMapper
 import io.restassured.response.Response
 import org.springframework.http.MediaType
+import tools.jackson.databind.ObjectWriter
+import tools.jackson.databind.json.JsonMapper
 
 object MatrixLine {
 

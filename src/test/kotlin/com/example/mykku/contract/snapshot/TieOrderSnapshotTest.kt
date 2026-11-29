@@ -51,7 +51,7 @@ class TieOrderSnapshotTest : ContractSnapshotTest() {
                     "\n- MySQL VERSION(): ${log.mysqlVersion()}"
             )
         }
-        val ids = JsonPath.select(jsonOf(response), section.idPath).map { it.asText() }
+        val ids = JsonPath.select(jsonOf(response), section.idPath).map { it.asString() }
         return TiePage(paging?.label ?: "전체", ids)
     }
 

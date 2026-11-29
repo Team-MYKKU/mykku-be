@@ -99,10 +99,7 @@ import com.example.mykku.contract.snippet.SnippetGolden
 import com.example.mykku.contract.snippet.SnippetGoldenExtension
 import com.example.mykku.contract.snippet.SnippetIdentifierSource
 import com.example.mykku.contract.support.ContractManifestExtension
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.SerializationFeature
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import com.example.mykku.util.Jackson2Mappers
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mockito.doReturn
@@ -128,6 +125,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.context.WebApplicationContext
 import org.springframework.web.servlet.DispatcherServlet
+import tools.jackson.databind.ObjectMapper
 
 @ActiveProfiles("test")
 @ExtendWith(
@@ -404,10 +402,7 @@ abstract class BaseDocumentTest : SnippetIdentifierSource, RequestResponseLogSou
         )
     }
 
-    protected val objectMapper: ObjectMapper = jacksonObjectMapper().apply {
-        registerModule(JavaTimeModule())
-        disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
-    }
+    protected val objectMapper: ObjectMapper = Jackson2Mappers.KOTLIN_ISO_DATES
 
     @MockitoBean
     protected lateinit var jwtTokenProvider: JwtTokenProviderAdapter

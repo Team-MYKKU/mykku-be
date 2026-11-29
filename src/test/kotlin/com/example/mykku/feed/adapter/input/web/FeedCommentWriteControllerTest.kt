@@ -14,7 +14,7 @@ import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEn
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
-import com.fasterxml.jackson.databind.ObjectMapper
+import com.example.mykku.util.Jackson2Mappers
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import io.restassured.response.ValidatableResponse
@@ -43,7 +43,7 @@ class FeedCommentWriteControllerTest : BaseControllerTest() {
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
 
-    private val objectMapper = ObjectMapper()
+    private val objectMapper = Jackson2Mappers.PLAIN
 
     private lateinit var board: BoardJpaEntity
 

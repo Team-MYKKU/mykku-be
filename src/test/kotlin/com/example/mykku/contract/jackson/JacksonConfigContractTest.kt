@@ -33,7 +33,7 @@ class JacksonConfigContractTest : BaseControllerTest() {
     fun `에러 응답을 쓰는 JSON 컨버터도 같은 ObjectMapper를 쓴다`() {
         val resolver = MvcBeans.exceptionHandlerResolver(exceptionResolver)
 
-        assertThat(MvcJackson.converter(resolver.messageConverters).objectMapper)
+        assertThat(MvcJackson.converter(resolver.messageConverters).mapper)
             .isSameAs(MvcJackson.objectMapper(handlerAdapter))
     }
 

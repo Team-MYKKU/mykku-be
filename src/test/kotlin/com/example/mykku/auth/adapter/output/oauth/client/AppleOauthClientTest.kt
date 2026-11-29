@@ -3,7 +3,7 @@ package com.example.mykku.auth.adapter.output.oauth.client
 import com.example.mykku.auth.adapter.output.oauth.dto.AppleUserInfo
 import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.auth.exception.AuthException
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import com.example.mykku.util.Jackson2Mappers
 import io.jsonwebtoken.Jwts
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
@@ -218,7 +218,7 @@ class AppleOauthClientTest {
         private const val UNKNOWN_KID = "apple-kid-unknown"
         private const val SUB = "001122.apple-sub.0001"
         private const val EMAIL = "apple-user@privaterelay.appleid.com"
-        private val MAPPER = jacksonObjectMapper()
+        private val MAPPER = Jackson2Mappers.KOTLIN
         private val SIGNING_KEY: KeyPair = rsaKeyPair()
         private val OTHER_KEY: KeyPair = rsaKeyPair()
 

@@ -2,7 +2,6 @@ package com.example.mykku.contract.schema
 
 import com.example.mykku.contract.dump.KotlinTypes
 import com.example.mykku.contract.support.Endpoint
-import com.fasterxml.jackson.databind.ObjectMapper
 import org.springframework.core.MethodParameter
 import org.springframework.core.ResolvableType
 import org.springframework.web.method.support.HandlerMethodReturnValueHandler
@@ -11,6 +10,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ModelAndViewMethodR
 import org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessor
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityReturnValueHandler
 import org.springframework.web.servlet.mvc.method.annotation.ViewNameMethodReturnValueHandler
+import tools.jackson.databind.ObjectMapper
 import kotlin.reflect.KType
 import kotlin.reflect.jvm.kotlinFunction
 

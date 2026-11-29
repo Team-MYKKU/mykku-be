@@ -10,7 +10,7 @@ import com.example.mykku.fannote.adapter.output.persistence.entity.FanNoteJpaEnt
 import com.example.mykku.fannote.adapter.output.persistence.repository.FanNoteJpaRepository
 import com.example.mykku.feed.adapter.input.web.dto.CreateFeedRequestDto
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
-import com.fasterxml.jackson.databind.ObjectMapper
+import com.example.mykku.util.Jackson2Mappers
 import io.restassured.RestAssured
 import io.restassured.builder.MultiPartSpecBuilder
 import io.restassured.http.ContentType
@@ -31,7 +31,7 @@ import java.time.LocalDateTime
 @DisplayName("칭호 자동 획득 통합 테스트")
 class TitleAcquisitionIntegrationTest : BaseControllerTest() {
 
-    private val objectMapper = ObjectMapper()
+    private val objectMapper = Jackson2Mappers.PLAIN
 
     @Autowired
     private lateinit var contestJpaRepository: ContestJpaRepository

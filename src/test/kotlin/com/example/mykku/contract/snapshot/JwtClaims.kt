@@ -2,7 +2,7 @@ package com.example.mykku.contract.snapshot
 
 import com.example.mykku.contract.support.ContractJson
 import com.example.mykku.contract.support.ContractViolationError
-import com.fasterxml.jackson.databind.JsonNode
+import tools.jackson.databind.JsonNode
 import java.time.Instant
 import java.util.Base64
 import kotlin.math.abs
@@ -20,7 +20,7 @@ object JwtClaims {
         return listOf(
             "### $label",
             "header: ${decode(parts[0])}",
-            "claims: ${payload.fieldNames().asSequence().joinToString(", ")}"
+            "claims: ${payload.propertyNames().joinToString(", ")}"
         ).plus(valueLines(payload)).plus("exp-iat: ${lifetime(label, payload)}").joinToString("\n", postfix = "\n")
     }
 
