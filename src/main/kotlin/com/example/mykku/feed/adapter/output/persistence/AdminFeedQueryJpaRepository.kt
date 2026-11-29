@@ -14,6 +14,8 @@ private const val BOARD_FEED_FILTER = """
     AND (:keyword IS NULL OR LOCATE(:keyword, collate(lower(f.title) as utf8mb4_bin)) > 0)
 """
 
+private const val UP_TO_MAX_FEED_ID = "AND (:maxFeedId IS NULL OR f.id <= :maxFeedId)"
+
 interface AdminFeedQueryJpaRepository : Repository<FeedJpaEntity, Long> {
 
     @Query(
@@ -36,18 +38,32 @@ interface AdminFeedQueryJpaRepository : Repository<FeedJpaEntity, Long> {
         pageable: Pageable
     ): Page<AdminFeedRow>
 
-    @Query("SELECT COUNT(f) FROM FeedJpaEntity f WHERE $BOARD_FEED_FILTER")
-    fun count(
+    @Query(
+        "SELECT COUNT(f) AS feedCount, MAX(f.id) AS maxFeedId FROM FeedJpaEntity f WHERE $BOARD_FEED_FILTER"
+    )
+    fun countWithMaxId(
         @Param("boardId") boardId: Long,
         @Param("createdBefore") createdBefore: LocalDateTime?,
         @Param("keyword") keyword: String?
+    ): AdminFeedCountRow
+
+    @Query("SELECT COUNT(f) FROM FeedJpaEntity f WHERE $BOARD_FEED_FILTER $UP_TO_MAX_FEED_ID")
+    fun count(
+        @Param("boardId") boardId: Long,
+        @Param("createdBefore") createdBefore: LocalDateTime?,
+        @Param("keyword") keyword: String?,
+        @Param("maxFeedId") maxFeedId: Long?
     ): Long
 
-    @Query("SELECT f.id FROM FeedJpaEntity f WHERE $BOARD_FEED_FILTER ORDER BY f.createdAt DESC, f.id DESC")
+    @Query(
+        "SELECT f.id FROM FeedJpaEntity f WHERE $BOARD_FEED_FILTER $UP_TO_MAX_FEED_ID " +
+            "ORDER BY f.createdAt DESC, f.id DESC"
+    )
     fun findIds(
         @Param("boardId") boardId: Long,
         @Param("createdBefore") createdBefore: LocalDateTime?,
         @Param("keyword") keyword: String?,
+        @Param("maxFeedId") maxFeedId: Long?,
         pageable: Pageable
     ): List<Long>
 }

@@ -50,24 +50,31 @@ class AdminBulkDeleteFeedsUseCaseImpl(
     }
 
     private fun newestMatching(command: BulkDeleteFeedsCommand.ByFilter): List<Feed> {
-        val ids = adminFeedQueryRepository.findNewestIds(command.boardId, command.filter, MAX_FEEDS_PER_CALL)
+        val ids = adminFeedQueryRepository.findNewestIds(
+            command.boardId,
+            command.filter,
+            command.maxFeedId,
+            MAX_FEEDS_PER_CALL
+        )
         return feedRepository.findAllByIds(ids)
     }
 
     private fun remainingAfter(command: BulkDeleteFeedsCommand): Long = when (command) {
         is BulkDeleteFeedsCommand.ByIds -> 0
-        is BulkDeleteFeedsCommand.ByFilter -> adminFeedQueryRepository.count(command.boardId, command.filter)
+        is BulkDeleteFeedsCommand.ByFilter ->
+            adminFeedQueryRepository.count(command.boardId, command.filter, command.maxFeedId)
     }
 
     private fun logDeletion(command: BulkDeleteFeedsCommand, feeds: List<Feed>, result: BulkDeleteFeedsResult) {
-        val filter = (command as? BulkDeleteFeedsCommand.ByFilter)?.filter
+        val byFilter = command as? BulkDeleteFeedsCommand.ByFilter
         log.info(
-            "admin bulk delete feeds boardId={}, mode={}, createdBefore={}, keyword={}, deleted={}, remaining={}, " +
-                "feedIds={}",
+            "admin bulk delete feeds boardId={}, mode={}, createdBefore={}, keyword={}, maxFeedId={}, deleted={}, " +
+                "remaining={}, feedIds={}",
             command.boardId,
             command.mode,
-            filter?.createdBefore,
-            filter?.titleKeyword?.let(::escapeLineBreaks),
+            byFilter?.filter?.createdBefore,
+            byFilter?.filter?.titleKeyword?.let(::escapeLineBreaks),
+            byFilter?.maxFeedId,
             result.deletedCount,
             result.remainingCount,
             feeds.map { it.id!!.value }

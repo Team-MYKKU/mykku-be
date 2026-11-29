@@ -18,6 +18,11 @@ data class GetAdminBoardFeedQuery(
     val feedId: Long
 )
 
+data class AdminBoardFeedCountResult(
+    val count: Long,
+    val maxFeedId: Long?
+)
+
 data class AdminFeedListItem(
     val id: Long,
     val title: String,

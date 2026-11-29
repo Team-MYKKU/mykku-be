@@ -42,8 +42,9 @@ class AdminBoardFeedApiController(
         createdBefore: LocalDateTime?,
         @RequestParam(required = false) keyword: String?
     ): ResponseEntity<ApiResponse<BoardFeedCountResponse>> {
-        val count = countAdminBoardFeedsUseCase.execute(boardId, BoardFeedFilter.of(createdBefore, keyword))
-        return ResponseEntity.ok(ApiResponse(message = "게시판 글 수를 조회했습니다", data = BoardFeedCountResponse(count)))
+        val result = countAdminBoardFeedsUseCase.execute(boardId, BoardFeedFilter.of(createdBefore, keyword))
+        val response = BoardFeedCountResponse.from(result)
+        return ResponseEntity.ok(ApiResponse(message = "게시판 글 수를 조회했습니다", data = response))
     }
 
     @PostMapping("/bulk-delete")
