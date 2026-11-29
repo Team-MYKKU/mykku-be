@@ -59,7 +59,9 @@ class OauthAudienceLookup(
         if (body.isNullOrBlank()) return AudienceLookup.Unavailable(EMPTY_BODY)
         val tree = objectMapper.readTree(body)
         if (!tree.isObject) return AudienceLookup.Unavailable(NOT_JSON_OBJECT)
-        return AudienceLookup.Issued(claimNames.associateWith { scalarText(tree[it]) })
+        val claims = claimNames.associateWith { scalarText(tree[it]) }
+        if (claims.values.all { it == null }) return AudienceLookup.Unavailable(CLAIM_MISSING)
+        return AudienceLookup.Issued(claims)
     }
 
     private fun scalarText(node: JsonNode?): String? = node?.takeIf { it.isTextual || it.isNumber }?.asText()
@@ -74,6 +76,7 @@ class OauthAudienceLookup(
         private const val UNSUPPORTED_PROVIDER = "UNSUPPORTED_PROVIDER"
         private const val EMPTY_BODY = "EMPTY_BODY"
         private const val NOT_JSON_OBJECT = "NOT_JSON_OBJECT"
+        private const val CLAIM_MISSING = "CLAIM_MISSING"
         private val GOOGLE_CLAIMS = listOf("aud", "azp")
         private val KAKAO_CLAIMS = listOf("app_id")
         private val GOOGLE_TOKEN_REJECTED = setOf(400, 401)

@@ -268,7 +268,8 @@ class MobileLoginAudienceObserveTest : OauthAudienceTestSupport() {
                 "values=aud=$OTHER_GOOGLE_CLIENT, azp=$OTHER_GOOGLE_CLIENT"
             ),
             Arguments.of(
-                SocialProvider.GOOGLE, "aud·azp 없음", AudienceFixtures.googleTokenInfo(null, null), "values=aud=-, azp=-"
+                SocialProvider.GOOGLE, "aud만 목록 밖·azp 없음",
+                AudienceFixtures.googleTokenInfo(OTHER_GOOGLE_CLIENT, null), "values=aud=$OTHER_GOOGLE_CLIENT, azp=-"
             ),
             Arguments.of(
                 SocialProvider.KAKAO, "app_id 목록 밖",
@@ -286,7 +287,15 @@ class MobileLoginAudienceObserveTest : OauthAudienceTestSupport() {
                 withException(IOException("reset")), "cause=ResourceAccessException"
             ),
             Arguments.of(SocialProvider.KAKAO, "access_token_info 401", withRawStatus(401), "result=status=401"),
-            Arguments.of(SocialProvider.KAKAO, "access_token_info 429", withRawStatus(429), "cause=HTTP_429")
+            Arguments.of(SocialProvider.KAKAO, "access_token_info 429", withRawStatus(429), "cause=HTTP_429"),
+            Arguments.of(
+                SocialProvider.GOOGLE, "tokeninfo 200인데 aud·azp 없음",
+                AudienceFixtures.googleTokenInfo(null, null), "cause=CLAIM_MISSING"
+            ),
+            Arguments.of(
+                SocialProvider.KAKAO, "access_token_info 200인데 app_id 없음",
+                AudienceFixtures.kakaoTokenInfo(null), "cause=CLAIM_MISSING"
+            )
         )
 
         @JvmStatic

@@ -61,13 +61,30 @@ class OauthAudienceLookupTest {
     }
 
     @Test
-    fun `200 응답에 발급 대상 필드가 없거나 문자열·숫자가 아니면 그 값은 null이다`() {
-        val body = """{"aud":{"nested":"x"},"sub":"1069"}"""
-        server.expectGoogleTokenInfo(withSuccess(body, MediaType.APPLICATION_JSON))
+    fun `200 응답의 발급 대상 필드 중 일부가 없거나 문자열·숫자가 아니면 그 값만 null이다`() {
+        val nonScalarAud = """{"aud":{"nested":"x"},"azp":"azp-client"}"""
+        val noAzp = """{"aud":"aud-client","sub":"1069"}"""
+        server.expectGoogleTokenInfo(withSuccess(nonScalarAud, MediaType.APPLICATION_JSON))
+        server.expectGoogleTokenInfo(withSuccess(noAzp, MediaType.APPLICATION_JSON))
 
-        val result = lookup.lookup(SocialProvider.GOOGLE, ACCESS_TOKEN)
+        val results = List(2) { lookup.lookup(SocialProvider.GOOGLE, ACCESS_TOKEN) }
 
-        assertThat(result).isEqualTo(AudienceLookup.Issued(mapOf("aud" to null, "azp" to null)))
+        assertThat(results).containsExactly(
+            AudienceLookup.Issued(mapOf("aud" to null, "azp" to "azp-client")),
+            AudienceLookup.Issued(mapOf("aud" to "aud-client", "azp" to null))
+        )
+    }
+
+    @Test
+    fun `200 응답에 발급 대상 필드가 하나도 없으면(문자열·숫자가 아닌 값 포함) 확인 불가다`() {
+        server.expectGoogleTokenInfo(withSuccess("""{"aud":{"nested":"x"},"sub":"1069"}""", MediaType.APPLICATION_JSON))
+        server.expectKakaoTokenInfo(AudienceFixtures.kakaoTokenInfo(null))
+
+        val google = lookup.lookup(SocialProvider.GOOGLE, ACCESS_TOKEN)
+        val kakao = lookup.lookup(SocialProvider.KAKAO, ACCESS_TOKEN)
+
+        val missing = AudienceLookup.Unavailable("CLAIM_MISSING")
+        assertThat(listOf(google, kakao)).containsExactly(missing, missing)
     }
 
     @ParameterizedTest(name = "Google {0} -> 토큰 무효")

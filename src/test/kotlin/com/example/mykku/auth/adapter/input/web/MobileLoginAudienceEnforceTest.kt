@@ -210,11 +210,10 @@ class MobileLoginAudienceEnforceTest : OauthAudienceTestSupport() {
         @JvmStatic
         fun rejectedTokens(): List<Arguments> = listOf(
             Arguments.of(GOOGLE, "aud·azp 모두 목록 밖", google(OTHER_GOOGLE_CLIENT, OTHER_GOOGLE_CLIENT), NOT_ALLOWED),
-            Arguments.of(GOOGLE, "aud·azp 없음", google(null, null), NOT_ALLOWED),
+            Arguments.of(GOOGLE, "aud 목록 밖·azp 없음", google(OTHER_GOOGLE_CLIENT, null), NOT_ALLOWED),
             Arguments.of(GOOGLE, "tokeninfo 400", withRawStatus(400), TOKEN_REJECTED),
             Arguments.of(GOOGLE, "tokeninfo 401", withRawStatus(401), TOKEN_REJECTED),
             Arguments.of(KAKAO, "app_id 목록 밖", AudienceFixtures.kakaoTokenInfo(OTHER_KAKAO_APP), NOT_ALLOWED),
-            Arguments.of(KAKAO, "app_id 없음", AudienceFixtures.kakaoTokenInfo(null), NOT_ALLOWED),
             Arguments.of(KAKAO, "access_token_info 401", withRawStatus(401), TOKEN_REJECTED)
         )
 
@@ -228,7 +227,9 @@ class MobileLoginAudienceEnforceTest : OauthAudienceTestSupport() {
             Arguments.of(KAKAO, "입출력 실패", ioFailure(), "cause=ResourceAccessException"),
             Arguments.of(GOOGLE, "JSON이 아닌 본문", withSuccess("<html>", MediaType.TEXT_HTML), "cause=JsonParseException"),
             Arguments.of(GOOGLE, "빈 본문", withSuccess(), "cause=EMPTY_BODY"),
-            Arguments.of(KAKAO, "JSON 배열 본문", withSuccess("[]", MediaType.APPLICATION_JSON), "cause=NOT_JSON_OBJECT")
+            Arguments.of(KAKAO, "JSON 배열 본문", withSuccess("[]", MediaType.APPLICATION_JSON), "cause=NOT_JSON_OBJECT"),
+            Arguments.of(GOOGLE, "200인데 aud·azp 없음", google(null, null), "cause=CLAIM_MISSING"),
+            Arguments.of(KAKAO, "200인데 app_id 없음", AudienceFixtures.kakaoTokenInfo(null), "cause=CLAIM_MISSING")
         )
 
         @JvmStatic
