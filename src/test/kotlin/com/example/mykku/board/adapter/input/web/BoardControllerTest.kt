@@ -57,10 +57,10 @@ class BoardControllerTest : BaseControllerTest() {
             .body("message", equalTo("게시판 목록을 성공적으로 조회했습니다."))
             .body("data.boards", notNullValue())
             .body("data.boards.size()", equalTo(2))
-            .body("data.boards.id", containsInAnyOrder(free.id!!.toInt(), info.id!!.toInt()))
-            .body("data.boards.title", containsInAnyOrder("자유게시판", "정보게시판"))
-            .body("data.boards.logo", containsInAnyOrder("logo1.png", "logo2.png"))
+            .body(BOARD_ID_TITLE_LOGO_ROWS, containsInAnyOrder(boardRow(free), boardRow(info)))
     }
+
+    private fun boardRow(board: BoardJpaEntity): List<Any> = listOf(board.id!!.toInt(), board.title, board.logo)
 
     @Test
     @DisplayName("게시판 목록 조회 - 빈 목록")
@@ -455,5 +455,6 @@ class BoardControllerTest : BaseControllerTest() {
     private companion object {
         val BASE_TIME: LocalDateTime = LocalDateTime.of(2026, 1, 1, 9, 0)
         const val UPDATE_FEED_CREATED_AT = "UPDATE feed SET created_at = ? WHERE id = ?"
+        const val BOARD_ID_TITLE_LOGO_ROWS = "data.boards.collect { [it.id, it.title, it.logo] }"
     }
 }
