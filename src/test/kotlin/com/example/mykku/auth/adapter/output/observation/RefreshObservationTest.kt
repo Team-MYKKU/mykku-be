@@ -5,16 +5,17 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import java.time.Duration
 
-@DisplayName("갱신 관측 판단 - Lua 결과를 읽어 재사용·로그아웃·다른 세션의 자격 증명 변경·최대 수명을 가른다 (SEC-09 ③)")
+@DisplayName("갱신 관측 판단 - Lua 결과를 읽어 재사용·회전 뒤 경과·로그아웃·다른 세션의 자격 증명 변경·최대 수명을 가른다 (SEC-09 ③)")
 class RefreshObservationTest {
 
     @Test
     fun `Lua 결과의 빈 문자열은 값 없음으로 읽고 숫자는 그대로 읽는다`() {
-        val observed = RefreshObservation.of(listOf(1L, FAMILY, "100", "hash-1", "", "", "", "", 7L))
+        val observed = RefreshObservation.of(listOf(1L, FAMILY, "100", "hash-1", "", "", "", "", 7L, "150"))
 
         assertThat(observed).isEqualTo(
-            RefreshObservation(true, FAMILY, 100L, "hash-1", null, null, null, null, 7L)
+            RefreshObservation(true, FAMILY, 100L, "hash-1", null, null, null, null, 7L, 150L)
         )
+        assertThat(RefreshObservation.of(listOf(0L, FAMILY, "", "", "", "", "", "", 1L, "")).rotatedAt).isNull()
     }
 
     @Test
@@ -47,8 +48,16 @@ class RefreshObservationTest {
         assertThat(observed.copy(startedAt = null).olderThan(Long.MAX_VALUE, maxAge)).isFalse()
     }
 
+    @Test
+    fun `회전 뒤 경과 시간은 패밀리의 마지막 회전 시각부터 밀리초로 세고 회전 기록이 없으면 모른다`() {
+        val observed = observed(startedAt = 0L).copy(rotatedAt = 1_000L)
+
+        assertThat(observed.sinceRotationMillis(1_250L)).isEqualTo(250L)
+        assertThat(observed.copy(rotatedAt = null).sinceRotationMillis(1_250L)).isNull()
+    }
+
     private fun observed(startedAt: Long? = 0L, currentRefresh: String? = "hash-0"): RefreshObservation =
-        RefreshObservation(true, FAMILY, startedAt, currentRefresh, null, null, null, null, 1L)
+        RefreshObservation(true, FAMILY, startedAt, currentRefresh, null, null, null, null, 1L, null)
 
     private companion object {
         const val FAMILY = "family-1"

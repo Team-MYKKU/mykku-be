@@ -24,7 +24,7 @@ object SessionObservationScripts {
           tracked = 0
         end
         local familyKey = ARGV[9] .. family
-        local state = redis.call('hmget', familyKey, 'startedAt', 'refresh', 'loggedOutAt')
+        local state = redis.call('hmget', familyKey, 'startedAt', 'refresh', 'loggedOutAt', 'rotatedAt')
         local change = redis.call('hmget', KEYS[5], 'changedAt', 'change', 'family')
     """.trimIndent() + "\n" + COUNT_RECORD + "\n" + """
         if records <= tonumber(ARGV[2]) then
@@ -32,11 +32,11 @@ object SessionObservationScripts {
           redis.call('set', KEYS[3], family, 'PX', ARGV[3])
           redis.call('set', KEYS[4], family, 'PX', ARGV[4])
           if not state[1] then redis.call('hset', familyKey, 'member', ARGV[5], 'startedAt', ARGV[6]) end
-          redis.call('hset', familyKey, 'refresh', ARGV[7])
+          redis.call('hset', familyKey, 'refresh', ARGV[7], 'rotatedAt', ARGV[6])
           redis.call('pexpire', familyKey, ARGV[4])
         end
         return {tracked, family, state[1] or '', state[2] or '', state[3] or '',
-          change[1] or '', change[2] or '', change[3] or '', records}
+          change[1] or '', change[2] or '', change[3] or '', records, state[4] or ''}
     """.trimIndent()
 
     val LOGGED_OUT = """

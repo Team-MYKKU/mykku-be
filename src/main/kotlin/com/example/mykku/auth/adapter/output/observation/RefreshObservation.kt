@@ -11,7 +11,8 @@ data class RefreshObservation(
     val changedAt: Long?,
     val change: String?,
     val changedFamily: String?,
-    val records: Long
+    val records: Long,
+    val rotatedAt: Long?
 ) {
 
     fun rotatedAway(presentedHash: String): Boolean =
@@ -27,6 +28,8 @@ data class RefreshObservation(
 
     fun ageSeconds(now: Long): Long? = startedAt?.let { (now - it) / MILLIS_PER_SECOND }
 
+    fun sinceRotationMillis(now: Long): Long? = rotatedAt?.let { now - it }
+
     companion object {
         private const val MILLIS_PER_SECOND = 1_000L
 
@@ -39,7 +42,8 @@ data class RefreshObservation(
             changedAt = (values[5] as String).toLongOrNull(),
             change = (values[6] as String).ifEmpty { null },
             changedFamily = (values[7] as String).ifEmpty { null },
-            records = (values[8] as Number).toLong()
+            records = (values[8] as Number).toLong(),
+            rotatedAt = (values[9] as String).toLongOrNull()
         )
     }
 }

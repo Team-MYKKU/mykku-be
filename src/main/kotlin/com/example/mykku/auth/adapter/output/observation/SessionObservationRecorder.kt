@@ -31,12 +31,13 @@ class SessionObservationRecorder(
         val now = event.occurredAt
         noteRecords(observed.records)
         val family = observed.family.take(FAMILY_SHOWN)
-        val fields = arrayOf<Any?>(event.memberPk, family, observed.ageSeconds(now) ?: UNKNOWN_AGE, userAgent)
+        val fields = arrayOf<Any?>(event.memberPk, family, observed.ageSeconds(now) ?: UNKNOWN, userAgent)
         if (!observed.tracked) {
             log.info(UNTRACKED, *fields)
             return
         }
-        warnIf(observed.rotatedAway(event.presentedHash), REUSED, fields)
+        val reuseFields = arrayOf(observed.sinceRotationMillis(now) ?: UNKNOWN, *fields)
+        warnIf(observed.rotatedAway(event.presentedHash), REUSED, reuseFields)
         warnIf(observed.refreshedAfterLogout(), AFTER_LOGOUT, fields)
         val changeFields = arrayOf(observed.change, *fields)
         warnIf(observed.startedBeforeOtherCredentialChange(), AFTER_CREDENTIAL_CHANGE, changeFields)
@@ -57,11 +58,11 @@ class SessionObservationRecorder(
 
     private companion object {
         const val FAMILY_SHOWN = 8
-        const val UNKNOWN_AGE = "-"
+        const val UNKNOWN = "-"
         val TASK_BUDGET: Duration = Duration.ofSeconds(1)
         const val FIELDS = "memberPk={}, family={}, sessionAgeSeconds={}, userAgent={}"
         const val UNTRACKED = "관측 기록이 없는 리프레시 토큰으로 갱신했습니다(배포 전 발급·기록 생략·만료, 새 패밀리로 기록): $FIELDS"
-        const val REUSED = "회전된 리프레시 토큰이 다시 쓰였습니다(관측만, 갱신은 그대로): $FIELDS"
+        const val REUSED = "회전된 리프레시 토큰이 다시 쓰였습니다(관측만, 갱신은 그대로): sinceRotationMillis={}, $FIELDS"
         const val AFTER_LOGOUT = "로그아웃한 세션의 토큰으로 갱신했습니다(관측만, 갱신은 그대로): $FIELDS"
         const val AFTER_CREDENTIAL_CHANGE =
             "자격 증명 변경 전에 시작된 다른 세션이 변경 뒤 갱신했습니다(관측만, 갱신은 그대로): change={}, $FIELDS"

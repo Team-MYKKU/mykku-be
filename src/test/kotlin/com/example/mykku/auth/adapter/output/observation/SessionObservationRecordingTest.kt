@@ -48,13 +48,32 @@ class SessionObservationRecordingTest : SessionObservationTestSupport() {
         val first = emailLogin()
         awaitNextSecond()
 
+        val started = System.currentTimeMillis()
         val logs = observationLogs { refreshTwiceWithFirst(first) }
+        val elapsed = System.currentTimeMillis() - started
 
         val family = familyOf(first.refresh)!!
         assertThat(logs.info).isEmpty()
         assertThat(logs.warn).singleElement().asString()
             .contains("회전된 리프레시 토큰", "memberPk=${member.id}", "family=${family.take(8)}")
+        assertThat(numberField(logs.warn.single(), SINCE_ROTATION)).isBetween(0L, elapsed)
         assertNoTokenOrHash(logs.warn, first)
+    }
+
+    @Test
+    fun `회전된 토큰 재사용 WARN은 패밀리의 마지막 회전 뒤 경과 시간을 남겨 동시 갱신 경합과 오래전 회전한 토큰의 재사용을 나눠 볼 수 있다`() {
+        emailMember()
+        val first = emailLogin()
+        awaitNextSecond()
+        refreshed(first.refresh)
+        rotatedAgo(familyOf(first.refresh)!!, ROTATED_LONG_AGO)
+
+        val logs = observationLogs { SessionApi.refresh(first.refresh).then().statusCode(200) }
+
+        val warning = logs.warn.single()
+        assertThat(numberField(warning, SINCE_ROTATION))
+            .isBetween(ROTATED_LONG_AGO.toMillis(), ROTATED_LONG_AGO.plusMinutes(1).toMillis())
+        assertThat(numberField(warning, SESSION_AGE)).isLessThan(ROTATED_LONG_AGO.seconds)
     }
 
     @Test
@@ -217,6 +236,14 @@ class SessionObservationRecordingTest : SessionObservationTestSupport() {
         awaitObservationIdle()
     }
 
+    private fun rotatedAgo(family: String, ago: Duration) {
+        val rotatedAt = System.currentTimeMillis() - ago.toMillis()
+        redissonClient.getMap<String, String>(familyKey(family), StringCodec.INSTANCE).put("rotatedAt", "$rotatedAt")
+    }
+
+    private fun numberField(warning: String, name: String): Long =
+        Regex("$name=(\\d+)").find(warning)!!.groupValues[1].toLong()
+
     private fun startedDaysAgo(family: String, days: Long) {
         val startedAt = System.currentTimeMillis() - Duration.ofDays(days).toMillis()
         redissonClient.getMap<String, String>(familyKey(family), StringCodec.INSTANCE).put("startedAt", "$startedAt")
@@ -270,6 +297,9 @@ class SessionObservationRecordingTest : SessionObservationTestSupport() {
 
     private companion object {
         const val PROCESSING_DELAY_MS = 200L
+        val ROTATED_LONG_AGO: Duration = Duration.ofHours(1)
+        const val SINCE_ROTATION = "sinceRotationMillis"
+        const val SESSION_AGE = "sessionAgeSeconds"
         const val OVER_MAX_AGE_DAYS = 31L
         const val RECORD_LIMIT = 2L
         const val SESSIONS = 4
