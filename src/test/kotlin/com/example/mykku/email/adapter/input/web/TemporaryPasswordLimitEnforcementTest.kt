@@ -79,6 +79,34 @@ class TemporaryPasswordLimitEnforcementTest : EmailAuthLimitControllerTestSuppor
     }
 
     @Test
+    fun `메일 서버가 요청당 한도 예산보다 오래 걸린 뒤 실패해도(500 EM401) 한도를 쓰지 않아 그 뒤 3번째가 발급된다`() {
+        val member = saveMember()
+        repeat(PER_TEN_MINUTES - 1) { issue() }
+        recordingEmailSender.failNextAfter(slowerThanBudget())
+        record(sendTemporaryPassword(email)).assertError(EMAIL_SEND_FAILED)
+
+        issue()
+
+        assertThat(sentPasswords()).hasSize(PER_TEN_MINUTES)
+        assertThat(reservedEntries(member)).hasSize(PER_TEN_MINUTES)
+    }
+
+    @Test
+    fun `회원 조회가 요청당 한도 예산보다 오래 걸려도 계정 예약을 해 4번째 요청은 비밀번호·메일이 그대로다`() {
+        val member = saveMember()
+        repeat(PER_TEN_MINUTES) { issue() }
+        val hashBefore = storedPassword(member)
+
+        withSlowMemberLookup(slowerThanBudget()) {
+            assertBody(record(sendTemporaryPassword(email)), 200, TEMPORARY_BODY)
+        }
+
+        assertThat(sentPasswords()).hasSize(PER_TEN_MINUTES)
+        assertThat(storedPassword(member)).isEqualTo(hashBefore)
+        assertThat(reservedEntries(member)).hasSize(PER_TEN_MINUTES)
+    }
+
+    @Test
     fun `대소문자·악센트만 다른 주소로 요청해도 같은 회원이면 같은 계정 한도를 쓰고 메일은 요청 주소로 간다`() {
         val stored = "zoe-${email.substringBefore('@')}@example.com"
         createAndSaveEmailMember(stored, passwordEncoder.encode(OLD_PASSWORD)!!)

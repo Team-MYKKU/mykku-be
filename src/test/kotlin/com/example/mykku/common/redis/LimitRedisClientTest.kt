@@ -7,9 +7,13 @@ import com.example.mykku.util.UnavailableRedis
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.mockito.Mockito.mock
 import org.redisson.api.RFuture
 import org.redisson.api.RedissonClient
 import java.time.Duration
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionStage
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 @DisplayName("한도용 Redis 클라이언트 - 예산까지만 기다리고 실패하면 한도 없이 진행(fail-open)")
@@ -39,6 +43,33 @@ class LimitRedisClientTest {
             assertThat(warnings).singleElement().asString().contains("cause=TimeoutException")
             assertThat(server.acceptedConnections).isPositive()
         }
+    }
+
+    @Test
+    fun `응답하지 않는 Redis를 두 번 불러도 기다림 합계는 예산까지이고 예산을 다 쓴 두 번째는 부르지 않는다`() {
+        SilentTcpServer().use { server ->
+            val budget = RedisCallBudget.of(ONE_SECOND)
+
+            val (warnings, elapsed) = awaitTwice(UnavailableRedis.client(server.redisAddress, LONG_TIMEOUT), budget)
+
+            assertThat(elapsed).isLessThan(ONE_SECOND.plus(SLACK))
+            assertThat(budget.remaining()).isZero()
+            assertThat(warnings).hasSize(2)
+            assertThat(warnings.last()).contains("예산", OPERATION, TARGET)
+        }
+    }
+
+    @Test
+    fun `예산은 Redis 응답을 기다린 시간만 쓰고 SMTP·DB처럼 호출 밖에서 흐른 시간은 쓰지 않는다`() {
+        val budget = RedisCallBudget.of(ONE_SECOND)
+        val client = LimitRedisClient(mock(RedissonClient::class.java))
+
+        assertThat(client.await(budget, OPERATION, TARGET) { completesAfter(SHORT_WAIT) }).isEqualTo(VALUE)
+        spendTimeOutsideRedis(ONE_SECOND)
+        val afterOutsideWork = client.await(budget, OPERATION, TARGET) { completesAfter(SHORT_WAIT) }
+
+        assertThat(afterOutsideWork).isEqualTo(VALUE)
+        assertThat(budget.remaining()).isPositive().isLessThanOrEqualTo(ONE_SECOND.minus(SHORT_WAIT.multipliedBy(2)))
     }
 
     @Test
@@ -84,6 +115,27 @@ class LimitRedisClientTest {
         }
     }
 
+    private fun awaitTwice(redisson: RedissonClient, budget: RedisCallBudget): Pair<List<String>, Duration> =
+        LogCapture(LimitRedisClient::class.java).use { logs ->
+            try {
+                val client = LimitRedisClient(redisson)
+                val started = System.nanoTime()
+                repeat(2) { assertThat(client.await(budget, OPERATION, TARGET) { getSecret(it) }).isNull() }
+                logs.messages(Level.WARN) to Duration.ofNanos(System.nanoTime() - started)
+            } finally {
+                UnavailableRedis.shutdown(redisson)
+            }
+        }
+
+    private fun completesAfter(delay: Duration): CompletionStage<String> {
+        val delayed = CompletableFuture.delayedExecutor(delay.toMillis(), TimeUnit.MILLISECONDS)
+        return CompletableFuture.supplyAsync({ VALUE }, delayed)
+    }
+
+    private fun spendTimeOutsideRedis(duration: Duration) {
+        Thread.sleep(duration.toMillis())
+    }
+
     private fun getSecret(redisson: RedissonClient): RFuture<String> = redisson.getBucket<String>(SECRET_KEY).getAsync()
 
     private companion object {
@@ -91,9 +143,11 @@ class LimitRedisClientTest {
         const val TARGET = "v***@example.com/SIGNUP"
         const val SECRET_EMAIL = "victim@example.com"
         const val SECRET_KEY = "email-auth:limit:attempt:SIGNUP:$SECRET_EMAIL"
+        const val VALUE = "counted"
         val ONE_SECOND: Duration = Duration.ofSeconds(1)
         val SHORT_TIMEOUT: Duration = Duration.ofMillis(300)
         val LONG_TIMEOUT: Duration = Duration.ofSeconds(30)
         val SLACK: Duration = Duration.ofMillis(500)
+        val SHORT_WAIT: Duration = Duration.ofMillis(100)
     }
 }

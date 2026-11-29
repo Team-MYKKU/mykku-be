@@ -2,6 +2,7 @@ package com.example.mykku.common.redis
 
 import org.redisson.api.RedissonClient
 import org.slf4j.LoggerFactory
+import java.time.Duration
 import java.util.concurrent.CompletionStage
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
@@ -21,18 +22,30 @@ class LimitRedisClient(private val redisson: RedissonClient) {
             log.warn(BUDGET_EXHAUSTED, operation, target)
             return null
         }
-        return try {
-            command(redisson).toCompletableFuture().get(remaining.toNanos(), TimeUnit.NANOSECONDS)
-        } catch (exception: InterruptedException) {
-            Thread.currentThread().interrupt()
-            failed(operation, target, exception)
-        } catch (exception: Exception) {
-            failed(operation, target, exception)
+        val started = System.nanoTime()
+        try {
+            return call(remaining, operation, target, command)
+        } finally {
+            budget.spend(Duration.ofNanos(System.nanoTime() - started))
         }
     }
 
     fun shutdown() {
         redisson.shutdown()
+    }
+
+    private fun <T> call(
+        remaining: Duration,
+        operation: String,
+        target: String,
+        command: (RedissonClient) -> CompletionStage<T>
+    ): T? = try {
+        command(redisson).toCompletableFuture().get(remaining.toNanos(), TimeUnit.NANOSECONDS)
+    } catch (exception: InterruptedException) {
+        Thread.currentThread().interrupt()
+        failed(operation, target, exception)
+    } catch (exception: Exception) {
+        failed(operation, target, exception)
     }
 
     private fun <T> failed(operation: String, target: String, exception: Exception): T? {

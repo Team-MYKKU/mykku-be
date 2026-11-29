@@ -17,12 +17,32 @@ class RedisCallBudgetTest {
     }
 
     @Test
-    fun `마감 시각이 지나면 남은 시간은 0이고 음수가 되지 않는다`() {
-        val budget = RedisCallBudget.of(Duration.ofMillis(50))
+    fun `Redis를 기다리지 않은 동안에는 시간이 지나도 예산이 줄지 않는다`() {
+        val budget = RedisCallBudget.of(ONE_SECOND)
 
-        await().atMost(Duration.ofSeconds(2)).until { budget.remaining().isZero }
+        await().pollDelay(Duration.ofMillis(50)).atMost(Duration.ofSeconds(2)).until { true }
 
+        assertThat(budget.remaining()).isEqualTo(ONE_SECOND)
+    }
+
+    @Test
+    fun `기다린 시간을 쓸 때마다 그만큼 줄고 다 쓰면 0이며 음수가 되지 않는다`() {
+        val budget = RedisCallBudget.of(ONE_SECOND)
+
+        budget.spend(Duration.ofMillis(300))
+        assertThat(budget.remaining()).isEqualTo(Duration.ofMillis(700))
+
+        budget.spend(Duration.ofMillis(900))
         assertThat(budget.remaining()).isZero()
+    }
+
+    @Test
+    fun `음수 대기 시간은 예산을 늘리지 않는다`() {
+        val budget = RedisCallBudget.of(ONE_SECOND)
+
+        budget.spend(Duration.ofSeconds(-5))
+
+        assertThat(budget.remaining()).isEqualTo(ONE_SECOND)
     }
 
     @Test
@@ -35,7 +55,7 @@ class RedisCallBudgetTest {
     fun `지나치게 큰 예산은 10초로 줄여 요청이 오래 묶이지 않게 한다`() {
         val remaining = RedisCallBudget.of(Duration.ofDays(400_000)).remaining()
 
-        assertThat(remaining).isPositive().isLessThanOrEqualTo(RedisCallBudget.MAX_TOTAL)
+        assertThat(remaining).isEqualTo(RedisCallBudget.MAX_TOTAL)
     }
 
     private companion object {

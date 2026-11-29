@@ -125,6 +125,15 @@ class VerificationLimitObservationControllerTest : EmailAuthLimitControllerTestS
     }
 
     @Test
+    fun `메일 서버가 요청당 한도 예산보다 오래 걸린 뒤 실패해도(500 EM401) 발송 카운터를 되돌려 키를 남기지 않는다`() {
+        recordingEmailSender.failNextAfter(slowerThanBudget())
+
+        record(sendCode(email, PASSWORD_RESET)).assertError(EMAIL_SEND_FAILED)
+
+        assertThat(limitKeys()).isEmpty()
+    }
+
+    @Test
     fun `한도용 Redis가 연결을 거부해도 발송·검증·재설정 응답이 같고 fail-open WARN만 남는다`() {
         val warnings = LogCapture(LimitRedisClient::class.java).use { logs ->
             withLimitRedis(UnavailableRedis.client(UnavailableRedis.closedPortAddress(), SHORT_TIMEOUT)) {

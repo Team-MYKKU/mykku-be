@@ -74,6 +74,17 @@ class TemporaryPasswordLimitObservationControllerTest : EmailAuthLimitController
     }
 
     @Test
+    fun `메일 서버가 요청당 한도 예산보다 오래 걸린 뒤 실패해도(500 EM401) 롤백된 발급의 예약을 지운다`() {
+        val member = saveMember()
+        recordingEmailSender.failNextAfter(slowerThanBudget())
+
+        record(sendTemporaryPassword(email)).assertError(EMAIL_SEND_FAILED)
+
+        assertThat(reservedEntries(member)).isEmpty()
+        assertThat(storedPassword(member)).isEqualTo(member.password)
+    }
+
+    @Test
     fun `가입되지 않은 이메일(401 EM201)과 같은 이메일 회원 둘(500 C402)은 예약 전에 끝나 한도 키를 만들지 않는다`() {
         record(sendTemporaryPassword(email)).assertError(INVALID_EMAIL_OR_PASSWORD)
         saveMember()

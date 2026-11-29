@@ -70,6 +70,18 @@ class VerificationSendLimitEnforcementTest : EmailAuthLimitControllerTestSupport
     }
 
     @Test
+    fun `메일 서버가 요청당 한도 예산보다 오래 걸린 뒤 실패해도(500 EM401) 한도를 쓰지 않아 그 뒤 10통째가 나간다`() {
+        repeat(PER_HOUR - 1) { send() }
+        recordingEmailSender.failNextAfter(slowerThanBudget())
+        record(sendCode(email, SIGNUP)).assertError(EMAIL_SEND_FAILED)
+
+        send()
+
+        assertThat(recordingEmailSender.sentCodes).hasSize(PER_HOUR)
+        assertThat(counterValue(limitKey("send-hour"))).isEqualTo(PER_HOUR.toString())
+    }
+
+    @Test
     fun `대소문자·악센트만 다른 주소도 같은 발송 한도를 쓴다`() {
         val base = "renee-${email.substringBefore('@')}@example.com"
         val variants = listOf(base, base.uppercase(), base.replaceFirst("renee", "renée"))

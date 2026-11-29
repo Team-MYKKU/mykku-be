@@ -127,10 +127,18 @@ abstract class EmailAuthLimitControllerTestSupport : BaseControllerTest() {
     protected fun storedPassword(member: MemberJpaEntity): String? =
         memberJpaRepository.findById(member.id).orElseThrow().password
 
-    protected fun <T> withFailingMemberSave(block: () -> T): T {
+    protected fun <T> withFailingMemberSave(block: () -> T): T =
+        withIssuerMemberRepository({ FailingSaveMemberRepository(it) }, block)
+
+    protected fun <T> withSlowMemberLookup(delay: Duration, block: () -> T): T =
+        withIssuerMemberRepository({ SlowLookupMemberRepository(it, delay) }, block)
+
+    protected fun slowerThanBudget(): Duration = limitProperties.redisBudget.plus(BEYOND_BUDGET)
+
+    private fun <T> withIssuerMemberRepository(wrap: (MemberRepository) -> MemberRepository, block: () -> T): T {
         val issuer = AopTestUtils.getTargetObject<TemporaryPasswordIssuer>(temporaryPasswordIssuer)
         val original = ReflectionTestUtils.getField(issuer, MEMBER_REPOSITORY_FIELD) as MemberRepository
-        ReflectionTestUtils.setField(issuer, MEMBER_REPOSITORY_FIELD, FailingSaveMemberRepository(original))
+        ReflectionTestUtils.setField(issuer, MEMBER_REPOSITORY_FIELD, wrap(original))
         try {
             return block()
         } finally {
@@ -140,6 +148,16 @@ abstract class EmailAuthLimitControllerTestSupport : BaseControllerTest() {
 
     private class FailingSaveMemberRepository(delegate: MemberRepository) : MemberRepository by delegate {
         override fun save(member: Member): Member = throw DataAccessResourceFailureException("저장 실패 주입")
+    }
+
+    private class SlowLookupMemberRepository(
+        private val delegate: MemberRepository,
+        private val delay: Duration
+    ) : MemberRepository by delegate {
+        override fun findByEmail(email: String): Member? {
+            Thread.sleep(delay.toMillis())
+            return delegate.findByEmail(email)
+        }
     }
 
     protected companion object {
@@ -154,6 +172,7 @@ abstract class EmailAuthLimitControllerTestSupport : BaseControllerTest() {
         private const val REDISSON_FIELD = "redisson"
         private const val CODE_STORE_FIELD = "redissonClient"
         private const val MEMBER_REPOSITORY_FIELD = "memberRepository"
+        private val BEYOND_BUDGET: Duration = Duration.ofMillis(300)
         private val EXISTING_CODES = listOf(
             EmailAuthErrorCode.VERIFICATION_CODE_EXPIRED,
             EmailAuthErrorCode.INVALID_VERIFICATION_CODE,
