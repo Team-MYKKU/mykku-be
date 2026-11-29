@@ -5,6 +5,7 @@ import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.docs.RestDocumentationResponse
 import org.hamcrest.Matchers.equalTo
+import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -52,6 +53,7 @@ class CommonErrorDocumentTest : BaseDocumentTest() {
                 .andDo(documentFilter)
                 .andExpect(status().`is`(400))
                 .andExpect(jsonPath("$.code", equalTo(CommonErrorCode.INVALID_INPUT.code)))
+                .andExpect(jsonPath("$.message", not(equalTo(CommonErrorCode.INVALID_INPUT.message))))
         }
 
         @Test
@@ -68,6 +70,7 @@ class CommonErrorDocumentTest : BaseDocumentTest() {
                 .andDo(documentFilter)
                 .andExpect(status().`is`(400))
                 .andExpect(jsonPath("$.code", equalTo(CommonErrorCode.INVALID_INPUT.code)))
+                .andExpect(jsonPath("$.message", equalTo(CommonErrorCode.INVALID_INPUT.message)))
         }
     }
 

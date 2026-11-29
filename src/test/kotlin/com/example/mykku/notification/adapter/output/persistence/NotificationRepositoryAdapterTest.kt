@@ -206,6 +206,17 @@ class NotificationRepositoryAdapterTest : BaseRepositoryTest() {
             assertThat(page.content).hasSize(1)
             assertThat(page.content[0].isRead).isTrue()
         }
+
+        @Test
+        @DisplayName("다른 수신자의 읽지 않은 알림은 조회되지 않는다")
+        fun `읽음 상태별 조회 - 다른 수신자의 읽지 않은 알림 제외`() {
+            notificationRepository.save(createNotification(saveOtherReceiver()))
+            val own = List(2) { notificationRepository.save(createNotification()).id }
+
+            val page = notificationRepository.findAllByReceiverIdAndIsRead(receiverId, false, PageRequest.of(0, 10))
+
+            assertThat(page.content.map { it.id }).containsExactlyInAnyOrderElementsOf(own)
+        }
     }
 
     @Nested
@@ -380,6 +391,17 @@ class NotificationRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(count).isEqualTo(0)
         }
+
+        @Test
+        @DisplayName("다른 수신자의 읽지 않은 알림은 개수에 들어가지 않는다")
+        fun `읽지 않은 알림 개수 조회 - 다른 수신자의 알림 제외`() {
+            notificationRepository.save(createNotification(saveOtherReceiver()))
+            repeat(2) { notificationRepository.save(createNotification()) }
+
+            val count = notificationRepository.countByReceiverIdAndIsRead(receiverId, false)
+
+            assertThat(count).isEqualTo(2)
+        }
     }
 
     @Nested
@@ -416,26 +438,17 @@ class NotificationRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("다른 수신자의 알림은 영향을 받지 않는다")
         fun `전체 읽음 처리 - 다른 수신자`() {
-            val otherReceiver = createAndSaveMember(
-                memberId = "other",
-                nickname = "다른유저",
-                email = "other@example.com",
-                socialId = "other123"
-            )
-            notificationRepository.save(
-                Notification.create(
-                    type = NotificationType.FEED_LIKE,
-                    senderId = senderId,
-                    receiverId = otherReceiver.id,
-                    content = "다른 사람 알림"
-                )
-            )
-            notificationRepository.save(createNotification())
+            val otherId = saveOtherReceiver()
+            val otherNotification = notificationRepository.save(createNotification(otherId))
+            val ownNotification = notificationRepository.save(createNotification())
 
             notificationRepository.markAllAsReadByReceiverId(receiverId)
 
-            val otherUnreadCount = notificationRepository.countByReceiverIdAndIsRead(otherReceiver.id, false)
+            val otherUnreadCount = notificationRepository.countByReceiverIdAndIsRead(otherId, false)
             assertThat(otherUnreadCount).isEqualTo(1)
+            flushAndClear()
+            assertThat(notificationRepository.findById(otherNotification.id!!)!!.isRead).isFalse()
+            assertThat(notificationRepository.findById(ownNotification.id!!)!!.isRead).isTrue()
         }
     }
 
@@ -559,12 +572,19 @@ class NotificationRepositoryAdapterTest : BaseRepositoryTest() {
         }
     }
 
-    private fun createNotification(): Notification {
+    private fun createNotification(receiver: Long = receiverId): Notification {
         return Notification.create(
             type = NotificationType.FEED_LIKE,
             senderId = senderId,
-            receiverId = receiverId,
+            receiverId = receiver,
             content = "테스트 알림 내용"
         )
     }
+
+    private fun saveOtherReceiver(): Long = createAndSaveMember(
+        memberId = "other",
+        nickname = "다른유저",
+        email = "other@example.com",
+        socialId = "other123"
+    ).id
 }

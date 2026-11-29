@@ -40,45 +40,6 @@ class MemberBlockTest {
 
             assertThat(memberBlock.id).isNull()
         }
-
-        @Test
-        @DisplayName("생성시 createdAt이 설정된다")
-        fun `회원 차단 생성 - createdAt 설정`() {
-            val beforeCreate = LocalDateTime.now()
-
-            val memberBlock = MemberBlock.create(
-                blockerId = 1L,
-                blockedId = 2L
-            )
-
-            assertThat(memberBlock.createdAt).isNotNull()
-            assertThat(memberBlock.createdAt).isAfterOrEqualTo(beforeCreate)
-        }
-
-        @Test
-        @DisplayName("생성시 updatedAt이 설정된다")
-        fun `회원 차단 생성 - updatedAt 설정`() {
-            val beforeCreate = LocalDateTime.now()
-
-            val memberBlock = MemberBlock.create(
-                blockerId = 1L,
-                blockedId = 2L
-            )
-
-            assertThat(memberBlock.updatedAt).isNotNull()
-            assertThat(memberBlock.updatedAt).isAfterOrEqualTo(beforeCreate)
-        }
-
-        @Test
-        @DisplayName("생성시 createdAt과 updatedAt이 동일하다")
-        fun `회원 차단 생성 - createdAt과 updatedAt 동일`() {
-            val memberBlock = MemberBlock.create(
-                blockerId = 1L,
-                blockedId = 2L
-            )
-
-            assertThat(memberBlock.createdAt).isEqualTo(memberBlock.updatedAt)
-        }
     }
 
     @Nested

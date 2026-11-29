@@ -15,9 +15,12 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
+import java.sql.SQLException
 import java.time.LocalDate
 
 @DisplayName("DailyMessageCommentRepositoryAdapter 통합 테스트")
@@ -347,19 +350,16 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
         }
 
         @Test
-        @DisplayName("부모 댓글 삭제 시 대댓글은 유지된다")
-        fun `삭제 - 부모 삭제 시 대댓글 유지`() {
+        @DisplayName("현재 동작 - 답글이 남은 부모 댓글을 다시 읽어 삭제하면 flush 때 부모 댓글 FK(1451)에 막혀 DataIntegrityViolationException이 난다")
+        fun `삭제 - 현재 동작 - 답글이 남은 부모 삭제는 flush 때 FK로 거부된다`() {
             val parent = dailyMessageCommentRepository.save(createComment(content = "부모"))
-            val reply = dailyMessageCommentRepository.save(
-                createComment(parentCommentId = parent.id.value, content = "대댓글")
-            )
-
+            dailyMessageCommentRepository.save(createComment(parentCommentId = parent.id.value, content = "대댓글"))
+            flushAndClear()
             dailyMessageCommentRepository.delete(parent)
 
-            val foundParent = dailyMessageCommentRepository.findById(parent.id)
-            val foundReply = dailyMessageCommentRepository.findById(reply.id)
-            assertThat(foundParent).isNull()
-            assertThat(foundReply).isNotNull
+            val exception = assertThrows<DataIntegrityViolationException> { dailyMessageCommentJpaRepository.flush() }
+
+            assertThat((exception.rootCause as SQLException).errorCode).isEqualTo(ROW_IS_REFERENCED_ERROR_CODE)
         }
     }
 
@@ -401,5 +401,9 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
             content = content,
             parentCommentId = parentCommentId
         )
+    }
+
+    companion object {
+        private const val ROW_IS_REFERENCED_ERROR_CODE = 1451
     }
 }

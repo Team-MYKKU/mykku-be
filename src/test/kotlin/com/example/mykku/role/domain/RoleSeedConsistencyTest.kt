@@ -1,13 +1,17 @@
 package com.example.mykku.role.domain
 
+import com.example.mykku.BaseRepositoryTest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import javax.sql.DataSource
 
 @DisplayName("칭호 시드 일관성 테스트")
-class RoleSeedConsistencyTest {
+class RoleSeedConsistencyTest : BaseRepositoryTest() {
 
-    private val seedMigrationPath = "db/migration/V22__add_member_activity_count_and_seed_titles.sql"
+    @Autowired
+    private lateinit var dataSource: DataSource
 
     private val seededRoleNames = listOf(
         "첫 만남",
@@ -20,14 +24,12 @@ class RoleSeedConsistencyTest {
     )
 
     @Test
-    @DisplayName("V22 마이그레이션이 19개 칭호를 모두 시드한다")
+    @DisplayName("전체 마이그레이션을 빈 스키마에 적용한 role 테이블에는 시드한 19개 칭호만 있다")
     fun `19개 칭호가 시드된다`() {
-        val sql = readSeedMigration()
+        val migratedNames = MigratedRoleNames.read(dataSource)
 
-        seededRoleNames.forEach { name ->
-            assertThat(sql).contains("('$name'")
-        }
-        assertThat(seededRoleNames).hasSize(19)
+        assertThat(migratedNames).hasSize(19)
+        assertThat(migratedNames).containsExactlyInAnyOrderElementsOf(seededRoleNames)
     }
 
     @Test
@@ -46,12 +48,6 @@ class RoleSeedConsistencyTest {
         return java.io.File(url.toURI()).listFiles().orEmpty()
             .filter { it.name.endsWith(".sql") }
             .map { it.name to it.readText() }
-    }
-
-    private fun readSeedMigration(): String {
-        val stream = javaClass.classLoader.getResourceAsStream(seedMigrationPath)
-        requireNotNull(stream) { "$seedMigrationPath 을 찾을 수 없습니다" }
-        return stream.bufferedReader().use { it.readText() }
     }
 
     companion object {

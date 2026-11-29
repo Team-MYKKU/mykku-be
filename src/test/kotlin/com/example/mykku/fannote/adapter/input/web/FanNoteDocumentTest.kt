@@ -9,6 +9,7 @@ import com.example.mykku.fannote.application.dto.FanNotePageResult
 import com.example.mykku.fannote.exception.FanNoteErrorCode
 import com.example.mykku.fannote.exception.FanNoteException
 import java.time.LocalDate
+import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -26,6 +27,7 @@ import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class FanNoteDocumentTest : BaseDocumentTest() {
@@ -234,6 +236,7 @@ class FanNoteDocumentTest : BaseDocumentTest() {
             )
                 .andDo(documentFilter)
                 .andExpect(status().`is`(404))
+                .andExpect(jsonPath("$.code", equalTo(FanNoteErrorCode.FAN_NOTE_NOT_FOUND.code)))
         }
     }
 }

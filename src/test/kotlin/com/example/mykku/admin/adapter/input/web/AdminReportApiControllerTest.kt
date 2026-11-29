@@ -12,6 +12,7 @@ import com.example.mykku.report.domain.vo.ReportTargetType
 import com.example.mykku.report.exception.ReportErrorCode
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
+import io.restassured.response.ValidatableResponse
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.notNullValue
@@ -163,6 +164,25 @@ class AdminReportApiControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("접수 신고를 REJECTED로 처리하면 200이고 DB의 상태와 처리 시각이 바뀌며 다른 접수 신고는 그대로다")
+    fun `processReport - 신고를 REJECTED로 처리한다`() {
+        val other = createReport(targetId = 1L)
+        val report = createReport(targetId = 2L)
+        val before = LocalDateTime.now()
+
+        patchReport(report.id!!, ReportStatus.REJECTED)
+            .statusCode(200)
+            .body("data.id", equalTo(report.id!!.toInt()))
+            .body("data.status", equalTo(ReportStatus.REJECTED.name))
+            .body("data.statusDescription", equalTo(ReportStatus.REJECTED.description))
+
+        val saved = reportJpaRepository.findById(report.id!!).get()
+        assertThat(saved.status).isEqualTo(ReportStatus.REJECTED)
+        assertThat(saved.processedAt).isBetween(before, LocalDateTime.now())
+        assertThat(reportJpaRepository.findById(other.id!!).get().status).isEqualTo(ReportStatus.PENDING)
+    }
+
+    @Test
     @DisplayName("이미 처리된 신고는 다시 처리할 수 없다")
     fun `processReport - 이미 처리된 신고는 실패한다`() {
         val report = createReport(status = ReportStatus.RESOLVED, processedAt = LocalDateTime.now())
@@ -216,16 +236,25 @@ class AdminReportApiControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("관리자 세션 없이 접근하면 로그인 페이지로 리다이렉트된다")
-    fun `getReports - 세션이 없으면 리다이렉트된다`() {
+    @DisplayName("관리자 세션 없이 접근하면 401 AD202")
+    fun `getReports - 미인증이면 401`() {
         RestAssured
             .given()
             .contentType(ContentType.JSON)
-            .redirects().follow(false)
             .`when`()
             .get("/admin/api/v1/reports")
             .then()
             .statusCode(401)
             .body("code", equalTo(AdminErrorCode.UNAUTHORIZED.code))
+    }
+
+    private fun patchReport(reportId: Long, status: ReportStatus): ValidatableResponse {
+        return RestAssured.given()
+            .sessionId(adminSessionId)
+            .contentType(ContentType.JSON)
+            .body(ProcessReportRequest(status = status))
+            .`when`()
+            .patch("/admin/api/v1/reports/{reportId}", reportId)
+            .then()
     }
 }

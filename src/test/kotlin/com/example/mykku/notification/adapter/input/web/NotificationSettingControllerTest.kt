@@ -1,12 +1,15 @@
 package com.example.mykku.notification.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.auth.exception.AuthErrorCode
+import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.notification.adapter.output.persistence.entity.NotificationSettingJpaEntity
 import com.example.mykku.notification.adapter.output.persistence.repository.NotificationSettingJpaRepository
 import com.example.mykku.notification.domain.vo.NotificationType
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
+import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.hasSize
 import org.junit.jupiter.api.DisplayName
@@ -38,11 +41,7 @@ class NotificationSettingControllerTest : BaseControllerTest() {
     fun `getSettings - 기존 유저의 누락된 설정을 보충한다`() {
         val member = createAndSaveMember()
 
-        createNotificationSetting(
-            member = member,
-            notificationType = NotificationType.FEED_LIKE,
-            isEnabled = true
-        )
+        createNotificationSetting(member = member, notificationType = NotificationType.FEED_LIKE, isEnabled = true)
 
         val authHeader = getBearerToken(member.id)
 
@@ -54,6 +53,7 @@ class NotificationSettingControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("message", equalTo("알림 설정을 성공적으로 조회했습니다."))
             .body("data", hasSize<Any>(2))
+            .body("data.notificationType", containsInAnyOrder("FEED_LIKE", "FEED_COMMENT"))
     }
 
     @Test
@@ -71,6 +71,7 @@ class NotificationSettingControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("message", equalTo("알림 설정을 성공적으로 조회했습니다."))
             .body("data", hasSize<Any>(2))
+            .body("data.notificationType", containsInAnyOrder("FEED_LIKE", "FEED_COMMENT"))
     }
 
     @Test
@@ -81,6 +82,7 @@ class NotificationSettingControllerTest : BaseControllerTest() {
             .get("/api/v1/notification-settings")
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
     }
 
     @Test
@@ -154,6 +156,7 @@ class NotificationSettingControllerTest : BaseControllerTest() {
             .patch("/api/v1/notification-settings")
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
     }
 
     @Test
@@ -171,5 +174,7 @@ class NotificationSettingControllerTest : BaseControllerTest() {
             .patch("/api/v1/notification-settings")
             .then()
             .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+            .body("message", equalTo(CommonErrorCode.INVALID_INPUT.message))
     }
 }

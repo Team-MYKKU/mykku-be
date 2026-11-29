@@ -19,6 +19,7 @@ import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import java.time.LocalDate
+import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.notNullValue
 import org.junit.jupiter.api.DisplayName
@@ -359,6 +360,9 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
             .delete("/api/v1/daily-messages/comments/{commentId}", comment.id)
             .then()
             .statusCode(403)
+            .body("code", equalTo(DailyMessageErrorCode.COMMENT_FORBIDDEN_ACCESS.code))
+
+        assertThat(dailyMessageCommentJpaRepository.existsById(comment.id!!)).isTrue()
     }
 
     @Test

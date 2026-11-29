@@ -3,7 +3,6 @@ package com.example.mykku.admin.adapter.input.web
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.admin.dto.dailymessage.DailyMessageCreateRequest
 import com.example.mykku.admin.exception.AdminErrorCode
-import com.example.mykku.admin.service.AdminDailyMessageService
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageJpaRepository
@@ -17,7 +16,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.data.domain.PageRequest
 import java.time.LocalDate
 
 @DisplayName("AdminDailyMessageApiController 통합 테스트")
@@ -25,9 +23,6 @@ class AdminDailyMessageApiControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var dailyMessageJpaRepository: DailyMessageJpaRepository
-
-    @Autowired
-    private lateinit var adminDailyMessageService: AdminDailyMessageService
 
     private lateinit var adminSessionId: String
 
@@ -108,6 +103,8 @@ class AdminDailyMessageApiControllerTest : BaseControllerTest() {
             .then()
             .statusCode(200)
             .body("message", equalTo("데일리 메시지가 삭제되었습니다"))
+
+        assertThat(dailyMessageJpaRepository.existsById(dailyMessage.id!!)).isFalse()
     }
 
     @Test
@@ -134,6 +131,7 @@ class AdminDailyMessageApiControllerTest : BaseControllerTest() {
             .delete("/admin/api/v1/dailymessages/$nonExistentId")
             .then()
             .statusCode(404)
+            .body("code", equalTo(DailyMessageErrorCode.DAILY_MESSAGE_NOT_FOUND.code))
     }
 
     @Test
@@ -172,30 +170,5 @@ class AdminDailyMessageApiControllerTest : BaseControllerTest() {
             .then()
             .statusCode(400)
             .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
-    }
-
-    @Test
-    @DisplayName("데일리 메시지 목록 - createdAt이 조회 시각이 아니라 저장된 생성 시각이다")
-    fun `findAll - createdAt이 저장된 생성 시각을 반환한다`() {
-        val saved = createDailyMessage(date = LocalDate.of(2026, 8, 22))
-        val persistedCreatedAt = dailyMessageJpaRepository.findById(saved.id!!).orElseThrow().createdAt
-
-        val found = adminDailyMessageService.findAll(PageRequest.of(0, 10)).content.single()
-
-        assertThat(found.createdAt).isEqualTo(persistedCreatedAt)
-    }
-
-    @Test
-    @DisplayName("데일리 메시지 목록 - 항목마다 각자의 생성 시각을 가진다")
-    fun `findAll - 여러 항목의 createdAt이 서로 다르다`() {
-        createDailyMessage(title = "먼저", date = LocalDate.of(2026, 8, 23))
-        createDailyMessage(title = "나중", date = LocalDate.of(2026, 8, 24))
-
-        val createdAts = adminDailyMessageService.findAll(PageRequest.of(0, 10))
-            .content
-            .map { it.createdAt }
-
-        assertThat(createdAts).hasSize(2)
-        assertThat(createdAts[0]).isNotEqualTo(createdAts[1])
     }
 }

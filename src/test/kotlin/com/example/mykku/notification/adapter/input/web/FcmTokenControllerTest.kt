@@ -1,6 +1,8 @@
 package com.example.mykku.notification.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.auth.exception.AuthErrorCode
+import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.notification.adapter.output.persistence.entity.FcmTokenJpaEntity
 import com.example.mykku.notification.adapter.output.persistence.repository.FcmTokenJpaRepository
@@ -96,7 +98,7 @@ class FcmTokenControllerTest : BaseControllerTest() {
             .body("message", equalTo("FCM 토큰이 성공적으로 등록되었습니다."))
 
         val updatedToken = fcmTokenJpaRepository.findById(existingToken.id!!).get()
-        assert(updatedToken.token == "new_token_updated")
+        assertThat(updatedToken.token).isEqualTo("new_token_updated")
     }
 
     @Test
@@ -146,6 +148,7 @@ class FcmTokenControllerTest : BaseControllerTest() {
             .post("/api/v1/fcm-tokens")
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
     }
 
     @Test
@@ -154,9 +157,7 @@ class FcmTokenControllerTest : BaseControllerTest() {
         val member = createAndSaveMember()
         val authHeader = getBearerToken(member.id)
 
-        val request = mapOf(
-            "deviceId" to "device_001"
-        )
+        val request = mapOf("deviceId" to "device_001")
 
         RestAssured.given()
             .header("Authorization", authHeader)
@@ -166,6 +167,8 @@ class FcmTokenControllerTest : BaseControllerTest() {
             .post("/api/v1/fcm-tokens")
             .then()
             .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+            .body("message", equalTo(CommonErrorCode.INVALID_INPUT.message))
     }
 
     @Test
@@ -204,6 +207,7 @@ class FcmTokenControllerTest : BaseControllerTest() {
             .get("/api/v1/fcm-tokens")
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
     }
 
     @Test
@@ -225,7 +229,7 @@ class FcmTokenControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("message", equalTo("FCM 토큰이 삭제되었습니다."))
 
-        assert(!fcmTokenJpaRepository.existsByMemberIdAndDeviceId(member.id, "device_001"))
+        assertThat(fcmTokenJpaRepository.existsByMemberIdAndDeviceId(member.id, "device_001")).isFalse()
     }
 
     @Test
@@ -254,6 +258,7 @@ class FcmTokenControllerTest : BaseControllerTest() {
             .delete("/api/v1/fcm-tokens/device_001")
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
     }
 
     private fun createMember(memberId: String): MemberJpaEntity =

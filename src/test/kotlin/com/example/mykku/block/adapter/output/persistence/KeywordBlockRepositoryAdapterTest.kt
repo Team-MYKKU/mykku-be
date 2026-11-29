@@ -259,6 +259,22 @@ class KeywordBlockRepositoryAdapterTest : BaseRepositoryTest() {
         }
 
         @Test
+        @DisplayName("멤버 ID와 키워드로 삭제하면 그 행만 지우고 같은 멤버의 다른 키워드와 다른 멤버의 같은 키워드는 남긴다")
+        fun deleteByMemberIdAndKeywordKeepsOtherRows() {
+            val member = createAndSaveMember(memberId = "dko_m1", email = "dko_m1@test.com", socialId = "dko_s1")
+            val other = createAndSaveMember(memberId = "dko_m2", email = "dko_m2@test.com", socialId = "dko_s2")
+            val rows = listOf(member to "스포일러", member to "광고", other to "스포일러")
+            rows.forEach { (owner, keyword) -> keywordBlockRepository.save(createKeywordBlock(owner.id, keyword)) }
+
+            keywordBlockRepository.deleteByMemberIdAndKeyword(member.id, "스포일러")
+
+            assertThat(keywordBlockRepository.findByMemberIdAndKeyword(member.id, "스포일러")).isNull()
+            assertThat(keywordBlockRepository.countByMemberId(member.id)).isEqualTo(1)
+            assertThat(keywordBlockRepository.countByMemberId(other.id)).isEqualTo(1)
+            assertThat(keywordBlockRepository.findByMemberIdAndKeyword(other.id, "스포일러")).isNotNull
+        }
+
+        @Test
         @DisplayName("존재하지 않는 조합으로 삭제해도 예외가 발생하지 않는다")
         fun deleteByNonExistingMemberIdAndKeyword() {
             keywordBlockRepository.deleteByMemberIdAndKeyword(999999L, "keyword")

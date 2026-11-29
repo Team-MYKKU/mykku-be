@@ -1,6 +1,7 @@
 package com.example.mykku.event.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
+import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.DocumentFixtureTime
 import com.example.mykku.docs.RestDocumentationFilterBuilder
@@ -12,6 +13,7 @@ import com.example.mykku.event.exception.EventErrorCode
 import com.example.mykku.event.exception.EventException
 import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.member.exception.MemberException
+import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
@@ -24,6 +26,8 @@ import org.springframework.restdocs.payload.FieldDescriptor
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
+import org.springframework.test.web.servlet.ResultActions
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class EventAttendanceDocumentTest : BaseDocumentTest() {
@@ -91,6 +95,7 @@ class EventAttendanceDocumentTest : BaseDocumentTest() {
             .thenThrow(DataIntegrityViolationException("fk_event_attendance_event"))
 
         postAttendance(errorFilter(document("event-type/attendance", "DATA_INTEGRITY_VIOLATION")), 409)
+            .andExpect(jsonPath("$.code", equalTo(CommonErrorCode.DATA_INTEGRITY_VIOLATION.code)))
     }
 
     private fun errorFilter(builder: RestDocumentationFilterBuilder): RestDocumentationResultHandler {
@@ -100,8 +105,8 @@ class EventAttendanceDocumentTest : BaseDocumentTest() {
             .build()
     }
 
-    private fun postAttendance(documentFilter: RestDocumentationResultHandler, expectedStatus: Int) {
-        mockMvc.perform(
+    private fun postAttendance(documentFilter: RestDocumentationResultHandler, expectedStatus: Int): ResultActions {
+        return mockMvc.perform(
             post("/api/v1/events/{eventId}/attendance", EVENT_ID)
                 .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
                 .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)

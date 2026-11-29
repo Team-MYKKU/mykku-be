@@ -7,8 +7,12 @@ import com.example.mykku.fannote.application.port.output.FanNotePageRepository
 import com.example.mykku.fannote.application.port.output.FanNoteRepository
 import com.example.mykku.fannote.domain.entity.FanNote
 import com.example.mykku.fannote.domain.vo.FanNoteId
+import com.example.mykku.fannote.exception.FanNoteErrorCode
+import com.example.mykku.fannote.exception.FanNoteException
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
@@ -55,6 +59,17 @@ class GetFanNoteDetailActivityPublishTest {
 
         useCase.execute(7L, null)
 
+        verify(activityEventPublisher, never()).publish(any())
+    }
+
+    @Test
+    @DisplayName("로그인한 회원이 없는 덕질노트를 열람하면 FAN_NOTE_NOT_FOUND 예외이고 이벤트를 발행하지 않는다")
+    fun doesNotPublishWhenFanNoteIsMissing() {
+        whenever(fanNoteRepository.findById(FanNoteId.of(7L))).thenReturn(null)
+
+        val exception = assertThrows<FanNoteException> { useCase.execute(7L, 1L) }
+
+        assertThat(exception.errorCode).isEqualTo(FanNoteErrorCode.FAN_NOTE_NOT_FOUND)
         verify(activityEventPublisher, never()).publish(any())
     }
 

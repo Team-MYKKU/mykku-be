@@ -2,6 +2,7 @@ package com.example.mykku.like.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
 import com.example.mykku.board.exception.BoardException
+import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.dailymessage.exception.DailyMessageException
 import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.RestDocumentationResponse
@@ -13,6 +14,7 @@ import com.example.mykku.like.application.dto.LikeFeedCommentResult
 import com.example.mykku.like.application.dto.LikeFeedResult
 import com.example.mykku.like.exception.LikeErrorCode
 import com.example.mykku.like.exception.LikeException
+import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -31,6 +33,7 @@ import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.pos
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class LikeDocumentTest : BaseDocumentTest() {
@@ -223,6 +226,7 @@ class LikeDocumentTest : BaseDocumentTest() {
             )
                 .andDo(documentFilter)
                 .andExpect(status().`is`(409))
+                .andExpect(jsonPath("$.code", equalTo(CommonErrorCode.DATA_INTEGRITY_VIOLATION.code)))
         }
     }
 
@@ -390,6 +394,7 @@ class LikeDocumentTest : BaseDocumentTest() {
             )
                 .andDo(documentFilter)
                 .andExpect(status().`is`(409))
+                .andExpect(jsonPath("$.code", equalTo(CommonErrorCode.DATA_INTEGRITY_VIOLATION.code)))
         }
     }
 
@@ -558,6 +563,7 @@ class LikeDocumentTest : BaseDocumentTest() {
             )
                 .andDo(documentFilter)
                 .andExpect(status().`is`(409))
+                .andExpect(jsonPath("$.code", equalTo(CommonErrorCode.DATA_INTEGRITY_VIOLATION.code)))
         }
     }
 
@@ -733,6 +739,7 @@ class LikeDocumentTest : BaseDocumentTest() {
             )
                 .andDo(documentFilter)
                 .andExpect(status().`is`(409))
+                .andExpect(jsonPath("$.code", equalTo(CommonErrorCode.DATA_INTEGRITY_VIOLATION.code)))
         }
     }
 

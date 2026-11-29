@@ -5,6 +5,7 @@ import com.example.mykku.fannote.adapter.output.persistence.entity.FanNoteJpaEnt
 import com.example.mykku.fannote.adapter.output.persistence.entity.FanNotePageJpaEntity
 import com.example.mykku.fannote.adapter.output.persistence.repository.FanNotePageJpaRepository
 import com.example.mykku.fannote.adapter.output.persistence.repository.FanNoteJpaRepository
+import com.example.mykku.fannote.exception.FanNoteErrorCode
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import org.hamcrest.Matchers.equalTo
@@ -46,7 +47,7 @@ class FanNoteControllerTest : BaseControllerTest() {
         RestAssured.given()
             .contentType(ContentType.JSON)
             .`when`()
-            .get("/api/v1/fan-notes?page=0&size=20&sort=productionDate,desc")
+            .get("/api/v1/fan-notes?page=0&size=20")
             .then()
             .statusCode(200)
             .body("message", equalTo("덕질노트 목록 조회 성공"))
@@ -125,7 +126,8 @@ class FanNoteControllerTest : BaseControllerTest() {
             .get("/api/v1/fan-notes/$nonExistentId")
             .then()
             .statusCode(404)
-            .body("message", equalTo("덕질노트를 찾을 수 없습니다"))
+            .body("code", equalTo(FanNoteErrorCode.FAN_NOTE_NOT_FOUND.code))
+            .body("message", equalTo(FanNoteErrorCode.FAN_NOTE_NOT_FOUND.message))
     }
 
     @Test

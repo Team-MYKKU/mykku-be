@@ -2,6 +2,7 @@ package com.example.mykku.report.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
+import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageCommentJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageCommentJpaRepository
@@ -320,6 +321,8 @@ class ReportControllerTest : BaseControllerTest() {
             .post("/api/v1/reports")
             .then()
             .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+            .body("message", equalTo(CommonErrorCode.INVALID_INPUT.message))
     }
 
     @Test

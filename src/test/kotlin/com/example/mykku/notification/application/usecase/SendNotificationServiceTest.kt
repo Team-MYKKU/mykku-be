@@ -1,0 +1,214 @@
+package com.example.mykku.notification.application.usecase
+
+import com.example.mykku.member.application.port.output.MemberRepository
+import com.example.mykku.member.domain.entity.Member
+import com.example.mykku.member.domain.vo.MemberPk
+import com.example.mykku.member.domain.vo.SocialProvider
+import com.example.mykku.notification.application.dto.CreateNotificationCommand
+import com.example.mykku.notification.application.dto.NotificationResult
+import com.example.mykku.notification.application.port.output.NotificationRepository
+import com.example.mykku.notification.application.port.output.NotificationSettingRepository
+import com.example.mykku.notification.domain.entity.Notification
+import com.example.mykku.notification.domain.entity.NotificationSetting
+import com.example.mykku.notification.domain.vo.NotificationId
+import com.example.mykku.notification.domain.vo.NotificationSettingId
+import com.example.mykku.notification.domain.vo.NotificationType
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.inOrder
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
+import org.mockito.kotlin.whenever
+import java.time.LocalDateTime
+
+@ExtendWith(MockitoExtension::class)
+@DisplayName("알림 생성·발송 서비스 단위 테스트")
+class SendNotificationServiceTest {
+
+    @Mock
+    private lateinit var notificationRepository: NotificationRepository
+
+    @Mock
+    private lateinit var notificationSettingRepository: NotificationSettingRepository
+
+    @Mock
+    private lateinit var fcmNotificationSender: FcmNotificationSender
+
+    @Mock
+    private lateinit var memberRepository: MemberRepository
+
+    @InjectMocks
+    private lateinit var sendNotificationService: SendNotificationService
+
+    @Test
+    @DisplayName("알림 생성 - 수신자가 그 타입 알림을 꺼 두면 null을 돌려주고 저장·푸시 발송·발신자 조회를 하지 않는다")
+    fun `createAndSendNotification - 수신자의 그 타입 설정이 꺼져 있으면 null이고 save와 send를 부르지 않는다`() {
+        val command = command(NotificationType.FEED_COMMENT)
+        whenever(notificationSettingRepository.findByMemberIdAndNotificationType(RECEIVER_ID, command.type))
+            .thenReturn(setting(command.type, isEnabled = false))
+
+        val result = sendNotificationService.createAndSendNotification(command)
+
+        assertThat(result).isNull()
+        verify(notificationRepository, never()).save(any())
+        verify(fcmNotificationSender, never()).send(any())
+        verifyNoInteractions(memberRepository)
+    }
+
+    @Test
+    @DisplayName("알림 생성 - 수신자 설정이 없으면 켜짐으로 보고 알림을 저장한 뒤 푸시를 보내고 발신자 닉네임·프로필을 담아 돌려준다")
+    fun `createAndSendNotification - 설정이 없으면 command 값으로 save한 뒤 같은 command로 send를 부른다`() {
+        val command = command(NotificationType.FEED_LIKE)
+        stubSettingAndSave(command.type, setting = null)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+
+        val result = sendNotificationService.createAndSendNotification(command)
+
+        val saved = verifySavedThenSent(command)
+        assertThat(saved.receiverId).isEqualTo(RECEIVER_ID)
+        assertThat(result).isEqualTo(expectedResult(command, saved.createdAt, SENDER_NICKNAME, SENDER_PROFILE_IMAGE))
+    }
+
+    @Test
+    @DisplayName("알림 생성 - 수신자가 그 타입 알림을 켜 두면 알림을 저장한 뒤 푸시를 보낸다")
+    fun `createAndSendNotification - 그 타입 설정이 켜져 있으면 save한 뒤 send를 부르고 저장된 알림으로 결과를 만든다`() {
+        val command = command(NotificationType.FEED_COMMENT)
+        stubSettingAndSave(command.type, setting(command.type, isEnabled = true))
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+
+        val result = sendNotificationService.createAndSendNotification(command)
+
+        val saved = verifySavedThenSent(command)
+        assertThat(saved.receiverId).isEqualTo(RECEIVER_ID)
+        assertThat(result).isEqualTo(expectedResult(command, saved.createdAt, SENDER_NICKNAME, SENDER_PROFILE_IMAGE))
+    }
+
+    @Test
+    @DisplayName("알림 생성 - 발신자 ID가 없으면 회원을 조회하지 않고 발신자 닉네임·프로필을 null로 돌려준다")
+    fun `createAndSendNotification - senderId가 null이면 findById를 부르지 않고 senderNickname과 senderProfileImage가 null이다`() {
+        val command = command(NotificationType.FEED_LIKE).copy(senderId = null)
+        stubSettingAndSave(command.type, setting = null)
+
+        val result = sendNotificationService.createAndSendNotification(command)
+
+        val saved = verifySavedThenSent(command)
+        assertThat(result).isEqualTo(expectedResult(command, saved.createdAt, null, null))
+        verifyNoInteractions(memberRepository)
+    }
+
+    @Test
+    @DisplayName("알림 생성 - 발신자 회원을 찾지 못해도 알림을 저장·발송하고 발신자 닉네임·프로필을 null로 돌려준다")
+    fun `createAndSendNotification - 발신자 회원이 없으면 senderId는 그대로이고 senderNickname과 senderProfileImage가 null이다`() {
+        val command = command(NotificationType.FEED_LIKE)
+        stubSettingAndSave(command.type, setting = null)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(null)
+
+        val result = sendNotificationService.createAndSendNotification(command)
+
+        val saved = verifySavedThenSent(command)
+        assertThat(result).isEqualTo(expectedResult(command, saved.createdAt, null, null))
+    }
+
+    private fun stubSettingAndSave(type: NotificationType, setting: NotificationSetting?) {
+        whenever(notificationSettingRepository.findByMemberIdAndNotificationType(RECEIVER_ID, type)).thenReturn(setting)
+        whenever(notificationRepository.save(any())).thenAnswer { withId(it.getArgument(0)) }
+    }
+
+    private fun verifySavedThenSent(command: CreateNotificationCommand): Notification {
+        val captor = argumentCaptor<Notification>()
+        inOrder(notificationRepository, fcmNotificationSender) {
+            verify(notificationRepository).save(captor.capture())
+            verify(fcmNotificationSender).send(command)
+        }
+        return captor.firstValue
+    }
+
+    private fun expectedResult(
+        command: CreateNotificationCommand,
+        createdAt: LocalDateTime,
+        senderNickname: String?,
+        senderProfileImage: String?
+    ): NotificationResult =
+        NotificationResult(
+            id = NOTIFICATION_ID,
+            type = command.type,
+            senderId = command.senderId,
+            senderNickname = senderNickname,
+            senderProfileImage = senderProfileImage,
+            content = CONTENT,
+            isRead = false,
+            relatedResourceId = FEED_ID,
+            relatedResourceType = "FEED",
+            createdAt = createdAt
+        )
+
+    private fun command(type: NotificationType): CreateNotificationCommand =
+        CreateNotificationCommand(
+            type = type,
+            senderId = SENDER_ID,
+            receiverId = RECEIVER_ID,
+            content = CONTENT,
+            relatedResourceId = FEED_ID,
+            relatedResourceType = "FEED"
+        )
+
+    private fun setting(type: NotificationType, isEnabled: Boolean): NotificationSetting =
+        NotificationSetting.reconstitute(
+            id = NotificationSettingId.of(SETTING_ID),
+            memberId = RECEIVER_ID,
+            notificationType = type,
+            isEnabled = isEnabled,
+            createdAt = FIXED_TIME,
+            updatedAt = FIXED_TIME
+        )
+
+    private fun withId(notification: Notification): Notification =
+        Notification.reconstitute(
+            id = NotificationId.of(NOTIFICATION_ID),
+            type = notification.type,
+            senderId = notification.senderId,
+            receiverId = notification.receiverId,
+            content = notification.content,
+            isRead = notification.isRead,
+            relatedResourceId = notification.relatedResourceId,
+            relatedResourceType = notification.relatedResourceType,
+            createdAt = notification.createdAt,
+            updatedAt = notification.updatedAt
+        )
+
+    private fun sender(): Member =
+        Member.reconstitute(
+            id = SENDER_ID,
+            memberId = "sender",
+            nickname = SENDER_NICKNAME,
+            roleId = null,
+            profileImage = SENDER_PROFILE_IMAGE,
+            provider = SocialProvider.GOOGLE,
+            socialId = "sender-social",
+            email = "sender@example.com",
+            password = null,
+            emailVerified = true,
+            createdAt = FIXED_TIME,
+            updatedAt = FIXED_TIME
+        )
+
+    private companion object {
+        const val SENDER_ID = 9L
+        const val RECEIVER_ID = 7L
+        const val FEED_ID = 42L
+        const val NOTIFICATION_ID = 100L
+        const val SETTING_ID = 300L
+        const val CONTENT = "보낸덕후님이 회원님의 피드를 좋아합니다."
+        const val SENDER_NICKNAME = "보낸덕후"
+        const val SENDER_PROFILE_IMAGE = "https://example.com/profile/sender.png"
+        val FIXED_TIME: LocalDateTime = LocalDateTime.of(2026, 1, 15, 12, 0)
+    }
+}

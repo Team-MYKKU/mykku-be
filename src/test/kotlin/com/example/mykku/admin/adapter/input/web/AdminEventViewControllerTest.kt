@@ -215,6 +215,8 @@ class AdminEventViewControllerTest : BaseControllerTest() {
     fun `createPage - 유형 선택지`() {
         val html = getPage(getAdminSessionId(), "/admin/event/create")
             .statusCode(200)
+            .contentType(containsString("text/html"))
+            .body(containsString("class=\"nav-link active\" href=\"/admin/event\""))
             .body(containsString("<select class=\"form-select\" id=\"type\" name=\"type\">"))
             .body(containsString("<option value=\"GENERAL\">일반 이벤트(앱 안 참여 없음)</option>"))
             .body(containsString("<option value=\"ATTENDANCE\">출석체크</option>"))

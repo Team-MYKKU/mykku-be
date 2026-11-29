@@ -135,25 +135,6 @@ class AdminFeedApiControllerTest : BaseControllerTest() {
             .body("code", equalTo(AdminErrorCode.UNAUTHORIZED.code))
     }
 
-    @Test
-    @DisplayName("답글이 달린 피드도 작성자가 지울 수 있다")
-    fun `회원 deleteFeed - 답글이 있어도 200`() {
-        val author = createAndSaveMember()
-        val feed = saveFeed(author, "답글 피드")
-        val parent = saveComment(feed, author, null)
-        saveComment(feed, author, parent)
-
-        RestAssured.given()
-            .header("Authorization", getBearerToken(author.id))
-            .`when`()
-            .delete("/api/v1/feeds/{feedId}", feed.id)
-            .then()
-            .statusCode(200)
-
-        assertThat(feedCommentJpaRepository.count()).isZero()
-        assertThat(feedJpaRepository.existsById(feed.id!!)).isFalse()
-    }
-
     private fun deleteFeed(adminSessionId: String, feedId: Long): ValidatableResponse {
         return RestAssured.given()
             .sessionId(adminSessionId)

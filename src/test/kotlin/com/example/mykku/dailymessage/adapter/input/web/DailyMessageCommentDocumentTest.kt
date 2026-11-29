@@ -4,12 +4,14 @@ import com.example.mykku.BaseDocumentTest
 import com.example.mykku.comment.CommentDocumentFields
 import com.example.mykku.comment.CommentFixtures
 import com.example.mykku.comment.application.dto.CommentAuthorResult
+import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.RestDocumentationResponse
 import com.example.mykku.dailymessage.exception.DailyMessageErrorCode
 import com.example.mykku.dailymessage.exception.DailyMessageException
 import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.member.exception.MemberException
+import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -27,6 +29,7 @@ import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.put
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.time.LocalDateTime
 
@@ -676,6 +679,7 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
             )
                 .andDo(documentFilter)
                 .andExpect(status().`is`(409))
+                .andExpect(jsonPath("$.code", equalTo(CommonErrorCode.DATA_INTEGRITY_VIOLATION.code)))
         }
     }
 }

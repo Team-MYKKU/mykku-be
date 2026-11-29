@@ -164,6 +164,117 @@ class LikeDailyMessageCommentPersistenceAdapterTest : BaseRepositoryTest() {
             likeDailyMessageCommentPort.existsByMemberIdAndDailyMessageCommentId(memberId, commentId)
     }
 
+    @Nested
+    @DisplayName("countByCommentIdIn 메서드")
+    inner class CountByCommentIdIn {
+
+        @Test
+        @DisplayName("빈 댓글 ID 목록으로 조회하면 좋아요가 있어도 빈 맵을 반환한다")
+        fun `댓글 좋아요 수 일괄 조회 - 빈 목록`() {
+            like(savedMember, savedComment)
+
+            assertThat(likeDailyMessageCommentPort.countByCommentIdIn(emptyList())).isEmpty()
+        }
+
+        @Test
+        @DisplayName("여러 댓글의 좋아요 수를 댓글별로 센다")
+        fun `댓글 좋아요 수 일괄 조회 - 댓글별 집계`() {
+            val other = saveOtherMember("ldmc-count-a")
+            val another = saveOtherMember("ldmc-count-b")
+            val comment2 = saveComment()
+            listOf(savedMember, other, another).forEach { like(it, savedComment) }
+            like(other, comment2)
+
+            val counts = likeDailyMessageCommentPort.countByCommentIdIn(listOf(savedComment.id!!, comment2.id!!))
+
+            assertThat(counts).isEqualTo(mapOf(savedComment.id!! to 3, comment2.id!! to 1))
+        }
+
+        @Test
+        @DisplayName("좋아요가 없는 댓글은 맵에 키가 없다")
+        fun `댓글 좋아요 수 일괄 조회 - 좋아요 없는 댓글은 키 없음`() {
+            val commentWithoutLike = saveComment()
+            like(savedMember, savedComment)
+
+            val counts = likeDailyMessageCommentPort.countByCommentIdIn(
+                listOf(savedComment.id!!, commentWithoutLike.id!!)
+            )
+
+            assertThat(counts).isEqualTo(mapOf(savedComment.id!! to 1))
+            assertThat(counts).doesNotContainKey(commentWithoutLike.id!!)
+        }
+
+        @Test
+        @DisplayName("조회 대상에 없는 댓글의 좋아요는 세지 않는다")
+        fun `댓글 좋아요 수 일괄 조회 - 조회 대상 외 댓글 제외`() {
+            val other = saveOtherMember("ldmc-count-c")
+            val outOfTarget = saveComment()
+            like(savedMember, savedComment)
+            like(savedMember, outOfTarget)
+            like(other, outOfTarget)
+
+            val counts = likeDailyMessageCommentPort.countByCommentIdIn(listOf(savedComment.id!!))
+
+            assertThat(counts).isEqualTo(mapOf(savedComment.id!! to 1))
+        }
+    }
+
+    @Nested
+    @DisplayName("findLikedCommentIds 메서드")
+    inner class FindLikedCommentIds {
+
+        @Test
+        @DisplayName("빈 댓글 ID 목록으로 조회하면 좋아요가 있어도 빈 집합을 반환한다")
+        fun `좋아요한 댓글 ID 조회 - 빈 목록`() {
+            like(savedMember, savedComment)
+
+            assertThat(likeDailyMessageCommentPort.findLikedCommentIds(savedMember.id, emptyList())).isEmpty()
+        }
+
+        @Test
+        @DisplayName("조회한 회원이 좋아요한 댓글 ID만 반환한다")
+        fun `좋아요한 댓글 ID 조회 - 내 좋아요만`() {
+            val comment2 = saveComment()
+            val notLiked = saveComment()
+            like(savedMember, savedComment)
+            like(savedMember, comment2)
+            val targetIds = listOf(savedComment.id!!, comment2.id!!, notLiked.id!!)
+
+            val likedIds = likeDailyMessageCommentPort.findLikedCommentIds(savedMember.id, targetIds)
+
+            assertThat(likedIds).isEqualTo(setOf(savedComment.id!!, comment2.id!!))
+        }
+
+        @Test
+        @DisplayName("다른 회원의 좋아요와 조회 대상에 없는 댓글은 결과에서 빠진다")
+        fun `좋아요한 댓글 ID 조회 - 다른 회원 좋아요와 대상 외 댓글 제외`() {
+            val other = saveOtherMember("ldmc-liked-a")
+            val likedByOther = saveComment()
+            val outOfTarget = saveComment()
+            like(savedMember, savedComment)
+            like(other, savedComment)
+            like(other, likedByOther)
+            like(savedMember, outOfTarget)
+
+            val likedIds = likeDailyMessageCommentPort.findLikedCommentIds(
+                savedMember.id,
+                listOf(savedComment.id!!, likedByOther.id!!)
+            )
+
+            assertThat(likedIds).isEqualTo(setOf(savedComment.id!!))
+        }
+    }
+
+    private fun saveComment(): DailyMessageCommentJpaEntity =
+        dailyMessageCommentJpaRepository.save(createDailyMessageCommentJpaEntity(savedDailyMessage, savedMember))
+
+    private fun saveOtherMember(name: String): MemberJpaEntity =
+        createAndSaveMember(memberId = name, email = "$name@example.com", socialId = name)
+
+    private fun like(member: MemberJpaEntity, comment: DailyMessageCommentJpaEntity) {
+        likeDailyMessageCommentPort.save(LikeDailyMessageCommentEntity.create(member.id, comment.id!!))
+    }
+
     private fun createDailyMessageJpaEntity(): DailyMessageJpaEntity {
         return DailyMessageJpaEntity(
             title = "테스트 하루덕담",

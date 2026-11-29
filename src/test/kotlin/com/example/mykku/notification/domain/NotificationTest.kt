@@ -45,10 +45,12 @@ class NotificationTest {
         @Test
         @DisplayName("알림 생성시 createdAt과 updatedAt이 설정된다")
         fun `알림 생성 - 시간 설정 검증`() {
+            val beforeCreate = LocalDateTime.now()
             val notification = createNotification()
+            val afterCreate = LocalDateTime.now()
 
-            assertThat(notification.createdAt).isNotNull()
-            assertThat(notification.updatedAt).isNotNull()
+            assertThat(notification.createdAt).isBetween(beforeCreate, afterCreate)
+            assertThat(notification.updatedAt).isEqualTo(notification.createdAt)
         }
 
         @Test

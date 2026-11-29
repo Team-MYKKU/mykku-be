@@ -21,7 +21,9 @@ import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -67,6 +69,22 @@ class CreateCommentActivityPublishTest {
         verify(activityEventPublisher).publish(ActivityEvent(1L, ActivityType.COMMENT_CREATE))
     }
 
+    @Test
+    @DisplayName("같은 덕담의 최상위 댓글에 답글을 작성해도 COMMENT_CREATE 이벤트를 한 번만 발행한다")
+    fun publishesCommentCreateOnceForReply() {
+        whenever(memberRepository.findById(MemberPk.of(1L))).thenReturn(stubMember())
+        whenever(dailyMessageRepository.findById(DailyMessageId.of(3L))).thenReturn(stubDailyMessage())
+        whenever(
+            dailyMessageCommentRepository.findByIdAndDailyMessageId(DailyMessageCommentId.of(7L), DailyMessageId.of(3L))
+        ).thenReturn(stubComment(id = 7L, parentCommentId = null))
+        whenever(dailyMessageCommentRepository.save(any())).thenReturn(stubComment(id = 9L, parentCommentId = 7L))
+
+        useCase.execute(CreateCommentCommand(dailyMessageId = 3L, memberId = 1L, content = "답글", parentCommentId = 7L))
+
+        verify(activityEventPublisher, times(1)).publish(ActivityEvent(1L, ActivityType.COMMENT_CREATE))
+        verifyNoMoreInteractions(activityEventPublisher)
+    }
+
     private fun stubMember(): Member =
         Member.reconstitute(
             id = 1L,
@@ -93,14 +111,16 @@ class CreateCommentActivityPublishTest {
             updatedAt = LocalDateTime.now()
         )
 
-    private fun stubSavedComment(): DailyMessageComment =
+    private fun stubSavedComment(): DailyMessageComment = stubComment(id = 9L, parentCommentId = null)
+
+    private fun stubComment(id: Long, parentCommentId: Long?): DailyMessageComment =
         DailyMessageComment.reconstitute(
-            id = DailyMessageCommentId.of(9L),
+            id = DailyMessageCommentId.of(id),
             dailyMessageId = 3L,
             memberId = 1L,
             content = "댓글",
             likeCount = 0,
-            parentCommentId = null,
+            parentCommentId = parentCommentId,
             createdAt = LocalDateTime.now(),
             updatedAt = LocalDateTime.now()
         )

@@ -6,7 +6,6 @@ import com.example.mykku.role.adapter.input.web.CreateRoleRequest
 import com.example.mykku.role.adapter.input.web.UpdateRoleRequest
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import com.example.mykku.role.application.port.output.MemberRoleRepository
-import com.example.mykku.role.domain.entity.Role
 import com.example.mykku.role.exception.RoleErrorCode
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
@@ -167,6 +166,8 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
             .then()
             .statusCode(200)
             .body("message", equalTo("칭호 삭제 성공"))
+
+        assertThat(roleJpaRepository.findAll().map { it.id }).containsExactlyInAnyOrder(role1.id, role2.id)
     }
 
     @Test
