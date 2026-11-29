@@ -210,6 +210,24 @@ class DailyMessageCommentTest {
 
             assertThat(comment.isOwnedBy(0L)).isFalse()
         }
+
+        @Test
+        @DisplayName("작성자가 탈퇴해 memberId가 null인 댓글은 0·댓글 id·덕담 id 중 어느 memberId와 비교해도 false를 반환한다")
+        fun `소유 여부 - 작성자가 없는 댓글`() {
+            val writtenAt = LocalDateTime.of(2026, 1, 1, 9, 0)
+            val comment = DailyMessageComment.reconstitute(
+                id = DailyMessageCommentId(1L),
+                dailyMessageId = 10L,
+                memberId = null,
+                content = "탈퇴자 댓글",
+                likeCount = 0,
+                parentCommentId = null,
+                createdAt = writtenAt,
+                updatedAt = writtenAt
+            )
+
+            assertThat(listOf(0L, 1L, 10L).map { comment.isOwnedBy(it) }).containsOnly(false)
+        }
     }
 
     @Nested
