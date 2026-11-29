@@ -4,6 +4,7 @@ import com.example.mykku.auth.adapter.output.observation.SessionObservationEvent
 import com.example.mykku.auth.adapter.output.observation.SessionObservationEvent.SessionLoggedOut
 import com.example.mykku.auth.adapter.output.observation.SessionObservationEvent.SessionRefreshed
 import com.example.mykku.auth.adapter.output.observation.SessionObservationEvent.SessionStarted
+import com.example.mykku.auth.adapter.output.observation.SessionObservationKeys.AMBIGUOUS_FAMILY
 import com.example.mykku.auth.adapter.output.observation.SessionObservationKeys.FAMILY_PREFIX
 import com.example.mykku.auth.adapter.output.observation.SessionObservationKeys.NO_TOKEN
 import com.example.mykku.auth.adapter.output.observation.SessionObservationKeys.RECORDS
@@ -29,7 +30,8 @@ class SessionObservationStore(
 
     fun started(event: SessionStarted, budget: RedisCallBudget): Long? {
         val keys = listOf(RECORDS, token(event.accessHash), token(event.refreshHash), family(event.family))
-        val values = listOf(event.family, accessTtl(), refreshTtl(), "${event.memberPk}", at(event), event.refreshHash)
+        val session = listOf("${event.memberPk}", at(event), event.refreshHash, AMBIGUOUS_FAMILY)
+        val values = listOf(event.family, accessTtl(), refreshTtl()) + session
         return limitRedisClient.await(budget, "observe-session-started", target(event)) {
             eval<Long>(it, SessionObservationScripts.STARTED, RScript.ReturnType.INTEGER, keys, values)
         }
@@ -40,7 +42,7 @@ class SessionObservationStore(
         val keys = listOf(RECORDS) + tokens + member(event.memberPk)
         val ttls = listOf(accessTtl(), refreshTtl())
         val session = listOf("${event.memberPk}", at(event), event.refreshHash)
-        val values = ttls + session + listOf(event.candidateFamily, FAMILY_PREFIX)
+        val values = ttls + session + listOf(event.candidateFamily, FAMILY_PREFIX, AMBIGUOUS_FAMILY)
         return limitRedisClient.await(budget, "observe-session-refreshed", target(event)) {
             eval<List<Any>>(it, SessionObservationScripts.REFRESHED, RScript.ReturnType.MULTI, keys, values)
                 .thenApply(RefreshObservation::of)
@@ -51,13 +53,13 @@ class SessionObservationStore(
         val accessHash = event.accessHash ?: return null
         return limitRedisClient.await(budget, "observe-session-logged-out", target(event)) {
             eval<String>(it, SessionObservationScripts.LOGGED_OUT, RScript.ReturnType.VALUE,
-                listOf(token(accessHash)), listOf(FAMILY_PREFIX, at(event)))
+                listOf(token(accessHash)), listOf(FAMILY_PREFIX, at(event), AMBIGUOUS_FAMILY))
         }
     }
 
     fun credentialChanged(event: CredentialChanged, budget: RedisCallBudget): Long? {
         val keys = listOf(RECORDS, member(event.memberPk), event.accessHash?.let(::token) ?: NO_TOKEN)
-        val values = listOf(at(event), event.change.name, refreshTtl())
+        val values = listOf(at(event), event.change.name, refreshTtl(), AMBIGUOUS_FAMILY)
         return limitRedisClient.await(budget, "observe-credential-changed", target(event)) {
             eval<Long>(it, SessionObservationScripts.CREDENTIAL_CHANGED, RScript.ReturnType.INTEGER, keys, values)
         }

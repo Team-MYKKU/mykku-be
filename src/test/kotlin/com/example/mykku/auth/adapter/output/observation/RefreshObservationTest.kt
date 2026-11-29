@@ -13,7 +13,7 @@ class RefreshObservationTest {
         val observed = RefreshObservation.of(listOf(1L, FAMILY, "100", "hash-1", "", "", "", "", 7L, "150"))
 
         assertThat(observed).isEqualTo(
-            RefreshObservation(true, FAMILY, 100L, "hash-1", null, null, null, null, 7L, 150L)
+            RefreshObservation(true, false, FAMILY, 100L, "hash-1", null, null, null, null, 7L, 150L)
         )
         assertThat(RefreshObservation.of(listOf(0L, FAMILY, "", "", "", "", "", "", 1L, "")).rotatedAt).isNull()
     }
@@ -57,7 +57,7 @@ class RefreshObservationTest {
     }
 
     private fun observed(startedAt: Long? = 0L, currentRefresh: String? = "hash-0"): RefreshObservation =
-        RefreshObservation(true, FAMILY, startedAt, currentRefresh, null, null, null, null, 1L, null)
+        RefreshObservation(true, false, FAMILY, startedAt, currentRefresh, null, null, null, null, 1L, null)
 
     private companion object {
         const val FAMILY = "family-1"

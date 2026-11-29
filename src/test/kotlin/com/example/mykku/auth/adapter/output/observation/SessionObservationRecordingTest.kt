@@ -64,6 +64,21 @@ class SessionObservationRecordingTest : SessionObservationTestSupport() {
     }
 
     @Test
+    fun `같은 초에 두 번 로그인해 같은 토큰이 두 세션에 나가면 그 토큰의 갱신은 어느 세션 것인지 정하지 않고 재사용 WARN 없이 INFO만 남긴다`() {
+        emailMember()
+        val (first, second) = sameSecondLogins()
+
+        val logs = observationLogs {
+            refreshed(first.refresh)
+            SessionApi.refresh(second.refresh, mapOf("User-Agent" to REUSING_AGENT)).then().statusCode(200)
+        }
+
+        assertThat(familyOf(first.refresh)).isEqualTo(SessionObservationKeys.AMBIGUOUS_FAMILY)
+        assertThat(logs.warn).isEmpty()
+        assertThat(logs.info).hasSize(2).allSatisfy { assertThat(it).contains("여러 세션으로 발급") }
+    }
+
+    @Test
     fun `회전된 토큰 재사용 WARN은 패밀리의 마지막 회전 뒤 경과 시간을 남겨 동시 갱신 경합과 오래전 회전한 토큰의 재사용을 나눠 볼 수 있다`() {
         emailMember()
         val first = emailLogin()
@@ -228,6 +243,18 @@ class SessionObservationRecordingTest : SessionObservationTestSupport() {
         assertNoRawToken(observationKeys() + observationValues(), listOf(issued, rotated))
     }
 
+    private fun sameSecondLogins(): Pair<IssuedTokens, IssuedTokens> {
+        repeat(SAME_SECOND_TRIES) {
+            awaitNextSecond()
+            val first = emailLogin()
+            val second = emailLogin()
+            if (first.refresh == second.refresh) {
+                return first to second
+            }
+        }
+        throw IllegalStateException("같은 초 안에 두 번 로그인하지 못했습니다")
+    }
+
     private fun loginTokens(): IssuedTokens =
         SessionApi.tokensOf(EmailAuthApi.login(email, OLD_PASSWORD).then().statusCode(200).extract().response())
 
@@ -325,6 +352,7 @@ class SessionObservationRecordingTest : SessionObservationTestSupport() {
         const val COMMIT_FAILURE = "커밋 직전 동기화 실패 주입"
         const val PROCESSING_DELAY_MS = 200L
         const val REUSING_AGENT = "mykku-reuse-agent/1.0"
+        const val SAME_SECOND_TRIES = 3
         val ROTATED_LONG_AGO: Duration = Duration.ofHours(1)
         const val SINCE_ROTATION = "sinceRotationMillis"
         const val SESSION_AGE = "sessionAgeSeconds"

@@ -6,6 +6,7 @@ object SessionObservationKeys {
     const val RECORDS = PREFIX + "records"
     const val FAMILY_PREFIX = PREFIX + "family:"
     const val NO_TOKEN = PREFIX + "token:-"
+    const val AMBIGUOUS_FAMILY = "?ambiguous"
 
     fun token(hash: String): String = PREFIX + "token:" + hash
 

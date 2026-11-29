@@ -4,6 +4,7 @@ import java.time.Duration
 
 data class RefreshObservation(
     val tracked: Boolean,
+    val ambiguous: Boolean,
     val family: String,
     val startedAt: Long?,
     val currentRefresh: String?,
@@ -32,9 +33,12 @@ data class RefreshObservation(
 
     companion object {
         private const val MILLIS_PER_SECOND = 1_000L
+        private const val TRACKED = 1L
+        private const val AMBIGUOUS = 2L
 
         fun of(values: List<Any>): RefreshObservation = RefreshObservation(
-            tracked = (values[0] as Number).toLong() == 1L,
+            tracked = (values[0] as Number).toLong() == TRACKED,
+            ambiguous = (values[0] as Number).toLong() == AMBIGUOUS,
             family = values[1] as String,
             startedAt = (values[2] as String).toLongOrNull(),
             currentRefresh = (values[3] as String).ifEmpty { null },
