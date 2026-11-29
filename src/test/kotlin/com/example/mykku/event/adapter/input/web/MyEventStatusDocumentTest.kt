@@ -9,15 +9,18 @@ import com.example.mykku.event.application.dto.MyEventStatusResult
 import com.example.mykku.event.domain.vo.EventType
 import com.example.mykku.event.exception.EventErrorCode
 import com.example.mykku.event.exception.EventException
-import io.restassured.http.ContentType
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
+import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
+import org.springframework.restdocs.mockmvc.RestDocumentationResultHandler
 import org.springframework.restdocs.payload.FieldDescriptor
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
-import org.springframework.restdocs.restassured.RestDocumentationFilter
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class MyEventStatusDocumentTest : BaseDocumentTest() {
 
@@ -65,14 +68,14 @@ class MyEventStatusDocumentTest : BaseDocumentTest() {
         getMyStatus(documentFilter, ATTENDANCE_EVENT_ID, 404)
     }
 
-    private fun getMyStatus(documentFilter: RestDocumentationFilter, eventId: Long, status: Int) {
-        given(documentFilter)
-            .headers(AUTH_HEADER)
-            .contentType(ContentType.JSON)
-            .`when`()
-            .get("/api/v1/events/{eventId}/my-status", eventId)
-            .then()
-            .statusCode(status)
+    private fun getMyStatus(documentFilter: RestDocumentationResultHandler, eventId: Long, status: Int) {
+        mockMvc.perform(
+            get("/api/v1/events/{eventId}/my-status", eventId)
+                .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+        )
+            .andDo(documentFilter)
+            .andExpect(status().`is`(status))
     }
 
     companion object {

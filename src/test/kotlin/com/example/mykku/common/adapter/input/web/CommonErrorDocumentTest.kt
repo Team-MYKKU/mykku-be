@@ -4,11 +4,16 @@ import com.example.mykku.BaseDocumentTest
 import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.docs.RestDocumentationResponse
-import io.restassured.http.ContentType
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.post
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class CommonErrorDocumentTest : BaseDocumentTest() {
 
@@ -22,12 +27,10 @@ class CommonErrorDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .`when`()
-                .get("/api/v1/members/me")
-                .then()
-                .statusCode(401)
-                .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
+            mockMvc.perform(get("/api/v1/members/me"))
+                .andDo(documentFilter)
+                .andExpect(status().`is`(401))
+                .andExpect(jsonPath("$.code", equalTo(AuthErrorCode.UNAUTHORIZED.code)))
         }
     }
 
@@ -41,14 +44,14 @@ class CommonErrorDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(mapOf("memberId" to "invalid_id!")))
-                .`when`()
-                .post("/api/v1/members/check-id")
-                .then()
-                .statusCode(400)
-                .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+            mockMvc.perform(
+                post("/api/v1/members/check-id")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(mapOf("memberId" to "invalid_id!")))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
+                .andExpect(jsonPath("$.code", equalTo(CommonErrorCode.INVALID_INPUT.code)))
         }
 
         @Test
@@ -57,14 +60,14 @@ class CommonErrorDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .body("{}")
-                .`when`()
-                .post("/api/v1/members/check-id")
-                .then()
-                .statusCode(400)
-                .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+            mockMvc.perform(
+                post("/api/v1/members/check-id")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content("{}")
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
+                .andExpect(jsonPath("$.code", equalTo(CommonErrorCode.INVALID_INPUT.code)))
         }
     }
 
@@ -78,13 +81,13 @@ class CommonErrorDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .queryParam("size", 1001)
-                .`when`()
-                .get("/api/v1/boards/{boardId}/feeds", 1L)
-                .then()
-                .statusCode(400)
-                .body("code", equalTo(CommonErrorCode.INVALID_PAGE_SIZE.code))
+            mockMvc.perform(
+                get("/api/v1/boards/{boardId}/feeds", 1L)
+                    .queryParam("size", "1001")
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
+                .andExpect(jsonPath("$.code", equalTo(CommonErrorCode.INVALID_PAGE_SIZE.code)))
         }
     }
 
@@ -98,14 +101,14 @@ class CommonErrorDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .queryParam("status", "active")
-                .`when`()
-                .get("/api/v1/contests")
-                .then()
-                .statusCode(400)
-                .body("code", equalTo(CommonErrorCode.INVALID_PARAMETER_TYPE.code))
+            mockMvc.perform(
+                get("/api/v1/contests")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .queryParam("status", "active")
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
+                .andExpect(jsonPath("$.code", equalTo(CommonErrorCode.INVALID_PARAMETER_TYPE.code)))
         }
     }
 }

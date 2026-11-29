@@ -9,19 +9,22 @@ import com.example.mykku.feed.application.dto.FeedSearchItemResult
 import com.example.mykku.feed.application.dto.FeedSearchResult
 import com.example.mykku.feed.application.dto.PagedFeedSearchResult
 import com.example.mykku.feed.exception.FeedException
-import io.restassured.http.ContentType
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
+import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
+import org.springframework.restdocs.mockmvc.RestDocumentationResultHandler
 import org.springframework.restdocs.payload.FieldDescriptor
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.ParameterDescriptor
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
-import org.springframework.restdocs.restassured.RestDocumentationFilter
 import java.time.LocalDateTime
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class SearchFeedDocumentTest : BaseDocumentTest() {
 
@@ -89,18 +92,18 @@ class SearchFeedDocumentTest : BaseDocumentTest() {
         }
 
         private fun requestSearchFeeds(
-            documentFilter: RestDocumentationFilter,
+            documentFilter: RestDocumentationResultHandler,
             keyword: String,
             status: Int
         ) {
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .queryParam("keyword", keyword)
-                .`when`()
-                .get("/api/v1/search/feeds")
-                .then()
-                .statusCode(status)
+            mockMvc.perform(
+                get("/api/v1/search/feeds")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .queryParam("keyword", keyword.toString())
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(status))
         }
     }
 
@@ -171,21 +174,21 @@ class SearchFeedDocumentTest : BaseDocumentTest() {
         }
 
         private fun requestSearchBoardFeeds(
-            documentFilter: RestDocumentationFilter,
+            documentFilter: RestDocumentationResultHandler,
             keyword: String,
             status: Int,
             boardId: Long = 2L
         ) {
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .queryParam("keyword", keyword)
-                .queryParam("page", 0)
-                .queryParam("size", 20)
-                .`when`()
-                .get("/api/v1/search/feeds/boards/{boardId}", boardId)
-                .then()
-                .statusCode(status)
+            mockMvc.perform(
+                get("/api/v1/search/feeds/boards/{boardId}", boardId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .queryParam("keyword", keyword.toString())
+                    .queryParam("page", "0")
+                    .queryParam("size", "20")
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(status))
         }
     }
 

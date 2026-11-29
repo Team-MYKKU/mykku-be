@@ -9,15 +9,18 @@ import com.example.mykku.event.exception.EventErrorCode
 import com.example.mykku.event.exception.EventException
 import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.member.exception.MemberException
-import io.restassured.http.ContentType
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
+import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
+import org.springframework.restdocs.mockmvc.RestDocumentationResultHandler
 import org.springframework.restdocs.payload.FieldDescriptor
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
-import org.springframework.restdocs.restassured.RestDocumentationFilter
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class EventGoogleFormDocumentTest : BaseDocumentTest() {
 
@@ -73,21 +76,21 @@ class EventGoogleFormDocumentTest : BaseDocumentTest() {
         getGoogleForm(errorFilter(document("event-type/google-form", "PROFILE_NOT_COMPLETED")), 403)
     }
 
-    private fun errorFilter(builder: RestDocumentationFilterBuilder): RestDocumentationFilter {
+    private fun errorFilter(builder: RestDocumentationFilterBuilder): RestDocumentationResultHandler {
         return builder
             .request(request().applyConfig(apiConfig))
             .response(RestDocumentationResponse.ERROR_RESPONSE)
             .build()
     }
 
-    private fun getGoogleForm(documentFilter: RestDocumentationFilter, status: Int) {
-        given(documentFilter)
-            .headers(AUTH_HEADER)
-            .contentType(ContentType.JSON)
-            .`when`()
-            .get("/api/v1/events/{eventId}/google-form", EVENT_ID)
-            .then()
-            .statusCode(status)
+    private fun getGoogleForm(documentFilter: RestDocumentationResultHandler, status: Int) {
+        mockMvc.perform(
+            get("/api/v1/events/{eventId}/google-form", EVENT_ID)
+                .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+        )
+            .andDo(documentFilter)
+            .andExpect(status().`is`(status))
     }
 
     companion object {

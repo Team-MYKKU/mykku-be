@@ -6,16 +6,19 @@ import com.example.mykku.event.application.dto.MyParticipatedEventResult
 import com.example.mykku.event.application.dto.PagedMyParticipatedEventsResult
 import com.example.mykku.event.domain.vo.EventStatusType
 import com.example.mykku.event.domain.vo.EventWinnerStatus
-import io.restassured.http.ContentType
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
+import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
 import java.time.LocalDateTime
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class MemberEventDocumentTest : BaseDocumentTest() {
 
@@ -109,15 +112,15 @@ class MemberEventDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .param("page", 0)
-                .param("size", 20)
-                .`when`()
-                .get("/api/v1/members/me/events")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/members/me/events")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .queryParam("page", "0")
+                    .queryParam("size", "20")
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -150,15 +153,15 @@ class MemberEventDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .param("page", 0)
-                .param("size", 20)
-                .`when`()
-                .get("/api/v1/members/me/events")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/members/me/events")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .queryParam("page", "0")
+                    .queryParam("size", "20")
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 }

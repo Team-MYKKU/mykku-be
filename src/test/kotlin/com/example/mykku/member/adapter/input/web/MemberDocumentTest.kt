@@ -16,7 +16,6 @@ import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.member.exception.MemberException
 import com.example.mykku.role.application.dto.RoleResult
-import io.restassured.http.ContentType
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -24,10 +23,21 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.doNothing
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.whenever
+import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpMethod
+import org.springframework.http.MediaType
+import org.springframework.mock.web.MockMultipartFile
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.delete
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.patch
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.post
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.put
 import org.springframework.restdocs.payload.FieldDescriptor
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class MemberDocumentTest : BaseDocumentTest() {
 
@@ -122,14 +132,14 @@ class MemberDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .put("/api/v1/members/password")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                put("/api/v1/members/password")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -147,14 +157,14 @@ class MemberDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .put("/api/v1/members/password")
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                put("/api/v1/members/password")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
     }
 
@@ -186,12 +196,12 @@ class MemberDocumentTest : BaseDocumentTest() {
                 .response(profileResponseFields())
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .`when`()
-                .get("/api/v1/members/me")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/members/me")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 
@@ -239,14 +249,14 @@ class MemberDocumentTest : BaseDocumentTest() {
                 .response(profileResponseFields())
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .patch("/api/v1/members/me")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                patch("/api/v1/members/me")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -264,14 +274,14 @@ class MemberDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .patch("/api/v1/members/me")
-                .then()
-                .statusCode(409)
+            mockMvc.perform(
+                patch("/api/v1/members/me")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(409))
         }
 
         @Test
@@ -289,14 +299,14 @@ class MemberDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .patch("/api/v1/members/me")
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                patch("/api/v1/members/me")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -311,14 +321,14 @@ class MemberDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .patch("/api/v1/members/me")
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                patch("/api/v1/members/me")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
     }
 
@@ -379,14 +389,14 @@ class MemberDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", """{"nickname":"새닉네임"}""", "application/json")
-                .multiPart("profileImage", "profile.jpg", "image data".toByteArray(), "image/jpeg")
-                .`when`()
-                .patch("/api/v1/members/me")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                MockMvcRequestBuilders.multipart(HttpMethod.PATCH, "/api/v1/members/me")
+                    .file(MockMultipartFile("request", "file", "application/json", """{"nickname":"새닉네임"}""".toByteArray()))
+                    .file(MockMultipartFile("profileImage", "profile.jpg", "image/jpeg", "image data".toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -399,13 +409,13 @@ class MemberDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", """{"nickname":"중복닉네임"}""", "application/json")
-                .`when`()
-                .patch("/api/v1/members/me")
-                .then()
-                .statusCode(409)
+            mockMvc.perform(
+                MockMvcRequestBuilders.multipart(HttpMethod.PATCH, "/api/v1/members/me")
+                    .file(MockMultipartFile("request", "file", "application/json", """{"nickname":"중복닉네임"}""".toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(409))
         }
 
         @Test
@@ -418,13 +428,13 @@ class MemberDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", """{"nickname":"닉네임!"}""", "application/json")
-                .`when`()
-                .patch("/api/v1/members/me")
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                MockMvcRequestBuilders.multipart(HttpMethod.PATCH, "/api/v1/members/me")
+                    .file(MockMultipartFile("request", "file", "application/json", """{"nickname":"닉네임!"}""".toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -437,14 +447,14 @@ class MemberDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", """{"nickname":"새닉네임"}""", "application/json")
-                .multiPart("profileImage", "profile.bmp", "image data".toByteArray(), "image/bmp")
-                .`when`()
-                .patch("/api/v1/members/me")
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                MockMvcRequestBuilders.multipart(HttpMethod.PATCH, "/api/v1/members/me")
+                    .file(MockMultipartFile("request", "file", "application/json", """{"nickname":"새닉네임"}""".toByteArray()))
+                    .file(MockMultipartFile("profileImage", "profile.bmp", "image/bmp", "image data".toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -457,14 +467,14 @@ class MemberDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", """{"nickname":"새닉네임"}""", "application/json")
-                .multiPart("profileImage", "profile.webp", "not an image".toByteArray(), "image/webp")
-                .`when`()
-                .patch("/api/v1/members/me")
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                MockMvcRequestBuilders.multipart(HttpMethod.PATCH, "/api/v1/members/me")
+                    .file(MockMultipartFile("request", "file", "application/json", """{"nickname":"새닉네임"}""".toByteArray()))
+                    .file(MockMultipartFile("profileImage", "profile.webp", "image/webp", "not an image".toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
     }
 
@@ -519,14 +529,14 @@ class MemberDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/members/setup-profile")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                post("/api/v1/members/setup-profile")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -544,14 +554,14 @@ class MemberDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/members/setup-profile")
-                .then()
-                .statusCode(409)
+            mockMvc.perform(
+                post("/api/v1/members/setup-profile")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(409))
         }
     }
 
@@ -596,14 +606,14 @@ class MemberDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .patch("/api/v1/members/me/member-id")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                patch("/api/v1/members/me/member-id")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -618,14 +628,14 @@ class MemberDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .patch("/api/v1/members/me/member-id")
-                .then()
-                .statusCode(409)
+            mockMvc.perform(
+                patch("/api/v1/members/me/member-id")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(409))
         }
     }
 
@@ -646,12 +656,12 @@ class MemberDocumentTest : BaseDocumentTest() {
                 .response(response())
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .`when`()
-                .delete("/api/v1/members/me")
-                .then()
-                .statusCode(204)
+            mockMvc.perform(
+                delete("/api/v1/members/me")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(204))
         }
     }
 
@@ -690,13 +700,13 @@ class MemberDocumentTest : BaseDocumentTest() {
                 .response(checkIdResponseFields())
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/members/check-id")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                post("/api/v1/members/check-id")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -710,13 +720,13 @@ class MemberDocumentTest : BaseDocumentTest() {
                 .response(checkIdResponseFields())
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/members/check-id")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                post("/api/v1/members/check-id")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 }

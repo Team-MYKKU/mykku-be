@@ -1,11 +1,11 @@
 package com.example.mykku.docs
 
 import org.springframework.http.HttpHeaders
+import org.springframework.restdocs.mockmvc.MockMvcRestDocumentation.document
+import org.springframework.restdocs.mockmvc.RestDocumentationResultHandler
 import org.springframework.restdocs.operation.preprocess.OperationRequestPreprocessor
 import org.springframework.restdocs.operation.preprocess.OperationResponsePreprocessor
 import org.springframework.restdocs.operation.preprocess.Preprocessors
-import org.springframework.restdocs.restassured.RestAssuredRestDocumentation.document
-import org.springframework.restdocs.restassured.RestDocumentationFilter
 import org.springframework.restdocs.snippet.Snippet
 
 class RestDocumentationFilterBuilder(
@@ -25,7 +25,7 @@ class RestDocumentationFilterBuilder(
         return this
     }
 
-    fun build(): RestDocumentationFilter {
+    fun build(): RestDocumentationResultHandler {
         return document(
             identifier,
             REQUEST_PREPROCESSOR,
@@ -36,6 +36,7 @@ class RestDocumentationFilterBuilder(
 
     companion object {
         private val REQUEST_PREPROCESSOR: OperationRequestPreprocessor = Preprocessors.preprocessRequest(
+            QuotedBoundaryMultipartRequest,
             Preprocessors.prettyPrint(),
             Preprocessors.modifyHeaders()
                 .remove(HttpHeaders.HOST)

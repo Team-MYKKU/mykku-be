@@ -7,7 +7,6 @@ import com.example.mykku.notification.application.dto.NotificationResult
 import com.example.mykku.notification.domain.vo.NotificationType
 import com.example.mykku.notification.exception.NotificationErrorCode
 import com.example.mykku.notification.exception.NotificationException
-import io.restassured.http.ContentType
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -17,10 +16,16 @@ import org.mockito.kotlin.any
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
+import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.delete
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.patch
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
 import java.time.LocalDateTime
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class NotificationDocumentTest : BaseDocumentTest() {
 
@@ -158,15 +163,15 @@ class NotificationDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .param("page", "0")
-                .param("size", "20")
-                .`when`()
-                .get("/api/v1/notifications")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/notifications")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .queryParam("page", "0")
+                    .queryParam("size", "20")
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 
@@ -305,15 +310,15 @@ class NotificationDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .param("page", "0")
-                .param("size", "20")
-                .`when`()
-                .get("/api/v1/notifications/unread")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/notifications/unread")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .queryParam("page", "0")
+                    .queryParam("size", "20")
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 
@@ -341,13 +346,13 @@ class NotificationDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/notifications/unread/count")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/notifications/unread/count")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 
@@ -377,13 +382,13 @@ class NotificationDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .patch("/api/v1/notifications/{notificationId}/read", notificationId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                patch("/api/v1/notifications/{notificationId}/read", notificationId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -398,13 +403,13 @@ class NotificationDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .patch("/api/v1/notifications/{notificationId}/read", notificationId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                patch("/api/v1/notifications/{notificationId}/read", notificationId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
 
         @Test
@@ -419,13 +424,13 @@ class NotificationDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .patch("/api/v1/notifications/{notificationId}/read", notificationId)
-                .then()
-                .statusCode(403)
+            mockMvc.perform(
+                patch("/api/v1/notifications/{notificationId}/read", notificationId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(403))
         }
     }
 
@@ -451,13 +456,13 @@ class NotificationDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .patch("/api/v1/notifications/read-all")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                patch("/api/v1/notifications/read-all")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 
@@ -487,13 +492,13 @@ class NotificationDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .delete("/api/v1/notifications/{notificationId}", notificationId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                delete("/api/v1/notifications/{notificationId}", notificationId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -508,13 +513,13 @@ class NotificationDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .delete("/api/v1/notifications/{notificationId}", notificationId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                delete("/api/v1/notifications/{notificationId}", notificationId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
 
         @Test
@@ -529,13 +534,13 @@ class NotificationDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .delete("/api/v1/notifications/{notificationId}", notificationId)
-                .then()
-                .statusCode(403)
+            mockMvc.perform(
+                delete("/api/v1/notifications/{notificationId}", notificationId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(403))
         }
     }
 }
