@@ -10,6 +10,8 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 
 @DisplayName("Member 도메인 엔티티 테스트")
 class MemberTest {
@@ -241,6 +243,13 @@ class MemberTest {
             assertThat(member.memberId).isNull()
             assertThat(member.nickname).isNull()
             assertThat(member.isProfileComplete).isFalse()
+        }
+
+        @ParameterizedTest(name = "{displayName} [memberId={0}, nickname={1} → {2}]")
+        @CsvSource("user1, 닉네임, true", "user1, , false", ", 닉네임, false", ", , false")
+        @DisplayName("값만으로 판정하는 규칙도 아이디와 닉네임이 모두 있을 때만 true다(추첨 대상 판정이 쓴다)")
+        fun `프로필 완료 규칙 - 값으로 판정`(memberId: String?, nickname: String?, expected: Boolean) {
+            assertThat(Member.isProfileComplete(memberId, nickname)).isEqualTo(expected)
         }
     }
 

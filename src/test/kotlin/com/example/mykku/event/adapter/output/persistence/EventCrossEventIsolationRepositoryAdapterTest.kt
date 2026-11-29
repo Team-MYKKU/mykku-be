@@ -2,12 +2,14 @@ package com.example.mykku.event.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.event.adapter.output.persistence.entity.EventAttendanceJpaEntity
+import com.example.mykku.event.adapter.output.persistence.entity.EventEntryJpaEntity
 import com.example.mykku.event.adapter.output.persistence.entity.EventImageJpaEntity
 import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
 import com.example.mykku.event.adapter.output.persistence.entity.EventParticipationJpaEntity
 import com.example.mykku.event.adapter.output.persistence.entity.EventWinnerAnnouncementJpaEntity
 import com.example.mykku.event.adapter.output.persistence.entity.EventWinnerJpaEntity
 import com.example.mykku.event.adapter.output.persistence.repository.EventAttendanceJpaRepository
+import com.example.mykku.event.adapter.output.persistence.repository.EventEntryJpaRepository
 import com.example.mykku.event.adapter.output.persistence.repository.EventImageJpaRepository
 import com.example.mykku.event.adapter.output.persistence.repository.EventJpaRepository
 import com.example.mykku.event.adapter.output.persistence.repository.EventParticipationJpaRepository
@@ -63,6 +65,9 @@ class EventCrossEventIsolationRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
     private lateinit var eventAttendanceJpaRepository: EventAttendanceJpaRepository
+
+    @Autowired
+    private lateinit var eventEntryJpaRepository: EventEntryJpaRepository
 
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
@@ -130,7 +135,7 @@ class EventCrossEventIsolationRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Test
-    @DisplayName("deleteById - 벌크 JPQL로 그 이벤트 행만 지우고 참여·당첨·공지·이미지·출석은 FK CASCADE로 함께 사라지며, 다른 이벤트 행은 그대로다")
+    @DisplayName("deleteById - 벌크 JPQL로 그 이벤트 행만 지우고 참여·당첨·공지·이미지·출석·응모는 FK CASCADE로 함께 사라지며, 다른 이벤트 행은 그대로다")
     fun `deleteById - 대상 이벤트와 그 자식 행만 지운다`() {
         eventRepository.deleteById(EventId(target.id))
         flushAndClear()
@@ -159,6 +164,7 @@ class EventCrossEventIsolationRepositoryAdapterTest : BaseRepositoryTest() {
                 EventAttendanceJpaEntity(eventId = event.id!!, memberId = it.id, attendanceDate = ATTENDED_ON)
             )
         }
+        members.forEach { eventEntryJpaRepository.save(EventEntryJpaEntity(eventId = event.id!!, memberId = it.id)) }
         return SeededEvent(event.id!!, winners)
     }
 
@@ -219,7 +225,8 @@ class EventCrossEventIsolationRepositoryAdapterTest : BaseRepositoryTest() {
             WINNER to "event_id",
             "event_winner_announcement" to "event_id",
             IMAGE to "event_id",
-            "event_attendance" to "event_id"
+            "event_attendance" to "event_id",
+            "event_entry" to "event_id"
         )
         private val STARTED_AT = LocalDateTime.of(2025, 1, 1, 0, 0)
         private val EXPIRED_AT = LocalDateTime.of(2025, 1, 31, 0, 0)

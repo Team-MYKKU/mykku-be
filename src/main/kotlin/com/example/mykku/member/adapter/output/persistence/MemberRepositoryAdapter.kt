@@ -1,6 +1,7 @@
 package com.example.mykku.member.adapter.output.persistence
 
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.member.application.dto.MemberIdentityItem
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.MemberPk
@@ -50,6 +51,11 @@ class MemberRepositoryAdapter(
     override fun findByIds(ids: List<MemberPk>): List<Member> {
         if (ids.isEmpty()) return emptyList()
         return memberJpaRepository.findAllById(ids.map { it.value }).map { it.toDomain() }
+    }
+
+    override fun findIdentitiesByIds(ids: List<MemberPk>): List<MemberIdentityItem> {
+        if (ids.isEmpty()) return emptyList()
+        return memberJpaRepository.findIdentitiesByIdIn(ids.map { it.value })
     }
 
     override fun findByProviderAndSocialId(provider: SocialProvider, socialId: String): Member? {

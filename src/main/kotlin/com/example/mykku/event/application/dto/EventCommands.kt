@@ -72,6 +72,16 @@ data class EnterEventCommand(
     val eventId: Long
 )
 
+data class GetEventEntrantsQuery(
+    val eventId: Long,
+    val pageable: Pageable
+)
+
+data class DrawEventEntrantsQuery(
+    val eventId: Long,
+    val count: Int
+)
+
 data class UpdateEventCommand(
     val eventId: Long,
     val content: EventContent,

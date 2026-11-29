@@ -144,6 +144,18 @@ $ object non-null
 $.message string non-null
 $.data null nullable
 
+## POST /admin/api/v1/events/{eventId}/entrants/draw
+$ object non-null
+$.message string non-null
+$.data object non-null
+$.data.eventId integer non-null
+$.data.entrantCount integer non-null
+$.data.eligibleCount integer non-null
+$.data.winners array non-null
+$.data.winners[] object non-null
+$.data.winners[].memberId string non-null
+$.data.winners[].nickname string non-null
+
 ## PUT /admin/api/v1/events/{eventId}/winner-announcement
 $ object non-null
 $.message string non-null
@@ -336,6 +348,9 @@ $ view
 $ view
 
 ## GET /admin/event/{eventId}/edit
+$ view
+
+## GET /admin/event/{eventId}/entrants
 $ view
 
 ## GET /admin/event/{eventId}/winners

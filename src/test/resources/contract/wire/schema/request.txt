@@ -128,6 +128,11 @@ keepImageUrls kotlin=keepImageUrls type=List<String>? default=none
 newImages kotlin=newImages type=List<file>? default=null
 googleFormUrl kotlin=googleFormUrl type=String? default=null
 
+## POST /admin/api/v1/events/{eventId}/entrants/draw body:json valid
+count kotlin=count type=Int default=none jackson-required=false
+  @Max(message="뽑을 인원(count)은 1명 이상 1000명 이하로 보내야 합니다", value=1000)
+  @Min(message="뽑을 인원(count)은 1명 이상 1000명 이하로 보내야 합니다", value=1)
+
 ## PUT /admin/api/v1/events/{eventId}/winner-announcement body:json valid
 title kotlin=title type=String default=none jackson-required=true
   @NotBlank(message="제목은 필수입니다")

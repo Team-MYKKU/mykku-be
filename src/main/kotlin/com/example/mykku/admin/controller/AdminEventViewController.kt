@@ -8,6 +8,7 @@ import com.example.mykku.event.application.port.input.GetEventTypesByIdsUseCase
 import com.example.mykku.event.application.port.input.GetEventWinnerAnnouncementUseCase
 import com.example.mykku.event.application.port.input.GetEventWinnerSelectionUseCase
 import com.example.mykku.event.domain.vo.EventListFilter
+import com.example.mykku.event.domain.vo.EventType
 import com.example.mykku.event.exception.EventErrorCode
 import com.example.mykku.event.exception.EventException
 import org.springframework.stereotype.Controller
@@ -65,6 +66,7 @@ class AdminEventViewController(
         model.addAttribute("event", selection)
         model.addAttribute("winnerMemberIdsText", selection.winnerMemberIds.joinToString("\n"))
         model.addAttribute("announcement", findAnnouncement(eventId))
+        if (selection.type == EventType.ENTRY) model.addAttribute("entrantCount", selection.entrantCount)
         return "admin/event/winners"
     }
 

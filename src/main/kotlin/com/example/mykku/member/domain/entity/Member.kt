@@ -20,7 +20,7 @@ class Member private constructor(
     var updatedAt: LocalDateTime
 ) {
     val isProfileComplete: Boolean
-        get() = memberId != null && nickname != null
+        get() = isProfileComplete(memberId, nickname)
 
     val hasPlaceholderEmail: Boolean
         get() = socialId != null && provider?.placeholderEmail(socialId) == email
@@ -33,6 +33,8 @@ class Member private constructor(
 
     companion object {
         const val NICKNAME_MAX_LENGTH = 10
+
+        fun isProfileComplete(memberId: String?, nickname: String?): Boolean = memberId != null && nickname != null
         val VALID_NICKNAME_PATTERN = Regex("^[가-힣a-zA-Z0-9\\s]+$")
 
         const val MEMBER_ID_MAX_LENGTH = 16

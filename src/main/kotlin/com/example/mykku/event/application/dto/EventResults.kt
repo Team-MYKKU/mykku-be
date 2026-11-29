@@ -123,7 +123,9 @@ data class EventWinnerSelectionResult(
     val status: EventStatusType,
     val winnerSelectable: Boolean,
     val winnerMemberIds: List<String>,
-    val withdrawnWinnerCount: Int
+    val withdrawnWinnerCount: Int,
+    val type: EventType,
+    val entrantCount: Int
 )
 
 data class EventWinnersResult(

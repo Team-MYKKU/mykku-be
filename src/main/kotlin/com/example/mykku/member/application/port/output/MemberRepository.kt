@@ -1,5 +1,6 @@
 package com.example.mykku.member.application.port.output
 
+import com.example.mykku.member.application.dto.MemberIdentityItem
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.member.domain.vo.SocialProvider
@@ -12,6 +13,7 @@ interface MemberRepository {
     fun assignRoleIfAbsent(id: MemberPk, roleId: Long): Boolean
     fun findById(id: MemberPk): Member?
     fun findByIds(ids: List<MemberPk>): List<Member>
+    fun findIdentitiesByIds(ids: List<MemberPk>): List<MemberIdentityItem>
     fun findByProviderAndSocialId(provider: SocialProvider, socialId: String): Member?
     fun existsByNickname(nickname: String): Boolean
     fun existsByEmail(email: String): Boolean
