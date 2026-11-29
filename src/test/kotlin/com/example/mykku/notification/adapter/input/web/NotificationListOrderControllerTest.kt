@@ -33,6 +33,8 @@ class NotificationListOrderControllerTest : BaseControllerTest() {
     fun setUp() {
         sender = createAndSaveMember(memberId = "sender", email = "sender@example.com", socialId = "sender1")
         receiver = createAndSaveMember(memberId = "receiver", email = "receiver@example.com", socialId = "receiver1")
+        val otherReceiver = createAndSaveMember(memberId = "other", email = "other@example.com", socialId = "other1")
+        saveAt(6, receivedBy = otherReceiver)
         ids = listOf(saveAt(2), saveAt(5), saveAt(1), saveAt(4, isRead = true), saveAt(3))
     }
 
@@ -74,10 +76,10 @@ class NotificationListOrderControllerTest : BaseControllerTest() {
             .body("data.content.id", contains(ids[2]))
     }
 
-    private fun saveAt(second: Long, isRead: Boolean = false): Int {
+    private fun saveAt(second: Long, isRead: Boolean = false, receivedBy: MemberJpaEntity = receiver): Int {
         val notification = notificationJpaRepository.save(
             NotificationJpaEntity(
-                type = NotificationType.FEED_LIKE, sender = sender, receiver = receiver,
+                type = NotificationType.FEED_LIKE, sender = sender, receiver = receivedBy,
                 content = "알림 $second", isRead = isRead
             )
         )
