@@ -1,6 +1,5 @@
 package com.example.mykku.auth.adapter.output.oauth.client
 
-import com.example.mykku.auth.config.OauthHttpClientProperties
 import com.example.mykku.auth.config.RestClientConfig
 import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.auth.exception.AuthException
@@ -33,7 +32,7 @@ import java.io.IOException
 @DisplayName("Google·Kakao·Naver OAuth 클라이언트 요청과 오류 매핑 단위 테스트")
 class OauthClientErrorMappingTest {
 
-    private val builder = RestClientConfig().restClient(OauthHttpClientProperties()).mutate()
+    private val builder = RestClientConfig().restClient().mutate()
     private val server = MockRestServiceServer.bindTo(builder).build()
     private val restClient = builder.build()
 

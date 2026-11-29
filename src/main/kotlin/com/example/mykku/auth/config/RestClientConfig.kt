@@ -12,9 +12,9 @@ import java.time.Duration
 class RestClientConfig {
 
     @Bean
-    fun restClient(properties: OauthHttpClientProperties): RestClient {
+    fun restClient(): RestClient {
         return RestClient.builder()
-            .requestFactory(oauthRequestFactory(properties.connectTimeout, properties.readTimeout))
+            .requestFactory(oauthRequestFactory(OAUTH_CONNECT_TIMEOUT, OAUTH_READ_TIMEOUT))
             .configureMessageConverters { converters ->
                 converters.registerDefaults().withJsonConverter(MappingJackson2HttpMessageConverter())
             }
@@ -22,6 +22,9 @@ class RestClientConfig {
     }
 
     companion object {
+        val OAUTH_CONNECT_TIMEOUT: Duration = Duration.ofSeconds(65)
+        val OAUTH_READ_TIMEOUT: Duration = Duration.ofSeconds(65)
+
         fun oauthRequestFactory(connectTimeout: Duration, readTimeout: Duration): JdkClientHttpRequestFactory {
             val httpClient = HttpClient.newBuilder()
                 .connectTimeout(connectTimeout)

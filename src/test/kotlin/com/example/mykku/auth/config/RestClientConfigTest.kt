@@ -37,7 +37,7 @@ class RestClientConfigTest {
 
     @Test
     fun `외부 요청에 Accept-Encoding 헤더를 붙이지 않는다`() {
-        RestClientConfig().restClient(OauthHttpClientProperties()).get().uri(url()).retrieve().toBodilessEntity()
+        RestClientConfig().restClient().get().uri(url()).retrieve().toBodilessEntity()
 
         assertThat(receivedHeaders.get().containsKey("Accept-Encoding")).isFalse()
     }
