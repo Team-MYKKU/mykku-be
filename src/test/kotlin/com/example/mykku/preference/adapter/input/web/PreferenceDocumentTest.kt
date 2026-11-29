@@ -9,7 +9,6 @@ import com.example.mykku.preference.application.dto.MoodPreferenceResult
 import com.example.mykku.preference.domain.vo.GenreType
 import com.example.mykku.preference.domain.vo.GoodsType
 import com.example.mykku.preference.domain.vo.MoodType
-import io.restassured.http.ContentType
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -18,8 +17,13 @@ import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.`when`
 import org.mockito.kotlin.any
 import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.post
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class PreferenceDocumentTest : BaseDocumentTest() {
 
@@ -59,14 +63,14 @@ class PreferenceDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/preferences/genre")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                post("/api/v1/preferences/genre")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -83,14 +87,14 @@ class PreferenceDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/preferences/genre")
-                .then()
-                .statusCode(409)
+            mockMvc.perform(
+                post("/api/v1/preferences/genre")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(409))
         }
     }
 
@@ -125,13 +129,13 @@ class PreferenceDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/preferences/genre")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/preferences/genre")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 
@@ -171,14 +175,14 @@ class PreferenceDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/preferences/goods")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                post("/api/v1/preferences/goods")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -195,14 +199,14 @@ class PreferenceDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/preferences/goods")
-                .then()
-                .statusCode(409)
+            mockMvc.perform(
+                post("/api/v1/preferences/goods")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(409))
         }
     }
 
@@ -237,13 +241,13 @@ class PreferenceDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/preferences/goods")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/preferences/goods")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 
@@ -283,14 +287,14 @@ class PreferenceDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/preferences/mood")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                post("/api/v1/preferences/mood")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -307,14 +311,14 @@ class PreferenceDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/preferences/mood")
-                .then()
-                .statusCode(409)
+            mockMvc.perform(
+                post("/api/v1/preferences/mood")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(409))
         }
     }
 
@@ -349,13 +353,13 @@ class PreferenceDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/preferences/mood")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/preferences/mood")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 }

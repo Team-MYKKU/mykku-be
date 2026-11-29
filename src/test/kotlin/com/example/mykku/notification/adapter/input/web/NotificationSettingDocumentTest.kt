@@ -4,14 +4,18 @@ import com.example.mykku.BaseDocumentTest
 import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.notification.application.dto.NotificationSettingResult
 import com.example.mykku.notification.domain.vo.NotificationType
-import io.restassured.http.ContentType
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
 import org.mockito.kotlin.any
+import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.patch
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class NotificationSettingDocumentTest : BaseDocumentTest() {
 
@@ -66,13 +70,13 @@ class NotificationSettingDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/notification-settings")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/notification-settings")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 
@@ -129,14 +133,14 @@ class NotificationSettingDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .patch("/api/v1/notification-settings")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                patch("/api/v1/notification-settings")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 }

@@ -9,7 +9,6 @@ import com.example.mykku.role.application.dto.MemberRoleResult
 import com.example.mykku.role.application.dto.RoleResult
 import com.example.mykku.role.exception.RoleErrorCode
 import com.example.mykku.role.exception.RoleException
-import io.restassured.http.ContentType
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -18,9 +17,14 @@ import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.`when`
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.patch
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class RoleDocumentTest : BaseDocumentTest() {
 
@@ -76,13 +80,13 @@ class RoleDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/roles/me")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/roles/me")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 
@@ -121,13 +125,13 @@ class RoleDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/roles")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/roles")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 
@@ -177,13 +181,13 @@ class RoleDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/roles/me/new")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/roles/me/new")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 
@@ -218,13 +222,13 @@ class RoleDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .patch("/api/v1/roles/{memberRoleId}/representative", memberRoleId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                patch("/api/v1/roles/{memberRoleId}/representative", memberRoleId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -240,13 +244,13 @@ class RoleDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .patch("/api/v1/roles/{memberRoleId}/representative", memberRoleId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                patch("/api/v1/roles/{memberRoleId}/representative", memberRoleId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
 
         @Test
@@ -262,13 +266,13 @@ class RoleDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .patch("/api/v1/roles/{memberRoleId}/representative", memberRoleId)
-                .then()
-                .statusCode(403)
+            mockMvc.perform(
+                patch("/api/v1/roles/{memberRoleId}/representative", memberRoleId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(403))
         }
     }
 

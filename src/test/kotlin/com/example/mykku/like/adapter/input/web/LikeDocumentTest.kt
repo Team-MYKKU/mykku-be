@@ -13,7 +13,6 @@ import com.example.mykku.like.application.dto.LikeFeedCommentResult
 import com.example.mykku.like.application.dto.LikeFeedResult
 import com.example.mykku.like.exception.LikeErrorCode
 import com.example.mykku.like.exception.LikeException
-import io.restassured.http.ContentType
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -24,9 +23,15 @@ import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
+import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.delete
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.post
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class LikeDocumentTest : BaseDocumentTest() {
 
@@ -101,15 +106,15 @@ class LikeDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .param("page", "0")
-                .param("size", "20")
-                .`when`()
-                .get("/api/v1/likes/boards")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/likes/boards")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .queryParam("page", "0")
+                    .queryParam("size", "20")
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 
@@ -148,13 +153,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .post("/api/v1/likes/boards/{boardId}", boardId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                post("/api/v1/likes/boards/{boardId}", boardId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -169,13 +174,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .post("/api/v1/likes/boards/{boardId}", boardId)
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                post("/api/v1/likes/boards/{boardId}", boardId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -190,13 +195,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .post("/api/v1/likes/boards/{boardId}", boardId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                post("/api/v1/likes/boards/{boardId}", boardId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
 
         @Test
@@ -211,13 +216,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .post("/api/v1/likes/boards/{boardId}", boardId)
-                .then()
-                .statusCode(409)
+            mockMvc.perform(
+                post("/api/v1/likes/boards/{boardId}", boardId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(409))
         }
     }
 
@@ -249,13 +254,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .delete("/api/v1/likes/boards/{boardId}", boardId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                delete("/api/v1/likes/boards/{boardId}", boardId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -270,13 +275,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .delete("/api/v1/likes/boards/{boardId}", boardId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                delete("/api/v1/likes/boards/{boardId}", boardId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
     }
 
@@ -315,13 +320,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .post("/api/v1/likes/feeds/{feedId}", feedId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                post("/api/v1/likes/feeds/{feedId}", feedId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -336,13 +341,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .post("/api/v1/likes/feeds/{feedId}", feedId)
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                post("/api/v1/likes/feeds/{feedId}", feedId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -357,13 +362,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .post("/api/v1/likes/feeds/{feedId}", feedId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                post("/api/v1/likes/feeds/{feedId}", feedId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
 
         @Test
@@ -378,13 +383,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .post("/api/v1/likes/feeds/{feedId}", feedId)
-                .then()
-                .statusCode(409)
+            mockMvc.perform(
+                post("/api/v1/likes/feeds/{feedId}", feedId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(409))
         }
     }
 
@@ -416,13 +421,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .delete("/api/v1/likes/feeds/{feedId}", feedId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                delete("/api/v1/likes/feeds/{feedId}", feedId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -437,13 +442,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .delete("/api/v1/likes/feeds/{feedId}", feedId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                delete("/api/v1/likes/feeds/{feedId}", feedId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
     }
 
@@ -483,13 +488,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .post("/api/v1/likes/feed-comments/{feedCommentId}", feedCommentId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                post("/api/v1/likes/feed-comments/{feedCommentId}", feedCommentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -504,13 +509,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .post("/api/v1/likes/feed-comments/{feedCommentId}", feedCommentId)
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                post("/api/v1/likes/feed-comments/{feedCommentId}", feedCommentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -525,13 +530,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .post("/api/v1/likes/feed-comments/{feedCommentId}", feedCommentId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                post("/api/v1/likes/feed-comments/{feedCommentId}", feedCommentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
 
         @Test
@@ -546,13 +551,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .post("/api/v1/likes/feed-comments/{feedCommentId}", feedCommentId)
-                .then()
-                .statusCode(409)
+            mockMvc.perform(
+                post("/api/v1/likes/feed-comments/{feedCommentId}", feedCommentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(409))
         }
     }
 
@@ -584,13 +589,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .delete("/api/v1/likes/feed-comments/{feedCommentId}", feedCommentId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                delete("/api/v1/likes/feed-comments/{feedCommentId}", feedCommentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -605,13 +610,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .delete("/api/v1/likes/feed-comments/{feedCommentId}", feedCommentId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                delete("/api/v1/likes/feed-comments/{feedCommentId}", feedCommentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
     }
 
@@ -655,13 +660,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .post("/api/v1/likes/daily-message-comments/{dailyMessageCommentId}", dailyMessageCommentId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                post("/api/v1/likes/daily-message-comments/{dailyMessageCommentId}", dailyMessageCommentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -677,13 +682,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                     .response(RestDocumentationResponse.ERROR_RESPONSE)
                     .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .post("/api/v1/likes/daily-message-comments/{dailyMessageCommentId}", dailyMessageCommentId)
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                post("/api/v1/likes/daily-message-comments/{dailyMessageCommentId}", dailyMessageCommentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -699,13 +704,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                     .response(RestDocumentationResponse.ERROR_RESPONSE)
                     .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .post("/api/v1/likes/daily-message-comments/{dailyMessageCommentId}", dailyMessageCommentId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                post("/api/v1/likes/daily-message-comments/{dailyMessageCommentId}", dailyMessageCommentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
 
         @Test
@@ -721,13 +726,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                     .response(RestDocumentationResponse.ERROR_RESPONSE)
                     .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .post("/api/v1/likes/daily-message-comments/{dailyMessageCommentId}", dailyMessageCommentId)
-                .then()
-                .statusCode(409)
+            mockMvc.perform(
+                post("/api/v1/likes/daily-message-comments/{dailyMessageCommentId}", dailyMessageCommentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(409))
         }
     }
 
@@ -760,13 +765,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .delete("/api/v1/likes/daily-message-comments/{dailyMessageCommentId}", dailyMessageCommentId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                delete("/api/v1/likes/daily-message-comments/{dailyMessageCommentId}", dailyMessageCommentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -782,13 +787,13 @@ class LikeDocumentTest : BaseDocumentTest() {
                     .response(RestDocumentationResponse.ERROR_RESPONSE)
                     .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .delete("/api/v1/likes/daily-message-comments/{dailyMessageCommentId}", dailyMessageCommentId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                delete("/api/v1/likes/daily-message-comments/{dailyMessageCommentId}", dailyMessageCommentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
     }
 }

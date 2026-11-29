@@ -11,15 +11,20 @@ import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.member.exception.MemberException
-import io.restassured.http.ContentType
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
 import org.mockito.kotlin.any
+import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.delete
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.post
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.put
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.time.LocalDateTime
 
 class FeedCommentDocumentTest : BaseDocumentTest() {
@@ -69,14 +74,14 @@ class FeedCommentDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/feeds/{feedId}/comments", feedId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                post("/api/v1/feeds/{feedId}/comments", feedId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -95,14 +100,14 @@ class FeedCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/feeds/{feedId}/comments", feedId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                post("/api/v1/feeds/{feedId}/comments", feedId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
 
         @Test
@@ -121,14 +126,14 @@ class FeedCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/feeds/{feedId}/comments", feedId)
-                .then()
-                .statusCode(403)
+            mockMvc.perform(
+                post("/api/v1/feeds/{feedId}/comments", feedId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(403))
         }
 
         @Test
@@ -147,14 +152,14 @@ class FeedCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/feeds/{feedId}/comments", feedId)
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                post("/api/v1/feeds/{feedId}/comments", feedId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
     }
 
@@ -202,14 +207,14 @@ class FeedCommentDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/feeds/{feedId}/comments", feedId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                post("/api/v1/feeds/{feedId}/comments", feedId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 
@@ -262,14 +267,14 @@ class FeedCommentDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .put("/api/v1/feeds/comments/{commentId}", commentId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                put("/api/v1/feeds/comments/{commentId}", commentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -285,14 +290,14 @@ class FeedCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .put("/api/v1/feeds/comments/{commentId}", commentId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                put("/api/v1/feeds/comments/{commentId}", commentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
 
         @Test
@@ -308,14 +313,14 @@ class FeedCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .put("/api/v1/feeds/comments/{commentId}", commentId)
-                .then()
-                .statusCode(403)
+            mockMvc.perform(
+                put("/api/v1/feeds/comments/{commentId}", commentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(403))
         }
 
         @Test
@@ -331,14 +336,14 @@ class FeedCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .put("/api/v1/feeds/comments/{commentId}", commentId)
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                put("/api/v1/feeds/comments/{commentId}", commentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
     }
 
@@ -369,12 +374,12 @@ class FeedCommentDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .`when`()
-                .delete("/api/v1/feeds/comments/{commentId}", commentId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                delete("/api/v1/feeds/comments/{commentId}", commentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -389,12 +394,12 @@ class FeedCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .`when`()
-                .delete("/api/v1/feeds/comments/{commentId}", commentId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                delete("/api/v1/feeds/comments/{commentId}", commentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
 
         @Test
@@ -409,12 +414,12 @@ class FeedCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .`when`()
-                .delete("/api/v1/feeds/comments/{commentId}", commentId)
-                .then()
-                .statusCode(403)
+            mockMvc.perform(
+                delete("/api/v1/feeds/comments/{commentId}", commentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(403))
         }
     }
 }

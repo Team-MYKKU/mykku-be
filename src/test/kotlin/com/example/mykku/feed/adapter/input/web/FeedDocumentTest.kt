@@ -20,17 +20,25 @@ import com.example.mykku.image.exception.ImageException
 import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.member.exception.MemberException
 import com.example.mykku.role.application.dto.RoleResult
-import io.restassured.http.ContentType
 import java.time.LocalDateTime
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
 import org.mockito.kotlin.any
+import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpMethod
+import org.springframework.http.MediaType
+import org.springframework.mock.web.MockMultipartFile
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.delete
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.multipart
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class FeedDocumentTest : BaseDocumentTest() {
 
@@ -142,14 +150,14 @@ class FeedDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", requestJson, "application/json")
-                .multiPart("images", "test-image.jpg", "image data".toByteArray(), "image/jpeg")
-                .`when`()
-                .post("/api/v1/feeds")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                multipart("/api/v1/feeds")
+                    .file(MockMultipartFile("request", "file", "application/json", requestJson.toByteArray()))
+                    .file(MockMultipartFile("images", "test-image.jpg", "image/jpeg", "image data".toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -169,13 +177,13 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", requestJson, "application/json")
-                .`when`()
-                .post("/api/v1/feeds")
-                .then()
-                .statusCode(403)
+            mockMvc.perform(
+                multipart("/api/v1/feeds")
+                    .file(MockMultipartFile("request", "file", "application/json", requestJson.toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(403))
         }
 
         @Test
@@ -195,13 +203,13 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", requestJson, "application/json")
-                .`when`()
-                .post("/api/v1/feeds")
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                multipart("/api/v1/feeds")
+                    .file(MockMultipartFile("request", "file", "application/json", requestJson.toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
 
         @Test
@@ -218,13 +226,13 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", requestJson, "application/json")
-                .`when`()
-                .post("/api/v1/feeds")
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                multipart("/api/v1/feeds")
+                    .file(MockMultipartFile("request", "file", "application/json", requestJson.toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -244,13 +252,13 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", requestJson, "application/json")
-                .`when`()
-                .post("/api/v1/feeds")
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                multipart("/api/v1/feeds")
+                    .file(MockMultipartFile("request", "file", "application/json", requestJson.toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -267,13 +275,13 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", requestJson, "application/json")
-                .`when`()
-                .post("/api/v1/feeds")
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                multipart("/api/v1/feeds")
+                    .file(MockMultipartFile("request", "file", "application/json", requestJson.toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -293,13 +301,13 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", requestJson, "application/json")
-                .`when`()
-                .post("/api/v1/feeds")
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                multipart("/api/v1/feeds")
+                    .file(MockMultipartFile("request", "file", "application/json", requestJson.toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -319,13 +327,13 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", requestJson, "application/json")
-                .`when`()
-                .post("/api/v1/feeds")
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                multipart("/api/v1/feeds")
+                    .file(MockMultipartFile("request", "file", "application/json", requestJson.toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -345,14 +353,14 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", requestJson, "application/json")
-                .multiPart("images", "empty.jpg", ByteArray(0), "image/jpeg")
-                .`when`()
-                .post("/api/v1/feeds")
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                multipart("/api/v1/feeds")
+                    .file(MockMultipartFile("request", "file", "application/json", requestJson.toByteArray()))
+                    .file(MockMultipartFile("images", "empty.jpg", "image/jpeg", ByteArray(0)))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -372,14 +380,14 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", requestJson, "application/json")
-                .multiPart("images", "image.bmp", "image data".toByteArray(), "image/bmp")
-                .`when`()
-                .post("/api/v1/feeds")
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                multipart("/api/v1/feeds")
+                    .file(MockMultipartFile("request", "file", "application/json", requestJson.toByteArray()))
+                    .file(MockMultipartFile("images", "image.bmp", "image/bmp", "image data".toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -399,14 +407,14 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", requestJson, "application/json")
-                .multiPart("images", "image.webp", "image data".toByteArray(), "image/webp")
-                .`when`()
-                .post("/api/v1/feeds")
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                multipart("/api/v1/feeds")
+                    .file(MockMultipartFile("request", "file", "application/json", requestJson.toByteArray()))
+                    .file(MockMultipartFile("images", "image.webp", "image/webp", "image data".toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
     }
 
@@ -518,13 +526,13 @@ class FeedDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/feeds/{feedId}", feedId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/feeds/{feedId}", feedId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -539,12 +547,12 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/feeds/{feedId}", feedId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                get("/api/v1/feeds/{feedId}", feedId)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
     }
 
@@ -597,13 +605,13 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(response().responseBodyField(*CommentDocumentFields.pageFields()))
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/feeds/{feedId}/comments", feedId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/feeds/{feedId}/comments", feedId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -618,12 +626,12 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/feeds/{feedId}/comments", feedId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                get("/api/v1/feeds/{feedId}/comments", feedId)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
     }
 
@@ -770,14 +778,14 @@ class FeedDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", requestJson, "application/json")
-                .multiPart("images", "new-image.jpg", "image data".toByteArray(), "image/jpeg")
-                .`when`()
-                .patch("/api/v1/feeds/{feedId}", feedId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                MockMvcRequestBuilders.multipart(HttpMethod.PATCH, "/api/v1/feeds/{feedId}", feedId)
+                    .file(MockMultipartFile("request", "file", "application/json", requestJson.toByteArray()))
+                    .file(MockMultipartFile("images", "new-image.jpg", "image/jpeg", "image data".toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -800,13 +808,13 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", requestJson, "application/json")
-                .`when`()
-                .patch("/api/v1/feeds/{feedId}", feedId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                MockMvcRequestBuilders.multipart(HttpMethod.PATCH, "/api/v1/feeds/{feedId}", feedId)
+                    .file(MockMultipartFile("request", "file", "application/json", requestJson.toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
 
         @Test
@@ -829,13 +837,13 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", requestJson, "application/json")
-                .`when`()
-                .patch("/api/v1/feeds/{feedId}", feedId)
-                .then()
-                .statusCode(403)
+            mockMvc.perform(
+                MockMvcRequestBuilders.multipart(HttpMethod.PATCH, "/api/v1/feeds/{feedId}", feedId)
+                    .file(MockMultipartFile("request", "file", "application/json", requestJson.toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(403))
         }
 
         @Test
@@ -858,13 +866,13 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", requestJson, "application/json")
-                .`when`()
-                .patch("/api/v1/feeds/{feedId}", feedId)
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                MockMvcRequestBuilders.multipart(HttpMethod.PATCH, "/api/v1/feeds/{feedId}", feedId)
+                    .file(MockMultipartFile("request", "file", "application/json", requestJson.toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -887,13 +895,13 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", requestJson, "application/json")
-                .`when`()
-                .patch("/api/v1/feeds/{feedId}", feedId)
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                MockMvcRequestBuilders.multipart(HttpMethod.PATCH, "/api/v1/feeds/{feedId}", feedId)
+                    .file(MockMultipartFile("request", "file", "application/json", requestJson.toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -916,13 +924,13 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", requestJson, "application/json")
-                .`when`()
-                .patch("/api/v1/feeds/{feedId}", feedId)
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                MockMvcRequestBuilders.multipart(HttpMethod.PATCH, "/api/v1/feeds/{feedId}", feedId)
+                    .file(MockMultipartFile("request", "file", "application/json", requestJson.toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -945,13 +953,13 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", requestJson, "application/json")
-                .`when`()
-                .patch("/api/v1/feeds/{feedId}", feedId)
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                MockMvcRequestBuilders.multipart(HttpMethod.PATCH, "/api/v1/feeds/{feedId}", feedId)
+                    .file(MockMultipartFile("request", "file", "application/json", requestJson.toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -974,14 +982,14 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", requestJson, "application/json")
-                .multiPart("images", "empty.jpg", ByteArray(0), "image/jpeg")
-                .`when`()
-                .patch("/api/v1/feeds/{feedId}", feedId)
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                MockMvcRequestBuilders.multipart(HttpMethod.PATCH, "/api/v1/feeds/{feedId}", feedId)
+                    .file(MockMultipartFile("request", "file", "application/json", requestJson.toByteArray()))
+                    .file(MockMultipartFile("images", "empty.jpg", "image/jpeg", ByteArray(0)))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -1004,14 +1012,14 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", requestJson, "application/json")
-                .multiPart("images", "image.bmp", "image data".toByteArray(), "image/bmp")
-                .`when`()
-                .patch("/api/v1/feeds/{feedId}", feedId)
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                MockMvcRequestBuilders.multipart(HttpMethod.PATCH, "/api/v1/feeds/{feedId}", feedId)
+                    .file(MockMultipartFile("request", "file", "application/json", requestJson.toByteArray()))
+                    .file(MockMultipartFile("images", "image.bmp", "image/bmp", "image data".toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -1034,14 +1042,14 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .multiPart("request", requestJson, "application/json")
-                .multiPart("images", "image.webp", "image data".toByteArray(), "image/webp")
-                .`when`()
-                .patch("/api/v1/feeds/{feedId}", feedId)
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                MockMvcRequestBuilders.multipart(HttpMethod.PATCH, "/api/v1/feeds/{feedId}", feedId)
+                    .file(MockMultipartFile("request", "file", "application/json", requestJson.toByteArray()))
+                    .file(MockMultipartFile("images", "image.webp", "image/webp", "image data".toByteArray()))
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
     }
 
@@ -1071,13 +1079,13 @@ class FeedDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .delete("/api/v1/feeds/{feedId}", feedId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                delete("/api/v1/feeds/{feedId}", feedId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -1092,13 +1100,13 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .delete("/api/v1/feeds/{feedId}", feedId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                delete("/api/v1/feeds/{feedId}", feedId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
 
         @Test
@@ -1113,13 +1121,13 @@ class FeedDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .delete("/api/v1/feeds/{feedId}", feedId)
-                .then()
-                .statusCode(403)
+            mockMvc.perform(
+                delete("/api/v1/feeds/{feedId}", feedId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(403))
         }
     }
 }

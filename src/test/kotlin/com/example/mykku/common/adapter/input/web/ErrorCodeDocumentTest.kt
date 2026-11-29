@@ -6,10 +6,12 @@ import com.example.mykku.docs.ApiRequestConfig
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
 import org.springframework.restdocs.payload.FieldDescriptor
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class ErrorCodeDocumentTest : BaseDocumentTest() {
 
@@ -41,11 +43,9 @@ class ErrorCodeDocumentTest : BaseDocumentTest() {
                 .response(response().responseBodyField(*errorCodeFields.toTypedArray()))
                 .build()
 
-            given(documentFilter)
-                .`when`()
-                .get("/api/error-codes")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(get("/api/error-codes"))
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 
@@ -68,11 +68,9 @@ class ErrorCodeDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .`when`()
-                .get("/api/error-codes/domains")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(get("/api/error-codes/domains"))
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 
@@ -94,11 +92,9 @@ class ErrorCodeDocumentTest : BaseDocumentTest() {
                 .response(response().responseBodyField(*errorCodeFields.toTypedArray()))
                 .build()
 
-            given(documentFilter)
-                .`when`()
-                .get("/api/error-codes/{domain}", "fanNote")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(get("/api/error-codes/{domain}", "fanNote"))
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -113,11 +109,9 @@ class ErrorCodeDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .`when`()
-                .get("/api/error-codes/{domain}", "unknown")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(get("/api/error-codes/{domain}", "unknown"))
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 }

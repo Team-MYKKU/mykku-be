@@ -9,7 +9,6 @@ import com.example.mykku.dailymessage.application.dto.DailyMessageSummaryResult
 import com.example.mykku.dailymessage.domain.entity.DailyMessage
 import com.example.mykku.dailymessage.exception.DailyMessageErrorCode
 import com.example.mykku.dailymessage.exception.DailyMessageException
-import io.restassured.http.ContentType
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -21,10 +20,13 @@ import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
 import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
 import org.springframework.restdocs.headers.HeaderDocumentation.headerWithName
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.time.LocalDate
 
 class DailyMessageDocumentTest : BaseDocumentTest() {
@@ -129,15 +131,15 @@ class DailyMessageDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .param("date", date.toString())
-                .param("page", "0")
-                .param("size", "20")
-                .`when`()
-                .get("/api/v1/daily-messages")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/daily-messages")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .queryParam("date", date.toString())
+                    .queryParam("page", "0")
+                    .queryParam("size", "20")
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 
@@ -194,13 +196,13 @@ class DailyMessageDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .headers(AUTH_HEADER)
-                .`when`()
-                .get("/api/v1/daily-messages/{id}", dailyMessageId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/daily-messages/{id}", dailyMessageId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -215,12 +217,12 @@ class DailyMessageDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/daily-messages/{id}", dailyMessageId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                get("/api/v1/daily-messages/{id}", dailyMessageId)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
     }
 }

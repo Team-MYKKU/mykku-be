@@ -48,7 +48,9 @@ dependencies {
     testImplementation("org.mockito.kotlin:mockito-kotlin:5.1.0")
     testImplementation("io.rest-assured:rest-assured:5.5.0")
     testImplementation("io.rest-assured:spring-mock-mvc:5.5.0")
-    testImplementation("org.springframework.restdocs:spring-restdocs-restassured")
+    testImplementation("org.springframework.restdocs:spring-restdocs-mockmvc") {
+        exclude(group = "jakarta.servlet", module = "jakarta.servlet-api")
+    }
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     asciidoctorExt("org.springframework.restdocs:spring-restdocs-asciidoctor")
 }

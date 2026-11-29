@@ -10,7 +10,6 @@ import com.example.mykku.dailymessage.exception.DailyMessageErrorCode
 import com.example.mykku.dailymessage.exception.DailyMessageException
 import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.member.exception.MemberException
-import io.restassured.http.ContentType
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -19,9 +18,16 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
 import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.delete
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.post
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.put
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.time.LocalDateTime
 
 class DailyMessageCommentDocumentTest : BaseDocumentTest() {
@@ -75,15 +81,15 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
                 .response(response().responseBodyField(*CommentDocumentFields.pageFields()))
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .param("page", "0")
-                .param("size", "20")
-                .`when`()
-                .get("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .queryParam("page", "0")
+                    .queryParam("size", "20")
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -98,14 +104,14 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .param("page", "0")
-                .param("size", "20")
-                .`when`()
-                .get("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                get("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .queryParam("page", "0")
+                    .queryParam("size", "20")
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
     }
 
@@ -161,14 +167,14 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                post("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -187,14 +193,14 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
-                .then()
-                .statusCode(403)
+            mockMvc.perform(
+                post("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(403))
         }
 
         @Test
@@ -213,14 +219,14 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                post("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
 
         @Test
@@ -239,14 +245,14 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                post("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
     }
 
@@ -301,14 +307,14 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                post("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -327,14 +333,14 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
-                .then()
-                .statusCode(403)
+            mockMvc.perform(
+                post("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(403))
         }
 
         @Test
@@ -353,14 +359,14 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                post("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
 
         @Test
@@ -379,14 +385,14 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                post("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
 
         @Test
@@ -405,14 +411,14 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                post("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -434,14 +440,14 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                post("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
     }
 
@@ -498,14 +504,14 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .put("/api/v1/daily-messages/comments/{commentId}", commentId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                put("/api/v1/daily-messages/comments/{commentId}", commentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -521,14 +527,14 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .put("/api/v1/daily-messages/comments/{commentId}", commentId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                put("/api/v1/daily-messages/comments/{commentId}", commentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
 
         @Test
@@ -544,14 +550,14 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .put("/api/v1/daily-messages/comments/{commentId}", commentId)
-                .then()
-                .statusCode(403)
+            mockMvc.perform(
+                put("/api/v1/daily-messages/comments/{commentId}", commentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(403))
         }
 
         @Test
@@ -567,14 +573,14 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .put("/api/v1/daily-messages/comments/{commentId}", commentId)
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                put("/api/v1/daily-messages/comments/{commentId}", commentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
     }
 
@@ -604,12 +610,12 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .`when`()
-                .delete("/api/v1/daily-messages/comments/{commentId}", commentId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                delete("/api/v1/daily-messages/comments/{commentId}", commentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -624,12 +630,12 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .`when`()
-                .delete("/api/v1/daily-messages/comments/{commentId}", commentId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                delete("/api/v1/daily-messages/comments/{commentId}", commentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
 
         @Test
@@ -644,12 +650,12 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .`when`()
-                .delete("/api/v1/daily-messages/comments/{commentId}", commentId)
-                .then()
-                .statusCode(403)
+            mockMvc.perform(
+                delete("/api/v1/daily-messages/comments/{commentId}", commentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(403))
         }
 
         @Test
@@ -664,12 +670,12 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .`when`()
-                .delete("/api/v1/daily-messages/comments/{commentId}", commentId)
-                .then()
-                .statusCode(409)
+            mockMvc.perform(
+                delete("/api/v1/daily-messages/comments/{commentId}", commentId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(409))
         }
     }
 }
