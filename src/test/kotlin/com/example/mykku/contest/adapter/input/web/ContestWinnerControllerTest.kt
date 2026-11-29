@@ -1,6 +1,7 @@
 package com.example.mykku.contest.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestParticipationJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestWinnerAnnouncementJpaEntity
@@ -10,6 +11,7 @@ import com.example.mykku.contest.adapter.output.persistence.repository.ContestPa
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestWinnerAnnouncementJpaRepository
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestWinnerJpaRepository
 import com.example.mykku.contest.domain.vo.ContestStatusType
+import com.example.mykku.contest.exception.ContestErrorCode
 import java.time.LocalDate
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
@@ -17,7 +19,6 @@ import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntit
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import org.hamcrest.Matchers.equalTo
-import org.hamcrest.Matchers.notNullValue
 import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -58,7 +59,8 @@ class ContestWinnerControllerTest : BaseControllerTest() {
             .then()
             .statusCode(200)
             .body("message", equalTo("수상작 목록을 성공적으로 조회했습니다."))
-            .body("data.contests", notNullValue())
+            .body("data.contests.size()", equalTo(1))
+            .body("data.contests[0].contestId", equalTo(contest.id!!.toInt()))
     }
 
     @Test
@@ -279,6 +281,7 @@ class ContestWinnerControllerTest : BaseControllerTest() {
             .get("/api/v1/contests/my-awards")
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
     }
 
     @Test
@@ -374,6 +377,7 @@ class ContestWinnerControllerTest : BaseControllerTest() {
             .get("/api/v1/contests/{contestId}/winner-announcement", contest.id)
             .then()
             .statusCode(404)
+            .body("code", equalTo(ContestErrorCode.WINNER_ANNOUNCEMENT_NOT_FOUND.code))
     }
 
     private fun createAndSaveContest(

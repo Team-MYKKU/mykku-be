@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.springframework.beans.factory.annotation.Autowired
 import java.time.LocalDate
 
@@ -143,8 +144,24 @@ class LikeDailyMessageCommentPersistenceAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("존재하지 않는 좋아요를 삭제해도 예외가 발생하지 않는다")
         fun `좋아요 삭제 - 존재하지 않는 좋아요`() {
-            likeDailyMessageCommentPort.deleteByMemberIdAndDailyMessageCommentId(savedMember.id, savedComment.id!!)
+            val member2 = createAndSaveMember(memberId = "testMember2", email = "test2@example.com", socialId = "22222")
+            val otherComment = dailyMessageCommentJpaRepository.save(
+                createDailyMessageCommentJpaEntity(savedDailyMessage, savedMember)
+            )
+            likeDailyMessageCommentPort.save(LikeDailyMessageCommentEntity.create(member2.id, savedComment.id!!))
+            likeDailyMessageCommentPort.save(LikeDailyMessageCommentEntity.create(savedMember.id, otherComment.id!!))
+
+            assertDoesNotThrow {
+                likeDailyMessageCommentPort.deleteByMemberIdAndDailyMessageCommentId(savedMember.id, savedComment.id!!)
+            }
+            flushAndClear()
+
+            assertThat(likeExists(member2.id, savedComment.id!!)).isTrue()
+            assertThat(likeExists(savedMember.id, otherComment.id!!)).isTrue()
         }
+
+        private fun likeExists(memberId: Long, commentId: Long): Boolean =
+            likeDailyMessageCommentPort.existsByMemberIdAndDailyMessageCommentId(memberId, commentId)
     }
 
     private fun createDailyMessageJpaEntity(): DailyMessageJpaEntity {

@@ -199,6 +199,24 @@ class FeedTest {
 
             assertThat(feed.isOwnedBy(2L)).isFalse()
         }
+
+        @Test
+        @DisplayName("작성자가 탈퇴해 memberId가 null이면 false를 반환한다")
+        fun `소유 여부 - 탈퇴한 작성자`() {
+            val feed = Feed.reconstitute(
+                id = 1L,
+                title = "제목",
+                content = "내용",
+                likeCount = 0,
+                commentCount = 0,
+                boardId = 1L,
+                memberId = null,
+                createdAt = LocalDateTime.now(),
+                updatedAt = LocalDateTime.now()
+            )
+
+            assertThat(feed.isOwnedBy(1L)).isFalse()
+        }
     }
 
     @Nested

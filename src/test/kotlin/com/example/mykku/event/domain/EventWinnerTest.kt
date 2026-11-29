@@ -89,7 +89,6 @@ class EventWinnerTest {
 
             assertThat(winner.createdAt).isEqualTo(createdAt)
             assertThat(winner.updatedAt).isEqualTo(updatedAt)
-            assertThat(winner.createdAt).isNotEqualTo(winner.updatedAt)
         }
     }
 

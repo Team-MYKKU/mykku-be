@@ -18,7 +18,10 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
+import org.springframework.jdbc.core.JdbcTemplate
+import java.time.LocalDateTime
 
 @DisplayName("FeedCommentRepositoryAdapter 통합 테스트")
 class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
@@ -31,6 +34,9 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
     private lateinit var feedCommentJpaRepository: FeedCommentJpaRepository
+
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
 
     private lateinit var member: MemberJpaEntity
     private lateinit var board: BoardJpaEntity
@@ -61,13 +67,13 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
         )
     }
 
-    private fun saveComments(feedId: FeedId, count: Int) {
-        repeat(count) { index ->
+    private fun saveComments(feedId: FeedId, count: Int): List<Long> {
+        return (0 until count).map { index ->
             feedCommentRepository.save(
                 FeedComment.create(content = "댓글 $index", feedId = feedId, memberId = member.id),
                 feedId,
                 member.id
-            )
+            ).id!!.value
         }
     }
 
@@ -129,6 +135,30 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             val savedComment = feedCommentRepository.save(comment, feedId, member.id)
 
             assertThat(savedComment.likeCount).isEqualTo(0)
+        }
+
+        @Test
+        @DisplayName("기존 id로 저장하면 flush 뒤 DB의 content가 바뀌고 createdAt·부모 댓글·작성자·피드는 그대로다")
+        fun `피드 댓글 저장 - 기존 id로 저장하면 content가 바뀌고 createdAt·부모·작성자·피드가 유지된다`() {
+            val feedId = FeedId.of(feed.id!!)
+            val parent = feedCommentRepository.save(FeedComment.create("부모 댓글", feedId, member.id), feedId, member.id)
+            val stored = saveAndReload(FeedComment.create("원래 답글", feedId, member.id, parent.id))
+
+            feedCommentRepository.save(stored.updateContent("수정된 답글"), feedId, member.id)
+            flushAndClear()
+
+            val reloaded = feedCommentRepository.findById(stored.id!!)!!
+            assertThat(reloaded.content).isEqualTo("수정된 답글")
+            assertThat(reloaded.createdAt).isEqualTo(stored.createdAt)
+            assertThat(reloaded.parentCommentId).isEqualTo(parent.id)
+            assertThat(reloaded.memberId).isEqualTo(member.id)
+            assertThat(reloaded.feedId).isEqualTo(feedId)
+        }
+
+        private fun saveAndReload(comment: FeedComment): FeedComment {
+            val savedId = feedCommentRepository.save(comment, comment.feedId, member.id).id!!
+            flushAndClear()
+            return feedCommentRepository.findById(savedId)!!
         }
     }
 
@@ -203,20 +233,15 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
         @DisplayName("피드의 최상위 댓글 목록을 조회한다")
         fun `최상위 댓글 조회 - 정상 케이스`() {
             val feedId = FeedId.of(feed.id!!)
-            repeat(5) { index ->
-                val comment = FeedComment.create(
-                    content = "댓글 $index",
-                    feedId = feedId,
-                    memberId = member.id
-                )
-                feedCommentRepository.save(comment, feedId, member.id)
-            }
+            val commentIds = saveComments(feedId, 5)
+            spreadCreatedAt(commentIds, listOf(3L, 1L, 5L, 2L, 4L))
 
             val pageable = PageRequest.of(0, 10)
             val result = feedCommentRepository.findByFeedIdAndParentCommentIsNull(feedId, emptySet(), pageable)
 
             assertThat(result.content).hasSize(5)
             assertThat(result.totalElements).isEqualTo(5)
+            assertThat(result.content.map { it.content }).containsExactly("댓글 2", "댓글 4", "댓글 0", "댓글 3", "댓글 1")
         }
 
         @Test
@@ -263,30 +288,19 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("페이지네이션이 정상적으로 동작한다")
         fun `최상위 댓글 조회 - 페이지네이션`() {
-            val feedId = FeedId.of(feed.id!!)
-            repeat(15) { index ->
-                val comment = FeedComment.create(
-                    content = "댓글 $index",
-                    feedId = feedId,
-                    memberId = member.id
-                )
-                feedCommentRepository.save(comment, feedId, member.id)
-            }
+            val commentIds = saveComments(FeedId.of(feed.id!!), 15)
+            spreadCreatedAt(commentIds, listOf(0L, 7L, 14L, 6L, 13L, 5L, 12L, 4L, 11L, 3L, 10L, 2L, 9L, 1L, 8L))
 
-            val firstPage = feedCommentRepository.findByFeedIdAndParentCommentIsNull(
-                feedId,
-                emptySet(),
-                PageRequest.of(0, 10)
-            )
-            val secondPage = feedCommentRepository.findByFeedIdAndParentCommentIsNull(
-                feedId,
-                emptySet(),
-                PageRequest.of(1, 10)
-            )
+            val firstPage = topLevelPage(emptySet(), page = 0, size = 10)
+            val secondPage = topLevelPage(emptySet(), page = 1, size = 10)
 
             assertThat(firstPage.content).hasSize(10)
             assertThat(secondPage.content).hasSize(5)
             assertThat(firstPage.totalPages).isEqualTo(2)
+            assertThat(firstPage.content.map { it.content }).containsExactly(
+                "댓글 2", "댓글 4", "댓글 6", "댓글 8", "댓글 10", "댓글 12", "댓글 14", "댓글 1", "댓글 3", "댓글 5"
+            )
+            assertThat(secondPage.content.map { it.content }).containsExactly("댓글 7", "댓글 9", "댓글 11", "댓글 13", "댓글 0")
         }
     }
 
@@ -727,18 +741,20 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
         @DisplayName("최상위 댓글 페이지는 제외할 회원의 댓글을 빼고 자르며 탈퇴 회원 댓글은 남긴다")
         fun `findByFeedIdAndParentCommentIsNull - 제외할 회원 댓글을 빼고 페이지를 자른다`() {
             val excluded = createAndSaveMember(memberId = "fcpg-excl", email = "fcpg@example.com", socialId = "fcpg")
-            feedCommentJpaRepository.save(FeedCommentJpaEntity(content = "탈퇴자 댓글", feed = feed, member = null))
-            feedCommentJpaRepository.save(FeedCommentJpaEntity(content = "회원 댓글", feed = feed, member = member))
-            feedCommentJpaRepository.save(FeedCommentJpaEntity(content = "제외 댓글", feed = feed, member = excluded))
-
-            val page = feedCommentRepository.findByFeedIdAndParentCommentIsNull(
-                FeedId.of(feed.id!!),
-                setOf(excluded.id),
-                PageRequest.of(0, 20)
+            val comments = listOf(
+                saveComment(null, null, "탈퇴자 댓글"),
+                saveComment(member, null, "회원 댓글"),
+                saveComment(excluded, null, "제외 댓글"),
+                saveComment(member, null, "회원 첫 댓글")
             )
+            spreadCreatedAt(comments.map { it.id!! }, listOf(2L, 3L, 4L, 1L))
 
-            assertThat(page.content.map { it.content }).containsExactlyInAnyOrder("탈퇴자 댓글", "회원 댓글")
-            assertThat(page.totalElements).isEqualTo(2)
+            val firstPage = topLevelPage(setOf(excluded.id), page = 0, size = 2)
+            val secondPage = topLevelPage(setOf(excluded.id), page = 1, size = 2)
+
+            assertThat(firstPage.content.map { it.content }).containsExactly("회원 댓글", "탈퇴자 댓글")
+            assertThat(secondPage.content.map { it.content }).containsExactly("회원 첫 댓글")
+            assertThat(firstPage.totalElements).isEqualTo(3)
         }
 
         @Test
@@ -772,10 +788,13 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             saveComment(member, withdrawnTop)
         }
 
-        private fun saveComment(author: MemberJpaEntity?, parent: FeedCommentJpaEntity?): FeedCommentJpaEntity =
-            feedCommentJpaRepository.save(
-                FeedCommentJpaEntity(content = "댓글", feed = feed, member = author, parentComment = parent)
-            )
+        private fun saveComment(
+            author: MemberJpaEntity?,
+            parent: FeedCommentJpaEntity?,
+            content: String = "댓글"
+        ): FeedCommentJpaEntity = feedCommentJpaRepository.save(
+            FeedCommentJpaEntity(content = content, feed = feed, member = author, parentComment = parent)
+        )
     }
 
     @Nested
@@ -825,5 +844,24 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(firstComments).doesNotContainKey(feed.id!!)
         }
+    }
+
+    private fun topLevelPage(excludedMemberIds: Set<Long>, page: Int, size: Int): Page<FeedComment> =
+        feedCommentRepository.findByFeedIdAndParentCommentIsNull(
+            FeedId.of(feed.id!!),
+            excludedMemberIds,
+            PageRequest.of(page, size)
+        )
+
+    private fun spreadCreatedAt(commentIds: List<Long>, hours: List<Long>) {
+        flushAndClear()
+        commentIds.zip(hours).forEach { (id, hour) ->
+            assertThat(jdbcTemplate.update(UPDATE_CREATED_AT, BASE_TIME.plusHours(hour), id)).isEqualTo(1)
+        }
+    }
+
+    private companion object {
+        const val UPDATE_CREATED_AT = "UPDATE feed_comment SET created_at = ? WHERE id = ?"
+        val BASE_TIME: LocalDateTime = LocalDateTime.of(2026, 1, 1, 9, 0)
     }
 }

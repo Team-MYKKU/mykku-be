@@ -1,46 +1,65 @@
 package com.example.mykku.like.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
+import com.example.mykku.like.adapter.output.persistence.LikeBoardJpaRepository
+import com.example.mykku.like.adapter.output.persistence.entity.LikeBoardJpaEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.domain.vo.SocialProvider
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
+import io.restassured.response.ValidatableResponse
+import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.equalTo
-import org.hamcrest.Matchers.notNullValue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.JdbcTemplate
+import java.time.LocalDateTime
 
 @DisplayName("LikeController 통합 테스트")
 class LikeControllerTest : BaseControllerTest() {
 
+    @Autowired
+    private lateinit var likeBoardJpaRepository: LikeBoardJpaRepository
+
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
+
     @Test
     @DisplayName("게시판 좋아요 목록 조회 - 정상 케이스")
     fun `getLikedBoards - 정상적으로 좋아요한 게시판 목록을 조회한다`() {
-        // given
-        val member = memberJpaRepository.save(
-            MemberJpaEntity(
-                memberId = "testmemberid1",
-                socialId = "member1",
-                provider = SocialProvider.GOOGLE,
-                email = "member1@example.com",
-                nickname = "Member1",
-                role = null,
-                profileImage = ""
-            )
-        )
-        val authHeader = getBearerToken(member.id)
+        val requester = createAndSaveMember(memberId = "likeowner", email = "owner@example.com", socialId = "owner")
+        val other = createAndSaveMember(memberId = "likeother", email = "other@example.com", socialId = "other")
+        val (free, info, qna, review) = BOARDS.map { (title, logo) -> createAndSaveBoard(title, logo) }
+        saveLikes(other, listOf(review to 4L, free to 5L, info to 6L))
+        val (qnaLike, freeLike, infoLike) = saveLikes(requester, listOf(qna to 2L, free to 3L, info to 1L))
 
-        // when & then
+        requestLikedBoards(requester.id)
+            .statusCode(200)
+            .body("message", equalTo("즐겨찾기한 게시판 목록을 성공적으로 조회하였습니다."))
+            .body("data.content.title", contains("자유게시판", "질문게시판", "정보게시판"))
+            .body("data.content.id", contains(freeLike.id!!.toInt(), qnaLike.id!!.toInt(), infoLike.id!!.toInt()))
+            .body("data.content.logo", contains("free.png", "qna.png", "info.png"))
+            .body("data.totalElements", equalTo(3))
+    }
+
+    private fun saveLikes(
+        member: MemberJpaEntity,
+        boardsWithHours: List<Pair<BoardJpaEntity, Long>>
+    ): List<LikeBoardJpaEntity> = boardsWithHours.map { (board, hours) ->
+        val like = likeBoardJpaRepository.save(LikeBoardJpaEntity(member = member, board = board))
+        jdbcTemplate.update(UPDATE_LIKE_BOARD_CREATED_AT, BASE_TIME.plusHours(hours), like.id)
+        like
+    }
+
+    private fun requestLikedBoards(memberPk: Long): ValidatableResponse =
         RestAssured.given()
-            .header("Authorization", authHeader)
+            .headers(createAuthHeaders(memberPk))
             .`when`()
             .get("/api/v1/likes/boards")
             .then()
-            .statusCode(200)
-            .body("message", equalTo("즐겨찾기한 게시판 목록을 성공적으로 조회하였습니다."))
-            .body("data", notNullValue())
-    }
 
     @Test
     @DisplayName("게시판 좋아요 목록 조회 - 인증되지 않은 사용자")
@@ -51,6 +70,7 @@ class LikeControllerTest : BaseControllerTest() {
             .get("/api/v1/likes/boards")
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
     }
 
     @Test
@@ -99,5 +119,16 @@ class LikeControllerTest : BaseControllerTest() {
             .post("/api/v1/likes/boards/{boardId}", 1L)
             .then()
             .statusCode(401)
+    }
+
+    private companion object {
+        val BASE_TIME: LocalDateTime = LocalDateTime.of(2026, 1, 1, 9, 0)
+        const val UPDATE_LIKE_BOARD_CREATED_AT = "UPDATE like_board SET created_at = ? WHERE id = ?"
+        val BOARDS = listOf(
+            "자유게시판" to "free.png",
+            "정보게시판" to "info.png",
+            "질문게시판" to "qna.png",
+            "후기게시판" to "review.png"
+        )
     }
 }

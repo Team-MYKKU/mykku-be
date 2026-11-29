@@ -61,15 +61,6 @@ class EventTest {
         }
 
         @Test
-        @DisplayName("이벤트 생성시 createdAt과 updatedAt이 설정된다")
-        fun `이벤트 생성 - 시간 설정 검증`() {
-            val event = createEvent()
-
-            assertThat(event.createdAt).isNotNull()
-            assertThat(event.updatedAt).isNotNull()
-        }
-
-        @Test
         @DisplayName("설명 없이 이벤트를 생성할 수 있다")
         fun `이벤트 생성 - 설명 없음`() {
             val event = Event.create(

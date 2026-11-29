@@ -1,15 +1,17 @@
 package com.example.mykku.contest.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
 import com.example.mykku.contest.application.port.output.ContestImageRepository
 import com.example.mykku.contest.domain.entity.ContestImage
 import com.example.mykku.contest.domain.vo.ContestId
+import com.example.mykku.contest.exception.ContestErrorCode
 import com.example.mykku.contest.exception.ContestException
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
 
 @DisplayName("ContestImageRepositoryAdapter 통합 테스트")
@@ -49,8 +51,9 @@ class ContestImageRepositoryAdapterTest : BaseRepositoryTest() {
                 contestId = ContestId(999999L)
             )
 
-            assertThatThrownBy { contestImageRepository.save(image) }
-                .isInstanceOf(ContestException::class.java)
+            val exception = assertThrows<ContestException> { contestImageRepository.save(image) }
+
+            assertThat(exception.errorCode).isEqualTo(ContestErrorCode.CONTEST_NOT_FOUND)
         }
     }
 
@@ -109,8 +112,9 @@ class ContestImageRepositoryAdapterTest : BaseRepositoryTest() {
                 )
             )
 
-            assertThatThrownBy { contestImageRepository.saveAll(images) }
-                .isInstanceOf(ContestException::class.java)
+            val exception = assertThrows<ContestException> { contestImageRepository.saveAll(images) }
+
+            assertThat(exception.errorCode).isEqualTo(ContestErrorCode.CONTEST_NOT_FOUND)
         }
     }
 
@@ -173,6 +177,46 @@ class ContestImageRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(images).hasSize(2)
             assertThat(images.all { it.contestId.value == contest1.id }).isTrue()
+        }
+    }
+
+    @Nested
+    @DisplayName("deleteAllByContestId 메서드")
+    inner class DeleteAllByContestIdTest {
+
+        @Test
+        @DisplayName("그 콘테스트의 이미지만 지우고 다른 콘테스트의 이미지는 남긴다")
+        fun `콘테스트 이미지 삭제 - 다른 콘테스트의 이미지는 남는다`() {
+            val target = createAndSaveContest(title = "이미지를 지울 콘테스트")
+            val other = createAndSaveContest(title = "이미지가 남는 콘테스트")
+            saveImages(target, "https://example.com/target1.jpg", "https://example.com/target2.jpg")
+            val keptIds = saveImages(other, "https://example.com/other1.jpg", "https://example.com/other2.jpg")
+
+            contestImageRepository.deleteAllByContestId(ContestId(target.id!!))
+            flushAndClear()
+
+            assertThat(imageIdsOf(target, other)).containsExactlyInAnyOrderElementsOf(keptIds)
+        }
+
+        @Test
+        @DisplayName("없는 콘테스트 ID면 예외 없이 끝나고 있는 콘테스트의 이미지는 그대로 남긴다")
+        fun `콘테스트 이미지 삭제 - 없는 콘테스트 ID는 아무것도 지우지 않는다`() {
+            val contest = createAndSaveContest()
+            val keptIds = saveImages(contest, "https://example.com/image1.jpg", "https://example.com/image2.jpg")
+
+            contestImageRepository.deleteAllByContestId(ContestId(999999L))
+            flushAndClear()
+
+            assertThat(imageIdsOf(contest)).containsExactlyInAnyOrderElementsOf(keptIds)
+        }
+
+        private fun saveImages(contest: ContestJpaEntity, vararg urls: String): List<Long> {
+            val images = urls.mapIndexed { index, url -> ContestImage.create(url, index, ContestId(contest.id!!)) }
+            return contestImageRepository.saveAll(images).map { it.id.value }
+        }
+
+        private fun imageIdsOf(vararg contests: ContestJpaEntity): List<Long> {
+            return contestImageRepository.findByContestIds(contests.map { ContestId(it.id!!) }).map { it.id.value }
         }
     }
 }

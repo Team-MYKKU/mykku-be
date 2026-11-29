@@ -1,6 +1,7 @@
 package com.example.mykku.event.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
 import com.example.mykku.event.adapter.output.persistence.entity.EventParticipationJpaEntity
 import com.example.mykku.event.adapter.output.persistence.entity.EventWinnerAnnouncementJpaEntity
@@ -11,12 +12,12 @@ import com.example.mykku.event.adapter.output.persistence.repository.EventWinner
 import com.example.mykku.event.adapter.output.persistence.repository.EventWinnerJpaRepository
 import com.example.mykku.event.domain.vo.EventStatusType
 import com.example.mykku.event.domain.vo.EventType
+import com.example.mykku.event.exception.EventErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.util.ResponseMaps
 import io.restassured.RestAssured
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.equalTo
-import org.hamcrest.Matchers.notNullValue
 import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -130,6 +131,7 @@ class EventWinnerControllerTest : BaseControllerTest() {
             .get("/api/v1/events/{eventId}/my-winner-status", event.id)
             .then()
             .statusCode(400)
+            .body("code", equalTo(EventErrorCode.WINNER_NOT_ANNOUNCED.code))
     }
 
     @Test
@@ -142,6 +144,7 @@ class EventWinnerControllerTest : BaseControllerTest() {
             .get("/api/v1/events/{eventId}/my-winner-status", event.id)
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
     }
 
     @Test
@@ -171,6 +174,7 @@ class EventWinnerControllerTest : BaseControllerTest() {
             .get("/api/v1/events/my-awards")
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
     }
 
     @Test
@@ -208,6 +212,7 @@ class EventWinnerControllerTest : BaseControllerTest() {
             .get("/api/v1/events/{eventId}/winner-announcement", event.id)
             .then()
             .statusCode(404)
+            .body("code", equalTo(EventErrorCode.WINNER_ANNOUNCEMENT_NOT_FOUND.code))
     }
 
     @ParameterizedTest(name = "{displayName} [{0}]")

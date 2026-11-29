@@ -45,8 +45,6 @@ class BoardRepositoryAdapterTest : BaseRepositoryTest() {
             assertThat(savedBoard.id.value).isGreaterThan(0L)
             assertThat(savedBoard.title).isEqualTo(board.title)
             assertThat(savedBoard.logo).isEqualTo(board.logo)
-            assertThat(savedBoard.createdAt).isNotNull()
-            assertThat(savedBoard.updatedAt).isNotNull()
         }
 
         @Test

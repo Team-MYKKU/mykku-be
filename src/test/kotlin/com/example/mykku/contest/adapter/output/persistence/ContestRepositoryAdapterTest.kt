@@ -13,10 +13,13 @@ import org.assertj.core.api.Assertions.within
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
+import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 
@@ -28,6 +31,9 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
     private lateinit var contestJpaRepository: ContestJpaRepository
+
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
 
     @Nested
     @DisplayName("save 메서드")
@@ -218,35 +224,26 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
         @DisplayName("ACTIVE 상태를 LATEST 정렬로 조회할 수 있다")
         fun findWithPaginationActiveLatest() {
             val now = LocalDateTime.now()
-            val contest1 = createAndSaveContest(title = "콘테스트1", expiredAt = now.plusDays(7))
-            val contest2 = createAndSaveContest(title = "콘테스트2", expiredAt = now.plusDays(7))
+            saveMonthlyContests(expiredAt = now.plusDays(7))
             createAndSaveContest(title = "만료된 콘테스트", expiredAt = now.minusDays(1))
+            flushAndClear()
 
-            val page = contestRepository.findWithPagination(
-                filter = ContestListFilter.ACTIVE,
-                sortType = ContestSortType.LATEST,
-                pageable = PageRequest.of(0, 10),
-                currentTime = now
-            )
+            val page = findFirstPage(ContestListFilter.ACTIVE, ContestSortType.LATEST, now)
 
-            assertThat(page.content.map { it.id.value }).containsExactlyInAnyOrder(contest1.id!!, contest2.id!!)
+            assertThat(page.content.map { it.title }).containsExactlyElementsOf(NEWEST_FIRST)
         }
 
         @Test
         @DisplayName("ACTIVE 상태를 OLDEST 정렬로 조회할 수 있다")
         fun findWithPaginationActiveOldest() {
             val now = LocalDateTime.now()
-            val contest1 = createAndSaveContest(title = "콘테스트1", expiredAt = now.plusDays(7))
-            val contest2 = createAndSaveContest(title = "콘테스트2", expiredAt = now.plusDays(7))
+            saveMonthlyContests(expiredAt = now.plusDays(7))
+            createAndSaveContest(title = "만료된 콘테스트", expiredAt = now.minusDays(1))
+            flushAndClear()
 
-            val page = contestRepository.findWithPagination(
-                filter = ContestListFilter.ACTIVE,
-                sortType = ContestSortType.OLDEST,
-                pageable = PageRequest.of(0, 10),
-                currentTime = now
-            )
+            val page = findFirstPage(ContestListFilter.ACTIVE, ContestSortType.OLDEST, now)
 
-            assertThat(page.content.map { it.id.value }).containsExactlyInAnyOrder(contest1.id!!, contest2.id!!)
+            assertThat(page.content.map { it.title }).containsExactlyElementsOf(NEWEST_FIRST.reversed())
         }
 
         @Test
@@ -290,16 +287,16 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
         @DisplayName("페이지네이션이 올바르게 동작한다")
         fun paginationWorks() {
             val now = LocalDateTime.now()
-            val savedIds = List(15) { index ->
-                createAndSaveContest(title = "콘테스트$index", expiredAt = now.plusDays(7)).id!!
+            val idsNewestFirst = List(15) { index ->
+                saveContestCreatedAt("콘테스트$index", MARCH.minusHours(index.toLong()), now.plusDays(7))
             }
+            flushAndClear()
 
             val firstPage = findLatest(ContestListFilter.ACTIVE, PageRequest.of(0, 10), now)
             val secondPage = findLatest(ContestListFilter.ACTIVE, PageRequest.of(1, 10), now)
 
-            assertThat(firstPage.content).hasSize(10)
-            assertThat((firstPage.content + secondPage.content).map { it.id.value })
-                .containsExactlyInAnyOrderElementsOf(savedIds)
+            assertThat(firstPage.content.map { it.id.value }).containsExactlyElementsOf(idsNewestFirst.take(10))
+            assertThat(secondPage.content.map { it.id.value }).containsExactlyElementsOf(idsNewestFirst.drop(10))
             assertThat(firstPage.totalElements).isEqualTo(15)
         }
 
@@ -369,5 +366,104 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
                 currentTime = now
             )
         }
+    }
+
+    @Nested
+    @DisplayName("findWithPagination 정렬과 마감 경계")
+    inner class FindWithPaginationSortAndBoundaryTest {
+
+        @Test
+        @DisplayName("ACTIVE의 POPULAR는 현재 LATEST와 같은 createdAt 내림차순이다")
+        fun activePopularIsLatestOrder() {
+            val now = LocalDateTime.now()
+            saveMonthlyContests(expiredAt = now.plusDays(7))
+            flushAndClear()
+
+            val popular = findFirstPage(ContestListFilter.ACTIVE, ContestSortType.POPULAR, now)
+            val latest = findFirstPage(ContestListFilter.ACTIVE, ContestSortType.LATEST, now)
+
+            assertThat(popular.content.map { it.title }).containsExactlyElementsOf(NEWEST_FIRST)
+            assertThat(popular.content.map { it.id }).isEqualTo(latest.content.map { it.id })
+            assertThat(popular.totalElements).isEqualTo(latest.totalElements)
+        }
+
+        @ParameterizedTest(name = "{displayName} [{0}]")
+        @EnumSource(ContestSortType::class)
+        @DisplayName("EXPIRED는 sortType과 관계없이 createdAt 내림차순이다")
+        fun expiredIgnoresSortType(sortType: ContestSortType) {
+            val now = LocalDateTime.now()
+            saveMonthlyContests(expiredAt = now.minusDays(1))
+            flushAndClear()
+
+            val page = findFirstPage(ContestListFilter.EXPIRED, sortType, now)
+
+            assertThat(page.content.map { it.title }).containsExactlyElementsOf(NEWEST_FIRST)
+        }
+
+        @ParameterizedTest(name = "{displayName} [{0}]")
+        @EnumSource(ContestSortType::class)
+        @DisplayName("ALL은 sortType과 관계없이 마감 전후를 섞어 createdAt 내림차순이다")
+        fun allIgnoresSortType(sortType: ContestSortType) {
+            val now = LocalDateTime.now()
+            saveContestCreatedAt("2월 등록 마감", FEBRUARY, now.minusDays(1))
+            saveContestCreatedAt("3월 등록 진행중", MARCH, now.plusDays(7))
+            saveContestCreatedAt("1월 등록 진행중", JANUARY, now.plusDays(7))
+            flushAndClear()
+
+            val page = findFirstPage(ContestListFilter.ALL, sortType, now)
+
+            assertThat(page.content.map { it.title }).containsExactly("3월 등록 진행중", "2월 등록 마감", "1월 등록 진행중")
+        }
+
+        @ParameterizedTest(name = "{displayName} [{0}]")
+        @EnumSource(ContestSortType::class)
+        @DisplayName("ACTIVE는 sortType과 관계없이 expiredAt이 현재 시각과 같으면 빼고 1초 뒤 마감은 넣는다")
+        fun activeExcludesExpiredAtEqualToNow(sortType: ContestSortType) {
+            val now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)
+            createAndSaveContest(title = "지금 마감", expiredAt = now)
+            createAndSaveContest(title = "1초 뒤 마감", expiredAt = now.plusSeconds(1))
+            flushAndClear()
+
+            val page = findFirstPage(ContestListFilter.ACTIVE, sortType, now)
+
+            assertThat(page.content.map { it.title }).containsExactly("1초 뒤 마감")
+        }
+
+        @Test
+        @DisplayName("EXPIRED는 expiredAt이 현재 시각과 같으면 넣고 1초 뒤 마감은 뺀다")
+        fun expiredIncludesExpiredAtEqualToNow() {
+            val now = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)
+            createAndSaveContest(title = "지금 마감", expiredAt = now)
+            createAndSaveContest(title = "1초 뒤 마감", expiredAt = now.plusSeconds(1))
+            flushAndClear()
+
+            val page = findFirstPage(ContestListFilter.EXPIRED, ContestSortType.LATEST, now)
+
+            assertThat(page.content.map { it.title }).containsExactly("지금 마감")
+        }
+    }
+
+    private fun saveContestCreatedAt(title: String, createdAt: LocalDateTime, expiredAt: LocalDateTime): Long {
+        val id = createAndSaveContest(title = title, expiredAt = expiredAt).id!!
+        contestJpaRepository.flush()
+        jdbcTemplate.update("UPDATE contest SET created_at = ? WHERE id = ?", createdAt, id)
+        return id
+    }
+
+    private fun saveMonthlyContests(expiredAt: LocalDateTime) {
+        saveContestCreatedAt("2월 등록", FEBRUARY, expiredAt)
+        saveContestCreatedAt("3월 등록", MARCH, expiredAt)
+        saveContestCreatedAt("1월 등록", JANUARY, expiredAt)
+    }
+
+    private fun findFirstPage(filter: ContestListFilter, sortType: ContestSortType, now: LocalDateTime): Page<Contest> {
+        return contestRepository.findWithPagination(filter, sortType, PageRequest.of(0, 10), now)
+    }
+
+    companion object {
+        private val JANUARY = LocalDateTime.of(2026, 1, 15, 9, 0)
+        private val FEBRUARY = LocalDateTime.of(2026, 2, 15, 9, 0)
+        private val MARCH = LocalDateTime.of(2026, 3, 15, 9, 0)
+        private val NEWEST_FIRST = listOf("3월 등록", "2월 등록", "1월 등록")
     }
 }

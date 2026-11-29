@@ -58,6 +58,14 @@ class ContestParticipationRepositoryAdapterTest : BaseRepositoryTest() {
         return contestParticipationJpaRepository.save(participation)
     }
 
+    private fun saveParticipation(contest: ContestJpaEntity, member: MemberJpaEntity): ContestParticipationJpaEntity {
+        return createAndSaveParticipation(contest, member, createAndSaveFeed(member = member))
+    }
+
+    private fun saveMember(no: Int): MemberJpaEntity {
+        return createAndSaveMember(memberId = "member$no", email = "member$no@example.com", socialId = "social$no")
+    }
+
     @Nested
     @DisplayName("save 메서드")
     inner class SaveTest {
@@ -238,18 +246,14 @@ class ContestParticipationRepositoryAdapterTest : BaseRepositoryTest() {
             val shared = createAndSaveContest(title = "함께 참여한 콘테스트")
             val mine = createAndSaveContest(title = "나만 참여한 콘테스트")
             val othersOnly = createAndSaveContest(title = "다른 회원만 참여한 콘테스트")
-            listOf(shared, mine).forEach { participateWithNewFeed(it, member) }
-            listOf(shared, othersOnly).forEach { participateWithNewFeed(it, otherMember) }
+            listOf(shared, mine).forEach { saveParticipation(it, member) }
+            listOf(shared, othersOnly).forEach { saveParticipation(it, otherMember) }
             flushAndClear()
 
             val page = contestParticipationRepository.findContestsByMemberId(member.id, PageRequest.of(0, 10))
 
             assertThat(page.content.map { it.id.value }).containsExactlyInAnyOrder(shared.id!!, mine.id!!)
             assertThat(page.totalElements).isEqualTo(2)
-        }
-
-        private fun participateWithNewFeed(contest: ContestJpaEntity, member: MemberJpaEntity) {
-            createAndSaveParticipation(contest, member, createAndSaveFeed(member = member))
         }
     }
 
@@ -420,7 +424,41 @@ class ContestParticipationRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("빈 목록으로 삭제해도 예외가 발생하지 않는다")
         fun deleteAllEmpty() {
+            val contest = createAndSaveContest(title = "남는 콘테스트")
+            val member = createAndSaveMember()
+            val keptIds = List(2) { saveParticipation(contest, member).id!! }
+
             contestParticipationRepository.deleteAll(emptyList())
+            flushAndClear()
+
+            val page = contestParticipationRepository.findByContestId(ContestId(contest.id!!), PageRequest.of(0, 10))
+            assertThat(page.content.map { it.id.value }).containsExactlyInAnyOrderElementsOf(keptIds)
+        }
+    }
+
+    @Nested
+    @DisplayName("countByContestIds 메서드")
+    inner class CountByContestIdsTest {
+
+        @Test
+        @DisplayName(
+            "요청한 콘테스트마다 참여 행 수(한 회원이 피드 2건으로 참여하면 2건)를 콘테스트 id 키로 주고, " +
+                "참여가 없는 콘테스트와 요청하지 않은 콘테스트는 키가 없다"
+        )
+        fun `콘테스트별 참여 수 - 참여가 있는 요청 콘테스트만 키가 된다`() {
+            val members = (1..2).map { saveMember(it) }
+            val threeEntries = createAndSaveContest(title = "참여 3건 콘테스트")
+            val oneEntry = createAndSaveContest(title = "참여 1건 콘테스트")
+            val noEntry = createAndSaveContest(title = "참여 없는 콘테스트")
+            listOf(members[0], members[0], members[1]).forEach { saveParticipation(threeEntries, it) }
+            saveParticipation(oneEntry, members[0])
+            saveParticipation(createAndSaveContest(title = "요청하지 않은 콘테스트"), members[1])
+            flushAndClear()
+
+            val requested = listOf(threeEntries, oneEntry, noEntry).map { ContestId(it.id!!) }
+            val counts = contestParticipationRepository.countByContestIds(requested)
+
+            assertThat(counts).isEqualTo(mapOf(threeEntries.id!! to 3, oneEntry.id!! to 1))
         }
     }
 }

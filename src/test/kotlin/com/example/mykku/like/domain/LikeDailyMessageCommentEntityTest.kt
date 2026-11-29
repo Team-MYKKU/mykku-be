@@ -40,8 +40,6 @@ class LikeDailyMessageCommentEntityTest {
 
             val afterCreate = LocalDateTime.now()
 
-            assertThat(likeDailyMessageComment.createdAt).isNotNull()
-            assertThat(likeDailyMessageComment.updatedAt).isNotNull()
             assertThat(likeDailyMessageComment.createdAt).isEqualTo(likeDailyMessageComment.updatedAt)
             assertThat(likeDailyMessageComment.createdAt).isBetween(beforeCreate, afterCreate)
         }

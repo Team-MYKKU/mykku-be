@@ -19,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.springframework.beans.factory.annotation.Autowired
 
 @DisplayName("LikeFeedCommentPersistenceAdapter 통합 테스트")
@@ -145,7 +146,18 @@ class LikeFeedCommentPersistenceAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("존재하지 않는 좋아요를 삭제해도 예외가 발생하지 않는다")
         fun `좋아요 삭제 - 존재하지 않는 좋아요`() {
-            likeFeedCommentPort.deleteByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!)
+            val member2 = saveOtherMember("testMember2")
+            val otherComment = saveComment()
+            like(member2, savedComment)
+            like(savedMember, otherComment)
+
+            assertDoesNotThrow {
+                likeFeedCommentPort.deleteByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!)
+            }
+            flushAndClear()
+
+            assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(member2.id, savedComment.id!!)).isTrue()
+            assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(savedMember.id, otherComment.id!!)).isTrue()
         }
     }
 
@@ -169,7 +181,16 @@ class LikeFeedCommentPersistenceAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("빈 목록으로 삭제해도 예외가 발생하지 않는다")
         fun `댓글 좋아요 일괄 삭제 - 빈 목록`() {
-            likeFeedCommentPort.deleteAllByFeedCommentIdIn(emptyList())
+            val member2 = saveOtherMember("testMember2")
+            val comment2 = saveComment()
+            like(savedMember, savedComment)
+            like(member2, comment2)
+
+            assertDoesNotThrow { likeFeedCommentPort.deleteAllByFeedCommentIdIn(emptyList()) }
+            flushAndClear()
+
+            assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!)).isTrue()
+            assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(member2.id, comment2.id!!)).isTrue()
         }
     }
 
@@ -188,5 +209,116 @@ class LikeFeedCommentPersistenceAdapterTest : BaseRepositoryTest() {
             feed = feed,
             member = member
         )
+    }
+
+    @Nested
+    @DisplayName("countByFeedCommentIdIn 메서드")
+    inner class CountByFeedCommentIdIn {
+
+        @Test
+        @DisplayName("빈 댓글 ID 목록으로 조회하면 좋아요가 있어도 빈 맵을 반환한다")
+        fun `댓글 좋아요 수 일괄 조회 - 빈 목록`() {
+            like(savedMember, savedComment)
+
+            assertThat(likeFeedCommentPort.countByFeedCommentIdIn(emptyList())).isEmpty()
+        }
+
+        @Test
+        @DisplayName("여러 댓글의 좋아요 수를 댓글별로 센다")
+        fun `댓글 좋아요 수 일괄 조회 - 정상 케이스`() {
+            val other = saveOtherMember("lfc-count-a")
+            val another = saveOtherMember("lfc-count-b")
+            val comment2 = saveComment()
+            like(savedMember, savedComment)
+            like(other, savedComment)
+            like(another, savedComment)
+            like(other, comment2)
+
+            val counts = likeFeedCommentPort.countByFeedCommentIdIn(listOf(savedComment.id!!, comment2.id!!))
+
+            assertThat(counts).isEqualTo(mapOf(savedComment.id!! to 3, comment2.id!! to 1))
+        }
+
+        @Test
+        @DisplayName("좋아요가 없는 댓글은 맵에 키가 없다")
+        fun `댓글 좋아요 수 일괄 조회 - 좋아요 없는 댓글은 키 없음`() {
+            val commentWithoutLike = saveComment()
+            like(savedMember, savedComment)
+
+            val counts = likeFeedCommentPort.countByFeedCommentIdIn(listOf(savedComment.id!!, commentWithoutLike.id!!))
+
+            assertThat(counts).isEqualTo(mapOf(savedComment.id!! to 1))
+            assertThat(counts).doesNotContainKey(commentWithoutLike.id!!)
+        }
+
+        @Test
+        @DisplayName("조회 대상에 없는 댓글의 좋아요는 세지 않는다")
+        fun `댓글 좋아요 수 일괄 조회 - 조회 대상 외 댓글 제외`() {
+            val other = saveOtherMember("lfc-count-c")
+            val outOfTarget = saveComment()
+            like(savedMember, savedComment)
+            like(savedMember, outOfTarget)
+            like(other, outOfTarget)
+
+            val counts = likeFeedCommentPort.countByFeedCommentIdIn(listOf(savedComment.id!!))
+
+            assertThat(counts).isEqualTo(mapOf(savedComment.id!! to 1))
+        }
+    }
+
+    @Nested
+    @DisplayName("findLikedFeedCommentIds 메서드")
+    inner class FindLikedFeedCommentIds {
+
+        @Test
+        @DisplayName("빈 댓글 ID 목록으로 조회하면 좋아요가 있어도 빈 집합을 반환한다")
+        fun `좋아요한 댓글 ID 조회 - 빈 목록`() {
+            like(savedMember, savedComment)
+
+            assertThat(likeFeedCommentPort.findLikedFeedCommentIds(savedMember.id, emptyList())).isEmpty()
+        }
+
+        @Test
+        @DisplayName("조회한 회원이 좋아요한 댓글 ID만 반환한다")
+        fun `좋아요한 댓글 ID 조회 - 내 좋아요만`() {
+            val comment2 = saveComment()
+            val notLiked = saveComment()
+            like(savedMember, savedComment)
+            like(savedMember, comment2)
+            val targetIds = listOf(savedComment.id!!, comment2.id!!, notLiked.id!!)
+
+            val likedIds = likeFeedCommentPort.findLikedFeedCommentIds(savedMember.id, targetIds)
+
+            assertThat(likedIds).isEqualTo(setOf(savedComment.id!!, comment2.id!!))
+        }
+
+        @Test
+        @DisplayName("다른 회원의 좋아요와 조회 대상에 없는 댓글은 결과에서 빠진다")
+        fun `좋아요한 댓글 ID 조회 - 다른 회원 좋아요와 대상 외 댓글 제외`() {
+            val other = saveOtherMember("lfc-liked-a")
+            val likedByOther = saveComment()
+            val outOfTarget = saveComment()
+            like(savedMember, savedComment)
+            like(other, savedComment)
+            like(other, likedByOther)
+            like(savedMember, outOfTarget)
+
+            val likedIds = likeFeedCommentPort.findLikedFeedCommentIds(
+                savedMember.id,
+                listOf(savedComment.id!!, likedByOther.id!!)
+            )
+
+            assertThat(likedIds).isEqualTo(setOf(savedComment.id!!))
+        }
+    }
+
+    private fun saveComment(): FeedCommentJpaEntity =
+        feedCommentJpaRepository.save(createFeedCommentJpaEntity(savedFeed, savedMember))
+
+    private fun saveOtherMember(name: String): MemberJpaEntity =
+        createAndSaveMember(memberId = name, email = "$name@example.com", socialId = name)
+
+    private fun like(member: MemberJpaEntity, comment: FeedCommentJpaEntity) {
+        likeFeedCommentPort.save(LikeFeedCommentEntity.create(member.id, comment.id!!))
     }
 }

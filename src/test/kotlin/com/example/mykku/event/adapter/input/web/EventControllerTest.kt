@@ -1,6 +1,7 @@
 package com.example.mykku.event.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
 import com.example.mykku.event.adapter.output.persistence.repository.EventJpaRepository
@@ -100,7 +101,7 @@ class EventControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("이벤트 목록 조회 - ACTIVE, EXPIRED, ALL 이외의 status는 400을 반환한다")
+    @DisplayName("이벤트 목록 조회 - status=WINNER_SELECTED는 400 C106을 반환한다")
     fun `getEvents - WINNER_SELECTED 필터는 400을 반환한다`() {
         val member = createAndSaveMember()
         val authHeader = getBearerToken(member.id)
@@ -124,6 +125,7 @@ class EventControllerTest : BaseControllerTest() {
             .get("/api/v1/events")
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
     }
 
     @Test
@@ -140,6 +142,7 @@ class EventControllerTest : BaseControllerTest() {
             .get("/api/v1/events/{eventId}", event.id)
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
     }
 
     @ParameterizedTest(name = "{displayName} [{0}]")
@@ -205,8 +208,7 @@ class EventControllerTest : BaseControllerTest() {
         subTitle: String? = "테스트 부제목",
         description: String? = "테스트 이벤트 설명",
         startedAt: LocalDateTime,
-        expiredAt: LocalDateTime,
-        status: EventStatusType = EventStatusType.ACTIVE
+        expiredAt: LocalDateTime
     ): EventJpaEntity {
         val event = EventJpaEntity(
             title = title,
@@ -214,8 +216,7 @@ class EventControllerTest : BaseControllerTest() {
             description = description,
             startedAt = startedAt,
             expiredAt = expiredAt,
-            thumbnailUrl = "https://example.com/thumbnail.jpg",
-            status = status
+            thumbnailUrl = "https://example.com/thumbnail.jpg"
         )
         return eventJpaRepository.save(event)
     }
