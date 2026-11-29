@@ -1,5 +1,7 @@
 package com.example.mykku.email.adapter.input.web
 
+import ch.qos.logback.classic.Level
+import com.example.mykku.common.redis.LimitRedisClient
 import com.example.mykku.common.redis.RedisCallBudget
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.login
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.resetPassword
@@ -15,6 +17,7 @@ import com.example.mykku.email.exception.EmailAuthErrorCode.VERIFICATION_CODE_EX
 import com.example.mykku.email.limit.VerificationAttemptLimiter
 import com.example.mykku.email.limit.VerificationSubject
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.util.LogCapture
 import io.restassured.response.Response
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
@@ -108,9 +111,11 @@ class VerificationAttemptLimitEnforcementTest : EmailAuthLimitControllerTestSupp
         val fifth = attemptLimiter.begin(VerificationSubject(email, SIGNUP), oldCode, budget)
 
         val newCode = resendUntilDifferent(oldCode)
-        attemptLimiter.fail(fifth, budget)
+        val skippedLimitCalls = limitClientWarnings { attemptLimiter.fail(fifth, budget) }
 
         assertThat(fifth.attempts).isEqualTo(5L)
+        assertThat(skippedLimitCalls).isEmpty()
+        assertThat(counterValue(limitKeys().single { it.contains(":failure:") })).isEqualTo("5")
         assertThat(storedCode(email, SIGNUP)).isEqualTo(newCode)
         record(verifyCode(email, newCode, SIGNUP)).then().statusCode(200)
     }
@@ -198,6 +203,12 @@ class VerificationAttemptLimitEnforcementTest : EmailAuthLimitControllerTestSupp
         (1..failures).forEach { record(verifyCode(email, wrongCodeFor(code, it), SIGNUP)).then().statusCode(400) }
         return code
     }
+
+    private fun limitClientWarnings(call: () -> Unit): List<String> =
+        LogCapture(LimitRedisClient::class.java).use { logs ->
+            call()
+            logs.messages(Level.WARN)
+        }
 
     private fun resendUntilDifferent(oldCode: String): String {
         repeat(MAX_RESENDS) {
