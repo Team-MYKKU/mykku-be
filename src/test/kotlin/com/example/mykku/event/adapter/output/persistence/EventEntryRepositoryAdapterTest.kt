@@ -4,9 +4,11 @@ import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
 import com.example.mykku.event.adapter.output.persistence.repository.EventEntryJpaRepository
 import com.example.mykku.event.adapter.output.persistence.repository.EventJpaRepository
+import com.example.mykku.event.application.dto.EventEntrantItem
 import com.example.mykku.event.application.port.output.EventEntryRepository
 import com.example.mykku.event.application.port.output.EventRepository
 import com.example.mykku.event.domain.entity.EventEntry
+import com.example.mykku.event.domain.vo.EventEntryId
 import com.example.mykku.event.domain.vo.EventId
 import com.example.mykku.event.domain.vo.EventType
 import com.example.mykku.event.exception.EventErrorCode
@@ -216,23 +218,40 @@ class EventEntryRepositoryAdapterTest : BaseRepositoryTest() {
         }
 
         @Test
-        @DisplayName("응모자 페이지는 응모 id 오름차순이고 탈퇴자 행(회원 없음)도 담으며, 전체 건수는 그 이벤트의 응모 수다")
-        fun `응모자 페이지 - 응모 순서와 건수`() {
+        @DisplayName("응모자 페이지는 응모 id 오름차순이고 탈퇴자 행(회원 없음)도 담으며, 응모 시각은 저장된 created_at이고 전체 건수는 그 이벤트의 응모 수다")
+        fun `응모자 페이지 - 응모 순서·시각·건수`() {
             val (first, second, withdrawn) = listOf("p1", "p2", "p3").map { saveMember(it) }
-            val saved = listOf(second, withdrawn, first).map { eventEntryRepository.save(entry(event, it)) }
+            val ids = listOf(second, withdrawn, first).map { eventEntryRepository.save(entry(event, it)).id }
             eventEntryRepository.save(entry(saveEvent("다른 이벤트"), member))
-            memberJpaRepository.deleteById(withdrawn.id)
-            flushAndClear()
+            withdrawAndStampEnteredAt(withdrawn, ids)
 
-            val firstPage = eventEntryRepository.findByEventId(eventId(event), PageRequest.of(0, 2))
-            val lastPage = eventEntryRepository.findByEventId(eventId(event), PageRequest.of(1, 2))
+            val firstPage = eventEntryRepository.findEntrants(eventId(event), PageRequest.of(0, 2))
+            val lastPage = eventEntryRepository.findEntrants(eventId(event), PageRequest.of(1, 2))
 
-            assertThat(firstPage.content.map { it.id }).containsExactly(saved[0].id, saved[1].id)
-            assertThat(firstPage.content.map { it.memberId }).containsExactly(second.id, null)
-            assertThat(lastPage.content.map { it.memberId }).containsExactly(first.id)
+            assertThat(firstPage.content).containsExactly(
+                EventEntrantItem(ids[0].value, second.id, enteredAt(0)),
+                EventEntrantItem(ids[1].value, null, enteredAt(1))
+            )
+            assertThat(lastPage.content).containsExactly(EventEntrantItem(ids[2].value, first.id, enteredAt(2)))
             assertThat(firstPage.totalElements).isEqualTo(3)
             assertThat(firstPage.totalPages).isEqualTo(2)
         }
+    }
+
+    @Test
+    @DisplayName("응모·출석 유니크 위반 판별에 쓰는 제약 이름은 실제 스키마의 두 테이블 유니크 제약 이름과 같다")
+    fun `제약 이름 - 실제 스키마`() {
+        val uniqueKeys = jdbcTemplate.queryForList(
+            "SELECT DISTINCT CONCAT(TABLE_NAME, '.', CONSTRAINT_NAME) FROM information_schema.TABLE_CONSTRAINTS " +
+                "WHERE TABLE_SCHEMA = DATABASE() AND CONSTRAINT_TYPE = 'UNIQUE' " +
+                "AND TABLE_NAME IN ('event_attendance', 'event_entry')",
+            String::class.java
+        )
+
+        assertThat(uniqueKeys).containsExactlyInAnyOrder(
+            "event_attendance.${EventUniqueKey.ATTENDANCE.constraintName}",
+            "event_entry.${EventUniqueKey.ENTRY.constraintName}"
+        )
     }
 
     private fun entry(event: EventJpaEntity, member: MemberJpaEntity): EventEntry {
@@ -240,6 +259,17 @@ class EventEntryRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     private fun eventId(event: EventJpaEntity): EventId = EventId(event.id!!)
+
+    private fun withdrawAndStampEnteredAt(withdrawn: MemberJpaEntity, ids: List<EventEntryId>) {
+        flushAndClear()
+        memberJpaRepository.deleteById(withdrawn.id)
+        flushAndClear()
+        ids.forEachIndexed { minute, id ->
+            jdbcTemplate.update("UPDATE event_entry SET created_at = ? WHERE id = ?", enteredAt(minute), id.value)
+        }
+    }
+
+    private fun enteredAt(minute: Int): LocalDateTime = ENTERED_AT.plusMinutes(minute.toLong())
 
     private fun rowsOf(event: EventJpaEntity): Int {
         return jdbcTemplate.queryForObject(
@@ -267,5 +297,6 @@ class EventEntryRepositoryAdapterTest : BaseRepositoryTest() {
 
     companion object {
         private const val MISSING_ID = 999_999L
+        private val ENTERED_AT: LocalDateTime = LocalDateTime.of(2026, 12, 1, 10, 0, 0, 123_456_000)
     }
 }

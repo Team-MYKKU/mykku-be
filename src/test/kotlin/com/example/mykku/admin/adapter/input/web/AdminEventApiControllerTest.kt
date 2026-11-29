@@ -534,7 +534,7 @@ class AdminEventApiControllerTest : BaseControllerTest() {
 
         assertThat(messages).hasSize(2)
         assertThat(messages[0])
-            .contains("id=${attended.id}, ", "participations=1, winners=1, attendances=2, entries=2, ")
+            .contains("id=${attended.id}, ", "participations=2, winners=1, attendances=2, entries=3, ")
         assertThat(messages[1])
             .contains("id=${empty.id}, ", "participations=0, winners=0, attendances=0, entries=0, ")
     }
@@ -760,11 +760,14 @@ class AdminEventApiControllerTest : BaseControllerTest() {
 
     private fun seedLoggedRecords(adminSessionId: String, eventId: Long) {
         val member = createAndSaveMember(memberId = "memberA", email = "a@example.com", socialId = "a1")
-        val other = createAndSaveMember(memberId = "memberB", email = "b@example.com", socialId = "b1")
+        val others = listOf("memberB", "memberC").map {
+            createAndSaveMember(memberId = it, email = "$it@example.com", socialId = "$it-social")
+        }
         putWinners(adminSessionId, eventId, listOf("memberA")).statusCode(200)
         insertAttendance(eventId, member.id, "2026-12-01")
         insertAttendance(eventId, member.id, "2026-12-02")
-        listOf(member, other).forEach { insertEntry(eventId, it.id) }
+        (others + member).forEach { insertEntry(eventId, it.id) }
+        insertParticipation(eventId, others.first().id)
     }
 
     private fun seedChildRows(adminSessionId: String, eventId: Long, memberPk: Long) {
@@ -797,6 +800,15 @@ class AdminEventApiControllerTest : BaseControllerTest() {
             eventId,
             memberPk,
             date
+        )
+    }
+
+    private fun insertParticipation(eventId: Long, memberPk: Long) {
+        jdbcTemplate.update(
+            "INSERT INTO event_participation (member_id, event_id, created_at, updated_at) " +
+                "VALUES (?, ?, NOW(6), NOW(6))",
+            memberPk,
+            eventId
         )
     }
 

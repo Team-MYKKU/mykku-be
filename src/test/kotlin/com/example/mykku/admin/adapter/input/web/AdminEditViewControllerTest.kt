@@ -116,6 +116,18 @@ class AdminEditViewControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("ENTRY 이벤트 수정 화면은 유형을 '응모'로 읽기 전용으로 보이고, 구글폼 링크 입력과 출석 기간 경고가 없다")
+    fun `event editPage - 응모 유형`() {
+        val entry = saveTypedEvent(EventType.ENTRY, null)
+
+        getPage("/admin/event/${entry.id}/edit")
+            .statusCode(200)
+            .body(containsString("id=\"eventType\" value=\"응모\" data-event-type=\"ENTRY\" readonly"))
+            .body(not(containsString("id=\"googleFormUrl\"")))
+            .body(not(containsString("id=\"attendance-period-notice\"")))
+    }
+
+    @Test
     @DisplayName("수상자를 선정한 콘테스트 수정 화면은 기간·태그를 잠그고 현재 태그를 채운다")
     fun `contest editPage - 선정 후 잠금`() {
         val contest = contestJpaRepository.save(

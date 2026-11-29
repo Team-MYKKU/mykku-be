@@ -176,7 +176,7 @@ class EventAttendanceDocumentTest : BaseDocumentTest() {
             fieldWithPath("data.attendance.consecutiveAttendanceDays").type(JsonFieldType.NUMBER)
                 .description("연속 출석 일수 (오늘부터 하루씩 거꾸로 끊김 없이 이어진 출석 날짜 수. 하루라도 빠지면 다시 1부터)"),
             fieldWithPath("data.entry").type(JsonFieldType.OBJECT)
-                .description("내 응모 상태. 응모(ENTRY) 유형 이벤트에서만 값이 있음(응모 기능 출시 후). 출석 응답에서는 항상 null")
+                .description("내 응모 상태. 응모(ENTRY) 유형 이벤트에서만 값이 있음. 출석 응답에서는 항상 null")
                 .optional(),
             fieldWithPath("data.entry.hasEntered").type(JsonFieldType.BOOLEAN)
                 .description("이미 응모했는지 (응모 유형에서만)")

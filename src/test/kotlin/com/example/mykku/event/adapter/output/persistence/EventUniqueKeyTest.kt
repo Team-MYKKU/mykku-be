@@ -3,7 +3,6 @@ package com.example.mykku.event.adapter.output.persistence
 import org.assertj.core.api.Assertions.assertThat
 import org.hibernate.exception.ConstraintViolationException
 import org.junit.jupiter.api.DisplayName
-import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.EnumSource
@@ -63,13 +62,6 @@ class EventUniqueKeyTest {
         val wrapped = RuntimeException("outer", violation(key.constraintName))
 
         assertThat(key.isViolatedBy(wrapped)).isTrue()
-    }
-
-    @Test
-    @DisplayName("제약 이름은 마이그레이션의 유니크 제약 이름과 같다(V35 출석, V36 응모)")
-    fun `제약 이름`() {
-        assertThat(EventUniqueKey.ATTENDANCE.constraintName).isEqualTo("uk_event_attendance_event_member_date")
-        assertThat(EventUniqueKey.ENTRY.constraintName).isEqualTo("uk_event_entry_event_member")
     }
 
     private fun violation(constraintName: String?): DataIntegrityViolationException {
