@@ -638,7 +638,7 @@ class S3ImageUploadServiceTest {
     }
 
     @Test
-    @DisplayName("한 묶음 호출이 예외로 실패해도 다음 묶음을 지우고, 실패한 묶음의 키 수를 WARN 로그로 남긴다")
+    @DisplayName("한 묶음 호출이 예외로 실패해도 다음 묶음을 지우고, 실패한 묶음의 키 수와 키 목록을 WARN 로그로 남긴다")
     fun `일괄 삭제 - 묶음 실패 뒤 다음 묶음 계속`() {
         whenever(s3Client.deleteObjects(any<DeleteObjectsRequest>()))
             .thenThrow(SdkClientException.create("연결 실패"))
@@ -650,7 +650,8 @@ class S3ImageUploadServiceTest {
         }
 
         verify(s3Client, times(2)).deleteObjects(any<DeleteObjectsRequest>())
-        assertThat(warnings).containsExactly("S3 이미지 1000개 묶음 삭제에 실패했습니다")
+        assertThat(warnings)
+            .containsExactly("S3 이미지 1000개 묶음 삭제에 실패했습니다: keys=${(1..1_000).map { "feed-images/$it.png" }}")
     }
 
     @Test

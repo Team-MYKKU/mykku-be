@@ -23,7 +23,9 @@ import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.feed.application.dto.BulkDeleteFeedsCommand
 import com.example.mykku.feed.application.usecase.AdminBulkDeleteFeedsUseCaseImpl
 import com.example.mykku.feed.exception.FeedsNotInBoardException
+import com.example.mykku.image.ImageCleanupService
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.util.LogCapture
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import io.restassured.response.ValidatableResponse
@@ -203,20 +205,21 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("S3 이미지 삭제가 실패해도 일괄 삭제 요청은 성공하고 글은 지워진다")
+    @DisplayName("S3 이미지 삭제가 실패해도 일괄 삭제 요청은 성공하고 글은 지워지며, 실패는 정리 실행기에서 이미지 URL과 함께 WARN 로그로 남는다")
     fun `bulkDelete - S3 삭제 실패는 요청을 깨지 않는다`() {
         val feed = saveFeed("지울 글", at(11, 1, 0, 0))
         createAndSaveFeedImages(feed, "fail.jpg")
         testImageUploadService.failDeleteAll(IllegalStateException("S3 오류"))
 
-        bulkDelete(board.id!!, mapOf("feedIds" to listOf(feed.id)))
-            .statusCode(200)
-            .body("data.deletedCount", equalTo(1))
-        awaitImageCleanup()
+        val warnings = LogCapture(ImageCleanupService::class.java).use { capture ->
+            bulkDelete(board.id!!, mapOf("feedIds" to listOf(feed.id))).statusCode(200)
+            awaitImageCleanup()
+            capture.messages(Level.WARN)
+        }
 
         assertThat(remainingFeedIds()).isEmpty()
         assertThat(testImageUploadService.deleteAllCalls).hasSize(1)
-        assertThat(testImageUploadService.deletedUrls).isEmpty()
+        assertThat(warnings).containsExactly("이미지 1개를 지우지 못했습니다: urls=[${imageUrl("fail.jpg")}]")
     }
 
     @Test

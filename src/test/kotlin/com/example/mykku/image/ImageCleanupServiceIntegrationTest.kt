@@ -84,7 +84,7 @@ class ImageCleanupServiceIntegrationTest : BaseControllerTest() {
             capture.messages(Level.WARN)
         }
 
-        assertThat(warnings).containsExactly("이미지 2개를 지우지 못했습니다")
+        assertThat(warnings).containsExactly("이미지 2개를 지우지 못했습니다: urls=[$URL_1, $URL_2]")
         assertThat(testImageUploadService.deletedUrls).isEmpty()
     }
 
