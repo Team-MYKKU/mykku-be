@@ -10,7 +10,8 @@ object CurrentRequestHeaders {
 
     private const val BEARER_PREFIX = "Bearer "
     private const val MAX_USER_AGENT_LENGTH = 200
-    private val CONTROL_CHARACTERS = Regex("\\p{Cntrl}")
+    private const val REPLACEMENT = "_"
+    private val UNPRINTABLE = Regex("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]")
 
     fun userAgent(): String = header(HttpHeaders.USER_AGENT)?.let(::printable) ?: ABSENT
 
@@ -20,5 +21,5 @@ object CurrentRequestHeaders {
     private fun header(name: String): String? =
         (RequestContextHolder.getRequestAttributes() as? ServletRequestAttributes)?.request?.getHeader(name)
 
-    private fun printable(value: String): String = CONTROL_CHARACTERS.replace(value.take(MAX_USER_AGENT_LENGTH), "?")
+    private fun printable(value: String): String = value.replace(UNPRINTABLE, REPLACEMENT).take(MAX_USER_AGENT_LENGTH)
 }
