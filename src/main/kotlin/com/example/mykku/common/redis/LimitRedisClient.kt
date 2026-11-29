@@ -1,0 +1,48 @@
+package com.example.mykku.common.redis
+
+import org.redisson.api.RFuture
+import org.redisson.api.RedissonClient
+import org.slf4j.LoggerFactory
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
+
+class LimitRedisClient(private val redisson: RedissonClient) {
+
+    private val log = LoggerFactory.getLogger(LimitRedisClient::class.java)
+
+    fun <T> await(
+        budget: RedisCallBudget,
+        operation: String,
+        target: String,
+        command: (RedissonClient) -> RFuture<T>
+    ): T? {
+        val remaining = budget.remaining()
+        if (remaining.isZero) {
+            log.warn(BUDGET_EXHAUSTED, operation, target)
+            return null
+        }
+        return try {
+            command(redisson).get(remaining.toNanos(), TimeUnit.NANOSECONDS)
+        } catch (exception: InterruptedException) {
+            Thread.currentThread().interrupt()
+            failed(operation, target, exception)
+        } catch (exception: Exception) {
+            failed(operation, target, exception)
+        }
+    }
+
+    fun shutdown() {
+        redisson.shutdown()
+    }
+
+    private fun <T> failed(operation: String, target: String, exception: Exception): T? {
+        val cause = (exception as? ExecutionException)?.cause ?: exception
+        log.warn(CALL_FAILED, operation, target, cause.javaClass.simpleName)
+        return null
+    }
+
+    private companion object {
+        const val BUDGET_EXHAUSTED = "한도용 Redis 대기 예산을 다 써서 호출하지 않고 한도 없이 진행합니다: operation={}, target={}"
+        const val CALL_FAILED = "한도용 Redis 호출이 실패해 한도 없이 진행합니다: operation={}, target={}, cause={}"
+    }
+}
