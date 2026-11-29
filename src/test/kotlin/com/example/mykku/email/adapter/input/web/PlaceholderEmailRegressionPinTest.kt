@@ -8,6 +8,7 @@ import com.example.mykku.email.adapter.input.web.EmailAuthApi.resetPassword
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.sendCode
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.sendTemporaryPassword
 import com.example.mykku.email.domain.VerificationPurpose.PASSWORD_RESET
+import com.example.mykku.email.exception.EmailAuthErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.domain.vo.SocialProvider
 import io.restassured.response.Response
@@ -120,7 +121,8 @@ class PlaceholderEmailRegressionPinTest : BaseControllerTest() {
         private const val SENT_CODE_BODY = """{"message":"인증 코드가 발송되었습니다","data":{}}"""
         private const val RESET_BODY = """{"message":"비밀번호가 재설정되었습니다","data":{}}"""
         private const val TEMPORARY_BODY = """{"message":"임시 비밀번호가 발송되었습니다","data":{}}"""
-        private const val EM201_BODY = """{"code":"EM201","message":"이메일 또는 비밀번호가 올바르지 않습니다"}"""
+        private val EM201 = EmailAuthErrorCode.INVALID_EMAIL_OR_PASSWORD
+        private val EM201_BODY = """{"code":"${EM201.code}","message":"${EM201.message}"}"""
 
         @JvmStatic
         fun nonPlaceholderMembers(): List<MemberCase> = listOf(

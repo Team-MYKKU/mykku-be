@@ -33,7 +33,7 @@ class OauthRestClientLiveHttpTest : OauthLoginTestSupport() {
         upstream.close()
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "실제 HTTP 신규 가입 - {0}")
     @EnumSource(value = SocialProvider::class, names = ["GOOGLE", "KAKAO", "NAVER", "APPLE"])
     fun `제공자 응답을 실제 HTTP로 받아도 신규 가입 로그인 결과는 같고 요청은 GET 한 번이다`(provider: SocialProvider) {
         val email = "${provider.name.lowercase()}-live@example.com"
@@ -48,7 +48,7 @@ class OauthRestClientLiveHttpTest : OauthLoginTestSupport() {
         assertThat(upstream.received).containsExactly(expectedRequest(provider))
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "302 응답 - {0}")
     @EnumSource(value = SocialProvider::class, names = ["GOOGLE", "KAKAO", "NAVER"])
     fun `제공자의 302 응답은 따라가지 않고 400 AU101이며 회원을 만들지 않는다`(provider: SocialProvider) {
         redirectUpstream(provider)

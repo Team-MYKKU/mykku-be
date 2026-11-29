@@ -40,7 +40,7 @@ import java.time.Duration
 @DisplayName("모바일 로그인 - 발급 대상 검사 기본 설정·관찰 모드는 응답을 바꾸지 않고 요청 밖에서 로그만 남긴다 (SEC-02)")
 class MobileLoginAudienceObserveTest : OauthAudienceTestSupport() {
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "실제 기본값 - {0}")
     @EnumSource(value = SocialProvider::class, names = ["GOOGLE", "KAKAO", "APPLE"])
     fun `실제 기본값(빈 허용 목록·enforce false) 그대로면 확인 호출·관찰 작업 없이 지금 응답 그대로다`(provider: SocialProvider) {
         with(audienceProperties) {
@@ -52,7 +52,7 @@ class MobileLoginAudienceObserveTest : OauthAudienceTestSupport() {
         assertLoginWithoutAudienceCheck(provider)
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "enforce만 켬 - {0}")
     @EnumSource(value = SocialProvider::class, names = ["GOOGLE", "KAKAO", "APPLE"])
     fun `기본 설정은 enforce를 켜도 허용 목록이 비어 있으면 확인 호출·관찰 작업 없이 지금 응답 그대로다`(provider: SocialProvider) {
         audienceProperties.google.enforce = true
@@ -103,7 +103,7 @@ class MobileLoginAudienceObserveTest : OauthAudienceTestSupport() {
         }
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "관찰 허용 토큰 - {0}")
     @EnumSource(value = SocialProvider::class, names = ["GOOGLE", "KAKAO"])
     fun `관찰 모드의 허용된 토큰은 200 그대로이고 관찰 로그를 남기지 않는다`(provider: SocialProvider) {
         allowListed(provider, enforce = false)
@@ -117,7 +117,7 @@ class MobileLoginAudienceObserveTest : OauthAudienceTestSupport() {
         }
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "관찰 확인 호출 멈춤 - {0}")
     @EnumSource(value = SocialProvider::class, names = ["GOOGLE", "KAKAO"])
     fun `관찰 모드의 확인 호출이 멈춰 있어도 로그인 응답은 그 호출을 기다리지 않고 먼저 온다`(provider: SocialProvider) {
         val gate = UpstreamGate()
@@ -278,7 +278,9 @@ class MobileLoginAudienceObserveTest : OauthAudienceTestSupport() {
         )
 
         @JvmStatic
-        fun observedFailures(): List<Arguments> = listOf(
+        fun observedFailures(): List<Arguments> = googleObservedFailures() + kakaoObservedFailures()
+
+        private fun googleObservedFailures(): List<Arguments> = listOf(
             Arguments.of(SocialProvider.GOOGLE, "tokeninfo 400", withRawStatus(400), "result=status=400"),
             Arguments.of(SocialProvider.GOOGLE, "tokeninfo 401", withRawStatus(401), "result=status=401"),
             Arguments.of(SocialProvider.GOOGLE, "tokeninfo 500", withRawStatus(500), "cause=HTTP_500"),
@@ -286,12 +288,15 @@ class MobileLoginAudienceObserveTest : OauthAudienceTestSupport() {
                 SocialProvider.GOOGLE, "tokeninfo 입출력 실패",
                 withException(IOException("reset")), "cause=ResourceAccessException"
             ),
-            Arguments.of(SocialProvider.KAKAO, "access_token_info 401", withRawStatus(401), "result=status=401"),
-            Arguments.of(SocialProvider.KAKAO, "access_token_info 429", withRawStatus(429), "cause=HTTP_429"),
             Arguments.of(
                 SocialProvider.GOOGLE, "tokeninfo 200인데 aud·azp 없음",
                 AudienceFixtures.googleTokenInfo(null, null), "cause=CLAIM_MISSING"
-            ),
+            )
+        )
+
+        private fun kakaoObservedFailures(): List<Arguments> = listOf(
+            Arguments.of(SocialProvider.KAKAO, "access_token_info 401", withRawStatus(401), "result=status=401"),
+            Arguments.of(SocialProvider.KAKAO, "access_token_info 429", withRawStatus(429), "cause=HTTP_429"),
             Arguments.of(
                 SocialProvider.KAKAO, "access_token_info 200인데 app_id 없음",
                 AudienceFixtures.kakaoTokenInfo(null), "cause=CLAIM_MISSING"

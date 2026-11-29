@@ -45,7 +45,7 @@ class OAuthMemberInfoAdaptersTest {
 
     private val extractor = OAuthMemberExtractor()
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "지원 제공자 - {0}")
     @EnumSource(SocialProvider::class)
     fun `각 어댑터는 자기 제공자만 지원한다`(provider: SocialProvider) {
         val supporting = adapters().filterValues { it.supports(provider) }.keys
@@ -88,7 +88,7 @@ class OAuthMemberInfoAdaptersTest {
             .isEqualTo(OAuthMemberInfo("", SocialProvider.APPLE, "a-1", "apple_a-1@privaterelay.appleid.com"))
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "AuthException 전달 - {0}")
     @EnumSource(value = SocialProvider::class, names = ["GOOGLE", "KAKAO", "NAVER", "APPLE"])
     fun `클라이언트가 던진 AuthException은 코드를 바꾸지 않고 그대로 전달한다`(provider: SocialProvider) {
         val failures = listOf(

@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
 @DisplayName("모바일 로그인 - 제공자 연결·읽기 타임아웃 응답은 스니펫 골든과 바이트가 같다 (짧은 타임아웃 팩토리, 127.0.0.1 대역)")
 class MobileLoginTimeoutResponseTest : OauthLoginTestSupport() {
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "응답 헤더 없음 - {0}")
     @EnumSource(value = SocialProvider::class, names = ["GOOGLE", "KAKAO", "NAVER", "APPLE"])
     fun `제공자가 응답 헤더를 보내지 않으면 읽기 타임아웃 뒤 지금 매핑대로 응답하고 회원을 만들지 않는다`(provider: SocialProvider) {
         StallingTcpServer().use { server ->
@@ -34,7 +34,7 @@ class MobileLoginTimeoutResponseTest : OauthLoginTestSupport() {
         }
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "본문 멈춤 - {0}")
     @EnumSource(value = SocialProvider::class, names = ["GOOGLE", "KAKAO", "NAVER", "APPLE"])
     fun `제공자 본문이 도중에 멈춰도 읽기 타임아웃 뒤 지금 매핑대로 응답하고 회원을 만들지 않는다`(provider: SocialProvider) {
         StallingTcpServer(STALLED_BODY_HEAD).use { server ->
@@ -45,7 +45,7 @@ class MobileLoginTimeoutResponseTest : OauthLoginTestSupport() {
         }
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "연결 안 됨 - {0}")
     @EnumSource(value = SocialProvider::class, names = ["GOOGLE", "KAKAO", "NAVER", "APPLE"])
     fun `제공자에 연결되지 않으면 연결 타임아웃 뒤 지금 매핑대로 응답하고 회원을 만들지 않는다`(provider: SocialProvider) {
         FullBacklogListener().use { listener ->

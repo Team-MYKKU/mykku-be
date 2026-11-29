@@ -74,7 +74,7 @@ abstract class BaseControllerTest : BaseFixtureTest() {
     private lateinit var recordingEmailSender: RecordingEmailSender
 
     @Autowired
-    private lateinit var limitKeyRedisClient: RedissonClient
+    private lateinit var forkRedisClient: RedissonClient
 
     @Autowired
     @Qualifier(AuthObservationAsyncConfig.EXECUTOR_BEAN_NAME)
@@ -87,7 +87,7 @@ abstract class BaseControllerTest : BaseFixtureTest() {
         ExecutorDrain.await(authObservationExecutor, OBSERVATION_DRAIN_TIMEOUT)
         testImageUploadService.reset()
         recordingEmailSender.reset()
-        TEST_SCOPED_REDIS_KEYS.forEach { limitKeyRedisClient.keys.deleteByPattern(it) }
+        TEST_SCOPED_REDIS_KEYS.forEach { forkRedisClient.keys.deleteByPattern(it) }
     }
 
     protected fun awaitImageCleanup() {

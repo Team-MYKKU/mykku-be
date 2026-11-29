@@ -46,17 +46,17 @@ class SecurityFlagPropertiesBindingTest {
     }
 
     @Test
-    fun `기동 때 세 기능의 실제 플래그 값을 INFO로 남긴다`() {
+    fun `기동 때 세 기능의 실제로 묶인 값을 INFO로 남기고 형식이 틀린 값은 기본값으로 남긴다`() {
         LogCapture(SecurityFlagsStartupLog::class.java).use { capture ->
-            runner.withPropertyValues("email-auth.limit.enforce=ture").run { context ->
+            runner.withPropertyValues(*STARTUP_LOG_VALUES).run { context ->
                 assertThat(context).hasNotFailed()
             }
 
             assertThat(capture.messages(Level.INFO)).containsExactly(
-                "이메일 인증 한도 설정: enforce=false, codeAttempts=5, codeFailuresPerDay=20, sendsPerHour=10, " +
+                "이메일 인증 한도 설정: enforce=true, codeAttempts=7, codeFailuresPerDay=20, sendsPerHour=10, " +
                     "sendsPerDay=20, temporaryPasswordsPerTenMinutes=3, temporaryPasswordsPerDay=5, redisBudget=PT1S",
-                "가입 검증 표식 설정: enabled=true, ttl=PT24H",
-                "세션 관측 설정: enabled=false, dailyRecordLimit=20000"
+                "가입 검증 표식 설정: enabled=false, ttl=PT24H",
+                "세션 관측 설정: enabled=true, dailyRecordLimit=123"
             )
         }
     }
@@ -74,6 +74,11 @@ class SecurityFlagPropertiesBindingTest {
             "email-auth.limit.enforce=ture", "email-auth.limit.code-attempts=five",
             "email-auth.signup-marker.ttl=a day", "auth.session-observation.enabled=yes please",
             "oauth.audience.google.enforce=on!", "oauth.apple-jwks.retired-key-warn-after=week"
+        )
+        val STARTUP_LOG_VALUES = arrayOf(
+            "email-auth.limit.enforce=true", "email-auth.limit.code-attempts=7", "email-auth.limit.sends-per-day=lots",
+            "email-auth.signup-marker.enabled=false", "auth.session-observation.enabled=true",
+            "auth.session-observation.daily-record-limit=123"
         )
         val VALID_VALUES = arrayOf(
             "email-auth.limit.enforce=true", "email-auth.signup-marker.enabled=false",
