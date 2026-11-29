@@ -1,6 +1,7 @@
 package com.example.mykku.like.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.like.adapter.output.persistence.LikeBoardJpaRepository
 import com.example.mykku.like.adapter.output.persistence.entity.LikeBoardJpaEntity
@@ -69,6 +70,7 @@ class LikeControllerTest : BaseControllerTest() {
             .get("/api/v1/likes/boards")
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
     }
 
     @Test

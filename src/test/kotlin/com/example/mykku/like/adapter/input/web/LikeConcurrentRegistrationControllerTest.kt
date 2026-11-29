@@ -16,6 +16,7 @@ import io.restassured.response.ExtractableResponse
 import io.restassured.response.Response
 import org.assertj.core.api.Assertions.assertThat
 import org.awaitility.Awaitility.await
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -52,6 +53,12 @@ class LikeConcurrentRegistrationControllerTest : BaseControllerTest() {
     private val liker: MemberJpaEntity by lazy { createMember("raceliker") }
 
     private val author: MemberJpaEntity by lazy { createMember("raceauthor") }
+
+    @BeforeEach
+    fun requirePerformanceSchema() {
+        val performanceSchema = jdbcTemplate.queryForObject("SELECT @@performance_schema", Int::class.java)
+        assertThat(performanceSchema).withFailMessage(PERFORMANCE_SCHEMA_REQUIRED, performanceSchema).isEqualTo(1)
+    }
 
     @Test
     @DisplayName("게시판 즐겨찾기 - 같은 회원의 같은 게시판 즐겨찾기 요청 두 건의 저장이 겹친 경우")
@@ -168,5 +175,7 @@ class LikeConcurrentRegistrationControllerTest : BaseControllerTest() {
         const val DAILY_MESSAGE_COMMENT_LIKE_PATH = "/api/v1/likes/daily-message-comments/{dailyMessageCommentId}"
         const val WAITING_LOCKS_QUERY = "SELECT COUNT(*) FROM performance_schema.data_locks " +
             "WHERE OBJECT_SCHEMA = DATABASE() AND LOCK_STATUS = 'WAITING'"
+        const val PERFORMANCE_SCHEMA_REQUIRED = "MySQL performance_schema가 꺼져 있다(@@performance_schema = %s). " +
+            "이 테스트는 performance_schema.data_locks에서 행 잠금 대기 수를 읽으므로 performance_schema를 켠 MySQL에서 돌려야 한다"
     }
 }
