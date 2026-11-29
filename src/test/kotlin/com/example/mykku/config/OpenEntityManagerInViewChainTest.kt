@@ -103,9 +103,13 @@ class OpenEntityManagerInViewChainTest : BaseControllerTest() {
         return ADMIN_SESSION.matches(path) && ADMIN_PUBLIC.none { it.matches(path) }
     }
 
-    private fun isEmailAuth(endpoint: Endpoint): Boolean = endpoint.pattern.startsWith(EMAIL_AUTH_PREFIX)
+    private fun isEmailAuth(endpoint: Endpoint): Boolean {
+        return endpoint.pattern.startsWith(EMAIL_AUTH_PREFIX)
+    }
 
-    private fun keyOf(endpoint: Endpoint): String = "${endpoint.method} ${endpoint.pattern} ${endpoint.produces}"
+    private fun keyOf(endpoint: Endpoint): String {
+        return "${endpoint.method} ${endpoint.pattern} ${endpoint.produces}"
+    }
 
     companion object {
         private const val EMAIL_AUTH_PREFIX = "/api/v1/email-auth/"

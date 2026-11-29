@@ -25,9 +25,9 @@ class OpenEntityManagerInViewConfigTest {
         .withBean(EntityManagerFactory::class.java, { mock(EntityManagerFactory::class.java) })
 
     @ParameterizedTest(name = "spring.jpa.open-in-view={0}")
-    @ValueSource(strings = ["", "true"])
+    @ValueSource(strings = [ABSENT, "true"])
     fun `속성이 없거나 true면 OSIV 인터셉터 빈과 그 설정자를 하나씩 둔다`(value: String) {
-        val runner = if (value.isEmpty()) webContext else webContext.withPropertyValues("$PROPERTY=$value")
+        val runner = if (value == ABSENT) webContext else webContext.withPropertyValues("$PROPERTY=$value")
 
         runner.run { context ->
             assertThat(context).hasSingleBean(OpenEntityManagerInViewInterceptor::class.java)
@@ -76,6 +76,7 @@ class OpenEntityManagerInViewConfigTest {
 
     private companion object {
         const val PROPERTY = "spring.jpa.open-in-view"
+        const val ABSENT = "(없음)"
         const val CONFIGURER = "openEntityManagerInViewInterceptorConfigurer"
         const val EMAIL_AUTH_PATHS = "/api/v1/email-auth/**"
         const val GET_INTERCEPTORS = "getInterceptors"
