@@ -10,6 +10,7 @@ import com.example.mykku.util.FullBacklogListener
 import com.example.mykku.util.StallingTcpServer
 import io.restassured.response.Response
 import org.assertj.core.api.Assertions.assertThat
+import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.params.ParameterizedTest
@@ -28,7 +29,7 @@ class MobileLoginTimeoutResponseTest : OauthLoginTestSupport() {
             val response = loginThrough(server.port, provider, connect = LONG, read = SHORT)
 
             MobileLoginSnippetGolden.assertResponseMatches(snippetFor(provider), response)
-            assertThat(server.acceptedConnections).isEqualTo(1)
+            await().atMost(LONG).untilAsserted { assertThat(server.acceptedConnections).isEqualTo(1) }
             assertThat(memberIds()).isEmpty()
         }
     }

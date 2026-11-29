@@ -92,20 +92,22 @@ class OAuthMemberInfoAdaptersTest {
     @EnumSource(value = SocialProvider::class, names = ["GOOGLE", "KAKAO", "NAVER", "APPLE"])
     fun `클라이언트가 던진 AuthException은 코드를 바꾸지 않고 그대로 전달한다`(provider: SocialProvider) {
         val failures = listOf(
-            AuthException.oauthInvalidToken(), AuthException.oauthAccessDenied(),
-            AuthException.oauthUserInfoFailed(), AuthException.oauthServerError()
+            AuthException.oauthInvalidToken() to AuthErrorCode.OAUTH_INVALID_TOKEN,
+            AuthException.oauthAccessDenied() to AuthErrorCode.OAUTH_ACCESS_DENIED,
+            AuthException.oauthUserInfoFailed() to AuthErrorCode.OAUTH_USER_INFO_FAILED,
+            AuthException.oauthServerError() to AuthErrorCode.OAUTH_SERVER_ERROR
         )
 
-        failures.forEach { failure -> assertPropagated(provider, failure) }
+        failures.forEach { (failure, expectedCode) -> assertPropagated(provider, failure, expectedCode) }
     }
 
-    private fun assertPropagated(provider: SocialProvider, failure: AuthException) {
+    private fun assertPropagated(provider: SocialProvider, failure: AuthException, expectedCode: AuthErrorCode) {
         stubFailure(provider, failure)
 
         val thrown = assertThrows<AuthException> { adapter(provider).fetchMemberInfo(TOKEN) }
 
         assertThat(thrown).isSameAs(failure)
-        assertThat(thrown.errorCode).isIn(*AuthErrorCode.entries.toTypedArray()).isEqualTo(failure.errorCode)
+        assertThat(thrown.errorCode).isEqualTo(expectedCode)
     }
 
     private fun stubFailure(provider: SocialProvider, failure: AuthException) {

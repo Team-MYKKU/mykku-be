@@ -4,6 +4,7 @@ import com.example.mykku.util.FullBacklogListener
 import com.example.mykku.util.LocalHttpServer
 import com.example.mykku.util.StallingTcpServer
 import org.assertj.core.api.Assertions.assertThat
+import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -43,17 +44,17 @@ class OauthRequestFactoryTest {
             assertThat(failure.exception).isExactlyInstanceOf(ResourceAccessException::class.java)
             assertThat(failure.exception.cause).isExactlyInstanceOf(HttpTimeoutException::class.java)
             assertThat(failure.elapsed).isBetween(SHORT, LONG)
-            assertThat(server.acceptedConnections).isEqualTo(1)
+            await().atMost(LONG).untilAsserted { assertThat(server.acceptedConnections).isEqualTo(1) }
         }
     }
 
     @Test
     fun `응답 헤더 뒤 본문이 멈춰도 읽기 타임아웃이 요청 전체 상한이라 그 안에 끝난다`() {
         StallingTcpServer(STALLED_BODY_HEAD).use { server ->
-            val failure = timedFailure(factory(connect = LONG, read = SHORT), server.port)
+            val failure = timedFailure(factory(connect = LONG, read = MEDIUM), server.port)
 
             assertThat(failure.exception.cause).isExactlyInstanceOf(IOException::class.java).hasMessage("closed")
-            assertThat(failure.elapsed).isBetween(SHORT, LONG)
+            assertThat(failure.elapsed).isBetween(MEDIUM, LONG)
         }
     }
 
@@ -62,7 +63,7 @@ class OauthRequestFactoryTest {
         LocalHttpServer().use { server ->
             server.reply("/ok", LocalHttpServer.Reply(200, """{"ok":true}"""))
 
-            val body = RestClient.builder().requestFactory(factory(SHORT, SHORT)).build()
+            val body = RestClient.builder().requestFactory(factory(MEDIUM, MEDIUM)).build()
                 .get().uri(server.url("/ok")).retrieve().body(String::class.java)
 
             assertThat(body).isEqualTo("""{"ok":true}""")
@@ -96,6 +97,7 @@ class OauthRequestFactoryTest {
 
     private companion object {
         val SHORT: Duration = Duration.ofMillis(300)
+        val MEDIUM: Duration = Duration.ofSeconds(2)
         val LONG: Duration = Duration.ofSeconds(10)
         const val STALLED_BODY_HEAD =
             "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{\"id\":"

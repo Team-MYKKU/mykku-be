@@ -35,8 +35,7 @@ class OauthRestClientTimeoutConfigTest : OauthLoginTestSupport() {
 
     @Test
     fun `기본 타임아웃은 nginx proxy_read_timeout보다 길어 무응답 때 앱은 지금처럼 nginx 504를 받는다`() {
-        val seconds = NGINX_READ_TIMEOUT.find(Files.readString(NGINX_CONFIG))!!.groupValues[1].toLong()
-        val nginxReadTimeout = Duration.ofSeconds(seconds)
+        val nginxReadTimeout = nginxReadTimeout()
 
         assertThat(nginxReadTimeout).isEqualTo(Duration.ofSeconds(60))
         assertThat(OauthHttpClientProperties.DEFAULT_TIMEOUT).isGreaterThan(nginxReadTimeout)
@@ -48,9 +47,16 @@ class OauthRestClientTimeoutConfigTest : OauthLoginTestSupport() {
         assertThrows<IllegalArgumentException> { OauthHttpClientProperties(readTimeout = Duration.ofSeconds(-1)) }
     }
 
+    private fun nginxReadTimeout(): Duration {
+        val match = checkNotNull(NGINX_READ_TIMEOUT.find(Files.readString(NGINX_CONFIG))) {
+            "$NGINX_CONFIG 에서 proxy_read_timeout을 찾지 못했습니다"
+        }
+        return Duration.ofSeconds(match.groupValues[1].toLong())
+    }
+
     private companion object {
         val SIXTY_FIVE_SECONDS: Duration = Duration.ofSeconds(65)
         val NGINX_CONFIG: Path = Path.of("nginx/vhost.d/default")
-        val NGINX_READ_TIMEOUT = Regex("""(?m)^proxy_read_timeout (\d+)s;""")
+        val NGINX_READ_TIMEOUT = Regex("""(?m)^\s*proxy_read_timeout\s+(\d+)s?\s*;""")
     }
 }
