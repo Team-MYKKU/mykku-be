@@ -27,6 +27,14 @@ class EmailMaskingTest {
         assertThat(EmailMasking.mask("\uD83D\uDE00smile@example.com")).isEqualTo("\uD83D\uDE00***@example.com")
     }
 
+    @ParameterizedTest(name = "U+{0}")
+    @CsvSource("0085", "2028", "2029", "202E", "200B", "0007")
+    fun `남기는 첫 글자가 제어·서식·줄 구분 문자면 밑줄로 바꿔 로그 줄을 깨거나 방향을 바꾸지 않는다`(hex: String) {
+        val email = String(Character.toChars(hex.toInt(16))) + "victim@example.com"
+
+        assertThat(EmailMasking.mask(email)).isEqualTo("_***@example.com")
+    }
+
     @Test
     fun `마스킹 결과에는 첫 글자 뒤의 로컬 파트가 없다`() {
         assertThat(EmailMasking.mask("secret-local-part@example.com")).doesNotContain("ecret", "local", "part")
