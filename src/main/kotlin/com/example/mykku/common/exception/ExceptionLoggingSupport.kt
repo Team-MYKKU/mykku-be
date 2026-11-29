@@ -1,7 +1,6 @@
 package com.example.mykku.common.exception
 
 import org.slf4j.Logger
-import org.slf4j.MDC
 import org.springframework.http.HttpStatus
 import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.validation.BindException
@@ -11,7 +10,6 @@ import org.springframework.validation.ObjectError
 
 object ExceptionLoggingSupport {
 
-    private const val REQUEST_ID_KEY = "req-id"
     private const val NO_CAUSE = "-"
 
     fun logException(logger: Logger, exception: Exception) {
@@ -28,9 +26,8 @@ object ExceptionLoggingSupport {
     }
 
     private fun describe(exception: Exception): String {
-        val requestId = MDC.get(REQUEST_ID_KEY) ?: "unknown"
         val code = (exception as? BaseException)?.errorCode?.code?.let { "[$it]" } ?: ""
-        return "[$requestId] ${exception::class.simpleName}$code: ${detailOf(exception)}"
+        return "${exception::class.simpleName}$code: ${detailOf(exception)}"
     }
 
     private fun detailOf(exception: Exception): String = when (exception) {

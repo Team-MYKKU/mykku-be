@@ -6,6 +6,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.auth.exception.AuthException
+import com.example.mykku.common.logging.RequestLogContext
 import com.example.mykku.email.EmailAuthController
 import com.example.mykku.email.dto.SignupRequest
 import com.fasterxml.jackson.core.JsonParseException
@@ -39,7 +40,7 @@ class ExceptionLoggingSupportTest {
     fun setUp() {
         appender.start()
         logger.addAppender(appender)
-        MDC.put("req-id", "abcd1234")
+        MDC.put(RequestLogContext.REQUEST_ID_KEY, REQUEST_ID)
     }
 
     @AfterEach
@@ -58,7 +59,16 @@ class ExceptionLoggingSupportTest {
         assertThat(event.level).isEqualTo(Level.WARN)
         assertThat(event.throwableProxy).isNull()
         assertThat(event.formattedMessage)
-            .isEqualTo("[abcd1234] AuthException[${errorCode.code}]: ${errorCode.message}")
+            .isEqualTo("AuthException[${errorCode.code}]: ${errorCode.message}")
+    }
+
+    @Test
+    fun `요청 ID는 메시지 접두어가 아니라 로그 패턴이 읽는 MDC로 남는다`() {
+        ExceptionLoggingSupport.logException(logger, AuthException.invalidToken())
+
+        val event = appender.list.single()
+        assertThat(event.formattedMessage).doesNotContain(REQUEST_ID)
+        assertThat(event.mdcPropertyMap).containsEntry(RequestLogContext.REQUEST_ID_KEY, REQUEST_ID)
     }
 
     @Test
@@ -71,7 +81,7 @@ class ExceptionLoggingSupportTest {
         assertThat(event.level).isEqualTo(Level.ERROR)
         assertThat(event.throwableProxy).isNotNull()
         assertThat(event.formattedMessage)
-            .isEqualTo("[abcd1234] AuthException[${errorCode.code}]: ${errorCode.message}")
+            .isEqualTo("AuthException[${errorCode.code}]: ${errorCode.message}")
     }
 
     @Test
@@ -81,7 +91,7 @@ class ExceptionLoggingSupportTest {
         val event = appender.list.single()
         assertThat(event.level).isEqualTo(Level.ERROR)
         assertThat(event.throwableProxy).isNotNull()
-        assertThat(event.formattedMessage).isEqualTo("[abcd1234] IllegalStateException: boom")
+        assertThat(event.formattedMessage).isEqualTo("IllegalStateException: boom")
     }
 
     @Test
@@ -94,7 +104,7 @@ class ExceptionLoggingSupportTest {
         assertThat(event.level).isEqualTo(Level.WARN)
         assertThat(event.throwableProxy).isNull()
         assertThat(event.formattedMessage)
-            .isEqualTo("[abcd1234] NoResourceFoundException: No static resource .env for request '/.env'.")
+            .isEqualTo("NoResourceFoundException: No static resource .env for request '/.env'.")
     }
 
     @Test
@@ -116,7 +126,7 @@ class ExceptionLoggingSupportTest {
         assertThat(event.level).isEqualTo(Level.WARN)
         assertThat(event.throwableProxy).isNull()
         assertThat(event.formattedMessage).isEqualTo(
-            "[abcd1234] MethodArgumentNotValidException: objectName=signupRequest, errors=[password:Pattern]"
+            "MethodArgumentNotValidException: objectName=signupRequest, errors=[password:Pattern]"
         )
         assertThat(event.formattedMessage).doesNotContain(LEAKED_PASSWORD, LEAKED_EMAIL, PATTERN_MESSAGE)
     }
@@ -128,7 +138,7 @@ class ExceptionLoggingSupportTest {
         ExceptionLoggingSupport.logException(logger, BindException(bindingResult), HttpStatus.BAD_REQUEST)
 
         assertThat(appender.list.single().formattedMessage).isEqualTo(
-            "[abcd1234] BindException: objectName=signupRequest, " +
+            "BindException: objectName=signupRequest, " +
                 "errors=[password:Pattern, signupRequest:PasswordReused]"
         )
     }
@@ -144,7 +154,7 @@ class ExceptionLoggingSupportTest {
         val event = appender.list.single()
         assertThat(event.level).isEqualTo(Level.WARN)
         assertThat(event.formattedMessage)
-            .isEqualTo("[abcd1234] HttpMessageNotReadableException: cause=JsonParseException")
+            .isEqualTo("HttpMessageNotReadableException: cause=JsonParseException")
         assertThat(cause.originalMessage).contains(BROKEN_TOKEN)
     }
 
@@ -155,7 +165,7 @@ class ExceptionLoggingSupportTest {
         ExceptionLoggingSupport.logException(logger, exception, HttpStatus.BAD_REQUEST)
 
         assertThat(appender.list.single().formattedMessage)
-            .isEqualTo("[abcd1234] HttpMessageNotReadableException: cause=-")
+            .isEqualTo("HttpMessageNotReadableException: cause=-")
     }
 
     private fun validatedSignup(): BeanPropertyBindingResult {
@@ -169,6 +179,7 @@ class ExceptionLoggingSupportTest {
     private fun emptyBody(): MockHttpInputMessage = MockHttpInputMessage(ByteArray(0))
 
     companion object {
+        private const val REQUEST_ID = "abcd1234"
         private const val LEAKED_PASSWORD = "my.pass.word1"
         private const val LEAKED_EMAIL = "leak-check@example.com"
         private const val PATTERN_MESSAGE = "비밀번호는 영문, 숫자, 특수문자를 모두 포함해야 합니다"

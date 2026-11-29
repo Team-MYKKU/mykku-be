@@ -3,7 +3,6 @@ package com.example.mykku.config
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.slf4j.LoggerFactory
-import org.slf4j.MDC
 import org.springframework.stereotype.Component
 import org.springframework.web.servlet.HandlerInterceptor
 
@@ -14,7 +13,6 @@ class LoggingInterceptor : HandlerInterceptor {
 
     companion object {
         private const val START_TIME_ATTRIBUTE = "startTime"
-        private const val REQUEST_ID_KEY = "req-id"
     }
 
     override fun preHandle(
@@ -25,15 +23,14 @@ class LoggingInterceptor : HandlerInterceptor {
         val startTime = System.currentTimeMillis()
         request.setAttribute(START_TIME_ATTRIBUTE, startTime)
 
-        val requestId = MDC.get(REQUEST_ID_KEY) ?: "unknown"
         val method = request.method
         val uri = request.requestURI
         val queryString = request.queryString
 
         val logMessage = if (queryString != null) {
-            "[$requestId] $method $uri?$queryString"
+            "$method $uri?$queryString"
         } else {
-            "[$requestId] $method $uri"
+            "$method $uri"
         }
 
         logger.info(logMessage)
@@ -50,11 +47,10 @@ class LoggingInterceptor : HandlerInterceptor {
         val startTime = request.getAttribute(START_TIME_ATTRIBUTE) as? Long ?: return
         val duration = System.currentTimeMillis() - startTime
 
-        val requestId = MDC.get(REQUEST_ID_KEY) ?: "unknown"
         val status = response.status
         val statusText = getStatusText(status)
 
-        logger.info("[$requestId] Response $status $statusText (${duration}ms)")
+        logger.info("Response $status $statusText (${duration}ms)")
     }
 
     private fun getStatusText(status: Int): String {

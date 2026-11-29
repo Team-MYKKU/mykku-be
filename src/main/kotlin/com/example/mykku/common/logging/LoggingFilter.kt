@@ -12,8 +12,7 @@ import org.springframework.web.filter.OncePerRequestFilter
 class LoggingFilter : OncePerRequestFilter() {
 
     companion object {
-        private const val REQUEST_ID_KEY = "req-id"
-        private const val REQUEST_ID_HEADER = "X-Request-ID"
+        private const val GENERATED_REQUEST_ID_LENGTH = 8
     }
 
     override fun doFilterInternal(
@@ -21,12 +20,14 @@ class LoggingFilter : OncePerRequestFilter() {
         response: HttpServletResponse,
         filterChain: FilterChain
     ) {
-        val requestId = request.getHeader(REQUEST_ID_HEADER) ?: generateRequestId()
+        val traceId = UUID.randomUUID().toString()
+        val requestId = request.getHeader(RequestLogContext.REQUEST_ID_HEADER) ?: generateRequestId(traceId)
 
         try {
-            MDC.put(REQUEST_ID_KEY, requestId)
+            MDC.put(RequestLogContext.REQUEST_ID_KEY, RequestLogContext.displayRequestId(requestId))
+            MDC.put(RequestLogContext.TRACE_ID_KEY, traceId)
 
-            response.setHeader(REQUEST_ID_HEADER, requestId)
+            response.setHeader(RequestLogContext.REQUEST_ID_HEADER, requestId)
 
             filterChain.doFilter(request, response)
         } finally {
@@ -34,7 +35,7 @@ class LoggingFilter : OncePerRequestFilter() {
         }
     }
 
-    private fun generateRequestId(): String {
-        return UUID.randomUUID().toString().substring(0, 8)
+    private fun generateRequestId(traceId: String): String {
+        return traceId.substring(0, GENERATED_REQUEST_ID_LENGTH)
     }
 }
