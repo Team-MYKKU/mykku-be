@@ -80,7 +80,18 @@ class VerificationAttemptLimitEnforcementTest : EmailAuthLimitControllerTestSupp
         val code = sentCode(email, SIGNUP)
         (1..5).forEach { failVerify(email, code, it) }
 
-        val resent = withLimitRedisKeyCommandsFailing { sentCode(email, SIGNUP) }
+        val resent = withLimitRedisCallFailing(KEY_COMMANDS) { sentCode(email, SIGNUP) }
+
+        assertThat(limitKeys().filter { it.contains(":attempt:") }).isEmpty()
+        record(verifyCode(email, resent, SIGNUP)).then().statusCode(200)
+    }
+
+    @Test
+    fun `발송 예약 호출이 실패해도(fail-open) 시도 카운터를 따로 지워 새 정답 코드는 200이다`() {
+        val code = sentCode(email, SIGNUP)
+        (1..5).forEach { failVerify(email, code, it) }
+
+        val resent = withLimitRedisCallFailing(SCRIPT_CALLS) { sentCode(email, SIGNUP) }
 
         assertThat(limitKeys().filter { it.contains(":attempt:") }).isEmpty()
         record(verifyCode(email, resent, SIGNUP)).then().statusCode(200)

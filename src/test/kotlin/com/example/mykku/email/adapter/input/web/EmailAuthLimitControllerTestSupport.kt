@@ -106,9 +106,9 @@ abstract class EmailAuthLimitControllerTestSupport : BaseControllerTest() {
         }
     }
 
-    protected fun <T> withLimitRedisKeyCommandsFailing(block: () -> T): T {
+    protected fun <T> withLimitRedisCallFailing(method: String, block: () -> T): T {
         val original = ReflectionTestUtils.getField(limitRedisClient, REDISSON_FIELD) as RedissonClient
-        ReflectionTestUtils.setField(limitRedisClient, REDISSON_FIELD, keyCommandsFailing(original))
+        ReflectionTestUtils.setField(limitRedisClient, REDISSON_FIELD, failingOn(original, method))
         try {
             return block()
         } finally {
@@ -161,16 +161,16 @@ abstract class EmailAuthLimitControllerTestSupport : BaseControllerTest() {
         }
     }
 
-    private fun keyCommandsFailing(delegate: RedissonClient): RedissonClient = Proxy.newProxyInstance(
+    private fun failingOn(delegate: RedissonClient, method: String): RedissonClient = Proxy.newProxyInstance(
         RedissonClient::class.java.classLoader,
         arrayOf(RedissonClient::class.java),
-        KeyCommandsFailing(delegate)
+        FailingCall(delegate, method)
     ) as RedissonClient
 
-    private class KeyCommandsFailing(private val delegate: RedissonClient) : InvocationHandler {
+    private class FailingCall(private val delegate: RedissonClient, private val failing: String) : InvocationHandler {
         override fun invoke(proxy: Any, method: Method, args: Array<out Any?>?): Any? {
-            if (method.name == KEYS_METHOD) {
-                throw RedisConnectionException("한도용 Redis 키 명령 실패 주입")
+            if (method.name == failing) {
+                throw RedisConnectionException("한도용 Redis 호출 실패 주입")
             }
             return try {
                 method.invoke(delegate, *(args ?: emptyArray()))
@@ -196,6 +196,8 @@ abstract class EmailAuthLimitControllerTestSupport : BaseControllerTest() {
 
     protected companion object {
         const val LIMIT_KEYS = "email-auth:limit:*"
+        const val KEY_COMMANDS = "getKeys"
+        const val SCRIPT_CALLS = "getScript"
         const val TOO_MANY_REQUESTS = 429
         const val OLD_PASSWORD = "oldPassword123!"
         const val NEW_PASSWORD = "newPassword123!"
@@ -206,7 +208,6 @@ abstract class EmailAuthLimitControllerTestSupport : BaseControllerTest() {
         private const val REDISSON_FIELD = "redisson"
         private const val CODE_STORE_FIELD = "redissonClient"
         private const val MEMBER_REPOSITORY_FIELD = "memberRepository"
-        private const val KEYS_METHOD = "getKeys"
         private val BEYOND_BUDGET: Duration = Duration.ofMillis(300)
         private val EXISTING_CODES = listOf(
             EmailAuthErrorCode.VERIFICATION_CODE_EXPIRED,
