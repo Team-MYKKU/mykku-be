@@ -59,18 +59,23 @@ class SmtpEmailSenderTest {
     }
 
     @Test
-    fun `현재 동작 - 인증 코드 메일 본문은 코드가 5분간 유효하다고 안내한다 (코드 저장 만료와 email-auth 문서는 3분)`() {
+    fun `인증 코드 메일 본문은 코드 저장 만료·email-auth 문서와 같은 3분간 유효하다고 안내하고 5분은 적지 않는다`() {
         emailSender.sendVerificationCode(RECIPIENT, VERIFICATION_CODE, VerificationPurpose.SIGNUP)
 
-        assertThat(htmlBody(mailSender.sent.single())).contains("<strong>5분간</strong> 유효합니다")
+        assertThat(htmlBody(mailSender.sent.single()))
+            .contains("<strong>3분간</strong> 유효합니다")
+            .doesNotContain("5분")
     }
 
     @ParameterizedTest(name = "{0}")
     @EnumSource(VerificationPurpose::class)
-    fun `인증 코드 메일 본문은 BUG-46 수정 전 템플릿으로 렌더링한 기준본과 바이트까지 같다`(purpose: VerificationPurpose) {
+    fun `인증 코드 메일 본문은 BUG-46 수정 전 렌더링 기준본에서 5분간이 3분간으로 바뀐 것만 다르다`(purpose: VerificationPurpose) {
+        val baseline = renderedBaseline(purpose)
+        assertThat(baseline.split(STALE_EXPIRY)).hasSize(2)
+
         emailSender.sendVerificationCode(RECIPIENT, VERIFICATION_CODE, purpose)
 
-        assertThat(htmlBody(mailSender.sent.single())).isEqualTo(renderedBaseline(purpose))
+        assertThat(htmlBody(mailSender.sent.single())).isEqualTo(baseline.replace(STALE_EXPIRY, ACTUAL_EXPIRY))
     }
 
     private fun renderedBaseline(purpose: VerificationPurpose): String {
@@ -127,5 +132,7 @@ class SmtpEmailSenderTest {
         private const val VERIFICATION_CODE = "482915"
         private const val TEMPORARY_PASSWORD = "Qw7#Lp2\$Rt"
         private const val HTML_UTF8 = "text/html;charset=UTF-8"
+        private const val STALE_EXPIRY = "<strong>5분간</strong>"
+        private const val ACTUAL_EXPIRY = "<strong>3분간</strong>"
     }
 }
