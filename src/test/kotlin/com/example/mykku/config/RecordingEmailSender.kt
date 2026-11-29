@@ -5,6 +5,7 @@ import com.example.mykku.email.tool.EmailSender
 import org.springframework.mail.MailSendException
 import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 class RecordingEmailSender : EmailSender {
@@ -15,6 +16,10 @@ class RecordingEmailSender : EmailSender {
 
     private val pendingFailureDelay = AtomicReference<Duration?>(null)
 
+    private val pendingSendDelay = AtomicReference<Duration?>(null)
+
+    private val delayedSends = AtomicInteger(0)
+
     val sentCodes: List<SentCode>
         get() = codes.toList()
 
@@ -24,6 +29,9 @@ class RecordingEmailSender : EmailSender {
     val failurePending: Boolean
         get() = pendingFailureDelay.get() != null
 
+    val delayedSendInProgress: Boolean
+        get() = delayedSends.get() > 0
+
     fun failNext() {
         failNextAfter(Duration.ZERO)
     }
@@ -32,19 +40,26 @@ class RecordingEmailSender : EmailSender {
         pendingFailureDelay.set(delay)
     }
 
+    fun delayNext(delay: Duration) {
+        pendingSendDelay.set(delay)
+    }
+
     fun reset() {
         codes.clear()
         temporaryPasswords.clear()
         pendingFailureDelay.set(null)
+        pendingSendDelay.set(null)
     }
 
     override fun sendVerificationCode(to: String, code: String, purpose: VerificationPurpose) {
         failIfRequested()
+        delayIfRequested()
         codes.add(SentCode(to, code, purpose))
     }
 
     override fun sendTemporaryPassword(to: String, temporaryPassword: String) {
         failIfRequested()
+        delayIfRequested()
         temporaryPasswords.add(SentTemporaryPassword(to, temporaryPassword))
     }
 
@@ -52,6 +67,16 @@ class RecordingEmailSender : EmailSender {
         val delay = pendingFailureDelay.getAndSet(null) ?: return
         Thread.sleep(delay.toMillis())
         throw MailSendException(INJECTED_FAILURE)
+    }
+
+    private fun delayIfRequested() {
+        val delay = pendingSendDelay.getAndSet(null) ?: return
+        delayedSends.incrementAndGet()
+        try {
+            Thread.sleep(delay.toMillis())
+        } finally {
+            delayedSends.decrementAndGet()
+        }
     }
 
     data class SentCode(val to: String, val code: String, val purpose: VerificationPurpose)
