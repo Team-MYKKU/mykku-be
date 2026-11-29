@@ -15,6 +15,7 @@ feedIds kotlin=feedIds type=List<Long?>? default=null jackson-required=false
   @Size(max=500, message="feedIds는 1개 이상 500개 이하로 보내야 합니다", min=1)
 createdBefore kotlin=createdBefore type=LocalDateTime? default=null jackson-required=false
 keyword kotlin=keyword type=String? default=null jackson-required=false
+maxFeedId kotlin=maxFeedId type=Long? default=null jackson-required=false
 feedIdsWithoutNull (생성자 밖 프로퍼티: 검증 전용)
   @AssertTrue(message="feedIds에 빈 값(null)이 있습니다")
 singleMode (생성자 밖 프로퍼티: 검증 전용)
