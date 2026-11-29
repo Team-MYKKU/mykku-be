@@ -1,10 +1,12 @@
 package com.example.mykku.notification.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.notification.adapter.output.persistence.entity.NotificationJpaEntity
 import com.example.mykku.notification.adapter.output.persistence.repository.NotificationJpaRepository
 import com.example.mykku.notification.domain.vo.NotificationType
+import com.example.mykku.notification.exception.NotificationErrorCode
 import io.restassured.RestAssured
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.containsInAnyOrder
@@ -89,6 +91,7 @@ class NotificationControllerTest : BaseControllerTest() {
             .get("/api/v1/notifications")
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
     }
 
     @Test
@@ -208,6 +211,9 @@ class NotificationControllerTest : BaseControllerTest() {
             .patch("/api/v1/notifications/${notification.id}/read")
             .then()
             .statusCode(403)
+            .body("code", equalTo(NotificationErrorCode.NOTIFICATION_NOT_AUTHORIZED.code))
+
+        assertThat(isReadInDb(notification)).isFalse()
     }
 
     @Test
@@ -294,5 +300,8 @@ class NotificationControllerTest : BaseControllerTest() {
             .delete("/api/v1/notifications/${notification.id}")
             .then()
             .statusCode(403)
+            .body("code", equalTo(NotificationErrorCode.NOTIFICATION_NOT_AUTHORIZED.code))
+
+        assertThat(notificationJpaRepository.existsById(notification.id!!)).isTrue()
     }
 }

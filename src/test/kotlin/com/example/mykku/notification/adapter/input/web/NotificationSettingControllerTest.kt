@@ -1,6 +1,8 @@
 package com.example.mykku.notification.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.auth.exception.AuthErrorCode
+import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.notification.adapter.output.persistence.entity.NotificationSettingJpaEntity
 import com.example.mykku.notification.adapter.output.persistence.repository.NotificationSettingJpaRepository
@@ -81,6 +83,7 @@ class NotificationSettingControllerTest : BaseControllerTest() {
             .get("/api/v1/notification-settings")
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
     }
 
     @Test
@@ -154,6 +157,7 @@ class NotificationSettingControllerTest : BaseControllerTest() {
             .patch("/api/v1/notification-settings")
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
     }
 
     @Test
@@ -171,5 +175,7 @@ class NotificationSettingControllerTest : BaseControllerTest() {
             .patch("/api/v1/notification-settings")
             .then()
             .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+            .body("message", equalTo(CommonErrorCode.INVALID_INPUT.message))
     }
 }
