@@ -54,10 +54,11 @@ class DrawEventEntrantsUseCaseImpl(
     private fun findCandidates(eventId: EventId): List<DrawnEntrantResult> {
         val memberPks = eventEntryRepository.findEntrantMemberIds(eventId)
         val membersByPk = memberPks.chunked(MEMBER_LOOKUP_CHUNK_SIZE)
-            .flatMap { chunk -> memberRepository.findByIds(chunk.map { MemberPk.of(it) }) }
-            .associateBy { it.id.value }
+            .flatMap { chunk -> memberRepository.findIdentitiesByIds(chunk.map { MemberPk.of(it) }) }
+            .associateBy { it.id }
         return memberPks.mapNotNull { membersByPk[it] }
-            .mapNotNull { member -> member.memberId?.let { DrawnEntrantResult(it, member.nickname) } }
+            .filter { it.isProfileComplete }
+            .map { DrawnEntrantResult(memberId = it.memberId!!, nickname = it.nickname!!) }
     }
 
     private fun shuffle(candidates: List<DrawnEntrantResult>): List<DrawnEntrantResult> {

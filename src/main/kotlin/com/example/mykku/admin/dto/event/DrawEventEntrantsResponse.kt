@@ -21,7 +21,7 @@ data class DrawEventEntrantsResponse(
 
 data class DrawnEntrantResponse(
     val memberId: String,
-    val nickname: String?
+    val nickname: String
 ) {
     companion object {
         fun from(result: DrawnEntrantResult): DrawnEntrantResponse =

@@ -1,6 +1,7 @@
 package com.example.mykku.member.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.member.application.dto.MemberIdentityItem
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.MemberPk
@@ -402,5 +403,40 @@ class MemberRepositoryAdapterTest : BaseRepositoryTest() {
             assertThat(result.content).isEmpty()
             assertThat(result.totalElements).isEqualTo(0)
         }
+    }
+
+    @Nested
+    @DisplayName("findIdentitiesByIds 메서드는")
+    inner class FindIdentitiesByIdsMethod {
+
+        @Test
+        @DisplayName("PK·아이디·닉네임만 읽고, 없는 PK는 빼며, 아이디나 닉네임이 없는 회원은 그 값을 null로 준다")
+        fun identitiesOfExistingMembers() {
+            val complete = createAndSaveMember(memberId = "identity1", nickname = "식별닉", email = "i1@example.com")
+            val noMemberId = createAndSaveEmailMember(email = "i2@example.com", password = "pw", nickname = "아이디없음")
+            val noNickname = createAndSaveEmailMember(email = "i3@example.com", password = "pw", memberId = "identity3")
+            flushAndClear()
+
+            val ids = listOf(noNickname.id, MISSING_PK, complete.id, noMemberId.id).map { MemberPk.of(it) }
+            val identities = memberRepository.findIdentitiesByIds(ids)
+
+            assertThat(identities).containsExactlyInAnyOrder(
+                MemberIdentityItem(complete.id, "identity1", "식별닉"),
+                MemberIdentityItem(noMemberId.id, null, "아이디없음"),
+                MemberIdentityItem(noNickname.id, "identity3", null)
+            )
+            assertThat(identities.associate { it.id to it.isProfileComplete })
+                .isEqualTo(mapOf(complete.id to true, noMemberId.id to false, noNickname.id to false))
+        }
+
+        @Test
+        @DisplayName("빈 목록이면 빈 목록을 준다")
+        fun emptyIds() {
+            assertThat(memberRepository.findIdentitiesByIds(emptyList())).isEmpty()
+        }
+    }
+
+    companion object {
+        private const val MISSING_PK = 999_999L
     }
 }

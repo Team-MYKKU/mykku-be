@@ -53,6 +53,15 @@ data class MemberSearchItemResult(
     }
 }
 
+data class MemberIdentityItem(
+    val id: Long,
+    val memberId: String?,
+    val nickname: String?
+) {
+    val isProfileComplete: Boolean
+        get() = Member.isProfileComplete(memberId, nickname)
+}
+
 data class PagedMemberSearchResult(
     val content: List<MemberSearchItemResult>,
     val page: Int,

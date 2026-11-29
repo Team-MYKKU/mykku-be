@@ -1,14 +1,17 @@
 package com.example.mykku.admin.adapter.input.web
 
+import ch.qos.logback.classic.Level
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.admin.exception.AdminErrorCode
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.util.KstTime
 import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
 import com.example.mykku.event.adapter.output.persistence.repository.EventJpaRepository
+import com.example.mykku.event.application.usecase.DrawEventEntrantsUseCaseImpl
 import com.example.mykku.event.domain.vo.EventType
 import com.example.mykku.event.exception.EventErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.util.LogCapture
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import io.restassured.path.json.JsonPath
@@ -58,12 +61,13 @@ class AdminEventEntrantApiControllerTest : BaseControllerTest() {
         (eligible + leaver).forEach { enter(it).statusCode(200) }
         withdraw(leaver)
         val noMemberId = createAndSaveEmailMember(email = "noid@example.com", password = "pw", nickname = "아이디없음")
-        insertEntry(event.id!!, noMemberId.id)
+        val noNickname = createAndSaveEmailMember(email = "nonick@example.com", password = "pw", memberId = "nonick")
+        listOf(noMemberId, noNickname).forEach { insertEntry(event.id!!, it.id) }
         endEvent(event.id!!)
     }
 
     @Test
-    @DisplayName("뽑은 수는 count이고, 대상(탈퇴하지 않았고 memberId가 있는 응모자)의 부분집합이며 중복이 없고 닉네임을 함께 준다")
+    @DisplayName("뽑은 수는 count이고, 대상(탈퇴하지 않았고 아이디·닉네임이 있는 응모자)의 부분집합이며 중복이 없고 닉네임을 함께 준다")
     fun `draw - 시드와 무관한 성질`() {
         val body = draw(event.id!!, 3).statusCode(200).extract().jsonPath()
 
@@ -72,12 +76,12 @@ class AdminEventEntrantApiControllerTest : BaseControllerTest() {
         assertThat(eligibleNicknames()).containsAllEntriesOf(winners)
         assertThat(body.getList<String>("data.winners.memberId")).doesNotHaveDuplicates()
         assertThat(body.getLong("data.eventId")).isEqualTo(event.id)
-        assertThat(body.getInt("data.entrantCount")).`as`("탈퇴자·아이디 없는 회원 행 포함").isEqualTo(6)
+        assertThat(body.getInt("data.entrantCount")).`as`("탈퇴자·아이디 없는 회원·닉네임 없는 회원 행 포함").isEqualTo(7)
         assertThat(body.getInt("data.eligibleCount")).isEqualTo(4)
     }
 
     @Test
-    @DisplayName("count가 대상 수보다 많으면 대상 전부를 중복 없이 주고, 탈퇴자와 memberId 없는 회원은 빠진다")
+    @DisplayName("count가 대상 수보다 많으면 대상 전부를 중복 없이 주고, 탈퇴자와 아이디나 닉네임이 없는 회원은 빠진다")
     fun `draw - count가 대상보다 많음`() {
         val body = draw(event.id!!, 1000).statusCode(200).extract().jsonPath()
 
@@ -118,13 +122,16 @@ class AdminEventEntrantApiControllerTest : BaseControllerTest() {
         repeat(3) { draw(event.id!!, 2).statusCode(200) }
 
         assertThat(storedState()).isEqualTo(before)
-        assertThat(before.getValue("event_entry")).isEqualTo(6)
+        assertThat(before.getValue("event_entry")).isEqualTo(7)
     }
 
     @Test
-    @DisplayName("뽑은 아이디를 기존 당첨자 확인(dryRun)에 넣으면 모두 OK이고 닉네임이 추첨 결과와 같으며, 저장하면 기존 당첨자 흐름대로 나온다(D18)")
+    @DisplayName(
+        "대상 전원을 뽑아 기존 당첨자 확인(dryRun)에 넣으면 모두 OK(PROFILE_INCOMPLETE 없음)이고 닉네임이 추첨 결과와 같으며, " +
+            "저장하면 기존 당첨자 흐름대로 나온다(D18)"
+    )
     fun `draw - dryRun과 저장으로 이어진다`() {
-        val drawn = winnersOf(draw(event.id!!, 2).statusCode(200).extract().jsonPath())
+        val drawn = winnersOf(draw(event.id!!, 1000).statusCode(200).extract().jsonPath())
 
         val checked = putWinners(drawn.keys.toList(), dryRun = true).statusCode(200).extract().jsonPath()
         assertThat(checked.getList<String>("data.entries.result")).containsOnly("OK")
@@ -135,7 +142,8 @@ class AdminEventEntrantApiControllerTest : BaseControllerTest() {
         putWinners(drawn.keys.toList(), dryRun = false).statusCode(200)
         RestAssured.given().`when`().get("/api/v1/events/{eventId}/winners", event.id).then().statusCode(200)
             .body("data.winners.memberId", containsInAnyOrder(*drawn.keys.toTypedArray()))
-        assertThat(storedState().getValue("event_entry")).isEqualTo(6)
+        assertThat(drawn).hasSize(4)
+        assertThat(storedState().getValue("event_entry")).isEqualTo(7)
     }
 
     @Test
@@ -194,9 +202,14 @@ class AdminEventEntrantApiControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("관리자 세션이 없으면 401 AD202이고 뽑지 않는다")
     fun `draw - 세션 없음`() {
-        RestAssured.given().contentType(ContentType.JSON).body("{\"count\":1}")
-            .`when`().post("/admin/api/v1/events/{eventId}/entrants/draw", event.id)
-            .then().statusCode(401).body("code", equalTo(AdminErrorCode.UNAUTHORIZED.code))
+        val drawLogs = LogCapture(DrawEventEntrantsUseCaseImpl::class.java).use { capture ->
+            RestAssured.given().contentType(ContentType.JSON).body("{\"count\":1}")
+                .`when`().post("/admin/api/v1/events/{eventId}/entrants/draw", event.id)
+                .then().statusCode(401).body("code", equalTo(AdminErrorCode.UNAUTHORIZED.code))
+            capture.messages(Level.INFO)
+        }
+
+        assertThat(drawLogs).isEmpty()
     }
 
     @Test

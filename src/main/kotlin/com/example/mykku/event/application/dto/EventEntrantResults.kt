@@ -1,34 +1,25 @@
 package com.example.mykku.event.application.dto
 
 import com.example.mykku.event.domain.entity.Event
-import com.example.mykku.member.domain.entity.Member
+import com.example.mykku.member.application.dto.MemberIdentityItem
 import org.springframework.data.domain.Page
-import org.springframework.data.domain.Pageable
 import java.time.LocalDateTime
-
-data class GetEventEntrantsQuery(
-    val eventId: Long,
-    val pageable: Pageable
-)
-
-data class DrawEventEntrantsQuery(
-    val eventId: Long,
-    val count: Int
-)
 
 data class EventEntrantResult(
     val entryId: Long,
     val memberId: String?,
     val nickname: String?,
     val withdrawn: Boolean,
+    val drawEligible: Boolean,
     val enteredAt: LocalDateTime
 ) {
     companion object {
-        fun of(item: EventEntrantItem, member: Member?): EventEntrantResult = EventEntrantResult(
+        fun of(item: EventEntrantItem, member: MemberIdentityItem?): EventEntrantResult = EventEntrantResult(
             entryId = item.entryId,
             memberId = member?.memberId,
             nickname = member?.nickname,
             withdrawn = member == null,
+            drawEligible = member?.isProfileComplete == true,
             enteredAt = item.enteredAt
         )
     }
@@ -65,7 +56,7 @@ data class EventEntrantsResult(
 
 data class DrawnEntrantResult(
     val memberId: String,
-    val nickname: String?
+    val nickname: String
 )
 
 data class DrawEventEntrantsResult(

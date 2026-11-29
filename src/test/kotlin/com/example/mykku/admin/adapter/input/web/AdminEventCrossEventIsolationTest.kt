@@ -50,7 +50,7 @@ class AdminEventCrossEventIsolationTest : BaseControllerTest() {
 
     @Test
     @DisplayName("당첨자 재지정 - 대상 이벤트에서 빠진 회원의 참여·당첨만 지우고, 같은 회원이 당첨된 다른 이벤트의 행은 그대로다")
-    fun `setWinners - 재지정은 다른 이벤트의 참여·당첨·공지·이미지·출석을 바꾸지 않는다`() {
+    fun `setWinners - 재지정은 다른 이벤트의 참여·당첨·공지·이미지·출석·응모를 바꾸지 않는다`() {
         putWinners(targetId, listOf("memberA", "memberC"))
             .statusCode(200)
             .body("message", equalTo("당첨자가 성공적으로 선정되었습니다."))
@@ -65,7 +65,7 @@ class AdminEventCrossEventIsolationTest : BaseControllerTest() {
 
     @Test
     @DisplayName("이벤트 수정 - 대상 이벤트의 상세 이미지만 교체하고, 다른 이벤트의 이미지와 나머지 행은 그대로다")
-    fun `update - 이미지 교체는 다른 이벤트의 참여·당첨·공지·이미지·출석을 바꾸지 않는다`() {
+    fun `update - 이미지 교체는 다른 이벤트의 참여·당첨·공지·이미지·출석·응모를 바꾸지 않는다`() {
         val keptUrl = imageUrlsOf(targetId)[1]
         val parts = basicParts() + keepParts(listOf(keptUrl)) + image("newImages") + image("thumbnailImage")
 
@@ -79,8 +79,8 @@ class AdminEventCrossEventIsolationTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("이벤트 삭제 - 대상 이벤트와 그 참여·당첨·공지·이미지·출석만 지우고, 다른 이벤트의 행은 그대로다")
-    fun `delete - 삭제는 다른 이벤트의 참여·당첨·공지·이미지·출석을 바꾸지 않는다`() {
+    @DisplayName("이벤트 삭제 - 대상 이벤트와 그 참여·당첨·공지·이미지·출석·응모만 지우고, 다른 이벤트의 행은 그대로다")
+    fun `delete - 삭제는 다른 이벤트의 참여·당첨·공지·이미지·출석·응모를 바꾸지 않는다`() {
         RestAssured.given()
             .sessionId(adminSessionId)
             .`when`()

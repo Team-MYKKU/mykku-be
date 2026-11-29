@@ -135,7 +135,7 @@ class EventCrossEventIsolationRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Test
-    @DisplayName("deleteById - 벌크 JPQL로 그 이벤트 행만 지우고 참여·당첨·공지·이미지·출석은 FK CASCADE로 함께 사라지며, 다른 이벤트 행은 그대로다")
+    @DisplayName("deleteById - 벌크 JPQL로 그 이벤트 행만 지우고 참여·당첨·공지·이미지·출석·응모는 FK CASCADE로 함께 사라지며, 다른 이벤트 행은 그대로다")
     fun `deleteById - 대상 이벤트와 그 자식 행만 지운다`() {
         eventRepository.deleteById(EventId(target.id))
         flushAndClear()

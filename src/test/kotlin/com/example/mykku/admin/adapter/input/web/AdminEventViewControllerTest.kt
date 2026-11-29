@@ -328,15 +328,20 @@ class AdminEventViewControllerTest : BaseControllerTest() {
             .body(containsString("<div class=\"card mb-4\" id=\"entry-draw\" data-event-id=\"${event.id}\">"))
             .body(containsString("<p class=\"mb-2\" id=\"entrant-count\">응모자 2명</p>"))
             .body(containsString("href=\"/admin/event/${event.id}/entrants\""))
+            .body(containsString("id=\"entrants-link\" class=\"btn btn-sm btn-outline-secondary\" $NEW_TAB"))
             .body(containsString("<button type=\"button\" id=\"draw-entrants\" class=\"btn btn-outline-primary\">"))
-            .body(containsString("닉네임이 아래 추첨 결과의 닉네임과 같은지 대조하고 저장하세요"))
+            .body(containsString("'확인' 결과 표의 닉네임이 추첨 결과 표의 닉네임과 같은지 대조하고 저장하세요"))
             .body(containsString("'/admin/api/v1/events/' + eventId + '/entrants/draw'"))
+            .body(containsString("document.getElementById('check-result').classList.add('d-none');"))
             .body(not(containsString("id=\"draw-not-selectable-notice\"")))
     }
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(value = EventType::class, names = ["ENTRY"], mode = EnumSource.Mode.EXCLUDE)
-    @DisplayName("응모 이벤트가 아니면 당첨자 화면에 응모자 수·목록 링크·추첨 버튼과 추첨 스크립트가 없다")
+    @DisplayName(
+        "응모 이벤트가 아니면 당첨자 화면에 응모자 수·목록 링크·추첨 버튼과 추첨 스크립트가 없고, " +
+            "추가 요소를 붙인 두 이음매가 T4 전 출력과 같다"
+    )
     fun `winnersPage - 응모 이벤트가 아니면 추첨 영역 없음`(type: EventType) {
         val ended = LocalDateTime.now().minusDays(1)
         val event = createAndSaveEvent(title = "${type.name} 이벤트", expiredAt = ended, type = type)
@@ -347,6 +352,8 @@ class AdminEventViewControllerTest : BaseControllerTest() {
             .body(not(containsString("entry-draw")))
             .body(not(containsString("/entrants")))
             .body(not(containsString("draw-entrants")))
+            .body(containsString("role=\"alert\"></div>\n\n        <div class=\"card mb-4\">\n"))
+            .body(containsString("        })();\n    </script>\n</body>"))
     }
 
     @Test
@@ -453,5 +460,9 @@ class AdminEventViewControllerTest : BaseControllerTest() {
             googleFormUrl = "https://forms.gle/abc123".takeIf { type == EventType.GOOGLE_FORM }
         )
         return eventJpaRepository.save(event)
+    }
+
+    companion object {
+        private const val NEW_TAB = "target=\"_blank\" rel=\"noopener\""
     }
 }

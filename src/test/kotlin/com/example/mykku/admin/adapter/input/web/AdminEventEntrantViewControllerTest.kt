@@ -40,34 +40,39 @@ class AdminEventEntrantViewControllerTest : BaseControllerTest() {
         event = saveEvent(EventType.ENTRY)
         val leaver = member("leaver", "떠난닉")
         val entrants = listOf(member("zulu", "줄루"), leaver, member("alpha", "알파"))
-            .plus(listOf(noMemberIdMember(), member("mike", "마이크")))
+            .plus(listOf(noMemberIdMember(), noNicknameMember()))
         entryIds = entrants.mapIndexed { minute, entrant ->
             insertEntry(event.id!!, entrant.id, ENTERED_AT.plusMinutes(minute.toLong()))
-        }
+        } + insertEntry(event.id!!, member("mike", "마이크").id, ENTERED_AT.minusDays(1))
         withdraw(leaver)
     }
 
     @Test
-    @DisplayName("응모 순서(응모 id 오름차순)대로 순번·아이디·닉네임·응모 시각(초까지)·추첨 대상 여부를 보인다")
+    @DisplayName("응모 id 오름차순(응모 시각 순서가 아님)으로 순번·아이디·닉네임·응모 시각(초까지)·추첨 대상 여부를 보인다")
     fun `entrantsPage - 응모 순서와 행 내용`() {
         val html = page().statusCode(200).extract().asString()
 
-        assertThat(Regex("data-entry-id=\"(\\d+)\"").findAll(html).map { it.groupValues[1].toLong() }.toList())
-            .containsExactlyElementsOf(entryIds)
+        assertThat(rowIds(html)).containsExactlyElementsOf(entryIds)
         assertThat(rowOf(html, 0)).contains(">1</td>", "<code>zulu</code>", "줄루", "2026-12-08 10:00:00", ">대상<")
         assertThat(rowOf(html, 2)).contains(">3</td>", "<code>alpha</code>", "알파", "2026-12-08 10:02:00")
-        assertThat(rowOf(html, 4)).contains(">5</td>", "<code>mike</code>", "마이크", "2026-12-08 10:04:00")
-        assertThat(html).contains("총 5건", "class=\"nav-link active\" href=\"/admin/event\"")
+        assertThat(rowOf(html, 5)).`as`("가장 이른 시각이지만 가장 늦게 응모 행이 생긴 회원")
+            .contains(">6</td>", "<code>mike</code>", "마이크", "2026-12-07 10:00:00")
+        assertThat(html).contains("총 6건", "class=\"nav-link active\" href=\"/admin/event\"")
             .contains("href=\"/admin/event/${event.id}/winners\"")
     }
 
     @Test
-    @DisplayName("탈퇴한 응모자는 '탈퇴한 회원'으로, 아이디가 없는 회원은 '(미설정)'으로 보이고 둘 다 추첨 제외이며 복사 버튼이 없다")
-    fun `entrantsPage - 탈퇴자와 아이디 없는 회원`() {
+    @DisplayName(
+        "탈퇴한 응모자는 '탈퇴한 회원', 아이디가 없는 회원은 아이디 '(미설정)', 닉네임이 없는 회원은 닉네임 '(미설정)'으로 보이고 " +
+            "셋 다 추첨 제외다. 복사 버튼은 아이디가 있을 때만 있다"
+    )
+    fun `entrantsPage - 탈퇴자와 아이디·닉네임 없는 회원`() {
         val html = page().statusCode(200).extract().asString()
 
         assertThat(rowOf(html, 1)).contains("탈퇴한 회원", "추첨 제외").doesNotContain("떠난닉", "leaver", "copy-member-id")
         assertThat(rowOf(html, 3)).contains("(미설정)", "아이디없음", "추첨 제외").doesNotContain("copy-member-id")
+        assertThat(rowOf(html, 4)).contains("<code>nonick</code>", "copy-member-id", ">(미설정)</span>", "추첨 제외")
+            .doesNotContain(">대상<")
     }
 
     @Test
@@ -78,11 +83,11 @@ class AdminEventEntrantViewControllerTest : BaseControllerTest() {
         assertThat(rowOf(html, 0)).contains("class=\"btn btn-sm btn-outline-secondary ms-2 copy-member-id\"")
             .contains("data-member-id=\"zulu\"")
         assertThat(Regex("data-member-id=\"([^\"]+)\"").findAll(html).map { it.groupValues[1] }.toList())
-            .containsExactly("zulu", "alpha", "mike")
+            .containsExactly("zulu", "alpha", "nonick", "mike")
     }
 
     @Test
-    @DisplayName("size로 나눠 보이고, 다음 페이지 순번은 앞 페이지에 이어지며 페이지 링크는 size를 유지한다")
+    @DisplayName("size로 나눠 보이고, 다음 페이지 순번은 앞 페이지에 이어지며, 페이지 링크는 size를 유지하고 양 끝의 이전·다음은 꺼진다")
     fun `entrantsPage - 페이지`() {
         val first = page("page" to "0", "size" to "2").statusCode(200).extract().asString()
         val last = page("page" to "2", "size" to "2").statusCode(200).extract().asString()
@@ -90,9 +95,22 @@ class AdminEventEntrantViewControllerTest : BaseControllerTest() {
         assertThat(rowIds(first)).containsExactlyElementsOf(entryIds.take(2))
         assertThat(first).contains("id=\"entrant-pagination\"", "1 / 3 페이지")
             .contains("href=\"/admin/event/${event.id}/entrants?page=1&amp;size=2\"")
-        assertThat(rowIds(last)).containsExactly(entryIds[4])
+        assertThat(pageItemState(first, "이전")).isEqualTo("page-item disabled")
+        assertThat(rowIds(last)).containsExactlyElementsOf(entryIds.takeLast(2))
         assertThat(rowOf(last, 0)).contains(">5</td>")
-        assertThat(last).contains("3 / 3 페이지", "총 5건")
+        assertThat(last).contains("3 / 3 페이지", "총 6건")
+        assertThat(pageItemState(last, "다음")).isEqualTo("page-item disabled")
+    }
+
+    @Test
+    @DisplayName("마지막 페이지를 넘은 page는 빈 목록이고, 페이지 번호는 있는 페이지(1~3)만 그리며 다음은 꺼진다")
+    fun `entrantsPage - 범위 밖 page`() {
+        val html = page("page" to "10", "size" to "2").statusCode(200).extract().asString()
+
+        assertThat(rowIds(html)).isEmpty()
+        assertThat(html).contains("id=\"entrant-empty\"", "총 6건")
+        assertThat(Regex(">(\\d+)</a>").findAll(html).map { it.groupValues[1] }.toList()).containsExactly("1", "2", "3")
+        assertThat(pageItemState(html, "다음")).isEqualTo("page-item disabled")
     }
 
     @Test
@@ -153,6 +171,11 @@ class AdminEventEntrantViewControllerTest : BaseControllerTest() {
             .`when`().get("/admin/event/{eventId}/entrants", eventId).then()
     }
 
+    private fun pageItemState(html: String, label: String): String {
+        val item = Regex("<li class=\"([^\"]+)\">\\s*<a class=\"page-link\"\\s+href=\"[^\"]*\">$label</a>")
+        return requireNotNull(item.find(html)) { "$label 링크가 없다" }.groupValues[1]
+    }
+
     private fun rowOf(html: String, index: Int): String {
         val rows = Regex("<tr class=\"entrant-row\".*?</tr>", RegexOption.DOT_MATCHES_ALL).findAll(html).toList()
         return rows[index].value
@@ -173,6 +196,10 @@ class AdminEventEntrantViewControllerTest : BaseControllerTest() {
 
     private fun noMemberIdMember(): MemberJpaEntity {
         return createAndSaveEmailMember(email = "noid@example.com", password = "pw", nickname = "아이디없음")
+    }
+
+    private fun noNicknameMember(): MemberJpaEntity {
+        return createAndSaveEmailMember(email = "nonick@example.com", password = "pw", memberId = "nonick")
     }
 
     private fun insertEntry(eventId: Long, memberPk: Long, enteredAt: LocalDateTime): Long {

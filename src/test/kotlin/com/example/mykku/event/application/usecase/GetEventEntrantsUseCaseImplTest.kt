@@ -12,10 +12,9 @@ import com.example.mykku.event.domain.vo.EventStatusType
 import com.example.mykku.event.domain.vo.EventType
 import com.example.mykku.event.exception.EventErrorCode
 import com.example.mykku.event.exception.EventException
+import com.example.mykku.member.application.dto.MemberIdentityItem
 import com.example.mykku.member.application.port.output.MemberRepository
-import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.MemberPk
-import com.example.mykku.member.domain.vo.SocialProvider
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -70,20 +69,25 @@ class GetEventEntrantsUseCaseImplTest {
     }
 
     @Test
-    @DisplayName("응모 순서대로 아이디·닉네임을 채우고, 탈퇴자(회원 PK 없음)와 조회 사이 사라진 회원은 탈퇴로, 아이디 없는 회원은 아이디 없이 보인다")
+    @DisplayName(
+        "응모 순서대로 아이디·닉네임을 채우고, 탈퇴자(회원 PK 없음)와 조회 사이 사라진 회원은 탈퇴로 보이며, " +
+            "추첨 대상은 아이디·닉네임이 모두 있는 회원뿐이다"
+    )
     fun `응모자 행 매핑`() {
-        givenEntrants(listOf(item(101, 7L), item(102, null), item(103, 8L), item(104, 9L), item(105, 7L)))
-        whenever(memberRepository.findByIds(listOf(MemberPk(7L), MemberPk(8L), MemberPk(9L))))
-            .thenReturn(listOf(member(9L, null, "아이디없음"), member(7L, "entrant7", "응모왕")))
+        val entries = listOf(101L to 7L, 102L to null, 103L to 8L, 104L to 9L, 105L to 7L, 106L to 10L)
+        givenEntrants(entries.map { (entryId, memberPk) -> item(entryId, memberPk) })
+        val found = listOf(identity(9L, null, "아이디없음"), identity(7L, "entrant7", "응모왕"), identity(10L, "nonick", null))
+        whenever(memberRepository.findIdentitiesByIds(listOf(7L, 8L, 9L, 10L).map { MemberPk(it) })).thenReturn(found)
 
         val result = useCase.execute(QUERY)
 
         assertThat(result.content).containsExactly(
-            EventEntrantResult(101, "entrant7", "응모왕", withdrawn = false, enteredAt = enteredAt(101)),
-            EventEntrantResult(102, null, null, withdrawn = true, enteredAt = enteredAt(102)),
-            EventEntrantResult(103, null, null, withdrawn = true, enteredAt = enteredAt(103)),
-            EventEntrantResult(104, null, "아이디없음", withdrawn = false, enteredAt = enteredAt(104)),
-            EventEntrantResult(105, "entrant7", "응모왕", withdrawn = false, enteredAt = enteredAt(105))
+            entrant(101, "entrant7", "응모왕", withdrawn = false, drawEligible = true),
+            entrant(102, null, null, withdrawn = true, drawEligible = false),
+            entrant(103, null, null, withdrawn = true, drawEligible = false),
+            entrant(104, null, "아이디없음", withdrawn = false, drawEligible = false),
+            entrant(105, "entrant7", "응모왕", withdrawn = false, drawEligible = true),
+            entrant(106, "nonick", null, withdrawn = false, drawEligible = false)
         )
     }
 
@@ -138,21 +142,18 @@ class GetEventEntrantsUseCaseImplTest {
         )
     }
 
-    private fun member(pk: Long, memberId: String?, nickname: String?): Member {
-        return Member.reconstitute(
-            id = pk,
-            memberId = memberId,
-            nickname = nickname,
-            roleId = null,
-            profileImage = "",
-            provider = SocialProvider.GOOGLE,
-            socialId = "social-$pk",
-            email = "member$pk@example.com",
-            password = null,
-            emailVerified = true,
-            createdAt = LocalDateTime.parse(PERIOD_START),
-            updatedAt = LocalDateTime.parse(PERIOD_START)
-        )
+    private fun identity(pk: Long, memberId: String?, nickname: String?): MemberIdentityItem {
+        return MemberIdentityItem(id = pk, memberId = memberId, nickname = nickname)
+    }
+
+    private fun entrant(
+        entryId: Long,
+        memberId: String?,
+        nickname: String?,
+        withdrawn: Boolean,
+        drawEligible: Boolean
+    ): EventEntrantResult {
+        return EventEntrantResult(entryId, memberId, nickname, withdrawn, drawEligible, enteredAt(entryId))
     }
 
     companion object {

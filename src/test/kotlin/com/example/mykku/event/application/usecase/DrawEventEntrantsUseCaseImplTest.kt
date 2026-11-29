@@ -1,6 +1,7 @@
 package com.example.mykku.event.application.usecase
 
 import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.Logger
 import com.example.mykku.event.application.dto.DrawEventEntrantsQuery
 import com.example.mykku.event.application.dto.DrawEventEntrantsResult
 import com.example.mykku.event.application.dto.DrawnEntrantResult
@@ -12,10 +13,9 @@ import com.example.mykku.event.domain.vo.EventStatusType
 import com.example.mykku.event.domain.vo.EventType
 import com.example.mykku.event.exception.EventErrorCode
 import com.example.mykku.event.exception.EventException
+import com.example.mykku.member.application.dto.MemberIdentityItem
 import com.example.mykku.member.application.port.output.MemberRepository
-import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.MemberPk
-import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.util.DefaultTimeZone
 import com.example.mykku.util.LogCapture
 import com.example.mykku.util.TickingClock
@@ -37,6 +37,7 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
+import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDateTime
@@ -139,6 +140,19 @@ class DrawEventEntrantsUseCaseImplTest {
         }
 
         @Test
+        @DisplayName("추첨까지 가는 경로에서도 시계는 한 번만 읽는다: 종료 순간에서 시작하는 앞으로 가는 시계로 뽑는다")
+        fun `성공 경로도 시계는 한 번만 읽는다`() {
+            givenEvent(entryEvent())
+            givenEntrants(member(1, "alpha"))
+            val clock = TickingClock(Instant.parse("2026-12-01T15:00:00Z"))
+
+            val result = useCase(clock, Random(SEED)).execute(query(1))
+
+            assertThat(clock.reads).isOne()
+            assertThat(result.winners).containsExactly(DrawnEntrantResult("alpha", "닉alpha"))
+        }
+
+        @Test
         @DisplayName("WINNER_SELECTED로 저장된 이벤트도 종료 뒤면 다시 추첨한다")
         fun `선정 완료 뒤 다시 추첨`() {
             givenEvent(entryEvent(status = EventStatusType.WINNER_SELECTED))
@@ -222,7 +236,10 @@ class DrawEventEntrantsUseCaseImplTest {
     inner class Candidates {
 
         @Test
-        @DisplayName("회원이 없는 PK(조회 사이 탈퇴)와 memberId가 없는 회원은 빼고, entrantCount는 탈퇴 행을 포함한 응모 행 수다")
+        @DisplayName(
+            "회원이 없는 PK(조회 사이 탈퇴)와 아이디·닉네임 중 하나라도 없는 회원(저장의 PROFILE_INCOMPLETE)은 빼고, " +
+                "entrantCount는 탈퇴 행을 포함한 응모 행 수다"
+        )
         fun `대상 필터와 건수`() {
             givenEvent(entryEvent())
             val found = listOf(member(1, "a1"), member(3, "a3"), member(4, null), member(6, "nonick", nickname = null))
@@ -232,12 +249,21 @@ class DrawEventEntrantsUseCaseImplTest {
             val result = drawAt(AFTER_END, count = 1000)
 
             assertThat(result.entrantCount).isEqualTo(8)
-            assertThat(result.eligibleCount).isEqualTo(3)
-            assertThat(result.winners).containsExactlyInAnyOrder(
-                DrawnEntrantResult("a1", "닉a1"),
-                DrawnEntrantResult("a3", "닉a3"),
-                DrawnEntrantResult("nonick", null)
-            )
+            assertThat(result.eligibleCount).isEqualTo(2)
+            assertThat(result.winners)
+                .containsExactlyInAnyOrder(DrawnEntrantResult("a1", "닉a1"), DrawnEntrantResult("a3", "닉a3"))
+        }
+
+        @Test
+        @DisplayName("응모 행은 있지만 대상이 0명이면 entrantCount만 세고 eligibleCount 0과 빈 목록을 준다")
+        fun `응모자는 있으나 대상 0명`() {
+            givenEvent(entryEvent())
+            givenEntrantOrder(listOf(1L, 2L), listOf(member(1, null)))
+            whenever(eventEntryRepository.countByEventIds(listOf(EventId(EVENT_ID)))).thenReturn(mapOf(EVENT_ID to 3))
+
+            val result = drawAt(AFTER_END, count = 5)
+
+            assertThat(result).isEqualTo(DrawEventEntrantsResult(EVENT_ID, 3, 0, emptyList()))
         }
 
         @Test
@@ -246,14 +272,14 @@ class DrawEventEntrantsUseCaseImplTest {
             givenEvent(entryEvent())
             val pks = (1L..2_001L).toList()
             whenever(eventEntryRepository.findEntrantMemberIds(EventId(EVENT_ID))).thenReturn(pks)
-            whenever(memberRepository.findByIds(any())).thenAnswer { call ->
+            whenever(memberRepository.findIdentitiesByIds(any())).thenAnswer { call ->
                 call.getArgument<List<MemberPk>>(0).map { member(it.value, "m${it.value}") }
             }
 
             val result = drawAt(AFTER_END, count = 5)
 
             val chunks = argumentCaptor<List<MemberPk>>()
-            verify(memberRepository, times(3)).findByIds(chunks.capture())
+            verify(memberRepository, times(3)).findIdentitiesByIds(chunks.capture())
             assertThat(chunks.allValues.map { it.size }).containsExactly(1_000, 1_000, 1)
             assertThat(chunks.allValues.flatten().map { it.value }).containsExactlyElementsOf(pks)
             assertThat(result.eligibleCount).isEqualTo(2_001)
@@ -267,11 +293,13 @@ class DrawEventEntrantsUseCaseImplTest {
 
             val messages = LogCapture(DrawEventEntrantsUseCaseImpl::class.java).use { capture ->
                 drawAt(AFTER_END, count = 2)
-                capture.messages(Level.INFO)
+                LOG_LEVELS.flatMap { capture.messages(it) }
             }
 
             assertThat(messages)
                 .containsExactly("admin draw event entrants eventId=$EVENT_ID, count=2, eligibleCount=6")
+            val personal = SIX_MEMBERS.flatMap { listOf(it.memberId!!, it.nickname!!) }
+            assertThat(messages.joinToString()).doesNotContain(personal)
         }
     }
 
@@ -286,7 +314,7 @@ class DrawEventEntrantsUseCaseImplTest {
             givenEntrants(member(1, "x"), member(2, "y"), member(3, "z"))
             val random = Random(UNIFORMITY_SEED)
 
-            val counts = (1..3_000).map { drawAt(AFTER_END, count = 1, random = random) }
+            val counts = quietly { (1..3_000).map { drawAt(AFTER_END, count = 1, random = random) } }
                 .groupingBy { it.winners.single().memberId }.eachCount()
 
             assertThat(counts.keys).containsExactlyInAnyOrder("x", "y", "z")
@@ -300,7 +328,7 @@ class DrawEventEntrantsUseCaseImplTest {
             givenEntrants(member(1, "x"), member(2, "y"), member(3, "z"))
             val random = Random(UNIFORMITY_SEED)
 
-            val counts = (1..6_000).map { drawAt(AFTER_END, count = 3, random = random) }
+            val counts = quietly { (1..6_000).map { drawAt(AFTER_END, count = 3, random = random) } }
                 .groupingBy { result -> result.winners.joinToString { it.memberId } }.eachCount()
 
             assertThat(counts).hasSize(6)
@@ -312,13 +340,24 @@ class DrawEventEntrantsUseCaseImplTest {
         whenever(eventRepository.findById(EventId(EVENT_ID))).thenReturn(event)
     }
 
-    private fun givenEntrants(vararg members: Member) {
-        givenEntrantOrder(members.map { it.id.value }, members.toList())
+    private fun givenEntrants(vararg members: MemberIdentityItem) {
+        givenEntrantOrder(members.map { it.id }, members.toList())
     }
 
-    private fun givenEntrantOrder(pks: List<Long>, found: List<Member>) {
+    private fun givenEntrantOrder(pks: List<Long>, found: List<MemberIdentityItem>) {
         whenever(eventEntryRepository.findEntrantMemberIds(EventId(EVENT_ID))).thenReturn(pks)
-        whenever(memberRepository.findByIds(pks.map { MemberPk(it) })).thenReturn(found)
+        whenever(memberRepository.findIdentitiesByIds(pks.map { MemberPk(it) })).thenReturn(found)
+    }
+
+    private fun <T> quietly(action: () -> T): T {
+        val logger = LoggerFactory.getLogger(DrawEventEntrantsUseCaseImpl::class.java) as Logger
+        val original = logger.level
+        logger.level = Level.WARN
+        try {
+            return action()
+        } finally {
+            logger.level = original
+        }
     }
 
     private fun drawAt(
@@ -375,21 +414,14 @@ class DrawEventEntrantsUseCaseImplTest {
             .mapIndexed { index, memberId -> member(index + 1L, memberId) }
             .toTypedArray()
 
-        private fun member(pk: Long, memberId: String?, nickname: String? = memberId?.let { "닉$it" }): Member {
-            return Member.reconstitute(
-                id = pk,
-                memberId = memberId,
-                nickname = nickname,
-                roleId = null,
-                profileImage = "",
-                provider = SocialProvider.GOOGLE,
-                socialId = "social-$pk",
-                email = "member$pk@example.com",
-                password = null,
-                emailVerified = true,
-                createdAt = LocalDateTime.parse(PERIOD_START),
-                updatedAt = LocalDateTime.parse(PERIOD_START)
-            )
+        private val LOG_LEVELS = listOf(Level.TRACE, Level.DEBUG, Level.INFO, Level.WARN, Level.ERROR)
+
+        private fun member(
+            pk: Long,
+            memberId: String?,
+            nickname: String? = memberId?.let { "닉$it" }
+        ): MemberIdentityItem {
+            return MemberIdentityItem(id = pk, memberId = memberId, nickname = nickname)
         }
     }
 }
