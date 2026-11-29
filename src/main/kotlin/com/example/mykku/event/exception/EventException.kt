@@ -11,7 +11,8 @@ open class EventException(
     companion object {
         fun eventNotFound(): EventException = EventException(EventErrorCode.EVENT_NOT_FOUND)
         fun eventImageLimitExceeded(): EventException = EventException(EventErrorCode.EVENT_IMAGE_LIMIT_EXCEEDED)
-        fun alreadyParticipated(): EventException = EventException(EventErrorCode.ALREADY_PARTICIPATED)
+        fun alreadyParticipated(cause: Throwable? = null): EventException =
+            EventException(EventErrorCode.ALREADY_PARTICIPATED, cause = cause)
         fun eventNotActive(): EventException = EventException(EventErrorCode.EVENT_NOT_ACTIVE)
         fun eventNotExpired(): EventException = EventException(EventErrorCode.EVENT_NOT_EXPIRED)
         fun eventParticipationNotFound(): EventException =

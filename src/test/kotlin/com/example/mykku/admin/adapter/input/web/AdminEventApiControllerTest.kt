@@ -212,16 +212,48 @@ class AdminEventApiControllerTest : BaseControllerTest() {
         assertThat(eventJpaRepository.count()).isZero()
     }
 
+    @Test
+    @DisplayName("이벤트 생성 - ENTRY를 지정하면 구글폼 링크 없이 ENTRY로 저장하고 응답 모양은 그대로다")
+    fun `create - ENTRY 생성 허용`() {
+        val response = postEvent(createParts() + text("type", "ENTRY"))
+            .statusCode(200)
+            .body("data", not(hasKey("type")))
+            .body("data", not(hasKey("googleFormUrl")))
+
+        assertThat(storedTypeColumns(createdId(response))).isEqualTo("ENTRY" to null)
+    }
+
     @ParameterizedTest(name = "{displayName} [{0}]")
-    @EnumSource(value = EventType::class, names = ["ENTRY"])
-    @DisplayName("이벤트 생성 - 아직 생성을 열지 않은 유형은 EV109이고 이미지를 올리지 않는다")
-    fun `create - 생성 허용 목록 밖 유형은 EV109`(type: EventType) {
-        postEvent(createParts() + text("type", type.name))
+    @ValueSource(strings = ["", "   "])
+    @DisplayName("이벤트 생성 - ENTRY에 빈 구글폼 링크를 보내면 미입력으로 보고 링크 없이 저장한다")
+    fun `create - ENTRY 빈 구글폼 링크는 null로 저장`(googleFormUrl: String) {
+        val response = postEvent(createParts() + text("type", "ENTRY") + text("googleFormUrl", googleFormUrl))
+            .statusCode(200)
+
+        assertThat(storedTypeColumns(createdId(response))).isEqualTo("ENTRY" to null)
+    }
+
+    @Test
+    @DisplayName("이벤트 생성 - ENTRY에 구글폼 링크를 보내면 EV109이고 이미지를 올리지 않는다")
+    fun `create - ENTRY에 구글폼 링크는 EV109`() {
+        postEvent(createParts() + text("type", "ENTRY") + text("googleFormUrl", FORM_URL))
             .statusCode(400)
             .body("code", equalTo(EventErrorCode.INVALID_EVENT_TYPE_SETTING.code))
 
         assertThat(testImageUploadService.uploadedUrls).isEmpty()
         assertThat(eventJpaRepository.count()).isZero()
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(EventType::class)
+    @DisplayName("이벤트 생성 - 이제 모든 유형을 만들 수 있고, 구글폼 유형은 링크와 함께 만든다")
+    fun `create - 모든 유형 생성 허용`(type: EventType) {
+        val urlParts = listOfNotNull(FORM_URL.takeIf { type == EventType.GOOGLE_FORM })
+            .map { text("googleFormUrl", it) }
+
+        val response = postEvent(createParts() + text("type", type.name) + urlParts).statusCode(200)
+
+        assertThat(storedTypeColumns(createdId(response)).first).isEqualTo(type.name)
     }
 
     @ParameterizedTest(name = "{displayName} [{0}]")
@@ -470,7 +502,7 @@ class AdminEventApiControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("이벤트 삭제 - 참여·당첨·공지·이미지·출석을 함께 지운다")
+    @DisplayName("이벤트 삭제 - 참여·당첨·공지·이미지·출석·응모를 함께 지운다")
     fun `delete - 딸린 기록을 함께 지운다`() {
         val adminSessionId = getAdminSessionId()
         val member = createAndSaveMember(memberId = "memberA", email = "a@example.com", socialId = "a1")
@@ -489,23 +521,22 @@ class AdminEventApiControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("이벤트 삭제 - 삭제 로그에 참여·당첨·출석 기록 수를 남기고, 기록이 없으면 0이다")
+    @DisplayName("이벤트 삭제 - 삭제 로그에 참여·당첨·출석·응모 기록 수를 남기고, 기록이 없으면 0이다")
     fun `delete - 삭제 로그의 기록 수`() {
         val adminSessionId = getAdminSessionId()
-        val member = createAndSaveMember(memberId = "memberA", email = "a@example.com", socialId = "a1")
         val attended = createAndSaveEvent()
         val empty = createAndSaveEvent(title = "출석 없는 이벤트")
-        putWinners(adminSessionId, attended.id!!, listOf("memberA")).statusCode(200)
-        insertAttendance(attended.id!!, member.id, "2026-12-01")
-        insertAttendance(attended.id!!, member.id, "2026-12-02")
+        seedLoggedRecords(adminSessionId, attended.id!!)
 
         val messages = captureInfoLogs(DeleteEventUseCaseImpl::class.java) {
             listOf(attended, empty).forEach { deleteEvent(adminSessionId, it.id!!) }
         }
 
         assertThat(messages).hasSize(2)
-        assertThat(messages[0]).contains("id=${attended.id}, ", "participations=1, winners=1, attendances=2, ")
-        assertThat(messages[1]).contains("id=${empty.id}, ", "participations=0, winners=0, attendances=0, ")
+        assertThat(messages[0])
+            .contains("id=${attended.id}, ", "participations=1, winners=1, attendances=2, entries=2, ")
+        assertThat(messages[1])
+            .contains("id=${empty.id}, ", "participations=0, winners=0, attendances=0, entries=0, ")
     }
 
     @Test
@@ -727,6 +758,15 @@ class AdminEventApiControllerTest : BaseControllerTest() {
         ).associate { it["member_id"] as String? to (it["winner_id"] as Number).toLong() }
     }
 
+    private fun seedLoggedRecords(adminSessionId: String, eventId: Long) {
+        val member = createAndSaveMember(memberId = "memberA", email = "a@example.com", socialId = "a1")
+        val other = createAndSaveMember(memberId = "memberB", email = "b@example.com", socialId = "b1")
+        putWinners(adminSessionId, eventId, listOf("memberA")).statusCode(200)
+        insertAttendance(eventId, member.id, "2026-12-01")
+        insertAttendance(eventId, member.id, "2026-12-02")
+        listOf(member, other).forEach { insertEntry(eventId, it.id) }
+    }
+
     private fun seedChildRows(adminSessionId: String, eventId: Long, memberPk: Long) {
         putWinners(adminSessionId, eventId, listOf("memberA")).statusCode(200)
         jdbcTemplate.update(
@@ -734,6 +774,12 @@ class AdminEventApiControllerTest : BaseControllerTest() {
                 "VALUES ('https://test-bucket.s3.amazonaws.com/e.jpg', 0, ?, NOW(), NOW())",
             eventId
         )
+        putAnnouncement(adminSessionId, eventId)
+        insertAttendance(eventId, memberPk, "2026-12-01")
+        insertEntry(eventId, memberPk)
+    }
+
+    private fun putAnnouncement(adminSessionId: String, eventId: Long) {
         RestAssured.given()
             .sessionId(adminSessionId)
             .contentType(ContentType.JSON)
@@ -742,7 +788,6 @@ class AdminEventApiControllerTest : BaseControllerTest() {
             .put("/admin/api/v1/events/{eventId}/winner-announcement", eventId)
             .then()
             .statusCode(200)
-        insertAttendance(eventId, memberPk, "2026-12-01")
     }
 
     private fun insertAttendance(eventId: Long, memberPk: Long, date: String) {
@@ -752,6 +797,14 @@ class AdminEventApiControllerTest : BaseControllerTest() {
             eventId,
             memberPk,
             date
+        )
+    }
+
+    private fun insertEntry(eventId: Long, memberPk: Long) {
+        jdbcTemplate.update(
+            "INSERT INTO event_entry (event_id, member_id, created_at, updated_at) VALUES (?, ?, NOW(6), NOW(6))",
+            eventId,
+            memberPk
         )
     }
 
@@ -797,7 +850,8 @@ class AdminEventApiControllerTest : BaseControllerTest() {
             "event_winner",
             "event_winner_announcement",
             "event_image",
-            "event_attendance"
+            "event_attendance",
+            "event_entry"
         )
     }
 }

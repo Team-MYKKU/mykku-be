@@ -41,6 +41,7 @@ class AdminEventViewController(
         model.addAttribute("events", events)
         model.addAttribute("deletionSummaries", deletionSummaries)
         model.addAttribute("attendanceCountById", deletionSummaries.mapValues { it.value.attendanceCount })
+        model.addAttribute("entryCountById", deletionSummaries.mapValues { it.value.entryCount })
         model.addAttribute("eventTypeById", getEventTypesByIdsUseCase.execute(eventIds))
         model.addAttribute("currentStatus", status)
         return "admin/event/list"

@@ -5,6 +5,7 @@ import com.example.mykku.event.application.dto.EntryStatusResult
 import com.example.mykku.event.application.dto.GetMyEventStatusQuery
 import com.example.mykku.event.application.dto.MyEventStatusResult
 import com.example.mykku.event.application.port.output.EventAttendanceRepository
+import com.example.mykku.event.application.port.output.EventEntryRepository
 import com.example.mykku.event.application.port.output.EventRepository
 import com.example.mykku.event.domain.entity.Event
 import com.example.mykku.event.domain.vo.EventId
@@ -27,6 +28,7 @@ import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
+import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
 import java.time.Clock
 import java.time.Instant
@@ -44,13 +46,16 @@ class GetMyEventStatusUseCaseImplTest {
     @Mock
     private lateinit var eventAttendanceRepository: EventAttendanceRepository
 
+    @Mock
+    private lateinit var eventEntryRepository: EventEntryRepository
+
     @Nested
     @DisplayName("유형별 출력(유형은 검사하지 않는다)")
     inner class ByType {
 
         @ParameterizedTest(name = "{displayName} [{0}]")
         @EnumSource(value = EventType::class, names = ["GENERAL", "GOOGLE_FORM"])
-        @DisplayName("일반·구글폼 이벤트는 출석·응모 상태가 모두 null이고 출석 기록을 읽지 않는다")
+        @DisplayName("일반·구글폼 이벤트는 출석·응모 상태가 모두 null이고 출석·응모 기록을 읽지 않는다")
         fun `출석·응모가 없는 유형`(type: EventType) {
             givenEvent(event(type = type))
 
@@ -59,11 +64,11 @@ class GetMyEventStatusUseCaseImplTest {
             assertThat(result).isEqualTo(
                 MyEventStatusResult(EVENT_ID, type, isInProgress = true, attendance = null, entry = null)
             )
-            verifyNoInteractions(eventAttendanceRepository)
+            verifyNoInteractions(eventAttendanceRepository, eventEntryRepository)
         }
 
         @Test
-        @DisplayName("출석체크 이벤트는 기간 날짜 범위의 내 출석 날짜로 출석 상태를 채우고 응모 상태는 null이다")
+        @DisplayName("출석체크 이벤트는 기간 날짜 범위의 내 출석 날짜로 출석 상태를 채우고 응모 상태는 null이며 응모 기록을 읽지 않는다")
         fun `출석체크 유형`() {
             givenEvent(event(type = EventType.ATTENDANCE))
             givenAttendedDates(LocalDate.parse("2026-11-26"), LocalDate.parse("2026-11-27"))
@@ -74,6 +79,7 @@ class GetMyEventStatusUseCaseImplTest {
             assertThat(result).isEqualTo(MyEventStatusResult(EVENT_ID, EventType.ATTENDANCE, true, attendance, null))
             verify(eventAttendanceRepository)
                 .findDates(EventId(EVENT_ID), MEMBER_PK, PERIOD_START_DATE, PERIOD_END_DATE)
+            verifyNoInteractions(eventEntryRepository)
         }
 
         @ParameterizedTest(name = "{displayName} [{0} → isEnterable {1}]")
@@ -82,9 +88,10 @@ class GetMyEventStatusUseCaseImplTest {
             "2026-11-24T14:59:59Z, false",
             "2026-12-01T15:00:00Z, false"
         )
-        @DisplayName("응모 이벤트는 응모 기록 없이 hasEntered=false이고 isEnterable은 진행 여부와 같으며, 출석 기록을 읽지 않는다")
-        fun `응모 유형`(instant: String, inProgress: Boolean) {
+        @DisplayName("응모 이벤트에 응모하지 않았으면 hasEntered=false이고 isEnterable은 진행 여부와 같으며, 출석 기록을 읽지 않는다")
+        fun `응모 유형 - 응모 전`(instant: String, inProgress: Boolean) {
             givenEvent(event(type = EventType.ENTRY))
+            givenEntered(false)
 
             val result = statusAt(Instant.parse(instant))
 
@@ -100,15 +107,40 @@ class GetMyEventStatusUseCaseImplTest {
             verifyNoInteractions(eventAttendanceRepository)
         }
 
+        @ParameterizedTest(name = "{displayName} [{0}]")
+        @CsvSource("2026-11-28T01:00:00Z", "2026-11-24T14:59:59Z", "2026-12-01T15:00:00Z")
+        @DisplayName("응모 이벤트에 응모했으면 진행 상태와 관계없이 hasEntered=true, isEnterable=false다")
+        fun `응모 유형 - 응모 뒤`(instant: String) {
+            givenEvent(event(type = EventType.ENTRY))
+            givenEntered(true)
+
+            val result = statusAt(Instant.parse(instant))
+
+            assertThat(result.entry).isEqualTo(EntryStatusResult(hasEntered = true, isEnterable = false))
+            assertThat(result.attendance).isNull()
+        }
+
         @Test
-        @DisplayName("이벤트가 없으면 EV001이고 출석 기록을 읽지 않는다")
+        @DisplayName("응모 여부는 이벤트 id와 요청한 회원 PK로 한 번 읽는다")
+        fun `응모 여부 포트 인자`() {
+            givenEvent(event(type = EventType.ENTRY))
+            givenEntered(true)
+
+            statusAt(IN_PROGRESS_AT)
+
+            verify(eventEntryRepository).existsByEventIdAndMemberId(EventId(EVENT_ID), MEMBER_PK)
+            verifyNoMoreInteractions(eventEntryRepository)
+        }
+
+        @Test
+        @DisplayName("이벤트가 없으면 EV001이고 출석·응모 기록을 읽지 않는다")
         fun `없는 이벤트`() {
             whenever(eventRepository.findById(EventId(EVENT_ID))).thenReturn(null)
 
             val exception = assertThrows<EventException> { statusAt(IN_PROGRESS_AT) }
 
             assertThat(exception.errorCode).isEqualTo(EventErrorCode.EVENT_NOT_FOUND)
-            verifyNoInteractions(eventAttendanceRepository)
+            verifyNoInteractions(eventAttendanceRepository, eventEntryRepository)
         }
     }
 
@@ -139,6 +171,7 @@ class GetMyEventStatusUseCaseImplTest {
         fun `KST 경계`(type: EventType, instant: String, expected: Boolean) {
             givenEvent(event(type = type))
             if (type == EventType.ATTENDANCE) givenAttendedDates()
+            if (type == EventType.ENTRY) givenEntered(false)
 
             val result = statusAt(Instant.parse(instant))
 
@@ -182,7 +215,7 @@ class GetMyEventStatusUseCaseImplTest {
             givenAttendedDates(LocalDate.parse("2026-11-28"), to = LocalDate.parse("2026-11-28"))
             val clock = TickingClock(Instant.parse("2026-11-28T14:59:59.9995Z"))
 
-            val result = GetMyEventStatusUseCaseImpl(clock, eventRepository, eventAttendanceRepository).execute(QUERY)
+            val result = useCase(clock).execute(QUERY)
 
             assertThat(clock.reads).isOne()
             assertThat(result.isInProgress).isTrue()
@@ -254,6 +287,14 @@ class GetMyEventStatusUseCaseImplTest {
         whenever(eventRepository.findById(EventId(EVENT_ID))).thenReturn(event)
     }
 
+    private fun givenEntered(entered: Boolean) {
+        whenever(eventEntryRepository.existsByEventIdAndMemberId(EventId(EVENT_ID), MEMBER_PK)).thenReturn(entered)
+    }
+
+    private fun useCase(clock: Clock): GetMyEventStatusUseCaseImpl {
+        return GetMyEventStatusUseCaseImpl(clock, eventRepository, eventAttendanceRepository, eventEntryRepository)
+    }
+
     private fun givenAttendedDates(
         vararg dates: LocalDate,
         from: LocalDate = PERIOD_START_DATE,
@@ -283,8 +324,7 @@ class GetMyEventStatusUseCaseImplTest {
     }
 
     private fun statusAt(instant: Instant): MyEventStatusResult {
-        val clock = Clock.fixed(instant, ZoneOffset.UTC)
-        return GetMyEventStatusUseCaseImpl(clock, eventRepository, eventAttendanceRepository).execute(QUERY)
+        return useCase(Clock.fixed(instant, ZoneOffset.UTC)).execute(QUERY)
     }
 
     private fun statusAtKst(kst: String): MyEventStatusResult = statusAt(LocalDateTime.parse(kst).toInstant(KST_OFFSET))

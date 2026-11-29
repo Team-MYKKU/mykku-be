@@ -160,6 +160,23 @@ class MyEventStatusControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("응모 기록이 있는 응모 이벤트는 hasEntered=true, isEnterable=false이고, 다른 회원의 응모는 내 응모로 세지 않는다")
+    fun `응모 기록이 있는 응모 유형`() {
+        val other = createAndSaveMember(memberId = "other", email = "other@example.com", socialId = "other-social")
+        val member = viewer()
+        val now = KstTime.now(clock)
+        val entered = saveEventBetween(now.minusDays(1), now.plusDays(1), EventType.ENTRY)
+        val enteredEnded = saveEventBetween(now.minusDays(2), now.minusDays(1), EventType.ENTRY)
+        val othersOnly = saveEventBetween(now.minusDays(1), now.plusDays(1), EventType.ENTRY)
+        listOf(entered, enteredEnded).forEach { insertEntry(it, member) }
+        insertEntry(othersOnly, other)
+
+        assertThat(dataOf(myStatus(entered.id!!, member))).isEqualTo(entryStatus(entered, true, hasEntered = true))
+        assertThat(dataOf(myStatus(enteredEnded.id!!, member))).isEqualTo(entryStatus(enteredEnded, false, true))
+        assertThat(dataOf(myStatus(othersOnly.id!!, member))).isEqualTo(entryStatus(othersOnly, isInProgress = true))
+    }
+
+    @Test
     @DisplayName("아이디가 없는 소셜 회원과 프로필을 설정하지 않은 이메일 회원도 조회할 수 있다(조회는 프로필을 보지 않는다)")
     fun `프로필 미완성 회원`() {
         val today = day.today()
@@ -238,6 +255,14 @@ class MyEventStatusControllerTest : BaseControllerTest() {
         }
     }
 
+    private fun insertEntry(event: EventJpaEntity, member: MemberJpaEntity) {
+        jdbcTemplate.update(
+            "INSERT INTO event_entry (event_id, member_id, created_at, updated_at) VALUES (?, ?, NOW(6), NOW(6))",
+            event.id,
+            member.id
+        )
+    }
+
     private fun attendanceCountOf(event: EventJpaEntity): Int {
         return jdbcTemplate.queryForObject(
             "SELECT COUNT(*) FROM event_attendance WHERE event_id = ?",
@@ -294,13 +319,17 @@ class MyEventStatusControllerTest : BaseControllerTest() {
         )
     }
 
-    private fun entryStatus(event: EventJpaEntity, isInProgress: Boolean): Map<String, Any?> {
+    private fun entryStatus(
+        event: EventJpaEntity,
+        isInProgress: Boolean,
+        hasEntered: Boolean = false
+    ): Map<String, Any?> {
         return mapOf(
             "eventId" to event.id!!.toInt(),
             "type" to "ENTRY",
             "isInProgress" to isInProgress,
             "attendance" to null,
-            "entry" to mapOf("hasEntered" to false, "isEnterable" to isInProgress)
+            "entry" to mapOf("hasEntered" to hasEntered, "isEnterable" to (isInProgress && !hasEntered))
         )
     }
 
