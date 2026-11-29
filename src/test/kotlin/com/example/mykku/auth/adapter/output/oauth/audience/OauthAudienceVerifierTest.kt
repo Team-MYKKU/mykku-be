@@ -40,6 +40,22 @@ class OauthAudienceVerifierTest {
     }
 
     @Test
+    fun `실제 기본값(빈 목록·enforce false) 그대로면 확인 호출·관찰 작업·Apple 비교 로그 없이 통과한다`() {
+        val verifier = verifier()
+
+        val warnings = warningsOf {
+            verifier.checkAccessToken(SocialProvider.GOOGLE, TOKEN, System.nanoTime())
+            verifier.checkAccessToken(SocialProvider.KAKAO, TOKEN, System.nanoTime())
+            verifier.checkAppleAudience(setOf(OTHER))
+            verifier.checkAppleAudience(null)
+        }
+
+        verifyNoInteractions(lookup)
+        assertThat(executor.tasks).isEmpty()
+        assertThat(warnings).isEmpty()
+    }
+
+    @Test
     fun `목록이 비면 enforce를 켜도 확인 호출·관찰 작업·Apple 비교 로그 없이 통과한다`() {
         properties.google.enforce = true
         properties.kakao.enforce = true
@@ -70,6 +86,7 @@ class OauthAudienceVerifierTest {
 
         verify(lookup, times(1)).lookup(SocialProvider.KAKAO, TOKEN)
         verify(lookup, never()).lookup(SocialProvider.GOOGLE, TOKEN)
+        assertThat(executor.tasks).isEmpty()
     }
 
     @Test

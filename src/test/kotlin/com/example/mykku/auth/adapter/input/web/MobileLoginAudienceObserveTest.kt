@@ -42,18 +42,24 @@ class MobileLoginAudienceObserveTest : OauthAudienceTestSupport() {
 
     @ParameterizedTest(name = "{0}")
     @EnumSource(value = SocialProvider::class, names = ["GOOGLE", "KAKAO", "APPLE"])
+    fun `실제 기본값(빈 허용 목록·enforce false) 그대로면 확인 호출·관찰 작업 없이 지금 응답 그대로다`(provider: SocialProvider) {
+        with(audienceProperties) {
+            val lists = listOf(google.allowedClientIds, kakao.allowedAppIds, apple.allowedAudiences)
+            assertThat(lists).allMatch { it.isEmpty() }
+            assertThat(listOf(google.enforce, kakao.enforce, apple.enforce)).containsOnly(false)
+        }
+
+        assertLoginWithoutAudienceCheck(provider)
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = SocialProvider::class, names = ["GOOGLE", "KAKAO", "APPLE"])
     fun `기본 설정은 enforce를 켜도 허용 목록이 비어 있으면 확인 호출·관찰 작업 없이 지금 응답 그대로다`(provider: SocialProvider) {
-        bindLookupServer().expectNoTokenInfo()
         audienceProperties.google.enforce = true
         audienceProperties.kakao.enforce = true
         audienceProperties.apple.enforce = true
-        val submitted = submittedObservations()
 
-        val response = RootLogCapture().use { logs -> loginNewMember(provider).also { assertNoVerifierWarning(logs) } }
-
-        MobileLoginSuccessGolden.assertNewMemberResponse(response, emailOf(provider))
-        awaitObserverIdle()
-        assertThat(submittedObservations()).isEqualTo(submitted)
+        assertLoginWithoutAudienceCheck(provider)
     }
 
     @ParameterizedTest(name = "{0} {1}")
@@ -178,6 +184,17 @@ class MobileLoginAudienceObserveTest : OauthAudienceTestSupport() {
         MobileLoginSnippetGolden.assertResponseMatches(snippet, response)
         assertThat(submittedObservations()).isEqualTo(submitted)
         assertThat(memberIds()).isEmpty()
+    }
+
+    private fun assertLoginWithoutAudienceCheck(provider: SocialProvider) {
+        bindLookupServer().expectNoTokenInfo()
+        val submitted = submittedObservations()
+
+        val response = RootLogCapture().use { logs -> loginNewMember(provider).also { assertNoVerifierWarning(logs) } }
+
+        MobileLoginSuccessGolden.assertNewMemberResponse(response, emailOf(provider))
+        awaitObserverIdle()
+        assertThat(submittedObservations()).isEqualTo(submitted)
     }
 
     private fun loginNewMember(provider: SocialProvider): Response {
