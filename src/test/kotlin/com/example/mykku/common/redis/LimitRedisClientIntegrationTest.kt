@@ -54,7 +54,7 @@ class LimitRedisClientIntegrationTest : BaseControllerTest() {
     }
 
     @Test
-    fun `전용 클라이언트는 fork DB와 기본 코덱을 기존 클라이언트와 같이 쓰고 timeout 300ms·재시도 0·풀 최대 8이다`() {
+    fun `전용 클라이언트는 기존 클라이언트의 주소·DB와 기본 코덱을 그대로 쓰고 timeout 300ms·재시도 0·풀 최대 8이다`() {
         val config = (ReflectionTestUtils.getField(limitRedisClient, "redisson") as RedissonClient).config
         val server = config.useSingleServer()
         val shared = redissonClient.config
@@ -62,6 +62,7 @@ class LimitRedisClientIntegrationTest : BaseControllerTest() {
         assertThat(server.database)
             .isEqualTo(environment.getRequiredProperty("spring.data.redis.database", Int::class.java))
             .isEqualTo(shared.useSingleServer().database)
+        assertThat(server.address).isEqualTo(shared.useSingleServer().address)
         assertThat(config.codec.javaClass).isEqualTo(shared.codec.javaClass)
         assertThat(listOf(server.timeout, server.connectTimeout, server.retryAttempts)).containsExactly(300, 300, 0)
         assertThat(listOf(server.connectionMinimumIdleSize, server.connectionPoolSize)).containsExactly(1, 8)
