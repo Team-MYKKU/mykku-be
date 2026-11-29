@@ -16,7 +16,7 @@ class DeployLogTailFilterTest {
     @TempDir
     lateinit var bin: Path
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "성공 - {0}")
     @ValueSource(strings = [BASH, SH])
     fun `docker logs가 성공하면 민감한 줄을 뺀 나머지만 stdout으로 내고 0으로 끝난다`(shell: String) {
         val result = runWithDocker(shell, MIXED_OUTPUT, status = 0)
@@ -26,7 +26,7 @@ class DeployLogTailFilterTest {
         assertThat(result.stderr).isEmpty()
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "일부 출력 뒤 실패 - {0}")
     @ValueSource(strings = [BASH, SH])
     fun `docker logs가 일부를 낸 뒤 실패해도 민감한 줄을 뺀 나머지만 stderr로 내고 같은 종료 코드로 끝난다`(shell: String) {
         val result = runWithDocker(shell, MIXED_OUTPUT, status = FAILED_STATUS)
@@ -36,7 +36,7 @@ class DeployLogTailFilterTest {
         assertThat(result.stdout).isEmpty()
     }
 
-    @ParameterizedTest(name = "{0}")
+    @ParameterizedTest(name = "모두 민감 - {0}")
     @ValueSource(strings = [BASH, SH])
     fun `모든 줄이 민감하면 아무것도 내지 않고 0으로 끝난다`(shell: String) {
         val result = runWithDocker(shell, SENSITIVE_ONLY, status = 0)
