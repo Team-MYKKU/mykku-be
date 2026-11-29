@@ -1,7 +1,7 @@
 plugins {
     kotlin("jvm") version "2.3.21"
     kotlin("plugin.spring") version "2.3.21"
-    id("org.springframework.boot") version "3.5.16"
+    id("org.springframework.boot") version "4.1.3"
     id("io.spring.dependency-management") version "1.1.7"
     kotlin("plugin.jpa") version "2.3.21"
     id("org.asciidoctor.jvm.convert") version "4.0.5"
@@ -22,10 +22,20 @@ repositories {
 
 val asciidoctorExt: Configuration by configurations.creating
 
+extra["groovy.version"] = "4.0.32"
+extra["mysql.version"] = "9.7.0"
+
+dependencyManagement {
+    imports {
+        mavenBom("io.rest-assured:rest-assured-bom:5.5.7")
+    }
+}
+
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
-    implementation("org.springframework.boot:spring-boot-starter-web")
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
+    implementation("org.springframework.boot:spring-boot-jackson2")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-thymeleaf")
     implementation("org.springframework.boot:spring-boot-starter-mail")
@@ -37,13 +47,14 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("io.jsonwebtoken:jjwt-api:0.12.3")
     implementation("software.amazon.awssdk:s3:2.20.56")
-    implementation("org.flywaydb:flyway-core")
+    implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-mysql")
     runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.3")
     runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.12.3")
     runtimeOnly("com.mysql:mysql-connector-j")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testImplementation("org.springframework.boot:spring-boot-webmvc-test")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
     testImplementation("org.mockito.kotlin:mockito-kotlin:5.1.0")
     testImplementation("io.rest-assured:rest-assured:5.5.0")
@@ -140,6 +151,7 @@ tasks.asciidoctor {
 }
 
 asciidoctorj {
+    setVersion("3.0.0")
     fatalWarnings(missingIncludes())
     fatalWarnings(Regex("Snippet .+ not found").toPattern())
     fatalWarnings(Regex("No snippets were found for operation").toPattern())
