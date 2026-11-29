@@ -74,7 +74,7 @@ class BlockListControllerTest : BaseControllerTest() {
 
         list(viewer, "/api/v1/blocks/keywords", page = 0)
             .body("data.blocks.id", contains(keywords.newest.id!!.toInt(), keywords.middle.id!!.toInt()))
-            .body("data.blocks.keyword", contains("gamma", "beta"))
+            .body("data.blocks.keyword", contains("beta", "gamma"))
             .body("data.blocks.blockedAt", contains("2026-11-20T12:00:03", "2026-11-20T11:00:02"))
             .body("data.totalCount", equalTo(3))
             .body("data.hasNext", equalTo(true))
@@ -105,9 +105,9 @@ class BlockListControllerTest : BaseControllerTest() {
     }
 
     private fun saveKeywordBlocks(viewer: MemberJpaEntity): Ordered<KeywordBlockJpaEntity> {
-        val middle = saveKeywordBlock(viewer, "beta", MIDDLE)
+        val middle = saveKeywordBlock(viewer, "gamma", MIDDLE)
         val oldest = saveKeywordBlock(viewer, "alpha", OLDEST)
-        val newest = saveKeywordBlock(viewer, "gamma", NEWEST)
+        val newest = saveKeywordBlock(viewer, "beta", NEWEST)
         val other = member("other", "다른회원", "")
         saveKeywordBlock(other, "gamma", NEWEST.plusHours(1))
         saveKeywordBlock(other, "delta", NEWEST.plusHours(2))
