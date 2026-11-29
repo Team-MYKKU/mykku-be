@@ -74,7 +74,7 @@ class AsyncMdcPropagationTest {
     }
 
     @Test
-    fun `MDC 없이 맡긴 다음 작업은 같은 실행기 스레드에서도 앞 작업의 MDC를 보지 않는다`() {
+    fun `MDC 없이 맡긴 다음 작업은 시작할 때 MDC를 비워 같은 실행기 스레드에서도 앞 작업의 MDC를 보지 않는다`() {
         contextRunner.run { context ->
             val executor = context.getBean("titleAwardExecutor", TaskExecutor::class.java)
             MDC.setContextMap(REQUEST_MDC)
@@ -85,6 +85,23 @@ class AsyncMdcPropagationTest {
 
             assertThat(second.thread).isEqualTo(first.thread)
             assertThat(second.mdc).isEmpty()
+        }
+    }
+
+    @Test
+    fun `작업이 끝나면 실행기 스레드 MDC를 작업 전으로 되돌려 장식 없이 같은 스레드에서 도는 다음 작업도 앞 작업의 MDC를 보지 않는다`() {
+        contextRunner.run { context ->
+            val executor = context.getBean("titleAwardExecutor", ThreadPoolTaskExecutor::class.java)
+            MDC.setContextMap(REQUEST_MDC)
+            val first = runAndCapture(executor)
+            MDC.clear()
+            executor.setTaskDecorator(PASS_THROUGH)
+
+            val undecorated = runAndCapture(executor)
+
+            assertThat(first.mdc).isEqualTo(REQUEST_MDC)
+            assertThat(undecorated.thread).isEqualTo(first.thread)
+            assertThat(undecorated.mdc).isEmpty()
         }
     }
 
@@ -154,5 +171,6 @@ class AsyncMdcPropagationTest {
 
     private companion object {
         val REQUEST_MDC = mapOf(REQUEST_ID_KEY to "abc-123", TRACE_ID_KEY to "3f2504e0-4f89-41d3-9a0c-0305e82c3301")
+        val PASS_THROUGH = TaskDecorator { it }
     }
 }
