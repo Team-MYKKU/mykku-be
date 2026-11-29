@@ -21,6 +21,7 @@ import java.security.interfaces.RSAPublicKey
 import java.security.spec.RSAPublicKeySpec
 import java.time.Clock
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDateTime
 import java.util.Base64
 import java.util.Date
@@ -105,27 +106,36 @@ class AppleOauthClient(
         if (isFreshlyCached(kid, now)) {
             return cachedAppleKeys.getValue(kid)
         }
+        val arrivedAt = clock.instant()
         val flight = jwksFlights.join { fetchAndCacheKeys(now) }
-        flight.failure()?.let { return afterFailedFlight(flight, it, kid) }
+        flight.failure()?.let { return afterFailedFlight(flight, it, kid, arrivedAt) }
         cachedAppleKeys[kid]?.let { return it }
-        if (flight.leader) {
+        if (flight.leader || !withinRetryGrace(arrivedAt)) {
             throw kidNotFound()
         }
-        return fromNextFlight(kid)
+        return fromNextFlight(kid, arrivedAt)
     }
 
-    private fun fromNextFlight(kid: String): PublicKey {
+    private fun fromNextFlight(kid: String, arrivedAt: Instant): PublicKey {
         val next = jwksFlights.join { fetchAndCacheKeys(LocalDateTime.now()) }
-        next.failure()?.let { return afterFailedFlight(next, it, kid) }
+        next.failure()?.let { return afterFailedFlight(next, it, kid, arrivedAt) }
         return cachedAppleKeys[kid] ?: throw kidNotFound()
     }
 
-    private fun afterFailedFlight(flight: SingleFlight.Flight, failure: Throwable, kid: String): PublicKey {
-        if (flight.leader) {
+    private fun afterFailedFlight(
+        flight: SingleFlight.Flight,
+        failure: Throwable,
+        kid: String,
+        arrivedAt: Instant
+    ): PublicKey {
+        if (flight.leader || !withinRetryGrace(arrivedAt)) {
             throw jwksError(failure)
         }
         return fetchOnOwn(kid)
     }
+
+    private fun withinRetryGrace(arrivedAt: Instant): Boolean =
+        Duration.between(arrivedAt, clock.instant()) <= FOLLOWER_RETRY_GRACE
 
     private fun fetchOnOwn(kid: String): PublicKey {
         try {
@@ -198,6 +208,7 @@ class AppleOauthClient(
 
     private companion object {
         const val APPLE_ISSUER = "https://appleid.apple.com"
+        val FOLLOWER_RETRY_GRACE: Duration = Duration.ofSeconds(2)
         const val FETCH_FAILED = "Failed to fetch Apple public keys"
         const val PROCESS_FAILED = "Error processing Apple public keys"
         const val EMPTY_BODY = "EMPTY_BODY"
