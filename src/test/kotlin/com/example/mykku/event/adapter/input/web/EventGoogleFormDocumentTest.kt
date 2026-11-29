@@ -83,14 +83,14 @@ class EventGoogleFormDocumentTest : BaseDocumentTest() {
             .build()
     }
 
-    private fun getGoogleForm(documentFilter: RestDocumentationResultHandler, status: Int) {
+    private fun getGoogleForm(documentFilter: RestDocumentationResultHandler, expectedStatus: Int) {
         mockMvc.perform(
             get("/api/v1/events/{eventId}/google-form", EVENT_ID)
                 .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
                 .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
         )
             .andDo(documentFilter)
-            .andExpect(status().`is`(status))
+            .andExpect(status().`is`(expectedStatus))
     }
 
     companion object {

@@ -371,11 +371,12 @@ src/main/kotlin/com/example/mykku/
   - `MockMvcRestDocumentation.document()`를 직접 부르지 않고 `document()` 빌더를 쓴다 (`DocumentCallSites`가 리터럴 두 인자가 아닌 `document(` 호출을 잡는다)
   - 요청은 `RestDocumentationRequestBuilders`의 `get`·`post`·`put`·`patch`·`delete`·`multipart`에 경로 변수 템플릿(`"/api/v1/feeds/{feedId}", feedId`)으로 만든다
   - 인증 헤더는 `header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)`. Content-Type은 `.contentType()`이 아니라 다른 헤더 뒤에 `header(HttpHeaders.CONTENT_TYPE, ...)`로 넣는다 (`.contentType()`은 헤더 맨 앞에 들어가 http-request 스니펫의 헤더 순서가 바뀐다)
-  - GET이 아닌 요청은 본문이 없어도 Content-Type을 넣는다 (Content-Type 없이 파라미터가 있으면 REST Docs가 `application/x-www-form-urlencoded` 헤더와 폼 본문을 지어 적는다)
-  - 쿼리는 `queryParam`으로 넣는다 (`param`은 공백을 `+`로 적는다)
-  - multipart: JSON 파트는 `MockMultipartFile(name, "file", "application/json", bytes)`, PATCH는 `MockMvcRequestBuilders.multipart(HttpMethod.PATCH, ...)`로 만든다. http-request·curl 스니펫의 multipart 모양(다른 헤더 뒤의 `multipart/form-data; boundary="…"`, 본문 없음)은 `docs/QuotedBoundaryMultipartRequest`가 REST Assured 시절 그대로 적는다
-  - `@Transactional`을 달지 않는다 (MockMvc 요청은 테스트 스레드에서 돌아 테스트 트랜잭션 안에서 실행된다)
-  - MockMvc는 Tomcat을 거치지 않는다. Tomcat 단계 동작(응답 압축·세션 쿠키 같은 응답 헤더, `sendError`·`/error`, multipart 파싱·크기 제한)은 문서 테스트에서 재현되지 않으므로 `BaseControllerTest` 계열 실서버 테스트로 검증한다
+  - 요청 charset은 문서에 적을 때만 Content-Type 헤더 값으로 보낸다. `.characterEncoding()`·`.with(...)` 후처리기로 바꾸지 않는다 (앞의 것은 Content-Type에 `;charset=`이 붙고, 뒤의 것은 `docs/OriginalRequestEncoding`이 교환 뒤 되돌린다)
+  - GET이 아닌 요청에 파라미터(`queryParam`·`param`)를 넣으면 본문이 없어도 Content-Type을 넣는다 (없으면 REST Docs가 `application/x-www-form-urlencoded` Content-Type을 지어 적고, 쿼리 문자열에 없는 파라미터는 폼 본문으로도 적는다). 그 밖의 Content-Type 유무는 앱이 실제로 보내는 모양을 따르고(파라미터도 본문도 없으면 없어도 된다), 기존 테스트의 Content-Type 유무는 스니펫 골든이 고정하므로 바꾸지 않는다
+  - 쿼리는 `queryParam`으로 넣는다 (`param`은 공백을 `+`로 적는다). 값에 `+`가 있으면 그대로 넣지 않는다 (MockMvc는 `+`를 그대로 보내 서버가 `+`를 받지만, 문서의 URL을 받은 Tomcat은 공백으로 푼다. `%2B`로 인코딩한 URI를 넘기거나 예시 값을 바꾼다)
+  - multipart: 파트는 `.file(MockMultipartFile(...))`로만 만든다 (파일 이름이 있는 `.part(MockPart)`는 파트가 두 번 적힌다). JSON 파트는 `MockMultipartFile(name, "file", "application/json", bytes)`, PATCH는 `MockMvcRequestBuilders.multipart(HttpMethod.PATCH, ...)`. http-request·curl 스니펫의 multipart 모양(다른 헤더 뒤의 `multipart/form-data; boundary="…"`, 본문 없음)은 `docs/QuotedBoundaryMultipartRequest`가 REST Assured 시절 그대로 적는다
+  - `@Transactional`을 달지 않는다 (MockMvc 요청은 테스트 스레드에서 돌아 테스트 트랜잭션에 합류한다. `BaseDocumentTest`가 `@BeforeEach`에서 막는다)
+  - MockMvc는 Tomcat을 거치지 않는다. Tomcat 단계 동작(응답 압축·세션 쿠키 같은 응답 헤더, `sendError`·`/error`, multipart 파싱·크기 제한, `getWriter`로 쓴 응답의 기본 문자셋 — Tomcat은 ISO-8859-1, 문서 테스트는 UTF-8)과 요청 기본 로캘(MockMvc는 `Locale.ENGLISH`)에 기대는 응답은 문서 테스트에서 재현되지 않으므로 `BaseControllerTest` 계열 실서버 테스트로 검증한다. 비동기 응답은 `asyncDispatch`로 받은 결과를 문서화한다
   - 실패한 테스트만 요청·응답을 `MockMvcResultHandlers.print` 형식으로 출력한다
 - **문서(adoc) 반영 필수**:
   - 진입점: `src/docs/asciidoc/index.adoc` (`==` 그룹 헤딩과 문서 속성 담당), API 본문은 `src/docs/asciidoc/api/<도메인>.adoc` partial

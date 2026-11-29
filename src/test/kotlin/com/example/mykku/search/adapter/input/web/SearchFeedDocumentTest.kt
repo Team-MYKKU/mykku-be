@@ -23,8 +23,8 @@ import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.ParameterDescriptor
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
-import java.time.LocalDateTime
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import java.time.LocalDateTime
 
 class SearchFeedDocumentTest : BaseDocumentTest() {
 
@@ -94,7 +94,7 @@ class SearchFeedDocumentTest : BaseDocumentTest() {
         private fun requestSearchFeeds(
             documentFilter: RestDocumentationResultHandler,
             keyword: String,
-            status: Int
+            expectedStatus: Int
         ) {
             mockMvc.perform(
                 get("/api/v1/search/feeds")
@@ -103,7 +103,7 @@ class SearchFeedDocumentTest : BaseDocumentTest() {
                     .queryParam("keyword", keyword)
             )
                 .andDo(documentFilter)
-                .andExpect(status().`is`(status))
+                .andExpect(status().`is`(expectedStatus))
         }
     }
 
@@ -176,7 +176,7 @@ class SearchFeedDocumentTest : BaseDocumentTest() {
         private fun requestSearchBoardFeeds(
             documentFilter: RestDocumentationResultHandler,
             keyword: String,
-            status: Int,
+            expectedStatus: Int,
             boardId: Long = 2L
         ) {
             mockMvc.perform(
@@ -188,7 +188,7 @@ class SearchFeedDocumentTest : BaseDocumentTest() {
                     .queryParam("size", "20")
             )
                 .andDo(documentFilter)
-                .andExpect(status().`is`(status))
+                .andExpect(status().`is`(expectedStatus))
         }
     }
 

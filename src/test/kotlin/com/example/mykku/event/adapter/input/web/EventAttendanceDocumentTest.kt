@@ -100,14 +100,14 @@ class EventAttendanceDocumentTest : BaseDocumentTest() {
             .build()
     }
 
-    private fun postAttendance(documentFilter: RestDocumentationResultHandler, status: Int) {
+    private fun postAttendance(documentFilter: RestDocumentationResultHandler, expectedStatus: Int) {
         mockMvc.perform(
             post("/api/v1/events/{eventId}/attendance", EVENT_ID)
                 .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
                 .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
         )
             .andDo(documentFilter)
-            .andExpect(status().`is`(status))
+            .andExpect(status().`is`(expectedStatus))
     }
 
     companion object {

@@ -5,7 +5,10 @@ import com.example.mykku.report.exception.ReportErrorCode
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 @DisplayName("문서 테스트 요청·응답 로그 버퍼 연결")
@@ -21,5 +24,18 @@ class RequestResponseLogWiringTest : BaseDocumentTest() {
             .contains("Request URI = /api/error-codes/report")
             .contains("Status = 200")
             .contains(ReportErrorCode.REPORT_NOT_FOUND.message)
+    }
+
+    @Test
+    fun `요청 본문은 문자 인코딩을 되돌리기 전에 기록돼 한글 그대로 쌓인다`() {
+        mockMvc.perform(
+            post("/api/v1/members/check-id")
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .content("""{"memberId":"한글아이디!"}""")
+        )
+
+        assertThat(requestResponseLog())
+            .contains("""Body = {"memberId":"한글아이디!"}""")
+            .doesNotContain("<no character encoding set>")
     }
 }

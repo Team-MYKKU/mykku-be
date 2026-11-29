@@ -68,14 +68,14 @@ class MyEventStatusDocumentTest : BaseDocumentTest() {
         getMyStatus(documentFilter, ATTENDANCE_EVENT_ID, 404)
     }
 
-    private fun getMyStatus(documentFilter: RestDocumentationResultHandler, eventId: Long, status: Int) {
+    private fun getMyStatus(documentFilter: RestDocumentationResultHandler, eventId: Long, expectedStatus: Int) {
         mockMvc.perform(
             get("/api/v1/events/{eventId}/my-status", eventId)
                 .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
                 .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
         )
             .andDo(documentFilter)
-            .andExpect(status().`is`(status))
+            .andExpect(status().`is`(expectedStatus))
     }
 
     companion object {

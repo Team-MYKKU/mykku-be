@@ -124,6 +124,7 @@ import org.springframework.test.web.servlet.DispatcherServletCustomizer
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.context.WebApplicationContext
 import org.springframework.web.servlet.DispatcherServlet
 
@@ -385,6 +386,8 @@ abstract class BaseDocumentTest : SnippetIdentifierSource, RequestResponseLogSou
         const val TEST_MEMBER_EMAIL = "test@example.com"
         const val TEST_ACCESS_TOKEN = "test-access-token"
         const val AUTHORIZATION_VALUE = "Bearer $TEST_ACCESS_TOKEN"
+        private const val OUTSIDE_TRANSACTION = "문서 테스트에는 @Transactional을 달지 않습니다. MockMvc 요청은 테스트 스레드에서 " +
+            "돌아 테스트 트랜잭션에 합류하므로, 실서버라면 보이지 않을 커밋 전 데이터로 응답을 만들어 문서에 남깁니다"
 
         val AUTH_HEADER_DESCRIPTOR: List<HeaderDescriptor> = listOf(
             headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {JWT 액세스 토큰}")
@@ -429,6 +432,7 @@ abstract class BaseDocumentTest : SnippetIdentifierSource, RequestResponseLogSou
 
     @BeforeEach
     fun setEnvironment(restDocumentation: RestDocumentationContextProvider) {
+        check(!TransactionSynchronizationManager.isActualTransactionActive()) { OUTSIDE_TRANSACTION }
         requestResponseLogBuffer.reset()
         setMockMvc(restDocumentation)
         setLoginMember()
@@ -464,6 +468,8 @@ abstract class BaseDocumentTest : SnippetIdentifierSource, RequestResponseLogSou
     private fun applyWebMvcProperties(dispatcherServlet: DispatcherServlet) {
         dispatcherServlet.setDispatchOptionsRequest(webMvcProperties.isDispatchOptionsRequest)
         dispatcherServlet.setDispatchTraceRequest(webMvcProperties.isDispatchTraceRequest)
+        dispatcherServlet.setPublishEvents(webMvcProperties.isPublishRequestHandledEvents)
+        dispatcherServlet.setEnableLoggingRequestDetails(webMvcProperties.isLogRequestDetails)
     }
 
     private fun setLoginMember() {
