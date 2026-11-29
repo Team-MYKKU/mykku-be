@@ -277,12 +277,31 @@ class AdminEventUpdateApiControllerTest : BaseControllerTest() {
         assertThat(eventJpaRepository.findById(event.id!!).get().googleFormUrl).isEqualTo(FORM_URL)
     }
 
+    @Test
+    @DisplayName("어드민 API로 만든 ENTRY 이벤트는 type을 보내며 수정해도 유형이 ENTRY 그대로이고, 구글폼 링크를 보내면 EV109이며 저장값은 그대로다")
+    fun `update - 어드민 API로 만든 ENTRY 이벤트`() {
+        val eventId = createEventByApi(text("type", EventType.ENTRY.name))
+        val retyped = basicParts(title = "바뀐 제목") + keepParts(emptyList()) + text("type", EventType.GENERAL.name)
+        val withFormUrl = basicParts(title = "바뀌면 안 되는 제목") + keepParts(emptyList()) + text("googleFormUrl", FORM_URL)
+
+        putEvent(eventId, retyped).statusCode(200)
+        assertTypeSettingRejected(eventId, withFormUrl)
+
+        val saved = eventJpaRepository.findById(eventId).get()
+        assertThat(saved.type).isEqualTo(EventType.ENTRY)
+        assertThat(saved.googleFormUrl).isNull()
+        assertThat(saved.title).isEqualTo("바뀐 제목")
+    }
+
     private fun createGoogleFormEventByApi(): Long {
+        return createEventByApi(text("type", EventType.GOOGLE_FORM.name), text("googleFormUrl", FORM_URL))
+    }
+
+    private fun createEventByApi(vararg typeParts: MultiPartSpecification): Long {
         var spec = RestAssured.given()
             .sessionId(adminSessionId)
             .contentType("multipart/form-data")
-        val parts = basicParts() + text("type", EventType.GOOGLE_FORM.name) + text("googleFormUrl", FORM_URL) +
-            image("thumbnailImage")
+        val parts = basicParts() + typeParts + image("thumbnailImage")
         parts.forEach { spec = spec.multiPart(it) }
         return spec.`when`().post("/admin/api/v1/events").then().statusCode(200).extract().jsonPath().getLong("data.id")
     }

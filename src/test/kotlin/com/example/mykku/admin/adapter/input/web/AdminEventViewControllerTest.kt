@@ -191,7 +191,27 @@ class AdminEventViewControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("생성 화면의 유형 선택지는 서버 생성 허용 목록으로 그리고, 지금은 GENERAL·ATTENDANCE·GOOGLE_FORM이다")
+    @DisplayName("목록의 삭제 버튼에 이벤트별 응모 기록 수를 싣고, 응모가 없으면 0이다")
+    fun `listPage - 삭제 확인용 응모 건수`() {
+        val (first, second) = listOf("memberA", "memberB").map {
+            createAndSaveMember(memberId = it, email = "$it@example.com", socialId = "$it-social")
+        }
+        val entered = createAndSaveEvent(title = "응모 이벤트", expiredAt = LocalDateTime.now().plusDays(7))
+        val notEntered = createAndSaveEvent(title = "응모 없는 이벤트", expiredAt = LocalDateTime.now().plusDays(7))
+        listOf(first, second).forEach { insertEntry(entered.id!!, it.id) }
+
+        val html = getPage(getAdminSessionId(), "/admin/event")
+            .statusCode(200)
+            .body(containsString("button.dataset.entryCount"))
+            .extract()
+            .asString()
+
+        assertThat(deleteButtonOf(html, entered.id!!)).contains("data-entry-count=\"2\"")
+        assertThat(deleteButtonOf(html, notEntered.id!!)).contains("data-entry-count=\"0\"")
+    }
+
+    @Test
+    @DisplayName("생성 화면의 유형 선택지는 서버 생성 허용 목록으로 그리고, 지금은 모든 유형(GENERAL·ATTENDANCE·GOOGLE_FORM·ENTRY)이다")
     fun `createPage - 유형 선택지`() {
         val html = getPage(getAdminSessionId(), "/admin/event/create")
             .statusCode(200)
@@ -199,12 +219,13 @@ class AdminEventViewControllerTest : BaseControllerTest() {
             .body(containsString("<option value=\"GENERAL\">일반 이벤트(앱 안 참여 없음)</option>"))
             .body(containsString("<option value=\"ATTENDANCE\">출석체크</option>"))
             .body(containsString("<option value=\"GOOGLE_FORM\">구글폼 제출</option>"))
+            .body(containsString("<option value=\"ENTRY\">응모</option>"))
             .body(containsString("id=\"googleFormUrl\""))
             .extract()
             .asString()
 
         assertThat(AdminEventService.creatableTypes())
-            .containsExactly(EventType.GENERAL, EventType.ATTENDANCE, EventType.GOOGLE_FORM)
+            .containsExactly(EventType.GENERAL, EventType.ATTENDANCE, EventType.GOOGLE_FORM, EventType.ENTRY)
         assertThat(Regex("<option value=\"([A-Z_]+)\">").findAll(html).map { it.groupValues[1] }.toList())
             .containsExactlyElementsOf(AdminEventService.creatableTypes().map { it.name })
     }
@@ -335,6 +356,14 @@ class AdminEventViewControllerTest : BaseControllerTest() {
             eventId,
             memberPk,
             date
+        )
+    }
+
+    private fun insertEntry(eventId: Long, memberPk: Long) {
+        jdbcTemplate.update(
+            "INSERT INTO event_entry (event_id, member_id, created_at, updated_at) VALUES (?, ?, NOW(6), NOW(6))",
+            eventId,
+            memberPk
         )
     }
 

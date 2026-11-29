@@ -2,6 +2,7 @@ package com.example.mykku.event.application.dto
 
 import com.example.mykku.event.domain.entity.Event
 import com.example.mykku.event.domain.vo.AttendanceSummary
+import com.example.mykku.event.domain.vo.EntrySummary
 import com.example.mykku.event.domain.vo.EventType
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -61,4 +62,11 @@ data class AttendanceStatusResult(
 data class EntryStatusResult(
     val hasEntered: Boolean,
     val isEnterable: Boolean
-)
+) {
+    companion object {
+        fun of(event: Event, now: LocalDateTime, hasEntered: Boolean): EntryStatusResult {
+            val summary = EntrySummary.of(hasEntered, event.phaseAt(now))
+            return EntryStatusResult(hasEntered = summary.hasEntered, isEnterable = summary.isEnterable)
+        }
+    }
+}
