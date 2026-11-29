@@ -4,6 +4,7 @@ import com.example.mykku.auth.application.dto.RefreshTokenCommand
 import com.example.mykku.auth.application.dto.RefreshTokenResult
 import com.example.mykku.auth.application.port.input.RefreshTokenUseCase
 import com.example.mykku.auth.application.port.output.MemberAuthPort
+import com.example.mykku.auth.application.port.output.SessionObservationPort
 import com.example.mykku.auth.application.port.output.TokenProvider
 import com.example.mykku.auth.exception.AuthException
 import com.example.mykku.member.exception.MemberException
@@ -14,7 +15,8 @@ import org.springframework.transaction.annotation.Transactional
 @Transactional
 class RefreshTokenUseCaseImpl(
     private val tokenProvider: TokenProvider,
-    private val memberAuthPort: MemberAuthPort
+    private val memberAuthPort: MemberAuthPort,
+    private val sessionObservationPort: SessionObservationPort
 ) : RefreshTokenUseCase {
 
     override fun refresh(command: RefreshTokenCommand): RefreshTokenResult {
@@ -24,9 +26,12 @@ class RefreshTokenUseCaseImpl(
         val member = memberAuthPort.findById(memberId)
             ?: throw MemberException.memberNotFound()
 
+        val accessToken = tokenProvider.generateAccessToken(member.id.value, member.email)
+        val refreshToken = tokenProvider.generateRefreshToken(member.id.value)
+        sessionObservationPort.sessionRefreshed(member.id.value, command.refreshToken, accessToken, refreshToken)
         return RefreshTokenResult(
-            accessToken = tokenProvider.generateAccessToken(member.id.value, member.email),
-            refreshToken = tokenProvider.generateRefreshToken(member.id.value),
+            accessToken = accessToken,
+            refreshToken = refreshToken,
             expiresIn = tokenProvider.getAccessTokenExpiration(),
             refreshTokenExpiresIn = tokenProvider.getRefreshTokenExpiration()
         )

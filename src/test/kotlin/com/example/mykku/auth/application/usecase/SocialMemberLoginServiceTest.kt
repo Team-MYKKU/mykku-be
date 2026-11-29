@@ -5,6 +5,7 @@ import com.example.mykku.auth.application.dto.LoginResult
 import com.example.mykku.auth.application.dto.MemberInfoResult
 import com.example.mykku.auth.application.dto.OAuthMemberInfo
 import com.example.mykku.auth.application.port.output.MemberAuthPort
+import com.example.mykku.auth.application.port.output.SessionObservationPort
 import com.example.mykku.auth.application.port.output.TokenProvider
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.SocialProvider
@@ -31,6 +32,9 @@ class SocialMemberLoginServiceTest {
 
     @Mock
     private lateinit var tokenProvider: TokenProvider
+
+    @Mock
+    private lateinit var sessionObservationPort: SessionObservationPort
 
     @InjectMocks
     private lateinit var service: SocialMemberLoginService

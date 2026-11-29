@@ -1,5 +1,6 @@
 package com.example.mykku.common.observation
 
+import com.example.mykku.common.redis.LimitRedisClient
 import com.example.mykku.email.adapter.input.web.EmailAuthLimitControllerTestSupport
 import org.assertj.core.api.Assertions.assertThat
 import org.awaitility.Awaitility.await
@@ -23,6 +24,9 @@ abstract class AuthObservationTestSupport : EmailAuthLimitControllerTestSupport(
 
     @Autowired
     private lateinit var authObservationTasks: AuthObservationTasks
+
+    @Autowired
+    private lateinit var observedLimitRedisClient: LimitRedisClient
 
     private lateinit var realExecutor: TaskExecutor
 
@@ -54,6 +58,16 @@ abstract class AuthObservationTestSupport : EmailAuthLimitControllerTestSupport(
             return block()
         } finally {
             ReflectionTestUtils.setField(authObservationTasks, EXECUTOR_FIELD, observationTasks)
+        }
+    }
+
+    protected fun <T> withLimitRedisCallers(callers: MutableList<String>, block: () -> T): T {
+        val original = ReflectionTestUtils.getField(observedLimitRedisClient, REDISSON_FIELD) as RedissonClient
+        ReflectionTestUtils.setField(observedLimitRedisClient, REDISSON_FIELD, recordingCallers(original, callers))
+        try {
+            return block()
+        } finally {
+            ReflectionTestUtils.setField(observedLimitRedisClient, REDISSON_FIELD, original)
         }
     }
 
@@ -119,5 +133,6 @@ abstract class AuthObservationTestSupport : EmailAuthLimitControllerTestSupport(
         val SILENT_TIMEOUT: Duration = Duration.ofSeconds(30)
         private val IDLE_TIMEOUT: Duration = Duration.ofSeconds(15)
         private const val EXECUTOR_FIELD = "executor"
+        private const val REDISSON_FIELD = "redisson"
     }
 }

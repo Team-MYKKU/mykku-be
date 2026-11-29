@@ -1,0 +1,45 @@
+package com.example.mykku.auth.adapter.output.observation
+
+import java.time.Duration
+
+data class RefreshObservation(
+    val tracked: Boolean,
+    val family: String,
+    val startedAt: Long?,
+    val currentRefresh: String?,
+    val loggedOutAt: Long?,
+    val changedAt: Long?,
+    val change: String?,
+    val changedFamily: String?,
+    val records: Long
+) {
+
+    fun rotatedAway(presentedHash: String): Boolean =
+        tracked && currentRefresh != null && currentRefresh != presentedHash
+
+    fun refreshedAfterLogout(): Boolean = loggedOutAt != null
+
+    fun startedBeforeOtherCredentialChange(): Boolean =
+        changedAt != null && startedAt != null && startedAt < changedAt && changedFamily != family
+
+    fun olderThan(now: Long, assumedMaxAge: Duration): Boolean =
+        startedAt != null && now - startedAt > assumedMaxAge.toMillis()
+
+    fun ageSeconds(now: Long): Long? = startedAt?.let { (now - it) / MILLIS_PER_SECOND }
+
+    companion object {
+        private const val MILLIS_PER_SECOND = 1_000L
+
+        fun of(values: List<Any>): RefreshObservation = RefreshObservation(
+            tracked = (values[0] as Number).toLong() == 1L,
+            family = values[1] as String,
+            startedAt = (values[2] as String).toLongOrNull(),
+            currentRefresh = (values[3] as String).ifEmpty { null },
+            loggedOutAt = (values[4] as String).toLongOrNull(),
+            changedAt = (values[5] as String).toLongOrNull(),
+            change = (values[6] as String).ifEmpty { null },
+            changedFamily = (values[7] as String).ifEmpty { null },
+            records = (values[8] as Number).toLong()
+        )
+    }
+}

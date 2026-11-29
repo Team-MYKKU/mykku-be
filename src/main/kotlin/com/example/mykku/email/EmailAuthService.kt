@@ -5,6 +5,9 @@ import com.example.mykku.achievement.application.port.output.ActivityEventPublis
 import com.example.mykku.achievement.domain.vo.ActivityType
 import com.example.mykku.auth.adapter.input.web.dto.LoginResponse
 import com.example.mykku.auth.adapter.output.persistence.JwtTokenProviderAdapter
+import com.example.mykku.auth.application.dto.CredentialChange
+import com.example.mykku.auth.application.dto.LoginResult
+import com.example.mykku.auth.application.port.output.SessionObservationPort
 import com.example.mykku.common.redis.RedisCallBudget
 import com.example.mykku.email.domain.VerificationPurpose
 import com.example.mykku.email.exception.EmailAuthException
@@ -38,7 +41,8 @@ class EmailAuthService(
     private val limitProperties: EmailAuthLimitProperties,
     private val temporaryPasswordIssuer: TemporaryPasswordIssuer,
     private val temporaryPasswordLimiter: TemporaryPasswordLimiter,
-    private val signupVerificationMarker: SignupVerificationMarker
+    private val signupVerificationMarker: SignupVerificationMarker,
+    private val sessionObservationPort: SessionObservationPort
 ) {
 
     private val log = LoggerFactory.getLogger(EmailAuthService::class.java)
@@ -122,6 +126,7 @@ class EmailAuthService(
         signupVerificationMarker.signedUp(email)
 
         val result = jwtTokenProvider.createLoginResult(savedMember, email, false)
+        observeSessionStart(savedMember, result)
         return LoginResponse.from(result)
     }
 
@@ -144,7 +149,12 @@ class EmailAuthService(
         }
 
         val result = jwtTokenProvider.createLoginResult(member, email, true)
+        observeSessionStart(member, result)
         return LoginResponse.from(result)
+    }
+
+    private fun observeSessionStart(member: Member, result: LoginResult) {
+        sessionObservationPort.sessionStarted(member.id.value, result.accessToken, result.refreshToken)
     }
 
     private fun passwordMatches(member: Member, password: String): Boolean =
@@ -161,6 +171,7 @@ class EmailAuthService(
         val encodedPassword = passwordEncoder.encode(newPassword)!!
         member.changePassword(encodedPassword)
         memberRepository.save(member)
+        sessionObservationPort.credentialChanged(member.id.value, CredentialChange.PASSWORD_RESET)
     }
 
     fun sendTemporaryPassword(email: String) {

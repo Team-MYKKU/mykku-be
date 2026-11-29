@@ -1,5 +1,7 @@
 package com.example.mykku.member.application.usecase
 
+import com.example.mykku.auth.application.dto.CredentialChange
+import com.example.mykku.auth.application.port.output.SessionObservationPort
 import com.example.mykku.member.application.dto.ChangePasswordCommand
 import com.example.mykku.member.application.port.input.ChangePasswordUseCase
 import com.example.mykku.member.application.port.output.MemberRepository
@@ -13,7 +15,8 @@ import org.springframework.transaction.annotation.Transactional
 @Transactional
 class ChangePasswordUseCaseImpl(
     private val memberRepository: MemberRepository,
-    private val passwordEncoder: PasswordEncoder
+    private val passwordEncoder: PasswordEncoder,
+    private val sessionObservationPort: SessionObservationPort
 ) : ChangePasswordUseCase {
 
     override fun changePassword(member: Member, command: ChangePasswordCommand) {
@@ -24,5 +27,6 @@ class ChangePasswordUseCaseImpl(
         val encodedNewPassword = passwordEncoder.encode(command.newPassword)!!
         member.changePassword(encodedNewPassword)
         memberRepository.save(member)
+        sessionObservationPort.credentialChanged(member.id.value, CredentialChange.PASSWORD_CHANGE)
     }
 }

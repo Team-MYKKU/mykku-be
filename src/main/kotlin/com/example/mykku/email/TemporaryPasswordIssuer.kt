@@ -1,5 +1,7 @@
 package com.example.mykku.email
 
+import com.example.mykku.auth.application.dto.CredentialChange
+import com.example.mykku.auth.application.port.output.SessionObservationPort
 import com.example.mykku.email.exception.EmailAuthException
 import com.example.mykku.email.limit.TemporaryPasswordLimiter
 import com.example.mykku.email.tool.EmailSender
@@ -15,7 +17,8 @@ class TemporaryPasswordIssuer(
     private val emailSender: EmailSender,
     private val memberRepository: MemberRepository,
     private val passwordEncoder: PasswordEncoder,
-    private val temporaryPasswordLimiter: TemporaryPasswordLimiter
+    private val temporaryPasswordLimiter: TemporaryPasswordLimiter,
+    private val sessionObservationPort: SessionObservationPort
 ) {
 
     fun deliver(issuance: TemporaryPasswordIssuance): DeliveredTemporaryPassword? {
@@ -32,6 +35,7 @@ class TemporaryPasswordIssuer(
     @Transactional
     fun store(delivered: DeliveredTemporaryPassword) {
         memberRepository.save(delivered.member)
+        sessionObservationPort.credentialChanged(delivered.member.id.value, CredentialChange.TEMPORARY_PASSWORD)
     }
 
     private fun deliverTemporaryPassword(member: Member, email: String): DeliveredTemporaryPassword {
