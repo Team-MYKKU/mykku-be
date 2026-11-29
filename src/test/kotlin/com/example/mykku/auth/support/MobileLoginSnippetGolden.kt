@@ -12,6 +12,7 @@ object MobileLoginSnippetGolden {
     const val OAUTH_USER_INFO_FAILED = "OAUTH_USER_INFO_FAILED"
     const val OAUTH_SERVER_ERROR = "OAUTH_SERVER_ERROR"
     const val OAUTH_INVALID_TOKEN = "OAUTH_INVALID_TOKEN"
+    const val OAUTH_ACCESS_DENIED = "OAUTH_ACCESS_DENIED"
 
     private val SNIPPETS = ContractGolden.CONTRACT_ROOT.resolve("wire/snippets/auth/mobile-login")
 
