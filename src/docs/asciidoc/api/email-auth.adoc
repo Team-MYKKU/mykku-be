@@ -90,7 +90,7 @@ include::{snippets}/email-auth/signup/EMAIL_ALREADY_EXISTS/http-response.adoc[]
 
 이메일과 비밀번호로 로그인합니다.
 
-* *임시 비밀번호*: <<email-auth-send-temporary-password,임시 비밀번호 발송>>으로 받은 비밀번호로도 로그인할 수 있습니다.
+* *임시 비밀번호*: <<email-auth-send-temporary-password,임시 비밀번호 발송>>으로 받은 비밀번호로도 로그인할 수 있습니다. 단, 서버가 만든 대체 주소(<<email-auth-reset-password,비밀번호 재설정>>의 *대상 계정* 참고)로 가입된 계정은 임시 비밀번호로도 로그인할 수 없고 `INVALID_EMAIL_OR_PASSWORD` 가 반환됩니다(<<email-auth-login-error,에러 응답>> 참고).
 * *프로필 미설정*: `isProfileComplete` 가 false면 <<member-setup-profile,프로필 설정>>으로 이동해야 합니다.
 * *401 처리*: 인증이 필요 없는 API이지만 로그인 실패는 401(`INVALID_EMAIL_OR_PASSWORD`, code `EM201`)로 반환됩니다. 토큰 만료(`AU201`)가 아니므로 <<overview-token,토큰 재발급>>을 시도하지 마세요. 401 상태만 보고 재발급·로그아웃하는 인터셉터라면 이 API는 제외해야 합니다.
 
