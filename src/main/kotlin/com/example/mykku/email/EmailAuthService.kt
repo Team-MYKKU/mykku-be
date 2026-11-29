@@ -10,14 +10,16 @@ import com.example.mykku.email.domain.VerificationPurpose
 import com.example.mykku.email.exception.EmailAuthException
 import com.example.mykku.email.limit.EmailAuthLimitProperties
 import com.example.mykku.email.limit.SendReservation
+import com.example.mykku.email.limit.TemporaryPasswordLimiter
 import com.example.mykku.email.limit.VerificationAttemptLimiter
 import com.example.mykku.email.limit.VerificationSendLimiter
 import com.example.mykku.email.limit.VerificationSubject
 import com.example.mykku.email.tool.EmailSender
 import com.example.mykku.email.tool.RedisVerificationCodeManager
-import com.example.mykku.email.util.TemporaryPasswordGenerator
+import com.example.mykku.email.util.EmailMasking
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.application.port.output.MemberRepository
+import org.slf4j.LoggerFactory
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -32,8 +34,12 @@ class EmailAuthService(
     private val activityEventPublisher: ActivityEventPublisher,
     private val sendLimiter: VerificationSendLimiter,
     private val attemptLimiter: VerificationAttemptLimiter,
-    private val limitProperties: EmailAuthLimitProperties
+    private val limitProperties: EmailAuthLimitProperties,
+    private val temporaryPasswordIssuer: TemporaryPasswordIssuer,
+    private val temporaryPasswordLimiter: TemporaryPasswordLimiter
 ) {
+
+    private val log = LoggerFactory.getLogger(EmailAuthService::class.java)
 
     @Transactional
     fun sendVerificationCode(email: String, purpose: VerificationPurpose) {
@@ -145,26 +151,20 @@ class EmailAuthService(
         memberRepository.save(member)
     }
 
-    @Transactional
     fun sendTemporaryPassword(email: String) {
-        val member = memberRepository.findByEmail(email)
-            ?: throw EmailAuthException.invalidEmailOrPassword()
-
-        val temporaryPassword = TemporaryPasswordGenerator.generate()
-        val encodedPassword = passwordEncoder.encode(temporaryPassword)!!
-
-        member.changePassword(encodedPassword)
-        memberRepository.save(member)
-
+        val issuance = TemporaryPasswordIssuance(email, newBudget())
         try {
-            emailSender.sendTemporaryPassword(
-                to = email,
-                temporaryPassword = temporaryPassword
-            )
-        } catch (e: Exception) {
-            throw EmailAuthException.emailSendFailed(e)
+            temporaryPasswordIssuer.issue(issuance)
+        } catch (exception: Exception) {
+            issuance.reservation?.let { temporaryPasswordLimiter.release(it, issuance.budget) }
+            throw exception
         }
+        issuance.issuedMemberPk?.let { log.info(TEMPORARY_PASSWORD_ISSUED, it, EmailMasking.mask(email)) }
     }
 
     private fun newBudget(): RedisCallBudget = RedisCallBudget.of(limitProperties.redisBudget)
+
+    private companion object {
+        const val TEMPORARY_PASSWORD_ISSUED = "임시 비밀번호를 발급했습니다: memberPk={}, email={}"
+    }
 }

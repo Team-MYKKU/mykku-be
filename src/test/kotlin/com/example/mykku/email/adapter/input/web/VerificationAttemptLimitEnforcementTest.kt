@@ -226,9 +226,6 @@ class VerificationAttemptLimitEnforcementTest : EmailAuthLimitControllerTestSupp
 
     private fun saveMember(): MemberJpaEntity = createAndSaveEmailMember(email, passwordEncoder.encode(OLD_PASSWORD)!!)
 
-    private fun storedPassword(member: MemberJpaEntity): String? =
-        memberJpaRepository.findById(member.id).orElseThrow().password
-
     enum class Endpoint(val purpose: VerificationPurpose) {
         VERIFY_CODE(SIGNUP) {
             override fun call(email: String, code: String): Response = verifyCode(email, code, SIGNUP)

@@ -4,10 +4,14 @@ import com.example.mykku.BaseControllerTest
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.redis.LimitRedisClient
 import com.example.mykku.config.RecordingEmailSender
+import com.example.mykku.email.TemporaryPasswordIssuer
 import com.example.mykku.email.domain.VerificationPurpose
 import com.example.mykku.email.exception.EmailAuthErrorCode
 import com.example.mykku.email.limit.EmailAuthLimitProperties
 import com.example.mykku.email.tool.RedisVerificationCodeManager
+import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.member.application.port.output.MemberRepository
+import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.util.UnavailableRedis
 import io.restassured.response.Response
 import org.assertj.core.api.Assertions.assertThat
@@ -16,9 +20,12 @@ import org.junit.jupiter.api.BeforeEach
 import org.redisson.api.RedissonClient
 import org.redisson.client.codec.StringCodec
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.dao.DataAccessResourceFailureException
 import org.springframework.security.crypto.password.PasswordEncoder
+import org.springframework.test.util.AopTestUtils
 import org.springframework.test.util.ReflectionTestUtils
 import java.nio.charset.StandardCharsets.UTF_8
+import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
 
 abstract class EmailAuthLimitControllerTestSupport : BaseControllerTest() {
@@ -40,6 +47,9 @@ abstract class EmailAuthLimitControllerTestSupport : BaseControllerTest() {
 
     @Autowired
     private lateinit var limitRedisClient: LimitRedisClient
+
+    @Autowired
+    private lateinit var temporaryPasswordIssuer: TemporaryPasswordIssuer
 
     private val responses = CopyOnWriteArrayList<Response>()
 
@@ -102,6 +112,36 @@ abstract class EmailAuthLimitControllerTestSupport : BaseControllerTest() {
         }
     }
 
+    protected fun reservationKey(member: MemberJpaEntity): String = "email-auth:limit:temporary-password:${member.id}"
+
+    protected fun reservedEntries(member: MemberJpaEntity): Collection<String> =
+        redissonClient.getScoredSortedSet<String>(reservationKey(member), StringCodec.INSTANCE).readAll()
+
+    protected fun seedReservations(member: MemberJpaEntity, vararg ages: Duration) {
+        val entries = redissonClient.getScoredSortedSet<String>(reservationKey(member), StringCodec.INSTANCE)
+        val now = System.currentTimeMillis()
+        ages.forEachIndexed { index, age -> entries.add((now - age.toMillis()).toDouble(), "seeded-$index") }
+        entries.expire(Duration.ofHours(24))
+    }
+
+    protected fun storedPassword(member: MemberJpaEntity): String? =
+        memberJpaRepository.findById(member.id).orElseThrow().password
+
+    protected fun <T> withFailingMemberSave(block: () -> T): T {
+        val issuer = AopTestUtils.getTargetObject<TemporaryPasswordIssuer>(temporaryPasswordIssuer)
+        val original = ReflectionTestUtils.getField(issuer, MEMBER_REPOSITORY_FIELD) as MemberRepository
+        ReflectionTestUtils.setField(issuer, MEMBER_REPOSITORY_FIELD, FailingSaveMemberRepository(original))
+        try {
+            return block()
+        } finally {
+            ReflectionTestUtils.setField(issuer, MEMBER_REPOSITORY_FIELD, original)
+        }
+    }
+
+    private class FailingSaveMemberRepository(delegate: MemberRepository) : MemberRepository by delegate {
+        override fun save(member: Member): Member = throw DataAccessResourceFailureException("저장 실패 주입")
+    }
+
     protected companion object {
         const val LIMIT_KEYS = "email-auth:limit:*"
         const val TOO_MANY_REQUESTS = 429
@@ -113,6 +153,7 @@ abstract class EmailAuthLimitControllerTestSupport : BaseControllerTest() {
         const val TEMPORARY_BODY = """{"message":"임시 비밀번호가 발송되었습니다","data":{}}"""
         private const val REDISSON_FIELD = "redisson"
         private const val CODE_STORE_FIELD = "redissonClient"
+        private const val MEMBER_REPOSITORY_FIELD = "memberRepository"
         private val EXISTING_CODES = listOf(
             EmailAuthErrorCode.VERIFICATION_CODE_EXPIRED,
             EmailAuthErrorCode.INVALID_VERIFICATION_CODE,
