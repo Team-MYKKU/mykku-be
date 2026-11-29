@@ -7,10 +7,8 @@ import com.example.mykku.auth.application.port.output.OAuthMemberInfoPort
 import com.example.mykku.auth.exception.AuthException
 import com.example.mykku.member.domain.vo.SocialProvider
 import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Transactional
 
 @Service
-@Transactional
 class MobileLoginUseCaseImpl(
     private val oauthMemberInfoPorts: List<OAuthMemberInfoPort>,
     private val socialMemberLoginService: SocialMemberLoginService
