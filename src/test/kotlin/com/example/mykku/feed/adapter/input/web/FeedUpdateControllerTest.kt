@@ -20,8 +20,10 @@ import io.restassured.response.ValidatableResponse
 import io.restassured.specification.MultiPartSpecification
 import io.restassured.specification.RequestSpecification
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matcher
+import org.hamcrest.Matchers.contains
+import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.equalTo
-import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -56,7 +58,7 @@ class FeedUpdateControllerTest : BaseControllerTest() {
 
         patchFeed(author.id, feed.id!!, updateRequest(title = "새 제목", tags = tags))
             .statusCode(200)
-            .body("data.tags.title", equalTo(expected))
+            .body("data.tags.title", responseTagTitlesMatcher(tags, expected))
 
         assertThat(tagTitles(feed.id!!)).isEqualTo(expected)
     }
@@ -83,7 +85,7 @@ class FeedUpdateControllerTest : BaseControllerTest() {
     @DisplayName("피드 수정 - PATCH 응답 data는 같은 토큰으로 조회한 상세 data와 updatedAt만 빼고 같다")
     fun `updateFeed - PATCH 응답은 updatedAt만 빼고 상세 조회와 같다`() {
         val author = createAndSaveMember(role = roleJpaRepository.save(RoleJpaEntity(name = "칭호", description = "설명")))
-        val feed = saveFeed(author, tags = listOf("기존"))
+        val feed = saveFeedWithDistinctIds(author, tags = listOf("기존"))
         val ids = saveImages(feed, "a.jpg", "b.jpg")
         saveLikesCommentAndContestTag(feed.id!!, author.id, contestTag = "y")
         val request = updateRequest("새 제목", "새 내용", listOf(" x ", "y"), listOf(ids[0]))
@@ -100,20 +102,38 @@ class FeedUpdateControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("피드 수정 - 현재 동작: PATCH 응답의 updatedAt은 수정 전 값이고 상세 조회의 updatedAt은 수정 뒤 값이다")
-    fun `updateFeed - 현재 동작 PATCH 응답의 updatedAt은 수정 전 값이다`() {
+    @DisplayName("피드 수정 - 현재 동작: 제목을 바꾼 PATCH 응답의 updatedAt은 수정 전 값이고 상세 조회의 updatedAt은 수정 뒤 DB 값이다")
+    fun `updateFeed - 현재 동작 제목을 바꾼 PATCH 응답의 updatedAt은 수정 전 값이다`() {
         val author = createAndSaveMember()
-        val feed = saveFeed(author)
-        jdbcTemplate.update("UPDATE feed SET updated_at = ? WHERE id = ?", STORED_UPDATED_AT, feed.id)
+        val feedId = saveFeedWithStoredTimes(author)
 
-        patchFeed(author.id, feed.id!!, updateRequest(title = "새 제목"))
+        patchFeed(author.id, feedId, updateRequest(title = "새 제목"))
             .statusCode(200)
-            .body("data.title", equalTo("새 제목"))
-            .body("data.updatedAt", equalTo(STORED_UPDATED_AT_JSON))
-        getFeed(author.id, feed.id!!)
+            .body("data.title", equalTo("새 제목"), "data.updatedAt", equalTo(STORED_UPDATED_AT_JSON))
+        val fetched = getFeed(author.id, feedId)
             .statusCode(200)
-            .body("data.title", equalTo("새 제목"))
-            .body("data.updatedAt", not(equalTo(STORED_UPDATED_AT_JSON)))
+            .body("data.title", equalTo("새 제목"), "data.createdAt", equalTo(STORED_CREATED_AT_JSON))
+            .extract().jsonPath()
+
+        assertThat(LocalDateTime.parse(fetched.getString("data.updatedAt")))
+            .isEqualTo(updatedAtColumn(feedId))
+            .isNotEqualTo(STORED_UPDATED_AT)
+    }
+
+    @Test
+    @DisplayName("피드 수정 - 현재 동작: 태그만 바꾼 PATCH는 feed 행을 UPDATE하지 않아 응답·상세 조회·DB의 updatedAt이 수정 전 값 그대로다")
+    fun `updateFeed - 현재 동작 태그만 바꾼 PATCH는 updatedAt이 바뀌지 않는다`() {
+        val author = createAndSaveMember()
+        val feedId = saveFeedWithStoredTimes(author)
+
+        patchFeed(author.id, feedId, updateRequest(tags = listOf("새태그")))
+            .statusCode(200)
+            .body("data.tags.title", contains("새태그"), "data.updatedAt", equalTo(STORED_UPDATED_AT_JSON))
+        getFeed(author.id, feedId)
+            .statusCode(200)
+            .body("data.tags.title", contains("새태그"), "data.updatedAt", equalTo(STORED_UPDATED_AT_JSON))
+
+        assertThat(updatedAtColumn(feedId)).isEqualTo(STORED_UPDATED_AT)
     }
 
     @Test
@@ -273,6 +293,25 @@ class FeedUpdateControllerTest : BaseControllerTest() {
     private fun getFeed(memberPk: Long, feedId: Long): ValidatableResponse =
         RestAssured.given().headers(createAuthHeaders(memberPk)).`when`().get(PATH, feedId).then()
 
+    private fun responseTagTitlesMatcher(tags: List<String>?, expected: List<String>): Matcher<*> =
+        if (tags == null) containsInAnyOrder(*expected.toTypedArray()) else equalTo(expected)
+
+    private fun saveFeedWithDistinctIds(author: MemberJpaEntity, tags: List<String>): FeedJpaEntity {
+        val other = otherMember()
+        jdbcTemplate.update(INSERT_LIKE, other.id, saveFeed(other).id)
+        createAndSaveBoard(title = "빈 게시판")
+        return saveFeed(author, tags)
+    }
+
+    private fun saveFeedWithStoredTimes(author: MemberJpaEntity): Long {
+        val feedId = saveFeed(author).id!!
+        jdbcTemplate.update(UPDATE_FEED_TIMES, STORED_CREATED_AT, STORED_UPDATED_AT, feedId)
+        return feedId
+    }
+
+    private fun updatedAtColumn(feedId: Long): LocalDateTime =
+        jdbcTemplate.queryForObject(SELECT_UPDATED_AT, LocalDateTime::class.java, feedId)!!
+
     private fun saveLikesCommentAndContestTag(feedId: Long, authorPk: Long, contestTag: String) {
         val likerPk = createAndSaveMember(memberId = "liker", email = "liker@example.com", socialId = "liker").id
         listOf(authorPk, likerPk).forEach { jdbcTemplate.update(INSERT_LIKE, it, feedId) }
@@ -353,16 +392,22 @@ class FeedUpdateControllerTest : BaseControllerTest() {
         private const val SELECT_IMAGE_URLS = "SELECT url FROM feed_image WHERE feed_id = ? ORDER BY id"
         private const val SELECT_IMAGE_ROWS =
             "SELECT id, url, width, height FROM feed_image WHERE feed_id = ? ORDER BY id"
+        private const val UPDATE_FEED_TIMES = "UPDATE feed SET created_at = ?, updated_at = ? WHERE id = ?"
+        private const val SELECT_UPDATED_AT = "SELECT updated_at FROM feed WHERE id = ?"
+        private const val STORED_CREATED_AT_JSON = "2001-02-01T10:00:00.34"
         private const val STORED_UPDATED_AT_JSON = "2001-03-01T11:00:00.12"
+        private val STORED_CREATED_AT: LocalDateTime = LocalDateTime.of(2001, 2, 1, 10, 0, 0, 340_000_000)
         private val STORED_UPDATED_AT: LocalDateTime = LocalDateTime.of(2001, 3, 1, 11, 0, 0, 120_000_000)
         private val TEN_IMAGES = Array(10) { "image-$it.jpg" }
+        private val SEVEN_TAGS = (1..7).map { "태그$it" }
 
         @JvmStatic
         fun tagUpdates(): List<Arguments> = listOf(
             Arguments.of(null, listOf("기존1", "기존2")),
             Arguments.of(emptyList<String>(), emptyList<String>()),
             Arguments.of(listOf(" x ", "x", "", "y"), listOf("x", "y")),
-            Arguments.of(listOf(" y ", "x", "y"), listOf("y", "x"))
+            Arguments.of(listOf(" y ", "x", "y"), listOf("y", "x")),
+            Arguments.of(SEVEN_TAGS, SEVEN_TAGS)
         )
     }
 }

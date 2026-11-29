@@ -47,8 +47,8 @@ class FeedCreateControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("피드 작성 - 태그는 trim·빈 값 제외·중복 제거 뒤 입력 순서로, 이미지 2장은 업로드 결과로 저장된다")
     fun `createFeed - 태그를 정규화하고 이미지 2장을 저장한다`() {
-        val member = createAndSaveMember()
-        val request = request(createAndSaveBoard().id!!, listOf(" a ", "a", "", "b"))
+        val (member, boardId) = saveMemberAndBoardWithDistinctIds()
+        val request = request(boardId, listOf(" a ", "a", "", "b"))
 
         val json = postFeed(member.id, request, images = 2)
             .statusCode(200)
@@ -65,8 +65,8 @@ class FeedCreateControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("피드 작성 - 태그는 정렬하지 않고 정규화 뒤 처음 나온 순서대로 응답·저장된다")
     fun `createFeed - 태그는 정렬하지 않고 처음 나온 순서를 지킨다`() {
-        val member = createAndSaveMember()
-        val request = request(createAndSaveBoard().id!!, listOf("b", " a ", "", "b"))
+        val (member, boardId) = saveMemberAndBoardWithDistinctIds()
+        val request = request(boardId, listOf("b", " a ", "", "b"))
 
         val feedId = postFeed(member.id, request)
             .statusCode(200)
@@ -79,9 +79,9 @@ class FeedCreateControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("피드 작성 - 이미지 10장은 저장된다")
     fun `createFeed - 이미지 10장은 저장된다`() {
-        val member = createAndSaveMember()
+        val (member, boardId) = saveMemberAndBoardWithDistinctIds()
 
-        val json = postFeed(member.id, request(createAndSaveBoard().id!!, listOf("a")), images = 10)
+        val json = postFeed(member.id, request(boardId, listOf("a")), images = 10)
             .statusCode(200)
             .extract().jsonPath()
 
@@ -90,14 +90,28 @@ class FeedCreateControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("피드 작성 - 서로 다른 태그 7개는 상한(7개) 안이라 200이고 7개 모두 입력 순서로 응답·저장된다")
+    fun `createFeed - 서로 다른 태그 7개는 저장된다`() {
+        val (member, boardId) = saveMemberAndBoardWithDistinctIds()
+
+        val feedId = postFeed(member.id, request(boardId, SEVEN_TAGS))
+            .statusCode(200)
+            .body("data.tags", equalTo(SEVEN_TAGS))
+            .extract().jsonPath().getLong("data.id")
+
+        assertThat(tagTitles(feedId)).isEqualTo(SEVEN_TAGS)
+    }
+
+    @Test
     @DisplayName("피드 작성 - 없는 boardId는 404 BO001이고 피드 행이 생기지 않는다")
     fun `createFeed - 없는 게시판은 404 BO001`() {
         val member = createAndSaveMember()
 
-        postFeed(member.id, request(NON_EXISTENT_BOARD_ID, listOf("a")))
+        postFeed(member.id, request(NON_EXISTENT_BOARD_ID, listOf("a")), images = 1)
             .statusCode(404)
             .body("code", equalTo(BoardErrorCode.BOARD_NOT_FOUND.code))
 
+        assertThat(testImageUploadService.uploadedUrls).isEmpty()
         assertThat(countRows("feed")).isZero()
     }
 
@@ -273,6 +287,12 @@ class FeedCreateControllerTest : BaseControllerTest() {
     private fun request(boardId: Long, tags: List<String>): CreateFeedRequestDto =
         CreateFeedRequestDto(title = "새 피드", content = "새 피드 본문", boardId = boardId, tags = tags)
 
+    private fun saveMemberAndBoardWithDistinctIds(): Pair<MemberJpaEntity, Long> {
+        createAndSaveMember(memberId = "decoy", email = "decoy@example.com", socialId = "decoy")
+        repeat(2) { createAndSaveBoard(title = "다른 게시판") }
+        return createAndSaveMember() to createAndSaveBoard().id!!
+    }
+
     private fun createFeedWithTags(member: MemberJpaEntity, tags: List<String>): Long =
         postFeed(member.id, request(createAndSaveBoard().id!!, tags))
             .statusCode(200)
@@ -328,6 +348,7 @@ class FeedCreateControllerTest : BaseControllerTest() {
         private const val SELECT_IMAGE_URLS = "SELECT url FROM feed_image WHERE feed_id = ? ORDER BY id"
         private const val SELECT_PARTICIPATIONS =
             "SELECT contest_id, feed_id, member_id FROM contest_participation ORDER BY contest_id"
+        private val SEVEN_TAGS = (1..7).map { "태그$it" }
 
         @JvmStatic
         fun invalidTags(): List<Arguments> = listOf(
