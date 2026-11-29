@@ -16,7 +16,11 @@ sealed interface BulkDeleteFeedsCommand {
         }
     }
 
-    data class ByFilter(override val boardId: Long, val filter: BoardFeedFilter) : BulkDeleteFeedsCommand {
+    data class ByFilter(
+        override val boardId: Long,
+        val filter: BoardFeedFilter,
+        val maxFeedId: Long? = null
+    ) : BulkDeleteFeedsCommand {
         override val mode: String = "condition"
 
         init {

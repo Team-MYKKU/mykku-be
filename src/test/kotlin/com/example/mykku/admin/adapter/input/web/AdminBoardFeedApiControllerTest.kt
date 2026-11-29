@@ -31,6 +31,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.equalTo
+import org.hamcrest.Matchers.hasKey
 import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -84,6 +85,26 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
         assertThat(count("createdBefore" to BOUNDARY_TEXT)).isEqualTo(2)
         assertThat(count("keyword" to " 공지 ")).isEqualTo(2)
         assertThat(count("createdBefore" to BOUNDARY_TEXT, "keyword" to "공지")).isEqualTo(1)
+    }
+
+    @Test
+    @DisplayName("count는 그 조건에 맞는 글 중 가장 큰 글 ID(maxFeedId)를 함께 주고, 맞는 글이 없으면 maxFeedId는 null이다")
+    fun `count - 조건에 맞는 최대 글 ID`() {
+        saveFeed("공지 오래된 글", at(11, 1, 0, 0))
+        val newest = saveFeed("공지 새 글", at(11, 2, 0, 0))
+        saveFeed("공지 정각", BOUNDARY)
+        saveFeed("잡담", at(11, 3, 0, 0))
+        saveFeed("공지 다른 게시판", at(11, 4, 0, 0), otherBoard)
+
+        countRequest(board.id!!, "createdBefore" to BOUNDARY_TEXT, "keyword" to "공지")
+            .statusCode(200)
+            .body("data.count", equalTo(2))
+            .body("data.maxFeedId", equalTo(newest.id!!.toInt()))
+        countRequest(board.id!!, "keyword" to "없는 제목")
+            .statusCode(200)
+            .body("data.count", equalTo(0))
+            .body("data", hasKey("maxFeedId"))
+            .body("data.maxFeedId", nullValue())
     }
 
     @Test
@@ -217,6 +238,77 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("조건 삭제에 확인 때 받은 maxFeedId를 주면 같은 조건이어도 그 뒤에 들어온 글(ID가 더 큰 글)은 작성 시각과 관계없이 남긴다")
+    fun `bulkDelete - maxFeedId 뒤의 글은 남긴다`() {
+        saveFeed("공지 1", at(11, 1, 0, 0))
+        saveFeed("공지 2", at(11, 2, 0, 0))
+        val maxFeedId = countMaxFeedId("keyword" to "공지")
+        val arrivedLater = saveFeed("공지 3", at(11, 3, 0, 0))
+        val backdatedLater = saveFeed("공지 과거 시각", at(10, 1, 0, 0))
+
+        bulkDelete(board.id!!, mapOf("keyword" to "공지", "maxFeedId" to maxFeedId))
+            .statusCode(200)
+            .body("data.deletedCount", equalTo(2))
+            .body("data.remainingCount", equalTo(0))
+
+        assertThat(remainingFeedIds()).containsExactlyInAnyOrder(arrivedLater.id, backdatedLater.id)
+    }
+
+    @Test
+    @DisplayName("maxFeedId를 준 조건 삭제는 최신순 500건씩 지우며 remainingCount도 그 상한 안에서만 센다")
+    fun `bulkDelete - maxFeedId 범위의 remainingCount`() {
+        val limit = BulkDeleteFeedsCommand.MAX_FEEDS_PER_CALL
+        insertFeeds(limit + 1)
+        val maxFeedId = countMaxFeedId("createdBefore" to BOUNDARY_TEXT)
+        val arrivedLater = saveFeed("늦게 온 글", BOUNDARY.minusDays(2))
+        val condition = mapOf("createdBefore" to BOUNDARY_TEXT, "maxFeedId" to maxFeedId)
+
+        bulkDelete(board.id!!, condition)
+            .statusCode(200)
+            .body("data.deletedCount", equalTo(limit))
+            .body("data.remainingCount", equalTo(1))
+        bulkDelete(board.id!!, condition)
+            .statusCode(200)
+            .body("data.deletedCount", equalTo(1))
+            .body("data.remainingCount", equalTo(0))
+        assertThat(remainingFeedIds()).containsExactly(arrivedLater.id)
+    }
+
+    @Test
+    @DisplayName("maxFeedId를 빼거나 null로 보내면 지금처럼 조건에 맞는 글을 모두 지운다")
+    fun `bulkDelete - maxFeedId 없으면 기존 동작`() {
+        saveFeed("공지 1", at(11, 1, 0, 0))
+        val keep = saveFeed("잡담", at(11, 2, 0, 0))
+        saveFeed("공지 2", at(11, 3, 0, 0))
+
+        bulkDelete(board.id!!, mapOf("keyword" to "공지", "maxFeedId" to null))
+            .statusCode(200)
+            .body("data.deletedCount", equalTo(2))
+            .body("data.remainingCount", equalTo(0))
+
+        assertThat(remainingFeedIds()).containsExactly(keep.id)
+    }
+
+    @Test
+    @DisplayName("maxFeedId는 조건 방식에만 쓴다: feedIds와 함께 보내거나 maxFeedId만 보내면 아무것도 지우지 않고 400 C101")
+    fun `bulkDelete - maxFeedId도 정확히 하나 규칙`() {
+        val feed = saveFeed("남을 글", at(11, 1, 0, 0))
+        val bodies = listOf(
+            mapOf("feedIds" to listOf(feed.id), "maxFeedId" to feed.id),
+            mapOf("maxFeedId" to feed.id),
+            mapOf("keyword" to "  ", "maxFeedId" to feed.id)
+        )
+
+        bodies.forEach { body ->
+            bulkDelete(board.id!!, body)
+                .statusCode(400)
+                .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+                .body("message", equalTo(BulkDeleteFeedsRequest.SINGLE_MODE_MESSAGE))
+        }
+        assertThat(remainingFeedIds()).containsExactly(feed.id)
+    }
+
+    @Test
     @DisplayName("feedIds가 500개를 넘으면 아무것도 지우지 않고 400 C101")
     fun `bulkDelete - feedIds 500개 초과`() {
         val feed = saveFeed("남을 글", at(11, 1, 0, 0))
@@ -318,20 +410,22 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("삭제하면 게시판·방식·조건·삭제 건수·남은 건수·지운 글 ID를 INFO 로그 한 줄로 남기고 검색어의 CR·LF는 이스케이프한다")
+    @DisplayName("삭제하면 게시판·방식·조건·상한 ID·삭제 건수·남은 건수·지운 글 ID를 INFO 로그 한 줄로 남기고 검색어의 CR·LF는 이스케이프한다")
     fun `bulkDelete - INFO 로그`() {
         val picked = saveFeed("고른 글", at(11, 1, 0, 0))
 
+        val condition = mapOf("createdBefore" to BOUNDARY_TEXT, "keyword" to "공지\r\n위조", "maxFeedId" to picked.id)
+
         val messages = captureInfoLogs {
             bulkDelete(board.id!!, mapOf("feedIds" to listOf(picked.id))).statusCode(200)
-            bulkDelete(board.id!!, mapOf("createdBefore" to BOUNDARY_TEXT, "keyword" to "공지\r\n위조")).statusCode(200)
+            bulkDelete(board.id!!, condition).statusCode(200)
         }
 
         assertThat(messages).containsExactly(
-            "admin bulk delete feeds boardId=${board.id}, mode=ids, createdBefore=null, keyword=null, deleted=1, " +
-                "remaining=0, feedIds=[${picked.id}]",
+            "admin bulk delete feeds boardId=${board.id}, mode=ids, createdBefore=null, keyword=null, " +
+                "maxFeedId=null, deleted=1, remaining=0, feedIds=[${picked.id}]",
             "admin bulk delete feeds boardId=${board.id}, mode=condition, createdBefore=2026-12-01T00:00, " +
-                "keyword=공지\\r\\n위조, deleted=0, remaining=0, feedIds=[]"
+                "keyword=공지\\r\\n위조, maxFeedId=${picked.id}, deleted=0, remaining=0, feedIds=[]"
         )
     }
 
@@ -433,6 +527,10 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
 
     private fun count(vararg params: Pair<String, Any>): Long {
         return countRequest(board.id!!, *params).statusCode(200).extract().jsonPath().getLong("data.count")
+    }
+
+    private fun countMaxFeedId(vararg params: Pair<String, Any>): Long {
+        return countRequest(board.id!!, *params).statusCode(200).extract().jsonPath().getLong("data.maxFeedId")
     }
 
     private fun countRequest(boardId: Long, vararg params: Pair<String, Any>): ValidatableResponse {

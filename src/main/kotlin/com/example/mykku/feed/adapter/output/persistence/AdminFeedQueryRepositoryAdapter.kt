@@ -1,5 +1,6 @@
 package com.example.mykku.feed.adapter.output.persistence
 
+import com.example.mykku.feed.application.dto.AdminBoardFeedCountResult
 import com.example.mykku.feed.application.dto.AdminFeedListItem
 import com.example.mykku.feed.application.port.output.AdminFeedQueryRepository
 import com.example.mykku.feed.domain.vo.BoardFeedFilter
@@ -19,13 +20,19 @@ class AdminFeedQueryRepositoryAdapter(
             .map { it.toListItem() }
     }
 
-    override fun count(boardId: Long, filter: BoardFeedFilter): Long {
-        return adminFeedQueryJpaRepository.count(boardId, filter.createdBefore, filter.titleKeyword)
+    override fun countWithMaxId(boardId: Long, filter: BoardFeedFilter): AdminBoardFeedCountResult {
+        val row = adminFeedQueryJpaRepository.countWithMaxId(boardId, filter.createdBefore, filter.titleKeyword)
+        return AdminBoardFeedCountResult(count = row.getFeedCount(), maxFeedId = row.getMaxFeedId())
     }
 
-    override fun findNewestIds(boardId: Long, filter: BoardFeedFilter, limit: Int): List<FeedId> {
+    override fun count(boardId: Long, filter: BoardFeedFilter, maxFeedId: Long?): Long {
+        return adminFeedQueryJpaRepository.count(boardId, filter.createdBefore, filter.titleKeyword, maxFeedId)
+    }
+
+    override fun findNewestIds(boardId: Long, filter: BoardFeedFilter, maxFeedId: Long?, limit: Int): List<FeedId> {
         val firstPage = PageRequest.of(0, limit)
-        return adminFeedQueryJpaRepository.findIds(boardId, filter.createdBefore, filter.titleKeyword, firstPage)
+        return adminFeedQueryJpaRepository
+            .findIds(boardId, filter.createdBefore, filter.titleKeyword, maxFeedId, firstPage)
             .map { FeedId.of(it) }
     }
 

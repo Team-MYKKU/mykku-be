@@ -11,12 +11,13 @@ data class BulkDeleteFeedsRequest(
     @field:Size(min = 1, max = BulkDeleteFeedsCommand.MAX_FEEDS_PER_CALL, message = FEED_IDS_SIZE_MESSAGE)
     val feedIds: List<Long?>? = null,
     val createdBefore: LocalDateTime? = null,
-    val keyword: String? = null
+    val keyword: String? = null,
+    val maxFeedId: Long? = null
 ) {
     @get:JsonIgnore
     @get:AssertTrue(message = SINGLE_MODE_MESSAGE)
     val isSingleMode: Boolean
-        get() = (feedIds != null) != !filter().isEmpty
+        get() = if (feedIds == null) !filter().isEmpty else filter().isEmpty && maxFeedId == null
 
     @get:JsonIgnore
     @get:AssertTrue(message = FEED_IDS_NULL_MESSAGE)
@@ -24,7 +25,7 @@ data class BulkDeleteFeedsRequest(
         get() = feedIds.orEmpty().none { it == null }
 
     fun toCommand(boardId: Long): BulkDeleteFeedsCommand {
-        val ids = feedIds ?: return BulkDeleteFeedsCommand.ByFilter(boardId, filter())
+        val ids = feedIds ?: return BulkDeleteFeedsCommand.ByFilter(boardId, filter(), maxFeedId)
         return BulkDeleteFeedsCommand.ByIds(boardId, ids.filterNotNull())
     }
 

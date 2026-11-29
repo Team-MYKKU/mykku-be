@@ -1,10 +1,17 @@
 package com.example.mykku.admin.dto.feed
 
+import com.example.mykku.feed.application.dto.AdminBoardFeedCountResult
 import com.example.mykku.feed.application.dto.BulkDeleteFeedsResult
 
 data class BoardFeedCountResponse(
-    val count: Long
-)
+    val count: Long,
+    val maxFeedId: Long?
+) {
+    companion object {
+        fun from(result: AdminBoardFeedCountResult): BoardFeedCountResponse =
+            BoardFeedCountResponse(result.count, result.maxFeedId)
+    }
+}
 
 data class BulkDeleteFeedsResponse(
     val deletedCount: Int,
