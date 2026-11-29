@@ -155,12 +155,18 @@ class EmailAuthService(
     fun sendTemporaryPassword(email: String) {
         val issuance = TemporaryPasswordIssuance(email, newBudget())
         try {
-            temporaryPasswordIssuer.issue(issuance)
+            issueTemporaryPassword(issuance)
         } catch (exception: Exception) {
             issuance.reservation?.let { temporaryPasswordLimiter.release(it, issuance.budget) }
             throw exception
         }
         issuance.issuedMemberPk?.let { log.info(TEMPORARY_PASSWORD_ISSUED, it, EmailMasking.mask(email)) }
+    }
+
+    private fun issueTemporaryPassword(issuance: TemporaryPasswordIssuance) {
+        val member = temporaryPasswordIssuer.issue(issuance) ?: return
+        temporaryPasswordIssuer.store(member)
+        issuance.issuedMemberPk = member.id.value
     }
 
     private fun newBudget(): RedisCallBudget = RedisCallBudget.of(limitProperties.redisBudget)
