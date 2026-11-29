@@ -1,3 +1,5 @@
 package com.example.mykku.email.signup
 
-data class EmailSignupCommitted(val email: String)
+import java.time.Instant
+
+data class EmailSignupCommitted(val email: String, val signedUpAt: Instant)

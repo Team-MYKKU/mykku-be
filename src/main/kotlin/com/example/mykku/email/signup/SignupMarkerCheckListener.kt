@@ -15,7 +15,7 @@ class SignupMarkerCheckListener(
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     fun onSignupCommitted(event: EmailSignupCommitted) {
         val userAgent = CurrentRequestHeaders.userAgent()
-        tasks.submit(TASK) { marker.check(event.email, userAgent) }
+        tasks.submit(TASK) { marker.check(event.email, event.signedUpAt, userAgent) }
     }
 
     private companion object {

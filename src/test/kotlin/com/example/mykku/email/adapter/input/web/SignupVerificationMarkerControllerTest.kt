@@ -56,14 +56,52 @@ class SignupVerificationMarkerControllerTest : AuthObservationTestSupport() {
     private val markerKey = "email-auth:signup-verified:${email.lowercase()}"
 
     @Test
-    fun `회원가입 코드 검증에 성공하면 소문자 이메일 키에 검증 때 이메일 원문을 24시간 TTL로 남긴다`() {
+    fun `회원가입 코드 검증에 성공하면 소문자 이메일 키에 검증 시각과 이메일 원문을 24시간 TTL로 남긴다`() {
+        val before = System.currentTimeMillis()
         verifySignupCode(email)
+        val after = System.currentTimeMillis()
 
         assertThat(keysMatching(MARKER_KEYS)).containsExactly(markerKey)
-        assertThat(stringValue(markerKey)).isEqualTo(email)
+        val (verifiedAt, original) = checkNotNull(stringValue(markerKey)).split(' ', limit = 2)
+        assertThat(original).isEqualTo(email)
+        assertThat(verifiedAt.toLong()).isBetween(before, after)
         assertThat(ttlMillis(markerKey))
             .isGreaterThan(DAY.minusMinutes(1).toMillis())
             .isLessThanOrEqualTo(DAY.toMillis())
+    }
+
+    @Test
+    fun `같은 주소를 다시 검증하면 처음 검증 시각과 원문은 그대로 두고 TTL만 24시간으로 다시 늘린다`() {
+        verifySignupCode(email)
+        val first = stringValue(markerKey)
+        redissonClient.getBucket<String>(markerKey).expire(Duration.ofMinutes(1))
+
+        verifySignupCode(email.lowercase())
+
+        assertThat(stringValue(markerKey)).isEqualTo(first)
+        assertThat(ttlMillis(markerKey)).isGreaterThan(DAY.minusMinutes(1).toMillis())
+    }
+
+    @Test
+    fun `가입 뒤 확인 작업 전에 같은 주소를 다시 검증해도 가입 전 검증이 있었으므로 표식 있음으로 센다`() {
+        verifySignupCode(email)
+        val laterCode = sentCode(email, SIGNUP)
+
+        val logs = captureMarkerLogs { signUpThenVerifyBeforeCheck(laterCode) }
+
+        assertThat(logs.getValue(Level.WARN)).isEmpty()
+        assertThat(logs.getValue(Level.INFO)).singleElement().asString().contains("marker=present")
+    }
+
+    @Test
+    fun `검증 없이 가입한 뒤 확인 작업 전에 남은 코드를 검증하면 그 표식은 가입 뒤 것이라 표식 없음으로 센다`() {
+        val code = sentCode(email, SIGNUP)
+
+        val logs = captureMarkerLogs { signUpThenVerifyBeforeCheck(code) }
+
+        assertThat(logs.getValue(Level.INFO)).isEmpty()
+        assertThat(logs.getValue(Level.WARN)).singleElement().asString().contains("marker=absent")
+        assertThat(keysMatching(MARKER_KEYS)).isEmpty()
     }
 
     @Test
@@ -116,6 +154,7 @@ class SignupVerificationMarkerControllerTest : AuthObservationTestSupport() {
     @Test
     fun `이미 가입된 이메일의 409와 형식 오류 400으로 끝난 가입은 표식을 읽지도 지우지도 않는다`() {
         verifySignupCode(email)
+        val marker = stringValue(markerKey)
         createAndSaveEmailMember(email, passwordEncoder.encode(OLD_PASSWORD)!!)
 
         val logs = captureMarkerLogs {
@@ -126,20 +165,21 @@ class SignupVerificationMarkerControllerTest : AuthObservationTestSupport() {
         }
 
         assertThat(observationTasks.submitted).isZero()
-        assertThat(stringValue(markerKey)).isEqualTo(email)
+        assertThat(stringValue(markerKey)).isNotNull().isEqualTo(marker)
         assertThat(logs.values.flatten()).isEmpty()
     }
 
     @Test
     fun `가입이 커밋 전 토큰 발급에서 실패해 롤백되면 500 C402이고 표식을 읽지도 지우지도 않으며 확인 작업도 없다`() {
         verifySignupCode(email)
+        val marker = stringValue(markerKey)
 
         val response = withBrokenSigningKey { signup(email) }
 
         response.then().statusCode(500).body("code", equalTo(CommonErrorCode.INTERNAL_SERVER_ERROR.code))
         awaitObservationIdle()
         assertThat(observationTasks.submitted).isZero()
-        assertThat(stringValue(markerKey)).isEqualTo(email)
+        assertThat(stringValue(markerKey)).isNotNull().isEqualTo(marker)
         assertThat(memberJpaRepository.findByEmail(email)).isNull()
     }
 
@@ -214,6 +254,15 @@ class SignupVerificationMarkerControllerTest : AuthObservationTestSupport() {
         assertThat(warnings).singleElement().asString()
             .contains("task=signup-marker-check", "cause=TaskRejectedException")
         assertThat(spring).isEmpty()
+    }
+
+    private fun signUpThenVerifyBeforeCheck(code: String) {
+        val held = HeldTaskExecutor()
+        withObservationExecutor(held) {
+            assertSignedUp(signup(email))
+            assertBody(verifyCode(email, code, SIGNUP), 200, VERIFIED_BODY)
+        }
+        held.runAll()
     }
 
     private fun verifyWithinBudgetThenSignUp() {
@@ -292,6 +341,18 @@ class SignupVerificationMarkerControllerTest : AuthObservationTestSupport() {
             .statusCode(200)
             .body("message", equalTo("회원가입이 완료되었습니다"))
             .body("data.isExistingUser", equalTo(false))
+    }
+
+    private class HeldTaskExecutor : TaskExecutor {
+        private val held = CopyOnWriteArrayList<Runnable>()
+
+        override fun execute(task: Runnable) {
+            held.add(task)
+        }
+
+        fun runAll() {
+            held.forEach { it.run() }
+        }
     }
 
     private companion object {
