@@ -49,11 +49,13 @@ class SessionObservationFailureTest : SessionObservationTestSupport() {
     }
 
     @Test
-    fun `전용 Redis가 응답하지 않아도 가입·로그인·갱신·로그아웃·비밀번호 변경은 빨리 끝나고 요청 스레드에서 한도용 Redis를 부르지 않는다`() {
+    fun `전용 Redis가 응답하지 않아도 가입·로그인·갱신·로그아웃·비밀번호 변경은 빨리 끝나 요청 스레드에서 한도용 Redis를 부르지 않고 재설정·임시 비밀번호는 한도 예산 안에 끝난다`() {
         val callers = CopyOnWriteArrayList<String>()
         SilentTcpServer().use { server ->
             withLimitRedis(recordingCallers(UnavailableRedis.client(server.redisAddress, SILENT_TIMEOUT), callers)) {
                 assertSessionFlowsStayOffRequestThread(callers)
+                resetThenIssueTemporaryPassword(BUDGET.plus(SLACK))
+                awaitObservationIdle()
             }
         }
     }

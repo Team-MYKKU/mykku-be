@@ -78,13 +78,17 @@ abstract class SessionObservationTestSupport : AuthObservationTestSupport() {
         emailSignup()
         val issued = emailLogin()
         refreshed(issued.refresh)
-        SessionApi.logout(issued.access, DEVICE_ID).then().statusCode(200)
-        SessionApi.changePassword(issued.access, OLD_PASSWORD, NEW_PASSWORD).then().statusCode(200)
-        EmailAuthApi.sendCode(email, PASSWORD_RESET).then().statusCode(200)
-        val code = recordingEmailSender.sentCodes.last { it.to == email }.code
-        EmailAuthApi.resetPassword(email, code, OTHER_PASSWORD).then().statusCode(200)
-        EmailAuthApi.sendTemporaryPassword(email).then().statusCode(200)
+        assertBody(SessionApi.logout(issued.access, DEVICE_ID), 200, LOGOUT_BODY)
+        assertBody(SessionApi.changePassword(issued.access, OLD_PASSWORD, NEW_PASSWORD), 200, PASSWORD_CHANGED_BODY)
+        resetThenIssueTemporaryPassword(SLACK)
         awaitObservationIdle()
+    }
+
+    protected fun resetThenIssueTemporaryPassword(within: Duration) {
+        timed(within) { assertBody(EmailAuthApi.sendCode(email, PASSWORD_RESET), 200, SENT_CODE_BODY) }
+        val code = recordingEmailSender.sentCodes.last { it.to == email }.code
+        timed(within) { assertBody(EmailAuthApi.resetPassword(email, code, OTHER_PASSWORD), 200, RESET_BODY) }
+        timed(within) { assertBody(EmailAuthApi.sendTemporaryPassword(email), 200, TEMPORARY_BODY) }
     }
 
     protected fun tokenKey(token: String): String = "auth:session-observe:token:${sha256(token)}"
@@ -124,6 +128,8 @@ abstract class SessionObservationTestSupport : AuthObservationTestSupport() {
         const val SESSION_KEYS = "auth:session-observe:*"
         const val OTHER_PASSWORD = "otherPassword123!"
         const val DEVICE_ID = "observe-device-1"
+        const val LOGOUT_BODY = """{"message":"로그아웃 되었습니다","data":{}}"""
+        const val PASSWORD_CHANGED_BODY = """{"message":"비밀번호가 변경되었습니다","data":{}}"""
         private const val PUBLISHER_FIELD = "applicationEventPublisher"
 
         fun sha256(value: String): String =
