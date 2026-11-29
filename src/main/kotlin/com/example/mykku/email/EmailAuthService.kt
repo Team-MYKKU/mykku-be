@@ -14,6 +14,7 @@ import com.example.mykku.email.limit.TemporaryPasswordLimiter
 import com.example.mykku.email.limit.VerificationAttemptLimiter
 import com.example.mykku.email.limit.VerificationSendLimiter
 import com.example.mykku.email.limit.VerificationSubject
+import com.example.mykku.email.signup.SignupVerificationMarker
 import com.example.mykku.email.tool.EmailSender
 import com.example.mykku.email.tool.RedisVerificationCodeManager
 import com.example.mykku.email.util.EmailMasking
@@ -36,7 +37,8 @@ class EmailAuthService(
     private val attemptLimiter: VerificationAttemptLimiter,
     private val limitProperties: EmailAuthLimitProperties,
     private val temporaryPasswordIssuer: TemporaryPasswordIssuer,
-    private val temporaryPasswordLimiter: TemporaryPasswordLimiter
+    private val temporaryPasswordLimiter: TemporaryPasswordLimiter,
+    private val signupVerificationMarker: SignupVerificationMarker
 ) {
 
     private val log = LoggerFactory.getLogger(EmailAuthService::class.java)
@@ -86,7 +88,11 @@ class EmailAuthService(
     }
 
     fun verifyCode(email: String, code: String, purpose: VerificationPurpose) {
-        consumeCode(email, code, purpose, newBudget())
+        val budget = newBudget()
+        consumeCode(email, code, purpose, budget)
+        if (purpose == VerificationPurpose.SIGNUP) {
+            signupVerificationMarker.mark(email, budget)
+        }
     }
 
     private fun consumeCode(email: String, code: String, purpose: VerificationPurpose, budget: RedisCallBudget) {
@@ -113,6 +119,7 @@ class EmailAuthService(
 
         val savedMember = createEmailMember(email, password)
         activityEventPublisher.publish(ActivityEvent(savedMember.id.value, ActivityType.FIRST_LOGIN))
+        signupVerificationMarker.signedUp(email)
 
         val result = jwtTokenProvider.createLoginResult(savedMember, email, false)
         return LoginResponse.from(result)
