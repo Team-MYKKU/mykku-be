@@ -80,8 +80,8 @@ class BoardControllerTest : BaseControllerTest() {
     fun `getFeedsByBoard - 정상적으로 보드별 피드 목록을 조회한다`() {
         val member = createFeedMember(memberId = "testmemberid1", socialId = "member1", email = "member1@example.com")
         val board = boardJpaRepository.save(BoardJpaEntity(title = "테스트 게시판", logo = "test_logo.png"))
-        saveFeedAt(member, board, "보드 피드 1", BASE_TIME)
         saveFeedAt(member, board, "보드 피드 2", BASE_TIME.plusHours(1))
+        saveFeedAt(member, board, "보드 피드 1", BASE_TIME)
 
         requestBoardFeeds(board.id!!)
             .statusCode(200)
