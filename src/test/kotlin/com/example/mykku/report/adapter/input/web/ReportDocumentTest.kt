@@ -1,6 +1,7 @@
 package com.example.mykku.report.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
+import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.DocumentFixtureTime
 import com.example.mykku.docs.RestDocumentationResponse
@@ -10,6 +11,7 @@ import com.example.mykku.report.domain.vo.ReportStatus
 import com.example.mykku.report.domain.vo.ReportTargetType
 import com.example.mykku.report.exception.ReportErrorCode
 import com.example.mykku.report.exception.ReportException
+import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -22,6 +24,7 @@ import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
 import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.post
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class ReportDocumentTest : BaseDocumentTest() {
@@ -297,6 +300,7 @@ class ReportDocumentTest : BaseDocumentTest() {
             )
                 .andDo(documentFilter)
                 .andExpect(status().`is`(409))
+                .andExpect(jsonPath("$.code", equalTo(CommonErrorCode.DATA_INTEGRITY_VIOLATION.code)))
         }
     }
 
