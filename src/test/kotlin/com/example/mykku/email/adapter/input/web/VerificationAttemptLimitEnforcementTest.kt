@@ -76,6 +76,17 @@ class VerificationAttemptLimitEnforcementTest : EmailAuthLimitControllerTestSupp
     }
 
     @Test
+    fun `한도용 Redis의 키 삭제 명령이 실패해도 재발송 예약이 같은 호출에서 시도 카운터를 지워 새 정답 코드는 200이다`() {
+        val code = sentCode(email, SIGNUP)
+        (1..5).forEach { failVerify(email, code, it) }
+
+        val resent = withLimitRedisKeyCommandsFailing { sentCode(email, SIGNUP) }
+
+        assertThat(limitKeys().filter { it.contains(":attempt:") }).isEmpty()
+        record(verifyCode(email, resent, SIGNUP)).then().statusCode(200)
+    }
+
+    @Test
     fun `대소문자·악센트만 다른 주소는 같은 시도 카운터를 써서 변형 주소로 받은 정답 코드도 한도 뒤에는 400 EM101이다`() {
         val base = "emile-${email.substringBefore('@')}@example.com"
         val variant = "ÉMILE-${email.substringBefore('@').uppercase()}@Example.com"

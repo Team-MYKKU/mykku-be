@@ -89,6 +89,18 @@ class VerificationLimitObservationControllerTest : EmailAuthLimitControllerTestS
     }
 
     @Test
+    fun `관측 모드에서 발송 한도를 넘긴 재발송도 새 코드를 보내므로 시도 카운터를 따로 지운다`() {
+        repeat(SENDS_PER_HOUR) { record(sendCode(email, SIGNUP)).then().statusCode(200) }
+        val code = recordingEmailSender.sentCodes.last().code
+        repeat(2) { record(verifyCode(email, wrongCodeFor(code, it + 1), SIGNUP)).then().statusCode(400) }
+
+        assertBody(record(sendCode(email, SIGNUP)), 200, SENT_CODE_BODY)
+
+        assertThat(recordingEmailSender.sentCodes).hasSize(SENDS_PER_HOUR + 1)
+        assertThat(limitKeys().filter { it.contains(":attempt:") }).isEmpty()
+    }
+
+    @Test
     fun `가입된 이메일의 회원가입용 발송은 409 EM301이고 발송 카운터를 만들지 않는다`() {
         createAndSaveEmailMember(email, passwordEncoder.encode(OLD_PASSWORD)!!)
 

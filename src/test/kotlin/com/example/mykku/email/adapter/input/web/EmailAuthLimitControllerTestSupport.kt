@@ -18,12 +18,17 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.redisson.api.RedissonClient
+import org.redisson.client.RedisConnectionException
 import org.redisson.client.codec.StringCodec
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.dao.DataAccessResourceFailureException
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.test.util.AopTestUtils
 import org.springframework.test.util.ReflectionTestUtils
+import java.lang.reflect.InvocationHandler
+import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Method
+import java.lang.reflect.Proxy
 import java.nio.charset.StandardCharsets.UTF_8
 import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
@@ -101,6 +106,16 @@ abstract class EmailAuthLimitControllerTestSupport : BaseControllerTest() {
         }
     }
 
+    protected fun <T> withLimitRedisKeyCommandsFailing(block: () -> T): T {
+        val original = ReflectionTestUtils.getField(limitRedisClient, REDISSON_FIELD) as RedissonClient
+        ReflectionTestUtils.setField(limitRedisClient, REDISSON_FIELD, keyCommandsFailing(original))
+        try {
+            return block()
+        } finally {
+            ReflectionTestUtils.setField(limitRedisClient, REDISSON_FIELD, original)
+        }
+    }
+
     protected fun <T> withCodeStoreRedis(replacement: RedissonClient, block: () -> T): T {
         val original = ReflectionTestUtils.getField(redisVerificationCodeManager, CODE_STORE_FIELD)
         ReflectionTestUtils.setField(redisVerificationCodeManager, CODE_STORE_FIELD, replacement)
@@ -146,6 +161,25 @@ abstract class EmailAuthLimitControllerTestSupport : BaseControllerTest() {
         }
     }
 
+    private fun keyCommandsFailing(delegate: RedissonClient): RedissonClient = Proxy.newProxyInstance(
+        RedissonClient::class.java.classLoader,
+        arrayOf(RedissonClient::class.java),
+        KeyCommandsFailing(delegate)
+    ) as RedissonClient
+
+    private class KeyCommandsFailing(private val delegate: RedissonClient) : InvocationHandler {
+        override fun invoke(proxy: Any, method: Method, args: Array<out Any?>?): Any? {
+            if (method.name == KEYS_METHOD) {
+                throw RedisConnectionException("한도용 Redis 키 명령 실패 주입")
+            }
+            return try {
+                method.invoke(delegate, *(args ?: emptyArray()))
+            } catch (exception: InvocationTargetException) {
+                throw exception.targetException
+            }
+        }
+    }
+
     private class FailingSaveMemberRepository(delegate: MemberRepository) : MemberRepository by delegate {
         override fun save(member: Member): Member = throw DataAccessResourceFailureException("저장 실패 주입")
     }
@@ -172,6 +206,7 @@ abstract class EmailAuthLimitControllerTestSupport : BaseControllerTest() {
         private const val REDISSON_FIELD = "redisson"
         private const val CODE_STORE_FIELD = "redissonClient"
         private const val MEMBER_REPOSITORY_FIELD = "memberRepository"
+        private const val KEYS_METHOD = "getKeys"
         private val BEYOND_BUDGET: Duration = Duration.ofMillis(300)
         private val EXISTING_CODES = listOf(
             EmailAuthErrorCode.VERIFICATION_CODE_EXPIRED,

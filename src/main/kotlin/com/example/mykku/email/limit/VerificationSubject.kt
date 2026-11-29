@@ -8,4 +8,10 @@ class VerificationSubject(val email: String, val purpose: VerificationPurpose) {
     val label: String = "${EmailMasking.mask(email)}/${purpose.name}"
 
     fun key(kind: String): String = EmailLimitKeys.ofAddress(kind, purpose.name, email)
+
+    fun attemptKey(): String = key(ATTEMPT)
+
+    private companion object {
+        const val ATTEMPT = "attempt"
+    }
 }

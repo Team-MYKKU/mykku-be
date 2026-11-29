@@ -18,9 +18,9 @@ class VerificationSendLimiter(
         val result = limitRedisClient.await(budget, "reserve-send", subject.label) { redisson ->
             redisson.getScript(StringCodec.INSTANCE).evalAsync<Long>(
                 RScript.Mode.READ_WRITE,
-                RESERVE,
+                RESERVE_AND_RESET_ATTEMPTS,
                 RScript.ReturnType.INTEGER,
-                keysOf(subject),
+                keysOf(subject) + subject.attemptKey(),
                 properties.sendsPerHour.toString(),
                 properties.sendsPerDay.toString(),
                 HOUR.toMillis().toString(),
@@ -62,7 +62,7 @@ class VerificationSendLimiter(
         const val LIMITED = 0L
         val HOUR: Duration = Duration.ofHours(1)
         val DAY: Duration = Duration.ofHours(24)
-        val RESERVE = """
+        val RESERVE_AND_RESET_ATTEMPTS = """
             local hour = tonumber(redis.call('get', KEYS[1]) or '0')
             local day = tonumber(redis.call('get', KEYS[2]) or '0')
             local limited = hour >= tonumber(ARGV[1]) or day >= tonumber(ARGV[2])
@@ -71,6 +71,7 @@ class VerificationSendLimiter(
               if redis.call('pttl', KEYS[i]) == -1 then redis.call('pexpire', KEYS[i], ARGV[i + 2]) end
             end
             if limited then return 0 end
+            redis.call('del', KEYS[3])
             return 1
         """.trimIndent()
         val RELEASE = """

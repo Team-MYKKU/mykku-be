@@ -45,7 +45,7 @@ class VerificationAttemptLimiter(
     }
 
     fun reset(subject: VerificationSubject, budget: RedisCallBudget) {
-        limitRedisClient.await(budget, "reset-attempts", subject.label) { it.keys.deleteAsync(subject.key(ATTEMPT)) }
+        limitRedisClient.await(budget, "reset-attempts", subject.label) { it.keys.deleteAsync(subject.attemptKey()) }
     }
 
     private fun reached(limit: String, attempt: VerificationAttempt, budget: RedisCallBudget) {
@@ -68,7 +68,7 @@ class VerificationAttemptLimiter(
                 RScript.Mode.READ_WRITE,
                 RECORD_ATTEMPT,
                 RScript.ReturnType.MULTI,
-                listOf<Any>(subject.key(ATTEMPT), subject.key(FAILURE)),
+                listOf<Any>(subject.attemptKey(), subject.key(FAILURE)),
                 ATTEMPT_WINDOW.toMillis().toString(),
                 DAY.toMillis().toString()
             ).thenApply { counts -> (counts[0] as Number).toLong() to (counts[1] as Number).toLong() }
@@ -86,7 +86,6 @@ class VerificationAttemptLimiter(
         }
 
     private companion object {
-        const val ATTEMPT = "attempt"
         const val FAILURE = "failure"
         const val CODE_ATTEMPTS = "code-attempts"
         const val CODE_FAILURES_PER_DAY = "code-failures-per-day"

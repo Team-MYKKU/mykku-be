@@ -49,10 +49,13 @@ class EmailAuthService(
         val subject = VerificationSubject(email, purpose)
         val budget = newBudget()
         val reservation = sendLimiter.reserve(subject, budget)
-        if (!reservation.skipsSend) {
-            attemptLimiter.reset(subject, budget)
-            sendNewCode(email, purpose, reservation, budget)
+        if (reservation.skipsSend) {
+            return
         }
+        if (!reservation.attemptsReset) {
+            attemptLimiter.reset(subject, budget)
+        }
+        sendNewCode(email, purpose, reservation, budget)
     }
 
     private fun sendNewCode(
