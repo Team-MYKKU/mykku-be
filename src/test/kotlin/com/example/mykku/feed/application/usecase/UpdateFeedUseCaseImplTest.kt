@@ -26,6 +26,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
@@ -70,22 +71,11 @@ class UpdateFeedUseCaseImplTest {
     @Mock
     private lateinit var blockFilterUseCase: BlockFilterUseCase
 
+    @InjectMocks
     private lateinit var useCase: UpdateFeedUseCaseImpl
 
     @BeforeEach
     fun setUp() {
-        useCase = UpdateFeedUseCaseImpl(
-            feedRepository,
-            feedImageRepository,
-            feedTagRepository,
-            feedCommentRepository,
-            boardRepository,
-            roleRepository,
-            contestTagRepository,
-            imageUploadService,
-            likeFeedPort,
-            blockFilterUseCase
-        )
         whenever(feedRepository.findByIdOrThrow(FeedId.of(FEED_ID))).thenReturn(feed())
     }
 
