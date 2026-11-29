@@ -41,7 +41,6 @@ class EmailAuthService(
 
     private val log = LoggerFactory.getLogger(EmailAuthService::class.java)
 
-    @Transactional
     fun sendVerificationCode(email: String, purpose: VerificationPurpose) {
         if (purpose == VerificationPurpose.SIGNUP && memberRepository.existsByEmail(email)) {
             throw EmailAuthException.emailAlreadyExists()
@@ -86,7 +85,6 @@ class EmailAuthService(
         }
     }
 
-    @Transactional
     fun verifyCode(email: String, code: String, purpose: VerificationPurpose) {
         consumeCode(email, code, purpose, newBudget())
     }

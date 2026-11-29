@@ -1,0 +1,84 @@
+package com.example.mykku.email.adapter.input.web
+
+import com.example.mykku.email.adapter.input.web.EmailAuthApi.sendCode
+import com.example.mykku.email.adapter.input.web.EmailAuthApi.uniqueEmail
+import com.example.mykku.email.adapter.input.web.EmailAuthApi.verifyCode
+import com.example.mykku.email.domain.VerificationPurpose
+import com.example.mykku.email.domain.VerificationPurpose.PASSWORD_RESET
+import com.example.mykku.util.CallGate
+import io.restassured.response.Response
+import org.assertj.core.api.Assertions.assertThat
+import org.awaitility.Awaitility.await
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
+import java.time.Duration
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
+@DisplayName("이메일 인증 - SMTP·Redis 응답을 기다리는 동안 DB 커넥션을 쥐지 않는다 (BUG-08)")
+class EmailAuthConnectionHoldTest : EmailAuthConnectionTestSupport() {
+
+    private val email = uniqueEmail("hold")
+
+    private val requests: ExecutorService = Executors.newSingleThreadExecutor()
+
+    @AfterEach
+    fun stopRequests() {
+        requests.shutdownNow()
+    }
+
+    @Test
+    fun `PASSWORD_RESET send-code는 SMTP 응답을 기다리는 동안 Hikari active 커넥션이 0이고 응답은 그대로 200이다`() {
+        val (activeWhileWaiting, response) = activeWhileMailHeld { sendCode(email, PASSWORD_RESET) }
+
+        assertThat(activeWhileWaiting).isZero()
+        assertBody(response, 200, SENT_CODE_BODY)
+        assertThat(recordingEmailSender.sentCodes.single().code).isEqualTo(storedCode(email, PASSWORD_RESET))
+    }
+
+    @ParameterizedTest(name = "verify-code Redis 대기 - {0}")
+    @EnumSource(VerificationPurpose::class)
+    fun `verify-code는 저장 코드를 Redis에서 읽는 동안 Hikari active 커넥션이 0이고 응답은 그대로 200이다`(
+        purpose: VerificationPurpose
+    ) {
+        sendCode(email, purpose).then().statusCode(200)
+        val code = recordingEmailSender.sentCodes.single().code
+        val gate = CallGate()
+
+        val (activeWhileWaiting, response) = withCodeStoreReadsHeld(gate) {
+            activeWhileHeld(gate) { verifyCode(email, code, purpose) }
+        }
+
+        assertThat(activeWhileWaiting).isZero()
+        assertBody(response, 200, VERIFIED_BODY)
+        assertThat(storedCode(email, purpose)).isNull()
+    }
+
+    private fun activeWhileMailHeld(request: () -> Response): Pair<Int, Response> {
+        recordingEmailSender.delayNext(MAIL_HOLD)
+        val pending = CompletableFuture.supplyAsync({ request() }, requests)
+        await().pollInterval(POLL).atMost(AWAIT_LIMIT).until { recordingEmailSender.delayedSendInProgress }
+        val active = activeConnections()
+        return active to pending.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+    }
+
+    private fun activeWhileHeld(gate: CallGate, request: () -> Response): Pair<Int, Response> {
+        val pending = CompletableFuture.supplyAsync({ request() }, requests)
+        gate.awaitArrival()
+        val active = activeConnections()
+        gate.release()
+        return active to pending.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+    }
+
+    private companion object {
+        const val TIMEOUT_SECONDS = 20L
+        val MAIL_HOLD: Duration = Duration.ofSeconds(1)
+        val POLL: Duration = Duration.ofMillis(5)
+        val AWAIT_LIMIT: Duration = Duration.ofSeconds(10)
+    }
+}
