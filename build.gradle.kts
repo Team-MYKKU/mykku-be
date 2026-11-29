@@ -49,6 +49,7 @@ dependencies {
     testImplementation("io.rest-assured:rest-assured:5.5.0")
     testImplementation("io.rest-assured:spring-mock-mvc:5.5.0")
     testImplementation("org.springframework.restdocs:spring-restdocs-restassured")
+    testImplementation("org.springframework.restdocs:spring-restdocs-mockmvc")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     asciidoctorExt("org.springframework.restdocs:spring-restdocs-asciidoctor")
 }

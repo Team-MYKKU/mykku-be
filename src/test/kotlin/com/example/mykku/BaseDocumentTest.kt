@@ -29,6 +29,7 @@ import com.example.mykku.dailymessage.application.port.input.GetDailyMessageUseC
 import com.example.mykku.dailymessage.application.port.input.GetDailyMessagesUseCase
 import com.example.mykku.dailymessage.application.port.input.UpdateCommentUseCase
 import com.example.mykku.docs.ApiRequestConfig
+import com.example.mykku.docs.OriginalRequestEncoding
 import com.example.mykku.docs.RequestResponseLogBuffer
 import com.example.mykku.docs.RequestResponseLogOnFailureExtension
 import com.example.mykku.docs.RequestResponseLogSource
@@ -110,6 +111,9 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mockito.doReturn
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.autoconfigure.web.servlet.WebMvcProperties
+import org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint
+import org.springframework.boot.test.autoconfigure.web.servlet.SpringBootMockMvcBuilderCustomizer
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.http.HttpHeaders
@@ -117,11 +121,19 @@ import org.springframework.restdocs.headers.HeaderDescriptor
 import org.springframework.restdocs.headers.HeaderDocumentation.headerWithName
 import org.springframework.restdocs.RestDocumentationContextProvider
 import org.springframework.restdocs.RestDocumentationExtension
+import org.springframework.restdocs.mockmvc.MockMvcRestDocumentation
+import org.springframework.restdocs.mockmvc.MockMvcRestDocumentationConfigurer
 import org.springframework.restdocs.operation.preprocess.Preprocessors
 import org.springframework.restdocs.restassured.RestAssuredRestDocumentation
 import org.springframework.restdocs.restassured.RestDocumentationFilter
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.bean.override.mockito.MockitoBean
+import org.springframework.test.web.servlet.DispatcherServletCustomizer
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.web.context.WebApplicationContext
+import org.springframework.web.servlet.DispatcherServlet
 
 @ActiveProfiles("test")
 @ExtendWith(
@@ -380,6 +392,7 @@ abstract class BaseDocumentTest : SnippetIdentifierSource, RequestResponseLogSou
     companion object {
         const val TEST_MEMBER_EMAIL = "test@example.com"
         const val TEST_ACCESS_TOKEN = "test-access-token"
+        const val AUTHORIZATION_VALUE = "Bearer $TEST_ACCESS_TOKEN"
 
         val AUTH_HEADER: Headers = Headers(
             Header(HttpHeaders.AUTHORIZATION, "Bearer $TEST_ACCESS_TOKEN")
@@ -407,10 +420,18 @@ abstract class BaseDocumentTest : SnippetIdentifierSource, RequestResponseLogSou
     @Autowired
     protected lateinit var memberJpaRepository: MemberJpaRepository
 
+    @Autowired
+    private lateinit var webApplicationContext: WebApplicationContext
+
+    @Autowired
+    private lateinit var webMvcProperties: WebMvcProperties
+
     @LocalServerPort
     private var port: Int = 0
 
     private lateinit var spec: RequestSpecification
+
+    protected lateinit var mockMvc: MockMvc
 
     protected lateinit var testMember: MemberJpaEntity
 
@@ -427,7 +448,40 @@ abstract class BaseDocumentTest : SnippetIdentifierSource, RequestResponseLogSou
     fun setEnvironment(restDocumentation: RestDocumentationContextProvider) {
         requestResponseLogBuffer.reset()
         setRestAssured(restDocumentation)
+        setMockMvc(restDocumentation)
         setLoginMember()
+    }
+
+    private fun setMockMvc(restDocumentation: RestDocumentationContextProvider) {
+        val builder = MockMvcBuilders.webAppContextSetup(webApplicationContext)
+        SpringBootMockMvcBuilderCustomizer(webApplicationContext)
+            .also { it.print = MockMvcPrint.NONE }
+            .customize(builder)
+        mockMvc = builder
+            .addDispatcherServletCustomizer<DefaultMockMvcBuilder>(DispatcherServletCustomizer(::applyWebMvcProperties))
+            .apply<DefaultMockMvcBuilder>(OriginalRequestEncoding)
+            .apply<DefaultMockMvcBuilder>(documentationConfiguration(restDocumentation))
+            .alwaysDo<DefaultMockMvcBuilder>(requestResponseLogBuffer.resultHandler())
+            .alwaysDo<DefaultMockMvcBuilder>(OriginalRequestEncoding)
+            .defaultResponseCharacterEncoding<DefaultMockMvcBuilder>(Charsets.UTF_8)
+            .build()
+    }
+
+    private fun documentationConfiguration(
+        restDocumentation: RestDocumentationContextProvider
+    ): MockMvcRestDocumentationConfigurer = MockMvcRestDocumentation.documentationConfiguration(restDocumentation)
+        .also {
+            it.operationPreprocessors().withRequestDefaults(
+                Preprocessors.modifyUris()
+                    .scheme("https")
+                    .host("api.dev.mykku.kr")
+                    .removePort()
+            )
+        }
+
+    private fun applyWebMvcProperties(dispatcherServlet: DispatcherServlet) {
+        dispatcherServlet.setDispatchOptionsRequest(webMvcProperties.isDispatchOptionsRequest)
+        dispatcherServlet.setDispatchTraceRequest(webMvcProperties.isDispatchTraceRequest)
     }
 
     private fun setRestAssured(restDocumentation: RestDocumentationContextProvider) {
