@@ -136,6 +136,7 @@ class AdminDailyMessageApiControllerTest : BaseControllerTest() {
             .delete("/admin/api/v1/dailymessages/$nonExistentId")
             .then()
             .statusCode(404)
+            .body("code", equalTo(DailyMessageErrorCode.DAILY_MESSAGE_NOT_FOUND.code))
     }
 
     @Test

@@ -8,6 +8,7 @@ import com.example.mykku.contest.adapter.output.persistence.repository.ContestJp
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestParticipationJpaRepository
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestTagJpaRepository
 import com.example.mykku.contest.domain.vo.ContestStatusType
+import com.example.mykku.contest.exception.ContestErrorCode
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
@@ -17,6 +18,7 @@ import io.restassured.response.ValidatableResponse
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.endsWith
+import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -310,6 +312,7 @@ class AdminContestViewControllerTest : BaseControllerTest() {
 
         getPage(adminSessionId, "/admin/contest/999999/participants")
             .statusCode(404)
+            .body("code", equalTo(ContestErrorCode.CONTEST_NOT_FOUND.code))
     }
 
     @Test

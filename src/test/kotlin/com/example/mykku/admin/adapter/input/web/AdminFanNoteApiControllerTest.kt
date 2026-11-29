@@ -6,6 +6,7 @@ import com.example.mykku.fannote.adapter.output.persistence.entity.FanNoteJpaEnt
 import com.example.mykku.fannote.adapter.output.persistence.entity.FanNotePageJpaEntity
 import com.example.mykku.fannote.adapter.output.persistence.repository.FanNoteJpaRepository
 import com.example.mykku.fannote.adapter.output.persistence.repository.FanNotePageJpaRepository
+import com.example.mykku.fannote.exception.FanNoteErrorCode
 import com.example.mykku.util.MultipartParts.emptyImage
 import com.example.mykku.util.MultipartParts.image
 import com.example.mykku.util.MultipartParts.text
@@ -181,6 +182,7 @@ class AdminFanNoteApiControllerTest : BaseControllerTest() {
             .delete("/admin/api/v1/fannotes/$nonExistentId")
             .then()
             .statusCode(404)
+            .body("code", equalTo(FanNoteErrorCode.FAN_NOTE_NOT_FOUND.code))
     }
 
     private fun postFanNote(parts: List<MultiPartSpecification>): ValidatableResponse {
