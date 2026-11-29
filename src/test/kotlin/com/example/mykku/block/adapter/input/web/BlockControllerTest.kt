@@ -1,10 +1,12 @@
 package com.example.mykku.block.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.block.adapter.output.persistence.entity.KeywordBlockJpaEntity
 import com.example.mykku.block.adapter.output.persistence.entity.MemberBlockJpaEntity
 import com.example.mykku.block.adapter.output.persistence.repository.KeywordBlockJpaRepository
 import com.example.mykku.block.adapter.output.persistence.repository.MemberBlockJpaRepository
+import com.example.mykku.block.exception.BlockErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
@@ -70,6 +72,7 @@ class BlockControllerTest : BaseControllerTest() {
             .post("/api/v1/blocks/members")
             .then()
             .statusCode(400)
+            .body("code", equalTo(BlockErrorCode.CANNOT_BLOCK_SELF.code))
     }
 
     @Test
@@ -84,6 +87,7 @@ class BlockControllerTest : BaseControllerTest() {
             .post("/api/v1/blocks/members")
             .then()
             .statusCode(401)
+            .body("code", equalTo(AuthErrorCode.UNAUTHORIZED.code))
     }
 
     @Test
@@ -157,6 +161,7 @@ class BlockControllerTest : BaseControllerTest() {
             .post("/api/v1/blocks/keywords")
             .then()
             .statusCode(400)
+            .body("code", equalTo(BlockErrorCode.KEYWORD_EMPTY.code))
     }
 
     @Test
