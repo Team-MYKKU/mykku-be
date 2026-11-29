@@ -139,22 +139,23 @@ class DailyMessageRepositoryAdapterTest : BaseRepositoryTest() {
     inner class FindByDateBeforeOrEqual {
 
         @Test
-        @DisplayName("특정 날짜 이전 또는 같은 메시지를 페이지네이션하여 조회한다")
+        @DisplayName("특정 날짜 이전 또는 같은 메시지를 Pageable의 date 내림차순으로 페이지네이션하여 조회한다")
         fun `조회 - 정상 케이스`() {
             val date1 = LocalDate.of(2025, 1, 23)
             val date2 = LocalDate.of(2025, 1, 24)
             val date3 = LocalDate.of(2025, 1, 25)
             val date4 = LocalDate.of(2025, 1, 26)
-            val message1 = dailyMessageRepository.save(createDailyMessage(date = date1))
             val message2 = dailyMessageRepository.save(createDailyMessage(date = date2))
-            val message3 = dailyMessageRepository.save(createDailyMessage(date = date3))
+            val message1 = dailyMessageRepository.save(createDailyMessage(date = date1))
             dailyMessageRepository.save(createDailyMessage(date = date4))
+            val message3 = dailyMessageRepository.save(createDailyMessage(date = date3))
 
             val pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "date"))
             val result = dailyMessageRepository.findByDateBeforeOrEqual(date3, pageable)
 
             assertThat(result.content.map { it.id }).containsExactlyInAnyOrder(message1.id, message2.id, message3.id)
             assertThat(result.content.map { it.date }).allMatch { it <= date3 }
+            assertThat(result.content.map { it.date }).containsExactly(date3, date2, date1)
         }
 
         @Test
