@@ -90,18 +90,18 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("count는 그 조건에 맞는 글 중 가장 큰 글 ID(maxFeedId)를 함께 주고, 맞는 글이 없으면 maxFeedId는 null이다")
+    @DisplayName("count는 그 조건에 맞는 글 중 작성 시각이 아니라 ID가 가장 큰 글의 ID(maxFeedId)를 함께 주고, 맞는 글이 없으면 null이다")
     fun `count - 조건에 맞는 최대 글 ID`() {
-        saveFeed("공지 오래된 글", at(11, 1, 0, 0))
-        val newest = saveFeed("공지 새 글", at(11, 2, 0, 0))
+        saveFeed("공지 새 글", at(11, 2, 0, 0))
         saveFeed("공지 정각", BOUNDARY)
         saveFeed("잡담", at(11, 3, 0, 0))
         saveFeed("공지 다른 게시판", at(11, 4, 0, 0), otherBoard)
+        val largestId = saveFeed("공지 과거 시각", at(10, 1, 0, 0))
 
         countRequest(board.id!!, "createdBefore" to BOUNDARY_TEXT, "keyword" to "공지")
             .statusCode(200)
             .body("data.count", equalTo(2))
-            .body("data.maxFeedId", equalTo(newest.id!!.toInt()))
+            .body("data.maxFeedId", equalTo(largestId.id!!.toInt()))
         countRequest(board.id!!, "keyword" to "없는 제목")
             .statusCode(200)
             .body("data.count", equalTo(0))
