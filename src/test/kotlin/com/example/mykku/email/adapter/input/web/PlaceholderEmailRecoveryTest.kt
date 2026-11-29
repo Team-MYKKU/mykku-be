@@ -16,6 +16,7 @@ import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntit
 import com.example.mykku.member.domain.vo.SocialProvider
 import io.restassured.response.Response
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
@@ -33,6 +34,13 @@ class PlaceholderEmailRecoveryTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var redisVerificationCodeManager: RedisVerificationCodeManager
+
+    @BeforeEach
+    fun discardLeftoverResetCodes() {
+        placeholderMembers()
+            .flatMap { listOf(it.storedEmail, it.storedEmail.uppercase()) }
+            .forEach { redisVerificationCodeManager.deleteVerificationCode(it, PASSWORD_RESET.name) }
+    }
 
     @ParameterizedTest(name = "정답 코드 재설정 - {0}")
     @MethodSource("placeholderMembers")
