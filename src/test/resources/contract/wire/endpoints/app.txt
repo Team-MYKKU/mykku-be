@@ -39,6 +39,7 @@ GET /api/v1/events auth=required (query status:enum[ACTIVE,EXPIRED,ALL] default=
 GET /api/v1/events/my-awards auth=required (query page:Int default="0", query size:Int default="20", member)
 GET /api/v1/events/{eventId} auth=required (path eventId:Long, member)
 POST /api/v1/events/{eventId}/attendance auth=required (path eventId:Long, member)
+POST /api/v1/events/{eventId}/entry auth=required (path eventId:Long, member)
 GET /api/v1/events/{eventId}/google-form auth=required (path eventId:Long, member)
 GET /api/v1/events/{eventId}/my-status auth=required (path eventId:Long, member)
 GET /api/v1/events/{eventId}/my-winner-status auth=required (path eventId:Long, member)
