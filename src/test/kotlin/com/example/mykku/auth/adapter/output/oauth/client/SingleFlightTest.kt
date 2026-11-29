@@ -6,10 +6,13 @@ import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
+import org.springframework.test.util.ReflectionTestUtils
 import java.time.Duration
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 @Timeout(value = 30, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 @DisplayName("SingleFlight - 진행 중인 조회 하나를 함께 쓰고, 끝난 조회에는 다시 합류하지 않는다 (SEC-17)")
@@ -70,6 +73,22 @@ class SingleFlightTest {
     }
 
     @Test
+    fun `조회가 끝나는 순간 다시 합류하는 요청은 끝난 조회를 재사용하지 않고 새 조회를 시작한다`() {
+        val release = CountDownLatch(1)
+        val rejoined = AtomicReference<SingleFlight.Flight>()
+        val leader = ConcurrentCall("flight-leader") { flights.join { fetchAndWait(release) } }
+        awaitFetchStarted()
+        val follower = flights.join { fetches.incrementAndGet() }
+        futureOf(follower).thenRun { rejoined.set(flights.join { fetches.incrementAndGet() }) }
+
+        release.countDown()
+
+        assertThat(leader.outcome().getOrThrow().leader).isTrue()
+        assertThat(rejoined.get().leader).isTrue()
+        assertThat(fetches.get()).isEqualTo(2)
+    }
+
+    @Test
     fun `Exception이 아닌 오류도 조회 결과로 전달해 부른 쪽이 다시 던질 수 있다`() {
         val error = AssertionError("fatal")
 
@@ -84,6 +103,10 @@ class SingleFlightTest {
     }
 
     private fun joinAndWait(): SingleFlight.Flight = flights.join { fetches.incrementAndGet() }.also { it.failure() }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun futureOf(flight: SingleFlight.Flight): CompletableFuture<Unit> =
+        ReflectionTestUtils.getField(flight, "future") as CompletableFuture<Unit>
 
     private fun awaitFetchStarted() {
         await().atMost(Duration.ofSeconds(10)).until { fetches.get() == 1 }
