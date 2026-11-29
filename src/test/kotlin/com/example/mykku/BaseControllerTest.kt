@@ -31,7 +31,8 @@ import org.springframework.test.context.ActiveProfiles
 import java.sql.Connection
 import javax.sql.DataSource
 
-private const val EMAIL_AUTH_LIMIT_KEYS = "email-auth:limit:*"
+private val TEST_SCOPED_REDIS_KEYS =
+    listOf("email-auth:limit:*", "email-auth:signup-verified:*", "auth:session-observe:*")
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -74,7 +75,7 @@ abstract class BaseControllerTest : BaseFixtureTest() {
         awaitImageCleanup()
         testImageUploadService.reset()
         recordingEmailSender.reset()
-        limitKeyRedisClient.keys.deleteByPattern(EMAIL_AUTH_LIMIT_KEYS)
+        TEST_SCOPED_REDIS_KEYS.forEach { limitKeyRedisClient.keys.deleteByPattern(it) }
     }
 
     protected fun awaitImageCleanup() {
