@@ -71,6 +71,19 @@ class FeedDetailControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("피드 상세 조회 - id는 피드 id, boardId는 그 피드가 속한 게시판 id다(피드 id와 게시판 id가 다른 데이터)")
+    fun `getFeedDetail - id와 boardId를 피드 id와 게시판 id로 돌려준다`() {
+        val scenario = saveScenario()
+        val boardId = scenario.feed.board.id!!
+        assertThat(scenario.feed.id).isNotEqualTo(boardId)
+
+        requestDetail(scenario.feed, createAuthHeaders(scenario.liker.id))
+            .statusCode(200)
+            .body("data.id", equalTo(scenario.feed.id!!.toInt()))
+            .body("data.boardId", equalTo(boardId.toInt()))
+    }
+
+    @Test
     @DisplayName("피드 상세 조회 - 이미지는 삽입 순서(id 오름차순)로 id·url·width·height가 나온다")
     fun `getFeedDetail - 이미지를 id 오름차순으로 돌려준다`() {
         val scenario = saveScenario()
