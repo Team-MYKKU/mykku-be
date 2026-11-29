@@ -1,0 +1,98 @@
+package com.example.mykku.config
+
+import com.example.mykku.config.RecordingEmailSender.SentCode
+import com.example.mykku.config.RecordingEmailSender.SentTemporaryPassword
+import com.example.mykku.email.domain.VerificationPurpose
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import org.springframework.mail.MailSendException
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
+@DisplayName("발송 기록용 EmailSender 대역")
+class RecordingEmailSenderTest {
+
+    private val sender = RecordingEmailSender()
+
+    @Test
+    fun `기본 동작은 예전 no-op처럼 예외 없이 끝나고 보낸 인증 코드와 임시 비밀번호를 순서대로 기록한다`() {
+        sender.sendVerificationCode(RECIPIENT, "482915", VerificationPurpose.SIGNUP)
+        sender.sendTemporaryPassword(RECIPIENT, TEMPORARY_PASSWORD)
+        sender.sendVerificationCode(OTHER, "000173", VerificationPurpose.PASSWORD_RESET)
+
+        assertThat(sender.sentCodes).containsExactly(
+            SentCode(RECIPIENT, "482915", VerificationPurpose.SIGNUP),
+            SentCode(OTHER, "000173", VerificationPurpose.PASSWORD_RESET)
+        )
+        assertThat(sender.sentTemporaryPasswords).containsExactly(SentTemporaryPassword(RECIPIENT, TEMPORARY_PASSWORD))
+        assertThat(sender.failurePending).isFalse()
+    }
+
+    @Test
+    fun `failNext는 다음 발송 한 번만 MailSendException으로 실패시키고 그 발송은 기록하지 않는다`() {
+        sender.failNext()
+
+        assertThatThrownBy { sender.sendTemporaryPassword(RECIPIENT, TEMPORARY_PASSWORD) }
+            .isInstanceOf(MailSendException::class.java)
+        sender.sendVerificationCode(RECIPIENT, "482915", VerificationPurpose.SIGNUP)
+
+        assertThat(sender.sentTemporaryPasswords).isEmpty()
+        assertThat(sender.sentCodes).containsExactly(SentCode(RECIPIENT, "482915", VerificationPurpose.SIGNUP))
+        assertThat(sender.failurePending).isFalse()
+    }
+
+    @Test
+    fun `failNext는 인증 코드 발송에도 한 번만 적용된다`() {
+        sender.failNext()
+
+        assertThatThrownBy { sender.sendVerificationCode(RECIPIENT, "482915", VerificationPurpose.SIGNUP) }
+            .isInstanceOf(MailSendException::class.java)
+        sender.sendVerificationCode(RECIPIENT, "482916", VerificationPurpose.SIGNUP)
+
+        assertThat(sender.sentCodes).containsExactly(SentCode(RECIPIENT, "482916", VerificationPurpose.SIGNUP))
+    }
+
+    @Test
+    fun `reset은 기록과 실패 예약을 모두 지운다`() {
+        sender.sendVerificationCode(RECIPIENT, "482915", VerificationPurpose.SIGNUP)
+        sender.sendTemporaryPassword(RECIPIENT, TEMPORARY_PASSWORD)
+        sender.failNext()
+
+        sender.reset()
+
+        assertThat(sender.sentCodes).isEmpty()
+        assertThat(sender.sentTemporaryPasswords).isEmpty()
+        assertThat(sender.failurePending).isFalse()
+        sender.sendTemporaryPassword(RECIPIENT, TEMPORARY_PASSWORD)
+        assertThat(sender.sentTemporaryPasswords).hasSize(1)
+    }
+
+    @Test
+    fun `여러 스레드가 함께 보내도 기록을 잃지 않고 failNext는 정확히 한 발송에만 걸린다`() {
+        sender.failNext()
+        val executor = Executors.newFixedThreadPool(THREADS)
+        try {
+            val futures = List(SENDS) { index ->
+                executor.submit(Callable { runCatching { sender.sendTemporaryPassword("u$index@x.com", "p$index") } })
+            }
+            val failures = futures.map { it.get(TIMEOUT_SECONDS, TimeUnit.SECONDS) }.count { it.isFailure }
+
+            assertThat(failures).isEqualTo(1)
+            assertThat(sender.sentTemporaryPasswords).hasSize(SENDS - 1)
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
+    private companion object {
+        const val RECIPIENT = "mail-receiver@example.com"
+        const val OTHER = "other-receiver@example.com"
+        const val TEMPORARY_PASSWORD = "Qw7#Lp2\$Rt"
+        const val THREADS = 8
+        const val SENDS = 200
+        const val TIMEOUT_SECONDS = 10L
+    }
+}

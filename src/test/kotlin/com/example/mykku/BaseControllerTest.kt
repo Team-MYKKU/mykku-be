@@ -2,6 +2,7 @@ package com.example.mykku
 
 import com.example.mykku.auth.application.port.output.TokenProvider
 import com.example.mykku.auth.config.JwtProperties
+import com.example.mykku.config.RecordingEmailSender
 import com.example.mykku.config.TestAsyncConfig
 import com.example.mykku.config.TestEmailConfig
 import com.example.mykku.config.TestEmailSenderConfig
@@ -58,11 +59,15 @@ abstract class BaseControllerTest : BaseFixtureTest() {
     @Autowired
     private lateinit var connectionPoolDataSource: DataSource
 
+    @Autowired
+    private lateinit var recordingEmailSender: RecordingEmailSender
+
     @BeforeEach
     fun baseSetUp() {
         RestAssured.port = port
         awaitImageCleanup()
         testImageUploadService.reset()
+        recordingEmailSender.reset()
     }
 
     protected fun awaitImageCleanup() {
