@@ -64,7 +64,7 @@ class CreateFeedCommentActivityPublishTest {
     }
 
     @Test
-    @DisplayName("작성 내용·조회한 피드 id·인자로 받은 회원의 PK로 저장하고 readOne 결과를 그대로 돌려준다")
+    @DisplayName("작성 내용·피드 id·인자로 받은 회원의 PK로 저장하고 readOne 결과를 그대로 돌려준다")
     fun `execute - command의 memberId가 아니라 인자로 받은 회원의 PK로 저장하고 readOne 결과를 돌려준다`() {
         val expected = stubCreation()
 
@@ -80,7 +80,7 @@ class CreateFeedCommentActivityPublishTest {
 
     @Test
     @DisplayName("같은 피드 댓글 id를 parentCommentId로 주면 save에 넘긴 답글의 parentCommentId와 feedId가 그 값이다")
-    fun `execute - 답글이면 save에 넘긴 FeedComment에 부모 댓글 id와 조회한 피드 id가 담긴다`() {
+    fun `execute - 답글이면 save에 넘긴 FeedComment에 부모 댓글 id와 피드 id가 담긴다`() {
         stubCreation()
 
         useCase.execute(command(parentCommentId = PARENT_COMMENT_ID), member())
