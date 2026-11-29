@@ -6,6 +6,8 @@ import com.example.mykku.achievement.domain.vo.ActivityType
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
+import com.example.mykku.board.exception.BoardErrorCode
+import com.example.mykku.board.exception.BoardException
 import com.example.mykku.contest.application.port.output.ContestParticipationRepository
 import com.example.mykku.contest.application.port.output.ContestRepository
 import com.example.mykku.contest.application.port.output.ContestTagRepository
@@ -26,10 +28,11 @@ import com.example.mykku.image.ImageUploadService
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.SocialProvider
 import org.assertj.core.api.Assertions.assertThat
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
@@ -41,10 +44,12 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
+import org.springframework.mock.web.MockMultipartFile
+import org.springframework.web.multipart.MultipartFile
 import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
-@DisplayName("피드 작성 UseCase 콘테스트 자동 참여 단위 테스트")
+@DisplayName("피드 작성 UseCase 단위 테스트")
 class CreateFeedUseCaseImplTest {
 
     @Mock
@@ -74,29 +79,13 @@ class CreateFeedUseCaseImplTest {
     @Mock
     private lateinit var activityEventPublisher: ActivityEventPublisher
 
+    @InjectMocks
     private lateinit var useCase: CreateFeedUseCaseImpl
-
-    @BeforeEach
-    fun setUp() {
-        useCase = CreateFeedUseCaseImpl(
-            feedRepository,
-            feedImageRepository,
-            feedTagRepository,
-            boardRepository,
-            imageUploadService,
-            contestRepository,
-            contestTagRepository,
-            contestParticipationRepository,
-            activityEventPublisher
-        )
-        whenever(boardRepository.findById(BoardId(BOARD_ID))).thenReturn(board())
-        whenever(feedRepository.save(any(), eq(BOARD_ID), eq(MEMBER_PK))).thenReturn(savedFeed())
-        whenever(feedTagRepository.saveAll(any(), FeedId(eq(FEED_ID)))).thenAnswer { it.getArgument<List<FeedTag>>(0) }
-    }
 
     @Test
     @DisplayName("두 콘테스트의 요구 태그를 함께 만족하면 참여를 두 번 저장하고 CONTEST_PARTICIPATE 2번, FEED_UPLOAD 1번을 발행한다")
     fun `두 콘테스트를 함께 만족하면 CONTEST_PARTICIPATE를 두 번 발행한다`() {
+        stubBoardAndFeedSaving()
         stubActiveContests(mapOf(1L to listOf("태그A"), 2L to listOf("태그A", "태그B")))
 
         useCase.execute(command(listOf("태그A", "태그B")), member())
@@ -113,6 +102,7 @@ class CreateFeedUseCaseImplTest {
     @Test
     @DisplayName("콘테스트마다 자기 요구 태그로 판정해 한 콘테스트만 만족하면 그 참여만 저장하고 CONTEST_PARTICIPATE를 1번 발행한다")
     fun `한 콘테스트만 만족하면 그 콘테스트 참여만 저장한다`() {
+        stubBoardAndFeedSaving()
         stubActiveContests(mapOf(1L to listOf("태그A"), 2L to listOf("태그A", "태그B")))
 
         useCase.execute(command(listOf("태그A")), member())
@@ -129,6 +119,7 @@ class CreateFeedUseCaseImplTest {
     @Test
     @DisplayName("같은 회원·콘테스트·피드의 참여가 이미 있으면 참여를 저장하지 않고 CONTEST_PARTICIPATE를 발행하지 않는다")
     fun `이미 참여 기록이 있으면 저장과 CONTEST_PARTICIPATE를 건너뛴다`() {
+        stubBoardAndFeedSaving()
         stubActiveContests(mapOf(1L to listOf("태그A")))
         whenever(
             contestParticipationRepository.existsByMemberIdAndContestIdAndFeedId(MEMBER_PK, ContestId(1L), FEED_ID)
@@ -144,11 +135,33 @@ class CreateFeedUseCaseImplTest {
     @Test
     @DisplayName("태그 없이 작성하면 콘테스트·콘테스트 태그·참여 저장소를 부르지 않는다")
     fun `태그가 없으면 콘테스트를 조회하지 않는다`() {
+        stubBoardAndFeedSaving()
+
         useCase.execute(command(emptyList()), member())
 
         verifyNoInteractions(contestRepository, contestTagRepository, contestParticipationRepository)
         verify(activityEventPublisher).publish(ActivityEvent(MEMBER_PK, ActivityType.FEED_UPLOAD))
         verifyNoMoreInteractions(activityEventPublisher)
+    }
+
+    @Test
+    @DisplayName("게시판이 없으면 BOARD_NOT_FOUND이고 이미지 업로드, 피드·이미지·태그·참여 저장, 이벤트 발행을 하지 않는다")
+    fun `게시판이 없으면 BO001이고 업로드·저장·발행을 하지 않는다`() {
+        val command = command(listOf("태그A"), images = listOf(image()))
+
+        val exception = assertThrows<BoardException> { useCase.execute(command, member()) }
+
+        assertThat(exception.errorCode).isEqualTo(BoardErrorCode.BOARD_NOT_FOUND)
+        verify(boardRepository).findById(BoardId(BOARD_ID))
+        verifyNoInteractions(imageUploadService, feedRepository, feedImageRepository, feedTagRepository)
+        verifyNoInteractions(contestRepository, contestTagRepository, contestParticipationRepository)
+        verifyNoInteractions(activityEventPublisher)
+    }
+
+    private fun stubBoardAndFeedSaving() {
+        whenever(boardRepository.findById(BoardId(BOARD_ID))).thenReturn(board())
+        whenever(feedRepository.save(any(), eq(BOARD_ID), eq(MEMBER_PK))).thenReturn(savedFeed())
+        whenever(feedTagRepository.saveAll(any(), FeedId(eq(FEED_ID)))).thenAnswer { it.getArgument<List<FeedTag>>(0) }
     }
 
     private fun stubActiveContests(tagsByContest: Map<Long, List<String>>) {
@@ -159,14 +172,17 @@ class CreateFeedUseCaseImplTest {
         whenever(contestTagRepository.findByContestIds(contests.map { it.id })).thenReturn(tags)
     }
 
-    private fun command(tags: List<String>) = CreateFeedCommand(
+    private fun command(tags: List<String>, images: List<MultipartFile> = emptyList()) = CreateFeedCommand(
         title = "제목",
         content = "내용",
         boardId = BOARD_ID,
         memberId = MEMBER_PK,
-        images = emptyList(),
+        images = images,
         tags = tags
     )
+
+    private fun image(): MultipartFile =
+        MockMultipartFile("images", "image.png", "image/png", "fake-image".toByteArray())
 
     private fun board(): Board = Board.reconstitute(BoardId(BOARD_ID), "게시판", "logo.png", NOW, NOW)
 
