@@ -79,9 +79,30 @@ class AuthObservationAsyncConfigTest {
         }
     }
 
+    @Test
+    fun `컨텍스트가 닫혀 실행기가 종료된 뒤 맡긴 작업은 예외 없이 버리고 큐 포화 WARN이 아닌 종료 INFO로 남긴다`() {
+        contextRunner.run { context ->
+            val executor = context.getBean(EXECUTOR_BEAN_NAME, ThreadPoolTaskExecutor::class.java)
+            context.close()
+            assertDropsAfterShutdown(executor)
+        }
+    }
+
+    private fun assertDropsAfterShutdown(executor: ThreadPoolTaskExecutor) {
+        val ran = CountDownLatch(1)
+        LogCapture(AuthObservationAsyncConfig::class.java).use { logs ->
+            assertDoesNotThrow { executor.execute { ran.countDown() } }
+            assertThat(logs.messages(Level.WARN)).isEmpty()
+            assertThat(logs.messages(Level.INFO)).singleElement().asString().contains("종료 중", "버립니다")
+        }
+        assertThat(executor.threadPoolExecutor.isShutdown).isTrue()
+        assertThat(ran.await(200, TimeUnit.MILLISECONDS)).isFalse()
+    }
+
     private fun warningsWhileSubmitting(executor: TaskExecutor): List<String> =
         LogCapture(AuthObservationAsyncConfig::class.java).use { logs ->
             assertDoesNotThrow { executor.execute(NOTHING) }
+            assertThat(logs.messages(Level.INFO)).isEmpty()
             logs.messages(Level.WARN)
         }
 

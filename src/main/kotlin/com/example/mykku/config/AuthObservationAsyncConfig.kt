@@ -18,7 +18,7 @@ class AuthObservationAsyncConfig {
         private val log = LoggerFactory.getLogger(AuthObservationAsyncConfig::class.java)
 
         override fun rejectedExecution(task: Runnable, executor: ThreadPoolExecutor) {
-            log.warn("인증 관측 실행기가 가득 찼거나 종료 중이라 관측 작업을 버립니다: queueCapacity={}", queueCapacity)
+            if (executor.isShutdown) log.info(DROPPED_ON_SHUTDOWN) else log.warn(DROPPED_WHEN_FULL, queueCapacity)
         }
     }
 
@@ -27,6 +27,8 @@ class AuthObservationAsyncConfig {
         const val THREAD_NAME_PREFIX = "auth-observe-"
         const val POOL_SIZE = 2
         const val QUEUE_CAPACITY = 200
+        private const val DROPPED_WHEN_FULL = "인증 관측 실행기 큐가 가득 차 관측 작업을 버립니다: queueCapacity={}"
+        private const val DROPPED_ON_SHUTDOWN = "인증 관측 실행기가 종료 중이라 관측 작업을 버립니다"
 
         fun observationExecutor(poolSize: Int, queueCapacity: Int): ThreadPoolTaskExecutor =
             ThreadPoolTaskExecutor().apply {
