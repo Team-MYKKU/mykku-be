@@ -22,6 +22,7 @@ import io.restassured.response.ValidatableResponse
 import org.hamcrest.Matchers.matchesPattern
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.extension.ExtendWith
+import org.redisson.api.RedissonClient
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalServerPort
@@ -29,6 +30,8 @@ import org.springframework.context.annotation.Import
 import org.springframework.test.context.ActiveProfiles
 import java.sql.Connection
 import javax.sql.DataSource
+
+private const val EMAIL_AUTH_LIMIT_KEYS = "email-auth:limit:*"
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -62,12 +65,16 @@ abstract class BaseControllerTest : BaseFixtureTest() {
     @Autowired
     private lateinit var recordingEmailSender: RecordingEmailSender
 
+    @Autowired
+    private lateinit var limitKeyRedisClient: RedissonClient
+
     @BeforeEach
     fun baseSetUp() {
         RestAssured.port = port
         awaitImageCleanup()
         testImageUploadService.reset()
         recordingEmailSender.reset()
+        limitKeyRedisClient.keys.deleteByPattern(EMAIL_AUTH_LIMIT_KEYS)
     }
 
     protected fun awaitImageCleanup() {
