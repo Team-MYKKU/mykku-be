@@ -45,9 +45,10 @@ class SignupVerificationMarker(
 
     private fun consume(email: String): SignupMarker =
         limitRedisClient.await(RedisCallBudget.of(CHECK_BUDGET), CONSUME, EmailMasking.mask(email)) { redisson ->
-            redisson.getBucket<String>(keyOf(email), StringCodec.INSTANCE).getAndDeleteAsync()
-                .thenApply { original -> original?.let { SignupMarker.Present(it) } ?: SignupMarker.Absent }
+            redisson.getBucket<String>(keyOf(email), StringCodec.INSTANCE).getAndDeleteAsync().thenApply(::markerOf)
         } ?: SignupMarker.Unknown
+
+    private fun markerOf(original: String?): SignupMarker = original?.let(SignupMarker::Present) ?: SignupMarker.Absent
 
     companion object {
         const val KEY_PREFIX = "email-auth:signup-verified:"

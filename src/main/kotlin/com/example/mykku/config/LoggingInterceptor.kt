@@ -23,19 +23,21 @@ class LoggingInterceptor : HandlerInterceptor {
         val startTime = System.currentTimeMillis()
         request.setAttribute(START_TIME_ATTRIBUTE, startTime)
 
+        logger.info(requestLine(request))
+
+        return true
+    }
+
+    private fun requestLine(request: HttpServletRequest): String {
         val method = request.method
         val uri = request.requestURI
         val queryString = request.queryString
 
-        val logMessage = if (queryString != null) {
+        return if (queryString != null) {
             "$method $uri?$queryString"
         } else {
             "$method $uri"
         }
-
-        logger.info(logMessage)
-
-        return true
     }
 
     override fun afterCompletion(
