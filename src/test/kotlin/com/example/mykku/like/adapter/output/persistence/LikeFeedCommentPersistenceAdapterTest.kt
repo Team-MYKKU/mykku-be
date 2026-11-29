@@ -146,10 +146,10 @@ class LikeFeedCommentPersistenceAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("존재하지 않는 좋아요를 삭제해도 예외가 발생하지 않는다")
         fun `좋아요 삭제 - 존재하지 않는 좋아요`() {
-            val member2 = createAndSaveMember(memberId = "testMember2", email = "test2@example.com", socialId = "22222")
-            val otherComment = feedCommentJpaRepository.save(createFeedCommentJpaEntity(savedFeed, savedMember))
-            likeFeedCommentPort.save(LikeFeedCommentEntity.create(member2.id, savedComment.id!!))
-            likeFeedCommentPort.save(LikeFeedCommentEntity.create(savedMember.id, otherComment.id!!))
+            val member2 = saveOtherMember("testMember2")
+            val otherComment = saveComment()
+            like(member2, savedComment)
+            like(savedMember, otherComment)
 
             assertDoesNotThrow {
                 likeFeedCommentPort.deleteByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!)
@@ -181,10 +181,10 @@ class LikeFeedCommentPersistenceAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("빈 목록으로 삭제해도 예외가 발생하지 않는다")
         fun `댓글 좋아요 일괄 삭제 - 빈 목록`() {
-            val member2 = createAndSaveMember(memberId = "testMember2", email = "test2@example.com", socialId = "22222")
-            val comment2 = feedCommentJpaRepository.save(createFeedCommentJpaEntity(savedFeed, savedMember))
-            likeFeedCommentPort.save(LikeFeedCommentEntity.create(savedMember.id, savedComment.id!!))
-            likeFeedCommentPort.save(LikeFeedCommentEntity.create(member2.id, comment2.id!!))
+            val member2 = saveOtherMember("testMember2")
+            val comment2 = saveComment()
+            like(savedMember, savedComment)
+            like(member2, comment2)
 
             assertDoesNotThrow { likeFeedCommentPort.deleteAllByFeedCommentIdIn(emptyList()) }
             flushAndClear()
