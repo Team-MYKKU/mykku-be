@@ -56,7 +56,7 @@ class GetMyAwardContestsUseCaseImpl(
                 acceptanceSpeech = winner.acceptanceSpeech,
                 feedId = participation?.feedId ?: 0L,
                 feedTitle = feed?.title ?: "",
-                feedImageUrl = feedImage?.url
+                feedImageUrl = feedImage?.url ?: contest?.thumbnailUrl
             )
         }
 

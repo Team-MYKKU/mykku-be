@@ -91,8 +91,8 @@ class AcceptanceSpeechControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("수상 소감 수정 - 현재 동작 - 참여 회원이 탈퇴해 member_id가 NULL인 수상 기록은 어느 회원이 보내도 403 CN201")
-    fun `updateAcceptanceSpeech - 현재 동작 - 참여 회원이 탈퇴한 수상 기록은 어느 회원이 보내도 403 CN201이다`() {
+    @DisplayName("수상 소감 수정 - 참여 회원이 탈퇴해 member_id가 NULL인 수상 기록은 어느 회원이 보내도 403 CN201")
+    fun `updateAcceptanceSpeech - 참여 회원이 탈퇴한 수상 기록은 어느 회원이 보내도 403 CN201이다`() {
         val fixture = saveWinnerFixture()
         withdraw(fixture.owner)
         assertThat(storedParticipantId(fixture.winnerId)).isNull()

@@ -50,7 +50,7 @@ data class WinnerSelectionCommand(
 
 data class UpdateAcceptanceSpeechCommand(
     val winnerId: Long,
-    val memberId: Long?,
+    val memberId: Long,
     val acceptanceSpeech: String
 )
 

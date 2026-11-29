@@ -119,6 +119,43 @@ class ContestParticipationTest {
         }
     }
 
+    @Nested
+    @DisplayName("isOwnedBy 메서드")
+    inner class IsOwnedBy {
+
+        @Test
+        @DisplayName("참여 회원 ID가 주어진 회원 ID와 같으면 true다")
+        fun `소유 확인 - 같은 회원이면 true`() {
+            assertThat(participationOf(200L).isOwnedBy(200L)).isTrue()
+        }
+
+        @Test
+        @DisplayName("참여 회원 ID가 주어진 회원 ID와 다르면 false다")
+        fun `소유 확인 - 다른 회원이면 false`() {
+            assertThat(participationOf(200L).isOwnedBy(201L)).isFalse()
+        }
+
+        @Test
+        @DisplayName("참여 회원이 탈퇴해 참여 회원 ID가 null이면 어느 회원 ID에도 false다")
+        fun `소유 확인 - 탈퇴한 참여 회원이면 항상 false`() {
+            val withdrawn = participationOf(null)
+
+            assertThat(listOf(0L, 1L, 200L, Long.MAX_VALUE).map { withdrawn.isOwnedBy(it) }).containsOnly(false)
+        }
+    }
+
+    private fun participationOf(memberId: Long?): ContestParticipation {
+        val savedAt = LocalDateTime.of(2024, 1, 1, 10, 0)
+        return ContestParticipation.reconstitute(
+            id = ContestParticipationId(1L),
+            contestId = ContestId(10L),
+            feedId = 100L,
+            memberId = memberId,
+            createdAt = savedAt,
+            updatedAt = savedAt
+        )
+    }
+
     private fun createParticipation(): ContestParticipation {
         return ContestParticipation.create(
             contestId = ContestId(1L),

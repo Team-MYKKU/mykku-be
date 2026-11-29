@@ -6,6 +6,7 @@ import com.example.mykku.contest.application.port.input.GetContestWinnerDetailUs
 import com.example.mykku.contest.application.port.output.ContestParticipationRepository
 import com.example.mykku.contest.application.port.output.ContestRepository
 import com.example.mykku.contest.application.port.output.ContestWinnerRepository
+import com.example.mykku.contest.domain.entity.Contest
 import com.example.mykku.contest.domain.entity.ContestParticipation
 import com.example.mykku.contest.domain.entity.ContestWinner
 import com.example.mykku.contest.domain.vo.ContestId
@@ -41,14 +42,14 @@ class GetContestWinnerDetailUseCaseImpl(
             return ContestWinnerDetailResult(contest.id.value, contest.title, emptyList())
         }
 
-        val context = buildContext(winners)
+        val context = buildContext(contest, winners)
         val winnerDetails = winners.sortedBy { it.winnerRank }
             .mapNotNull { toWinnerDetail(it, context) }
 
         return ContestWinnerDetailResult(contest.id.value, contest.title, winnerDetails)
     }
 
-    private fun buildContext(winners: List<ContestWinner>): WinnerContext {
+    private fun buildContext(contest: Contest, winners: List<ContestWinner>): WinnerContext {
         val participationsMap = contestParticipationRepository
             .findAllByIdIn(winners.map { it.participationId })
             .associateBy { it.id.value }
@@ -56,7 +57,7 @@ class GetContestWinnerDetailUseCaseImpl(
         val feedsMap = feedRepository.findAllByIds(feedIds).associateBy { it.id!!.value }
         val feedImagesMap = feedImageRepository.findByFeedIds(feedIds).groupBy { it.feedId.value }
         val membersMap = resolveMembers(participationsMap.values)
-        return WinnerContext(participationsMap, feedsMap, feedImagesMap, membersMap)
+        return WinnerContext(participationsMap, feedsMap, feedImagesMap, membersMap, contest.thumbnailUrl)
     }
 
     private fun resolveMembers(participations: Collection<ContestParticipation>): Map<Long, Member> =
@@ -76,7 +77,7 @@ class GetContestWinnerDetailUseCaseImpl(
             awardTitle = winner.awardTitle,
             feedId = participation.feedId,
             feedTitle = feed?.title ?: "",
-            feedImageUrl = feedImageUrl ?: "",
+            feedImageUrl = feedImageUrl ?: context.contestThumbnailUrl,
             authorNickname = member?.nickname ?: "",
             authorProfileImage = member?.profileImage ?: "",
             description = winner.description,
@@ -88,6 +89,7 @@ class GetContestWinnerDetailUseCaseImpl(
         val participationsMap: Map<Long, ContestParticipation>,
         val feedsMap: Map<Long, Feed>,
         val feedImagesMap: Map<Long, List<FeedImage>>,
-        val membersMap: Map<Long, Member>
+        val membersMap: Map<Long, Member>,
+        val contestThumbnailUrl: String
     )
 }
