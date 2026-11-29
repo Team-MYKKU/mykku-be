@@ -37,6 +37,7 @@ $ object non-null
 $.message string non-null
 $.data object non-null
 $.data.count integer non-null
+$.data.maxFeedId integer nullable
 
 ## POST /admin/api/v1/contests consumes=multipart/form-data
 $ object non-null
