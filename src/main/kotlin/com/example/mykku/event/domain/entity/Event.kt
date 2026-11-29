@@ -105,6 +105,10 @@ class Event private constructor(
         if (type != expected) throw EventException.eventTypeMismatch()
     }
 
+    fun requireExpired(now: LocalDateTime) {
+        if (expiredAt.isAfter(now)) throw EventException.eventNotExpired()
+    }
+
     fun attendancePeriod(): AttendancePeriod = AttendancePeriod.of(startedAt, expiredAt)
 
     companion object {

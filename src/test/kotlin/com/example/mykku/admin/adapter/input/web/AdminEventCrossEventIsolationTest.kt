@@ -106,6 +106,7 @@ class AdminEventCrossEventIsolationTest : BaseControllerTest() {
         putAnnouncement(eventId)
         insertImages(eventId, slug)
         members.forEach { insertAttendance(eventId, it.id) }
+        members.forEach { insertEntry(eventId, it.id) }
         return eventId
     }
 
@@ -172,6 +173,14 @@ class AdminEventCrossEventIsolationTest : BaseControllerTest() {
         )
     }
 
+    private fun insertEntry(eventId: Long, memberPk: Long) {
+        jdbcTemplate.update(
+            "INSERT INTO event_entry (event_id, member_id, created_at, updated_at) VALUES (?, ?, NOW(6), NOW(6))",
+            eventId,
+            memberPk
+        )
+    }
+
     private fun rowIdsOf(eventId: Long): Map<String, List<Long>> {
         return EVENT_KEY_COLUMNS.mapValues { (table, keyColumn) ->
             val sql = "SELECT id FROM $table WHERE $keyColumn = ? ORDER BY id"
@@ -213,7 +222,8 @@ class AdminEventCrossEventIsolationTest : BaseControllerTest() {
             "event_winner" to "event_id",
             "event_winner_announcement" to "event_id",
             "event_image" to "event_id",
-            "event_attendance" to "event_id"
+            "event_attendance" to "event_id",
+            "event_entry" to "event_id"
         )
         private val STARTED_AT = LocalDateTime.of(2025, 1, 1, 0, 0)
         private val EXPIRED_AT = LocalDateTime.of(2025, 1, 31, 0, 0)

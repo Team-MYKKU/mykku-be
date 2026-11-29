@@ -15,6 +15,8 @@ import org.hamcrest.Matchers.endsWith
 import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDateTime
@@ -317,6 +319,50 @@ class AdminEventViewControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("응모 이벤트의 당첨자 화면은 응모자 수(탈퇴자 포함)·응모자 목록 링크·무작위 추첨 버튼과 닉네임 대조 안내를 보인다")
+    fun `winnersPage - 응모 이벤트의 추첨 영역`() {
+        val event = endedEntryEventWithWithdrawnEntrant()
+
+        getPage(getAdminSessionId(), "/admin/event/${event.id}/winners")
+            .statusCode(200)
+            .body(containsString("<div class=\"card mb-4\" id=\"entry-draw\" data-event-id=\"${event.id}\">"))
+            .body(containsString("<p class=\"mb-2\" id=\"entrant-count\">응모자 2명</p>"))
+            .body(containsString("href=\"/admin/event/${event.id}/entrants\""))
+            .body(containsString("<button type=\"button\" id=\"draw-entrants\" class=\"btn btn-outline-primary\">"))
+            .body(containsString("닉네임이 아래 추첨 결과의 닉네임과 같은지 대조하고 저장하세요"))
+            .body(containsString("'/admin/api/v1/events/' + eventId + '/entrants/draw'"))
+            .body(not(containsString("id=\"draw-not-selectable-notice\"")))
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(value = EventType::class, names = ["ENTRY"], mode = EnumSource.Mode.EXCLUDE)
+    @DisplayName("응모 이벤트가 아니면 당첨자 화면에 응모자 수·목록 링크·추첨 버튼과 추첨 스크립트가 없다")
+    fun `winnersPage - 응모 이벤트가 아니면 추첨 영역 없음`(type: EventType) {
+        val ended = LocalDateTime.now().minusDays(1)
+        val event = createAndSaveEvent(title = "${type.name} 이벤트", expiredAt = ended, type = type)
+
+        getPage(getAdminSessionId(), "/admin/event/${event.id}/winners")
+            .statusCode(200)
+            .body(containsString("id=\"check-winners\""))
+            .body(not(containsString("entry-draw")))
+            .body(not(containsString("/entrants")))
+            .body(not(containsString("draw-entrants")))
+    }
+
+    @Test
+    @DisplayName("종료 전인 응모 이벤트는 추첨 버튼을 끄고 종료 뒤에 뽑을 수 있다는 안내를 띄운다")
+    fun `winnersPage - 종료 전 응모 이벤트`() {
+        val upcomingEnd = LocalDateTime.now().plusDays(3)
+        val event = createAndSaveEvent(title = "진행중 응모", expiredAt = upcomingEnd, type = EventType.ENTRY)
+
+        getPage(getAdminSessionId(), "/admin/event/${event.id}/winners")
+            .statusCode(200)
+            .body(containsString("id=\"draw-not-selectable-notice\""))
+            .body(containsString("id=\"draw-entrants\" class=\"btn btn-outline-primary\" disabled"))
+            .body(containsString("응모자 0명"))
+    }
+
+    @Test
     @DisplayName("세션 없이 당첨자 화면에 접근하면 로그인으로 리다이렉트된다")
     fun `winnersPage - 미인증이면 302`() {
         RestAssured.given()
@@ -367,6 +413,17 @@ class AdminEventViewControllerTest : BaseControllerTest() {
             eventId,
             memberPk
         )
+    }
+
+    private fun endedEntryEventWithWithdrawnEntrant(): EventJpaEntity {
+        val (stayer, leaver) = listOf("memberA", "memberB").map {
+            createAndSaveMember(memberId = it, email = "$it@example.com", socialId = "$it-social")
+        }
+        val ended = LocalDateTime.now().minusDays(1)
+        val event = createAndSaveEvent(title = "응모 이벤트", expiredAt = ended, type = EventType.ENTRY)
+        listOf(stayer, leaver).forEach { insertEntry(event.id!!, it.id) }
+        withdraw(leaver)
+        return event
     }
 
     private fun deleteButtonOf(html: String, eventId: Long): String {

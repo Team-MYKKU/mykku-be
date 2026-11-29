@@ -627,6 +627,49 @@ class EventTest {
         }
     }
 
+    @Nested
+    @DisplayName("종료 검사(추첨)")
+    inner class RequireExpired {
+
+        private val event = eventBetween("2026-12-01T10:00", "2026-12-07T18:00")
+
+        @ParameterizedTest(name = "{displayName} [{0}]")
+        @ValueSource(strings = ["2026-12-01T09:00", "2026-12-03T10:00", "2026-12-07T17:59:59.999999999"])
+        @DisplayName("종료 시각 전(시작 전 포함)이면 EV103")
+        fun `종료 검사 - 종료 전`(now: String) {
+            val exception = assertThrows<EventException> { event.requireExpired(at(now)) }
+
+            assertThat(exception.errorCode).isEqualTo(EventErrorCode.EVENT_NOT_EXPIRED)
+        }
+
+        @ParameterizedTest(name = "{displayName} [{0}]")
+        @ValueSource(strings = ["2026-12-07T18:00", "2026-12-07T18:00:00.000000001", "2027-01-01T00:00"])
+        @DisplayName("종료 시각과 같거나 지나면 통과한다(당첨자 저장의 종료 판정과 같은 경계)")
+        fun `종료 검사 - 종료 순간과 뒤`(now: String) {
+            assertThatCode { event.requireExpired(at(now)) }.doesNotThrowAnyException()
+        }
+
+        @Test
+        @DisplayName("저장 status가 WINNER_SELECTED여도 종료 판정은 종료 시각으로만 한다")
+        fun `종료 검사 - 저장 status와 무관`() {
+            val selected = eventBetween("2026-12-01T10:00", "2026-12-07T18:00")
+            selected.updateStatus(EventStatusType.WINNER_SELECTED)
+
+            val exception = assertThrows<EventException> { selected.requireExpired(at("2026-12-05T00:00")) }
+
+            assertThat(exception.errorCode).isEqualTo(EventErrorCode.EVENT_NOT_EXPIRED)
+            assertThatCode { selected.requireExpired(at("2026-12-07T18:00")) }.doesNotThrowAnyException()
+        }
+
+        @Test
+        @DisplayName("시작이 종료보다 늦게 저장된 기간(검증 없는 복원)도 종료 시각만 본다")
+        fun `종료 검사 - 시작이 종료보다 늦음`() {
+            val reversed = eventBetween("2026-12-05T00:00", "2026-12-03T00:00")
+
+            assertThatCode { reversed.requireExpired(at("2026-12-04T00:00")) }.doesNotThrowAnyException()
+        }
+    }
+
     private fun eventBetween(startedAt: String, expiredAt: String): Event {
         return Event.reconstitute(
             id = EventId(1L),
