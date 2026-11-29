@@ -13,6 +13,10 @@ class RedisVerificationCodeManager(
         private const val CODE_LENGTH = 6
         private const val EXPIRATION_MINUTES = 3L
         private const val KEY_PREFIX = "email:verification:"
+
+        fun keyOf(email: String, purpose: String): String {
+            return "$KEY_PREFIX$email:$purpose"
+        }
     }
 
     fun saveVerificationCode(email: String, purpose: String): String {
@@ -37,7 +41,7 @@ class RedisVerificationCodeManager(
     }
 
     private fun generateKey(email: String, purpose: String): String {
-        return "$KEY_PREFIX$email:$purpose"
+        return keyOf(email, purpose)
     }
 
     private fun generateCode(): String {

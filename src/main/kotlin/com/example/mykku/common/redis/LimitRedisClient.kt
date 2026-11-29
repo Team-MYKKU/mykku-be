@@ -1,8 +1,8 @@
 package com.example.mykku.common.redis
 
-import org.redisson.api.RFuture
 import org.redisson.api.RedissonClient
 import org.slf4j.LoggerFactory
+import java.util.concurrent.CompletionStage
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 
@@ -14,7 +14,7 @@ class LimitRedisClient(private val redisson: RedissonClient) {
         budget: RedisCallBudget,
         operation: String,
         target: String,
-        command: (RedissonClient) -> RFuture<T>
+        command: (RedissonClient) -> CompletionStage<T>
     ): T? {
         val remaining = budget.remaining()
         if (remaining.isZero) {
@@ -22,7 +22,7 @@ class LimitRedisClient(private val redisson: RedissonClient) {
             return null
         }
         return try {
-            command(redisson).get(remaining.toNanos(), TimeUnit.NANOSECONDS)
+            command(redisson).toCompletableFuture().get(remaining.toNanos(), TimeUnit.NANOSECONDS)
         } catch (exception: InterruptedException) {
             Thread.currentThread().interrupt()
             failed(operation, target, exception)

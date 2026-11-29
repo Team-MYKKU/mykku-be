@@ -18,8 +18,12 @@ object EmailAuthApi {
     fun sendCode(email: String, purpose: VerificationPurpose, headers: Map<String, String> = emptyMap()): Response =
         post("send-code", mapOf("email" to email, "purpose" to purpose.name), headers)
 
-    fun verifyCode(email: String, code: String, purpose: VerificationPurpose): Response =
-        post("verify-code", mapOf("email" to email, "code" to code, "purpose" to purpose.name))
+    fun verifyCode(
+        email: String,
+        code: String,
+        purpose: VerificationPurpose,
+        headers: Map<String, String> = emptyMap()
+    ): Response = post("verify-code", mapOf("email" to email, "code" to code, "purpose" to purpose.name), headers)
 
     fun signup(email: String, password: String): Response =
         post("signup", mapOf("email" to email, "password" to password))
@@ -27,8 +31,12 @@ object EmailAuthApi {
     fun login(email: String, password: String): Response =
         post("login", mapOf("email" to email, "password" to password))
 
-    fun resetPassword(email: String, code: String, newPassword: String): Response =
-        post("reset-password", mapOf("email" to email, "code" to code, "newPassword" to newPassword))
+    fun resetPassword(
+        email: String,
+        code: String,
+        newPassword: String,
+        headers: Map<String, String> = emptyMap()
+    ): Response = post("reset-password", mapOf("email" to email, "code" to code, "newPassword" to newPassword), headers)
 
     fun sendTemporaryPassword(email: String, headers: Map<String, String> = emptyMap()): Response =
         post("send-temporary-password", mapOf("email" to email), headers)

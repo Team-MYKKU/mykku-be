@@ -1,0 +1,127 @@
+package com.example.mykku.email.adapter.input.web
+
+import com.example.mykku.BaseControllerTest
+import com.example.mykku.common.exception.CommonErrorCode
+import com.example.mykku.common.redis.LimitRedisClient
+import com.example.mykku.config.RecordingEmailSender
+import com.example.mykku.email.domain.VerificationPurpose
+import com.example.mykku.email.exception.EmailAuthErrorCode
+import com.example.mykku.email.limit.EmailAuthLimitProperties
+import com.example.mykku.email.tool.RedisVerificationCodeManager
+import com.example.mykku.util.UnavailableRedis
+import io.restassured.response.Response
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.redisson.api.RedissonClient
+import org.redisson.client.codec.StringCodec
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.security.crypto.password.PasswordEncoder
+import org.springframework.test.util.ReflectionTestUtils
+import java.nio.charset.StandardCharsets.UTF_8
+import java.util.concurrent.CopyOnWriteArrayList
+
+abstract class EmailAuthLimitControllerTestSupport : BaseControllerTest() {
+
+    @Autowired
+    protected lateinit var limitProperties: EmailAuthLimitProperties
+
+    @Autowired
+    protected lateinit var recordingEmailSender: RecordingEmailSender
+
+    @Autowired
+    protected lateinit var redissonClient: RedissonClient
+
+    @Autowired
+    protected lateinit var redisVerificationCodeManager: RedisVerificationCodeManager
+
+    @Autowired
+    protected lateinit var passwordEncoder: PasswordEncoder
+
+    @Autowired
+    private lateinit var limitRedisClient: LimitRedisClient
+
+    private val responses = CopyOnWriteArrayList<Response>()
+
+    protected abstract val enforced: Boolean
+
+    @BeforeEach
+    fun applyLimitMode() {
+        limitProperties.enforce = enforced
+    }
+
+    @AfterEach
+    fun restoreLimitModeAfterCheckingCodes() {
+        try {
+            assertThat(responses.map { it.statusCode }).doesNotContain(TOO_MANY_REQUESTS)
+            assertThat(responses.mapNotNull { it.path<String?>("code") }).isSubsetOf(EXISTING_CODES)
+            assertThat(limitKeys()).allSatisfy { assertThat(ttlMillis(it)).`as`("TTL 없는 한도 키").isPositive() }
+        } finally {
+            limitProperties.enforce = false
+        }
+    }
+
+    protected fun record(response: Response): Response = response.also { responses.add(it) }
+
+    protected fun storedCode(email: String, purpose: VerificationPurpose): String? =
+        redisVerificationCodeManager.getVerificationCode(email, purpose.name)
+
+    protected fun limitKeys(): List<String> = redissonClient.keys.getKeysByPattern(LIMIT_KEYS).toList()
+
+    protected fun counterValue(key: String): String? = redissonClient.getBucket<String>(key, StringCodec.INSTANCE).get()
+
+    protected fun ttlMillis(key: String): Long = redissonClient.keys.remainTimeToLive(key)
+
+    protected fun assertBody(response: Response, status: Int, body: String) {
+        assertThat(response.statusCode).isEqualTo(status)
+        assertThat(response.asByteArray()).isEqualTo(body.toByteArray(UTF_8))
+    }
+
+    protected fun errorBody(errorCode: EmailAuthErrorCode): String =
+        """{"code":"${errorCode.code}","message":"${errorCode.message}"}"""
+
+    protected fun <T> withLimitRedis(replacement: RedissonClient, block: () -> T): T {
+        val original = ReflectionTestUtils.getField(limitRedisClient, REDISSON_FIELD)
+        ReflectionTestUtils.setField(limitRedisClient, REDISSON_FIELD, replacement)
+        try {
+            return block()
+        } finally {
+            ReflectionTestUtils.setField(limitRedisClient, REDISSON_FIELD, original)
+            UnavailableRedis.shutdown(replacement)
+        }
+    }
+
+    protected fun <T> withCodeStoreRedis(replacement: RedissonClient, block: () -> T): T {
+        val original = ReflectionTestUtils.getField(redisVerificationCodeManager, CODE_STORE_FIELD)
+        ReflectionTestUtils.setField(redisVerificationCodeManager, CODE_STORE_FIELD, replacement)
+        try {
+            return block()
+        } finally {
+            ReflectionTestUtils.setField(redisVerificationCodeManager, CODE_STORE_FIELD, original)
+            UnavailableRedis.shutdown(replacement)
+        }
+    }
+
+    protected companion object {
+        const val LIMIT_KEYS = "email-auth:limit:*"
+        const val TOO_MANY_REQUESTS = 429
+        const val OLD_PASSWORD = "oldPassword123!"
+        const val NEW_PASSWORD = "newPassword123!"
+        const val SENT_CODE_BODY = """{"message":"인증 코드가 발송되었습니다","data":{}}"""
+        const val VERIFIED_BODY = """{"message":"인증이 완료되었습니다","data":{}}"""
+        const val RESET_BODY = """{"message":"비밀번호가 재설정되었습니다","data":{}}"""
+        const val TEMPORARY_BODY = """{"message":"임시 비밀번호가 발송되었습니다","data":{}}"""
+        private const val REDISSON_FIELD = "redisson"
+        private const val CODE_STORE_FIELD = "redissonClient"
+        private val EXISTING_CODES = listOf(
+            EmailAuthErrorCode.VERIFICATION_CODE_EXPIRED,
+            EmailAuthErrorCode.INVALID_VERIFICATION_CODE,
+            EmailAuthErrorCode.INVALID_EMAIL_OR_PASSWORD,
+            EmailAuthErrorCode.EMAIL_ALREADY_EXISTS,
+            EmailAuthErrorCode.EMAIL_SEND_FAILED,
+            CommonErrorCode.INVALID_INPUT,
+            CommonErrorCode.REDIS_CONNECTION_FAILURE,
+            CommonErrorCode.INTERNAL_SERVER_ERROR
+        ).map { it.code }
+    }
+}

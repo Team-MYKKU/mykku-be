@@ -5,8 +5,14 @@ import com.example.mykku.achievement.application.port.output.ActivityEventPublis
 import com.example.mykku.achievement.domain.vo.ActivityType
 import com.example.mykku.auth.adapter.input.web.dto.LoginResponse
 import com.example.mykku.auth.adapter.output.persistence.JwtTokenProviderAdapter
+import com.example.mykku.common.redis.RedisCallBudget
 import com.example.mykku.email.domain.VerificationPurpose
 import com.example.mykku.email.exception.EmailAuthException
+import com.example.mykku.email.limit.EmailAuthLimitProperties
+import com.example.mykku.email.limit.SendReservation
+import com.example.mykku.email.limit.VerificationAttemptLimiter
+import com.example.mykku.email.limit.VerificationSendLimiter
+import com.example.mykku.email.limit.VerificationSubject
 import com.example.mykku.email.tool.EmailSender
 import com.example.mykku.email.tool.RedisVerificationCodeManager
 import com.example.mykku.email.util.TemporaryPasswordGenerator
@@ -23,7 +29,10 @@ class EmailAuthService(
     private val memberRepository: MemberRepository,
     private val passwordEncoder: PasswordEncoder,
     private val jwtTokenProvider: JwtTokenProviderAdapter,
-    private val activityEventPublisher: ActivityEventPublisher
+    private val activityEventPublisher: ActivityEventPublisher,
+    private val sendLimiter: VerificationSendLimiter,
+    private val attemptLimiter: VerificationAttemptLimiter,
+    private val limitProperties: EmailAuthLimitProperties
 ) {
 
     @Transactional
@@ -31,7 +40,30 @@ class EmailAuthService(
         if (purpose == VerificationPurpose.SIGNUP && memberRepository.existsByEmail(email)) {
             throw EmailAuthException.emailAlreadyExists()
         }
+        val subject = VerificationSubject(email, purpose)
+        val budget = newBudget()
+        val reservation = sendLimiter.reserve(subject, budget)
+        if (!reservation.skipsSend) {
+            attemptLimiter.reset(subject, budget)
+            sendNewCode(email, purpose, reservation, budget)
+        }
+    }
 
+    private fun sendNewCode(
+        email: String,
+        purpose: VerificationPurpose,
+        reservation: SendReservation,
+        budget: RedisCallBudget
+    ) {
+        try {
+            deliverNewCode(email, purpose)
+        } catch (exception: Exception) {
+            sendLimiter.release(reservation, budget)
+            throw exception
+        }
+    }
+
+    private fun deliverNewCode(email: String, purpose: VerificationPurpose) {
         val code = redisVerificationCodeManager.saveVerificationCode(email, purpose.name)
 
         try {
@@ -47,14 +79,23 @@ class EmailAuthService(
 
     @Transactional
     fun verifyCode(email: String, code: String, purpose: VerificationPurpose) {
+        consumeCode(email, code, purpose, newBudget())
+    }
+
+    private fun consumeCode(email: String, code: String, purpose: VerificationPurpose, budget: RedisCallBudget) {
         val savedCode = redisVerificationCodeManager.getVerificationCode(email, purpose.name)
             ?: throw EmailAuthException.verificationCodeExpired()
-
+        val attempt = attemptLimiter.begin(VerificationSubject(email, purpose), savedCode, budget)
+        if (attempt.rejected) {
+            throw EmailAuthException.verificationCodeExpired()
+        }
         if (savedCode != code) {
+            attemptLimiter.fail(attempt, budget)
             throw EmailAuthException.invalidVerificationCode()
         }
 
         redisVerificationCodeManager.deleteVerificationCode(email, purpose.name)
+        attemptLimiter.succeed(attempt, budget)
     }
 
     @Transactional
@@ -94,7 +135,7 @@ class EmailAuthService(
 
     @Transactional
     fun resetPassword(email: String, code: String, newPassword: String) {
-        verifyCode(email, code, VerificationPurpose.PASSWORD_RESET)
+        consumeCode(email, code, VerificationPurpose.PASSWORD_RESET, newBudget())
 
         val member = memberRepository.findByEmail(email)
             ?: throw EmailAuthException.invalidEmailOrPassword()
@@ -124,4 +165,6 @@ class EmailAuthService(
             throw EmailAuthException.emailSendFailed(e)
         }
     }
+
+    private fun newBudget(): RedisCallBudget = RedisCallBudget.of(limitProperties.redisBudget)
 }
