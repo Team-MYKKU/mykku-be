@@ -237,7 +237,7 @@ class EmailAuthContractCharacterizationTest : BaseControllerTest() {
     }
 
     private fun saveEmailMember(address: String, rawPassword: String): MemberJpaEntity =
-        createAndSaveEmailMember(address, passwordEncoder.encode(rawPassword))
+        createAndSaveEmailMember(address, passwordEncoder.encode(rawPassword)!!)
 
     private fun storedPassword(member: MemberJpaEntity): String? =
         memberJpaRepository.findById(member.id).orElseThrow().password

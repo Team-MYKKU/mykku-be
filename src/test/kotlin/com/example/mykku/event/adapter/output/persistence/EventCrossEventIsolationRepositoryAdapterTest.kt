@@ -151,7 +151,7 @@ class EventCrossEventIsolationRepositoryAdapterTest : BaseRepositoryTest() {
     private fun rowIdsOf(eventId: Long): Map<String, List<Long>> {
         return EVENT_KEY_COLUMNS.mapValues { (table, keyColumn) ->
             val sql = "SELECT id FROM $table WHERE $keyColumn = ? ORDER BY id"
-            jdbcTemplate.queryForList(sql, Long::class.java, eventId)
+            jdbcTemplate.queryForList(sql, Long::class.java, eventId).requireNoNulls()
         }
     }
 

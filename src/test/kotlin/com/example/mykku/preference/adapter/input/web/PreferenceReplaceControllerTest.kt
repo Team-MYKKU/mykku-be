@@ -137,5 +137,5 @@ class PreferenceReplaceControllerTest : BaseControllerTest() {
             .statusCode(200)
 
     private fun storedValues(kind: PreferenceKind): List<String> =
-        jdbcTemplate.queryForList(kind.storedValuesSql, String::class.java, member.id)
+        jdbcTemplate.queryForList(kind.storedValuesSql, String::class.java, member.id).requireNoNulls()
 }

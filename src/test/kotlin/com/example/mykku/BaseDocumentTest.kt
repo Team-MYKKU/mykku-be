@@ -107,10 +107,10 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mockito.doReturn
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.autoconfigure.web.servlet.WebMvcProperties
-import org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint
-import org.springframework.boot.test.autoconfigure.web.servlet.SpringBootMockMvcBuilderCustomizer
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.webmvc.autoconfigure.WebMvcProperties
+import org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint
+import org.springframework.boot.webmvc.test.autoconfigure.SpringBootMockMvcBuilderCustomizer
 import org.springframework.http.HttpHeaders
 import org.springframework.restdocs.headers.HeaderDescriptor
 import org.springframework.restdocs.headers.HeaderDocumentation.headerWithName

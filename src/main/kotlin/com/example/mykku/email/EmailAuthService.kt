@@ -73,7 +73,7 @@ class EmailAuthService(
     private fun createEmailMember(email: String, password: String): Member {
         val member = Member.createEmailMember(
             email = email,
-            password = passwordEncoder.encode(password)
+            password = passwordEncoder.encode(password)!!
         )
 
         return memberRepository.save(member)
@@ -99,7 +99,7 @@ class EmailAuthService(
         val member = memberRepository.findByEmail(email)
             ?: throw EmailAuthException.invalidEmailOrPassword()
 
-        val encodedPassword = passwordEncoder.encode(newPassword)
+        val encodedPassword = passwordEncoder.encode(newPassword)!!
         member.changePassword(encodedPassword)
         memberRepository.save(member)
     }
@@ -110,7 +110,7 @@ class EmailAuthService(
             ?: throw EmailAuthException.invalidEmailOrPassword()
 
         val temporaryPassword = TemporaryPasswordGenerator.generate()
-        val encodedPassword = passwordEncoder.encode(temporaryPassword)
+        val encodedPassword = passwordEncoder.encode(temporaryPassword)!!
 
         member.changePassword(encodedPassword)
         memberRepository.save(member)

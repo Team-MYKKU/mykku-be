@@ -15,7 +15,7 @@ class ClassLevelDatabaseCleanerTest : BaseRepositoryTest() {
 
     @Test
     fun `리포지토리 테스트 클래스는 모든 테이블이 비고 AUTO_INCREMENT가 1인 상태로 시작한다`() {
-        val tableNames = jdbcTemplate.queryForList(TABLE_NAME_SELECT, String::class.java)
+        val tableNames = jdbcTemplate.queryForList(TABLE_NAME_SELECT, String::class.java).requireNoNulls()
         val nonEmptyTables = tableNames.filter { rowCount(it) > 0 }
 
         jdbcTemplate.update(BOARD_INSERT)

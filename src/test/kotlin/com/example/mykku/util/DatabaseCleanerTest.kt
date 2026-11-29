@@ -124,7 +124,7 @@ class DatabaseCleanerTest : BaseControllerTest() {
         }
     }
 
-    private fun tableNames(): List<String> = jdbcTemplate.queryForList(TABLE_NAMES, String::class.java)
+    private fun tableNames(): List<String> = jdbcTemplate.queryForList(TABLE_NAMES, String::class.java).requireNoNulls()
 
     private fun rowsLeft(): Map<String, Long> = tableNames()
         .associateWith { jdbcTemplate.queryForObject("SELECT COUNT(*) FROM `$it`", Long::class.java) ?: 0L }

@@ -22,7 +22,7 @@ class AutoIncrementResetGuardTest : BaseControllerTest() {
 
     private fun insertAndReadIds(table: String, insert: String): List<Long> {
         jdbcTemplate.update(insert)
-        return jdbcTemplate.queryForList("SELECT id FROM $table", Long::class.java)
+        return jdbcTemplate.queryForList("SELECT id FROM $table", Long::class.java).requireNoNulls()
     }
 
     private companion object {

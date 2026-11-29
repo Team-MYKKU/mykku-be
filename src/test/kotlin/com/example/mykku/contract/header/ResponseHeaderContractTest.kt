@@ -18,7 +18,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.boot.autoconfigure.web.servlet.MultipartProperties
+import org.springframework.boot.servlet.autoconfigure.MultipartProperties
 import javax.sql.DataSource
 
 @DisplayName("응답 헤더 계약")

@@ -74,7 +74,7 @@ class ExceptionLoggingSupportTest {
 
     @Test
     fun `4xx 상태를 지정한 프레임워크 예외는 WARN 레벨로 스택트레이스 없이 기록한다`() {
-        val exception = NoResourceFoundException(HttpMethod.GET, ".env")
+        val exception = NoResourceFoundException(HttpMethod.GET, "/.env", ".env")
 
         ExceptionLoggingSupport.logException(logger, exception, HttpStatus.NOT_FOUND)
 

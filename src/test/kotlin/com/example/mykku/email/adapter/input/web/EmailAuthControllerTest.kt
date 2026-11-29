@@ -263,7 +263,7 @@ class EmailAuthControllerTest : BaseControllerTest() {
         saveExistingEmailMember(
             memberId = "loginmember1",
             email = email,
-            password = passwordEncoder.encode(password),
+            password = passwordEncoder.encode(password)!!,
             nickname = "로그인유저"
         )
 
@@ -309,7 +309,7 @@ class EmailAuthControllerTest : BaseControllerTest() {
         saveExistingEmailMember(
             memberId = "wrongpassword1",
             email = email,
-            password = passwordEncoder.encode("correctPassword123!"),
+            password = passwordEncoder.encode("correctPassword123!")!!,
             nickname = "유저"
         )
 
@@ -335,7 +335,7 @@ class EmailAuthControllerTest : BaseControllerTest() {
         saveExistingEmailMember(
             memberId = "resetmember1",
             email = email,
-            password = passwordEncoder.encode("oldPassword123!"),
+            password = passwordEncoder.encode("oldPassword123!")!!,
             nickname = "재설정유저"
         )
 

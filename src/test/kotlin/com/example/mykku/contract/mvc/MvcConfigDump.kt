@@ -7,11 +7,11 @@ import com.example.mykku.contract.dump.DumpSections
 import com.example.mykku.contract.dump.MvcBeans
 import com.example.mykku.contract.support.HandlerCatalog
 import org.springframework.boot.SpringBootVersion
-import org.springframework.boot.autoconfigure.data.web.SpringDataWebProperties
-import org.springframework.boot.autoconfigure.web.ServerProperties
 import org.springframework.boot.autoconfigure.web.WebProperties
-import org.springframework.boot.autoconfigure.web.servlet.MultipartProperties
-import org.springframework.boot.autoconfigure.web.servlet.WebMvcProperties
+import org.springframework.boot.data.autoconfigure.web.DataWebProperties
+import org.springframework.boot.servlet.autoconfigure.MultipartProperties
+import org.springframework.boot.web.server.autoconfigure.ServerProperties
+import org.springframework.boot.webmvc.autoconfigure.WebMvcProperties
 import org.springframework.context.ApplicationContext
 import org.springframework.core.Ordered
 import org.springframework.core.SpringVersion
@@ -19,6 +19,8 @@ import org.springframework.core.annotation.AnnotationAwareOrderComparator
 import org.springframework.http.converter.AbstractHttpMessageConverter
 import org.springframework.data.web.ProjectingJackson2HttpMessageConverter
 import org.springframework.http.converter.HttpMessageConverter
+import org.springframework.http.server.PathContainer
+import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.web.accept.ContentNegotiationManager
 import org.springframework.web.accept.ContentNegotiationStrategy
 import org.springframework.web.accept.FixedContentNegotiationStrategy
@@ -27,8 +29,11 @@ import org.springframework.web.filter.CharacterEncodingFilter
 import org.springframework.web.multipart.MultipartResolver
 import org.springframework.web.servlet.HandlerExceptionResolver
 import org.springframework.web.servlet.handler.HandlerExceptionResolverComposite
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+import org.springframework.web.util.ServletRequestPathUtils
+import org.springframework.web.util.UrlPathHelper
 
 class MvcConfigDump(private val context: ApplicationContext) {
 
@@ -76,7 +81,7 @@ class MvcConfigDump(private val context: ApplicationContext) {
     private fun adapterConverters(): List<HttpMessageConverter<*>> =
         bean<RequestMappingHandlerAdapter>().messageConverters
 
-    private fun dataWebProperties(): SpringDataWebProperties = bean()
+    private fun dataWebProperties(): DataWebProperties = bean()
 
     private fun exceptionConverters(): List<HttpMessageConverter<*>> =
         MvcBeans.exceptionHandlerResolver(
@@ -99,16 +104,32 @@ class MvcConfigDump(private val context: ApplicationContext) {
         else -> "strategy ${strategy.javaClass.simpleName}"
     }
 
-    @Suppress("DEPRECATION")
     private fun pathMatching(): List<String> {
         val mapping = context.getBean("requestMappingHandlerMapping", RequestMappingHandlerMapping::class.java)
         return listOf(
             "uses-path-patterns=${mapping.usesPathPatterns()}",
             "case-sensitive=${mapping.patternParser?.isCaseSensitive}",
-            "match-optional-trailing-separator=${mapping.patternParser?.isMatchOptionalTrailingSeparator}",
-            "trailing-slash-match=${mapping.useTrailingSlashMatch()}",
+            "match-optional-trailing-separator=${matchesTrailingSeparator(mapping)}",
+            "trailing-slash-match=${matchesTrailingSlash(mapping)}",
             "path-prefixes=${mapping.pathPrefixes.keys.sorted()}"
         )
+    }
+
+    private fun matchesTrailingSeparator(mapping: RequestMappingHandlerMapping): Boolean? {
+        val pattern = mapping.patternParser?.parse(TRAILING_PROBE) ?: return null
+        check(pattern.matches(PathContainer.parsePath(TRAILING_PROBE))) { PROBE_CONTROL_FAILED }
+        return pattern.matches(PathContainer.parsePath("$TRAILING_PROBE/"))
+    }
+
+    private fun matchesTrailingSlash(mapping: RequestMappingHandlerMapping): Boolean {
+        val info = RequestMappingInfo.paths(TRAILING_PROBE).options(mapping.builderConfiguration).build()
+        check(info.getMatchingCondition(probeRequest(TRAILING_PROBE)) != null) { PROBE_CONTROL_FAILED }
+        return info.getMatchingCondition(probeRequest("$TRAILING_PROBE/")) != null
+    }
+
+    private fun probeRequest(path: String): MockHttpServletRequest = MockHttpServletRequest("GET", path).also {
+        ServletRequestPathUtils.parseAndCache(it)
+        UrlPathHelper.defaultInstance.resolveAndCacheLookupPath(it)
     }
 
     private fun exceptionResolvers(): List<String> = context.getBeansOfType(HandlerExceptionResolver::class.java).values
@@ -146,6 +167,8 @@ class MvcConfigDump(private val context: ApplicationContext) {
     private fun section(title: String, lines: List<String>): String = DumpSections.render(title, lines)
 
     private companion object {
+        const val TRAILING_PROBE = "/contract-trailing-slash-probe"
+        const val PROBE_CONTROL_FAILED = "뒤 슬래시 프로브의 기준 경로가 자기 자신과 맞지 않습니다"
         const val TEST_ONLY_CONVERTER_NOTE = "테스트 클래스패스 전용 ProjectingJackson2HttpMessageConverter 제외"
         val SERVER_PATHS = listOf(
             "servlet.context-path", "servlet.encoding.charset", "servlet.encoding.force",

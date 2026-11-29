@@ -17,7 +17,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.autoconfigure.web.servlet.MultipartProperties
+import org.springframework.boot.servlet.autoconfigure.MultipartProperties
 import javax.sql.DataSource
 
 @DisplayName("프레임워크 에러 실제 요청 계약")

@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.config.YamlPropertiesFactoryBean
-import org.springframework.boot.autoconfigure.web.servlet.MultipartProperties
+import org.springframework.boot.servlet.autoconfigure.MultipartProperties
 import org.springframework.core.io.ClassPathResource
 import org.springframework.util.unit.DataSize
 import java.io.ByteArrayInputStream

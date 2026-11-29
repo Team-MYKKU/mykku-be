@@ -577,7 +577,7 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
     }
 
     private fun remainingFeedIds(): List<Long> {
-        return jdbcTemplate.queryForList("SELECT id FROM feed", Long::class.java)
+        return jdbcTemplate.queryForList("SELECT id FROM feed", Long::class.java).requireNoNulls()
     }
 
     private fun countByFeed(table: String, feedId: Long): Int {
