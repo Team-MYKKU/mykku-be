@@ -163,6 +163,20 @@ class FeedCommentListControllerTest : BaseControllerTest() {
             .body("code", equalTo(CommonErrorCode.INVALID_PAGE_NUMBER.code))
     }
 
+    @Test
+    @DisplayName("피드 댓글 조회 - page·size를 보내지 않으면 page 0·size 20으로 조회한다")
+    fun `getComments - page와 size를 보내지 않으면 currentPage 0·pageSize 20으로 조회한다`() {
+        val author = saveMember("defaultpaging")
+        val feed = saveFeed(author)
+        val comment = saveComment(feed, author, "최상위 댓글")
+
+        RestAssured.given().`when`().get("/api/v1/feeds/{feedId}/comments", feed.id).then()
+            .statusCode(200)
+            .body("data.comments.id", contains(comment.id!!.toInt()))
+            .body("data.currentPage", equalTo(0))
+            .body("data.pageSize", equalTo(20))
+    }
+
     private fun assertTopLevelPage(
         feed: FeedJpaEntity,
         page: Int,
