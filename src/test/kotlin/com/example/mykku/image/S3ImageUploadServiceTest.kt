@@ -210,8 +210,41 @@ class S3ImageUploadServiceTest {
     }
 
     @Test
-    @DisplayName("단건·다건 업로드 키는 <prefix>/<yyyyMMddHHmmss>_<32자리 소문자 16진수>.<확장자>이고 파일마다 다르다")
-    fun `단건 업로드 키 형식`() {
+    @DisplayName("엔티티 생성·수정 업로드도 대문자 확장자를 허용하고 키 확장자와 contentType 매핑은 소문자 확장자로 정한다")
+    fun `엔티티 생성·수정 업로드 대문자 확장자 - 허용과 소문자 키`() {
+        val thumbnail = headerlessPng("T.PNG")
+        val images = listOf(headerlessPng("A.JPG"))
+        s3ImageUploadService.uploadEntityImages(thumbnail, images, "contest-images")
+        s3ImageUploadService.uploadEntityImagesForUpdate(thumbnail, images, "event-images")
+
+        assertKeysMatch(
+            """contest-images/$DATE_FOLDER/thumbnail\.png""", """contest-images/$DATE_FOLDER/0\.jpg""",
+            """event-images/$DATE_FOLDER/thumbnail\.png""", """event-images/$DATE_FOLDER/0\.jpg"""
+        )
+        assertThat(capturedRequests().map { it.contentType() })
+            .containsExactly("image/png", "image/jpeg", "image/png", "image/jpeg")
+    }
+
+    @Test
+    @DisplayName("점이 여러 개인 파일명은 단건·엔티티·덕질노트 업로드 모두 마지막 점 뒤를 확장자로 보고 허용하며 키 확장자와 contentType 매핑도 그 확장자로 정한다")
+    fun `점 여러 개 파일명 - 마지막 점 뒤 확장자로 허용과 키`() {
+        s3ImageUploadService.uploadImage(headerlessPng("my.photo.png"), "feed-images")
+        s3ImageUploadService.uploadEntityImages(
+            headerlessPng("t.gif.png"), listOf(headerlessPng("a.jpg.png")), "event-images"
+        )
+        s3ImageUploadService.uploadFanNoteImages(headerlessPng("c.jpeg.png"), listOf(headerlessPng("p.webp.png")))
+
+        assertKeysMatch(
+            """feed-images/$SINGLE_FILE_NAME\.png""",
+            """event-images/$DATE_FOLDER/thumbnail\.png""", """event-images/$DATE_FOLDER/0\.png""",
+            """fan-note/$DATE_FOLDER/\d{8}-0\.png""", """fan-note/$DATE_FOLDER/\d{8}-1\.png"""
+        )
+        assertThat(capturedRequests().map { it.contentType() }).containsOnly("image/png")
+    }
+
+    @Test
+    @DisplayName("다건 업로드 키는 파일마다 <prefix>/<yyyyMMddHHmmss>_<32자리 소문자 16진수>.<확장자>이고 서로 다르다")
+    fun `다건 업로드 키 형식 - 파일마다 다른 시각_UUID 파일명`() {
         s3ImageUploadService.uploadImages(listOf(pngFile("a.png"), fileOf("b.gif", imageBytes("gif"))), "feed-images")
 
         val keys = capturedKeys()
@@ -222,7 +255,7 @@ class S3ImageUploadServiceTest {
 
     @Test
     @DisplayName("contentType은 파트 헤더가 있으면 확장자 대신 그 값을 쓰고 버킷과 바이트 수를 함께 담는다")
-    fun `contentType 파트 헤더 우선`() {
+    fun `contentType 파트 헤더 있음 - 확장자 대신 헤더 값`() {
         val bytes = pngBytes()
         s3ImageUploadService.uploadImage(fileOf("a.png", bytes, "image/jpeg"), "feed-images")
 
@@ -291,8 +324,8 @@ class S3ImageUploadServiceTest {
     }
 
     @Test
-    @DisplayName("엔티티 업로드 키는 <prefix>/<yyyy-MM-dd>-<8자리 16진수>/thumbnail·<번호>.<확장자>이고 한 호출의 폴더가 같다")
-    fun `엔티티 업로드 키 형식`() {
+    @DisplayName("엔티티 생성 업로드 키는 <prefix>/<yyyy-MM-dd>-<8자리 16진수>/thumbnail·<번호>.<확장자>이고 한 호출의 폴더가 같다")
+    fun `엔티티 생성 업로드 키 형식 - 한 폴더의 thumbnail과 0부터 번호`() {
         val result = s3ImageUploadService.uploadEntityImages(
             pngFile("t.jpg"), listOf(pngFile("a.png"), pngFile("b.gif")), "contest-images"
         )
@@ -304,7 +337,7 @@ class S3ImageUploadServiceTest {
 
     @Test
     @DisplayName("엔티티 수정 업로드 키도 같은 형식이고 빈 이미지를 거른 뒤 0부터 번호를 매긴다")
-    fun `엔티티 수정 업로드 키 형식`() {
+    fun `엔티티 수정 업로드 키 형식 - 빈 이미지 거른 뒤 0부터 번호`() {
         val result = s3ImageUploadService.uploadEntityImagesForUpdate(
             pngFile("t.png"), listOf(emptyFile("a.png"), pngFile("b.png"), pngFile("c.gif")), "event-images"
         )
@@ -315,8 +348,8 @@ class S3ImageUploadServiceTest {
     }
 
     @Test
-    @DisplayName("덕질노트 업로드 키는 fan-note/<yyyy-MM-dd>-<8자리 16진수>/<yyyyMMdd>-<번호>.<확장자>이고 커버가 0번이다")
-    fun `덕질노트 업로드 키 형식`() {
+    @DisplayName("덕질노트 생성 업로드 키는 fan-note/<yyyy-MM-dd>-<8자리 16진수>/<yyyyMMdd>-<번호>.<확장자>이고 커버가 0번이다")
+    fun `덕질노트 생성 업로드 키 형식 - 커버 0번과 페이지 1부터 번호`() {
         val result = s3ImageUploadService.uploadFanNoteImages(
             pngFile("cover.png"), listOf(pngFile("p.JPG"), pngFile("q.png"))
         )
@@ -328,7 +361,7 @@ class S3ImageUploadServiceTest {
 
     @Test
     @DisplayName("덕질노트 수정 업로드 키도 같은 형식이고 빈 페이지를 거른 뒤 1부터 번호를 매긴다")
-    fun `덕질노트 수정 업로드 키 형식`() {
+    fun `덕질노트 수정 업로드 키 형식 - 빈 페이지 거른 뒤 1부터 번호`() {
         val result = s3ImageUploadService.uploadFanNoteImagesForUpdate(
             pngFile("cover.gif"), listOf(pngFile("p.png"), emptyFile("q.png"), pngFile("r.png"))
         )
@@ -529,6 +562,12 @@ class S3ImageUploadServiceTest {
         return keys
     }
 
+    private fun assertKeysMatch(vararg patterns: String) {
+        val keys = capturedKeys()
+        assertThat(keys).hasSize(patterns.size)
+        keys.zip(patterns).forEach { (key, pattern) -> assertThat(key).matches(pattern) }
+    }
+
     private fun cdnUrl(key: String): String = "https://cdn.test.com/$key"
 
     private fun capturedKeys(): List<String> = capturedRequests().map { it.key() }
@@ -566,6 +605,8 @@ class S3ImageUploadServiceTest {
         .build()
 
     private fun pngFile(fileName: String): MockMultipartFile = fileOf(fileName, pngBytes())
+
+    private fun headerlessPng(fileName: String): MockMultipartFile = fileOf(fileName, pngBytes(), contentType = null)
 
     private fun emptyFile(fileName: String): MockMultipartFile = fileOf(fileName, ByteArray(0))
 
