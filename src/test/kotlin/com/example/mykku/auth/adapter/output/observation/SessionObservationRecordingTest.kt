@@ -8,15 +8,18 @@ import com.example.mykku.common.observation.SessionObservationTestSupport
 import com.example.mykku.email.adapter.input.web.EmailAuthApi
 import com.example.mykku.email.domain.VerificationPurpose.PASSWORD_RESET
 import org.assertj.core.api.Assertions.assertThat
+import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import org.redisson.client.codec.StringCodec
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.core.task.TaskExecutor
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Duration
+import java.util.concurrent.CopyOnWriteArrayList
 
 @DisplayName("세션 관측 기록(켬) - 토큰 해시를 패밀리로 기록하고 갱신 때 재사용·로그아웃·자격 증명 변경·최대 수명을 로그로만 남긴다 (SEC-09 ③)")
 class SessionObservationRecordingTest : SessionObservationTestSupport() {
@@ -157,6 +160,22 @@ class SessionObservationRecordingTest : SessionObservationTestSupport() {
     }
 
     @Test
+    fun `관측 작업이 늦게 처리돼도 세션 시작 시각은 실행기 처리 시각이 아니라 요청 트랜잭션 안의 발행 시각이다`() {
+        emailMember()
+        val held = HeldTasks()
+        val requestedAt = System.currentTimeMillis()
+        val issued = withObservationExecutor(held) { loginTokens() }
+        val respondedAt = System.currentTimeMillis()
+        await().atMost(Duration.ofSeconds(3)).until { System.currentTimeMillis() - respondedAt > PROCESSING_DELAY_MS }
+
+        held.releaseTo(observationTasks)
+        awaitObservationIdle()
+
+        val startedAt = familyHash(familyOf(issued.refresh)!!).getValue("startedAt").toLong()
+        assertThat(startedAt).isBetween(requestedAt, respondedAt)
+    }
+
+    @Test
     fun `관측 키와 값에는 토큰 원문이 없고 모든 관측 키에 TTL이 있다`() {
         emailMember()
         val issued = emailLogin()
@@ -169,6 +188,9 @@ class SessionObservationRecordingTest : SessionObservationTestSupport() {
         assertThat(observationKeys()).allSatisfy { assertThat(ttlMillis(it)).isPositive() }
         assertNoRawToken(observationKeys() + observationValues(), listOf(issued, rotated))
     }
+
+    private fun loginTokens(): IssuedTokens =
+        SessionApi.tokensOf(EmailAuthApi.login(email, OLD_PASSWORD).then().statusCode(200).extract().response())
 
     private fun refreshTwiceWithFirst(first: IssuedTokens) {
         val rotated = refreshed(first.refresh)
@@ -234,7 +256,20 @@ class SessionObservationRecordingTest : SessionObservationTestSupport() {
         assertThat(texts).allSatisfy { text -> assertThat(text).doesNotContain(tokens) }
     }
 
+    private class HeldTasks : TaskExecutor {
+        private val held = CopyOnWriteArrayList<Runnable>()
+
+        override fun execute(task: Runnable) {
+            held.add(task)
+        }
+
+        fun releaseTo(executor: TaskExecutor) {
+            held.forEach(executor::execute)
+        }
+    }
+
     private companion object {
+        const val PROCESSING_DELAY_MS = 200L
         const val OVER_MAX_AGE_DAYS = 31L
         const val RECORD_LIMIT = 2L
         const val SESSIONS = 4

@@ -21,7 +21,7 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-@DisplayName("인증 관측 실행기 - 운영 배선: 스레드 2·큐 200·MDC 전파·포화 시 버림, Boot 기본 실행기와 함께 (SEC-06·SEC-09)")
+@DisplayName("인증 관측 실행기 - 운영 배선: 스레드 1(맡긴 순서대로)·큐 200·MDC 전파·포화·종료 시 버림, Boot 기본 실행기와 함께 (SEC-06·SEC-09)")
 class AuthObservationAsyncConfigTest {
 
     private val contextRunner = ApplicationContextRunner()
@@ -34,12 +34,12 @@ class AuthObservationAsyncConfigTest {
     }
 
     @Test
-    fun `관측 실행기는 스레드 2개와 큐 200이고 auth-observe- 스레드 이름을 쓴다`() {
+    fun `관측 실행기는 맡긴 순서대로 처리하도록 스레드 1개와 큐 200이고 auth-observe- 스레드 이름을 쓴다`() {
         contextRunner.run { context ->
             val executor = context.getBean(EXECUTOR_BEAN_NAME, ThreadPoolTaskExecutor::class.java)
 
             assertThat(listOf(executor.corePoolSize, executor.maxPoolSize, executor.queueCapacity))
-                .containsExactly(2, 2, 200)
+                .containsExactly(1, 1, 200)
             assertThat(executor.threadNamePrefix).isEqualTo("auth-observe-")
         }
     }

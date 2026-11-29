@@ -27,36 +27,37 @@ class SessionObservationStore(
     private val jwtProperties: JwtProperties
 ) {
 
-    fun started(event: SessionStarted, now: Long, budget: RedisCallBudget): Long? {
+    fun started(event: SessionStarted, budget: RedisCallBudget): Long? {
         val keys = listOf(RECORDS, token(event.accessHash), token(event.refreshHash), family(event.family))
-        val values = listOf(event.family, accessTtl(), refreshTtl(), "${event.memberPk}", "$now", event.refreshHash)
+        val values = listOf(event.family, accessTtl(), refreshTtl(), "${event.memberPk}", at(event), event.refreshHash)
         return limitRedisClient.await(budget, "observe-session-started", target(event)) {
             eval<Long>(it, SessionObservationScripts.STARTED, RScript.ReturnType.INTEGER, keys, values)
         }
     }
 
-    fun refreshed(event: SessionRefreshed, now: Long, budget: RedisCallBudget): RefreshObservation? {
+    fun refreshed(event: SessionRefreshed, budget: RedisCallBudget): RefreshObservation? {
         val tokens = listOf(token(event.presentedHash), token(event.accessHash), token(event.refreshHash))
         val keys = listOf(RECORDS) + tokens + member(event.memberPk)
         val ttls = listOf(accessTtl(), refreshTtl())
-        val values = ttls + listOf("${event.memberPk}", "$now", event.refreshHash, event.candidateFamily, FAMILY_PREFIX)
+        val session = listOf("${event.memberPk}", at(event), event.refreshHash)
+        val values = ttls + session + listOf(event.candidateFamily, FAMILY_PREFIX)
         return limitRedisClient.await(budget, "observe-session-refreshed", target(event)) {
             eval<List<Any>>(it, SessionObservationScripts.REFRESHED, RScript.ReturnType.MULTI, keys, values)
                 .thenApply(RefreshObservation::of)
         }
     }
 
-    fun loggedOut(event: SessionLoggedOut, now: Long, budget: RedisCallBudget): String? {
+    fun loggedOut(event: SessionLoggedOut, budget: RedisCallBudget): String? {
         val accessHash = event.accessHash ?: return null
         return limitRedisClient.await(budget, "observe-session-logged-out", target(event)) {
             eval<String>(it, SessionObservationScripts.LOGGED_OUT, RScript.ReturnType.VALUE,
-                listOf(token(accessHash)), listOf(FAMILY_PREFIX, "$now"))
+                listOf(token(accessHash)), listOf(FAMILY_PREFIX, at(event)))
         }
     }
 
-    fun credentialChanged(event: CredentialChanged, now: Long, budget: RedisCallBudget): Long? {
+    fun credentialChanged(event: CredentialChanged, budget: RedisCallBudget): Long? {
         val keys = listOf(RECORDS, member(event.memberPk), event.accessHash?.let(::token) ?: NO_TOKEN)
-        val values = listOf("$now", event.change.name, refreshTtl())
+        val values = listOf(at(event), event.change.name, refreshTtl())
         return limitRedisClient.await(budget, "observe-credential-changed", target(event)) {
             eval<Long>(it, SessionObservationScripts.CREDENTIAL_CHANGED, RScript.ReturnType.INTEGER, keys, values)
         }
@@ -79,6 +80,8 @@ class SessionObservationStore(
     private fun refreshTtl(): String = "${jwtProperties.refreshTokenExpiration}"
 
     private fun target(event: SessionObservationEvent): String = "memberPk=${event.memberPk}"
+
+    private fun at(event: SessionObservationEvent): String = "${event.occurredAt}"
 
     private companion object {
         val RECORD_WINDOW: Duration = Duration.ofHours(24)

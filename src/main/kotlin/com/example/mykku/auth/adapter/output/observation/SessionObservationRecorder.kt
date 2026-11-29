@@ -7,30 +7,28 @@ import com.example.mykku.auth.adapter.output.observation.SessionObservationEvent
 import com.example.mykku.common.redis.RedisCallBudget
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
-import java.time.Clock
 import java.time.Duration
 
 @Component
 class SessionObservationRecorder(
     private val store: SessionObservationStore,
-    private val properties: SessionObservationProperties,
-    private val clock: Clock
+    private val properties: SessionObservationProperties
 ) {
 
     private val log = LoggerFactory.getLogger(SessionObservationRecorder::class.java)
 
     fun record(event: SessionObservationEvent, userAgent: String) {
         val budget = RedisCallBudget.of(TASK_BUDGET)
-        val now = clock.millis()
         when (event) {
-            is SessionStarted -> noteRecords(store.started(event, now, budget))
-            is SessionRefreshed -> store.refreshed(event, now, budget)?.let { judge(event, it, now, userAgent) }
-            is SessionLoggedOut -> store.loggedOut(event, now, budget)
-            is CredentialChanged -> noteRecords(store.credentialChanged(event, now, budget))
+            is SessionStarted -> noteRecords(store.started(event, budget))
+            is SessionRefreshed -> store.refreshed(event, budget)?.let { judge(event, it, userAgent) }
+            is SessionLoggedOut -> store.loggedOut(event, budget)
+            is CredentialChanged -> noteRecords(store.credentialChanged(event, budget))
         }
     }
 
-    private fun judge(event: SessionRefreshed, observed: RefreshObservation, now: Long, userAgent: String) {
+    private fun judge(event: SessionRefreshed, observed: RefreshObservation, userAgent: String) {
+        val now = event.occurredAt
         noteRecords(observed.records)
         val family = observed.family.take(FAMILY_SHOWN)
         val fields = arrayOf<Any?>(event.memberPk, family, observed.ageSeconds(now) ?: UNKNOWN_AGE, userAgent)

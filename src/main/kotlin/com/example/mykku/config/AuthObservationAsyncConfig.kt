@@ -25,7 +25,7 @@ class AuthObservationAsyncConfig {
     companion object {
         const val EXECUTOR_BEAN_NAME = "authObservationExecutor"
         const val THREAD_NAME_PREFIX = "auth-observe-"
-        const val POOL_SIZE = 2
+        const val POOL_SIZE = 1
         const val QUEUE_CAPACITY = 200
         private const val DROPPED_WHEN_FULL = "인증 관측 실행기 큐가 가득 차 관측 작업을 버립니다: queueCapacity={}"
         private const val DROPPED_ON_SHUTDOWN = "인증 관측 실행기가 종료 중이라 관측 작업을 버립니다"

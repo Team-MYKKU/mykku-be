@@ -9,16 +9,18 @@ import com.example.mykku.auth.application.port.output.SessionObservationPort
 import com.example.mykku.common.web.CurrentRequestHeaders
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Component
+import java.time.Clock
 import java.util.UUID
 
 @Component
 class SessionObservationAdapter(
     private val properties: SessionObservationProperties,
-    private val applicationEventPublisher: ApplicationEventPublisher
+    private val applicationEventPublisher: ApplicationEventPublisher,
+    private val clock: Clock
 ) : SessionObservationPort {
 
-    override fun sessionStarted(memberPk: Long, accessToken: String, refreshToken: String) = publish {
-        SessionStarted(memberPk, newFamily(), TokenHash.of(accessToken), TokenHash.of(refreshToken))
+    override fun sessionStarted(memberPk: Long, accessToken: String, refreshToken: String) = publish { now ->
+        SessionStarted(memberPk, now, newFamily(), TokenHash.of(accessToken), TokenHash.of(refreshToken))
     }
 
     override fun sessionRefreshed(
@@ -26,21 +28,23 @@ class SessionObservationAdapter(
         presentedRefreshToken: String,
         accessToken: String,
         refreshToken: String
-    ) = publish {
+    ) = publish { now ->
         val presented = TokenHash.of(presentedRefreshToken)
-        SessionRefreshed(memberPk, presented, newFamily(), TokenHash.of(accessToken), TokenHash.of(refreshToken))
+        SessionRefreshed(memberPk, now, presented, newFamily(), TokenHash.of(accessToken), TokenHash.of(refreshToken))
     }
 
-    override fun sessionLoggedOut(memberPk: Long) = publish { SessionLoggedOut(memberPk, currentAccessHash()) }
+    override fun sessionLoggedOut(memberPk: Long) = publish { now ->
+        SessionLoggedOut(memberPk, now, currentAccessHash())
+    }
 
-    override fun credentialChanged(memberPk: Long, change: CredentialChange) = publish {
+    override fun credentialChanged(memberPk: Long, change: CredentialChange) = publish { now ->
         val changer = if (change == CredentialChange.PASSWORD_CHANGE) currentAccessHash() else null
-        CredentialChanged(memberPk, change, changer)
+        CredentialChanged(memberPk, now, change, changer)
     }
 
-    private fun publish(event: () -> SessionObservationEvent) {
+    private fun publish(event: (Long) -> SessionObservationEvent) {
         if (properties.enabled) {
-            applicationEventPublisher.publishEvent(event())
+            applicationEventPublisher.publishEvent(event(clock.millis()))
         }
     }
 
