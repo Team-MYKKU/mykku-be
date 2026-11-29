@@ -159,7 +159,6 @@ class RoleControllerTest : BaseControllerTest() {
             nickname = "테스터",
             role = role1
         )
-        saveOtherMemberRoles()
         val memberRole1 = memberRoleJpaRepository.save(MemberRoleJpaEntity(memberId = member.id, role = role1))
         val memberRole2 = memberRoleJpaRepository.save(MemberRoleJpaEntity(memberId = member.id, role = role2))
 
@@ -173,6 +172,18 @@ class RoleControllerTest : BaseControllerTest() {
             .then()
             .statusCode(200)
             .body("message", equalTo("대표 칭호 변경 성공"))
+    }
+
+    @Test
+    @DisplayName("대표 칭호를 바꾸면 member.role_id는 보유 칭호 ID가 아니라 그 보유 칭호의 role id로 바뀐다")
+    fun `changeRepresentativeRole - 성공하면 회원의 role_id를 고른 보유 칭호의 role id로 바꾼다`() {
+        val member = createAndSaveMember(nickname = "테스터", role = role1)
+        saveOtherMemberRoles()
+        memberRoleJpaRepository.save(MemberRoleJpaEntity(memberId = member.id, role = role1))
+        val memberRole2 = memberRoleJpaRepository.save(MemberRoleJpaEntity(memberId = member.id, role = role2))
+
+        requestChangeRepresentative(member.id, memberRole2.id!!)
+            .statusCode(200)
 
         assertThat(memberJpaRepository.findById(member.id).get().role?.id).isEqualTo(role2.id)
     }
