@@ -3,8 +3,9 @@ package com.example.mykku.config
 import com.example.mykku.email.domain.VerificationPurpose
 import com.example.mykku.email.tool.EmailSender
 import org.springframework.mail.MailSendException
+import java.time.Duration
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 class RecordingEmailSender : EmailSender {
 
@@ -12,7 +13,7 @@ class RecordingEmailSender : EmailSender {
 
     private val temporaryPasswords = CopyOnWriteArrayList<SentTemporaryPassword>()
 
-    private val failNext = AtomicBoolean(false)
+    private val pendingFailureDelay = AtomicReference<Duration?>(null)
 
     val sentCodes: List<SentCode>
         get() = codes.toList()
@@ -21,16 +22,20 @@ class RecordingEmailSender : EmailSender {
         get() = temporaryPasswords.toList()
 
     val failurePending: Boolean
-        get() = failNext.get()
+        get() = pendingFailureDelay.get() != null
 
     fun failNext() {
-        failNext.set(true)
+        failNextAfter(Duration.ZERO)
+    }
+
+    fun failNextAfter(delay: Duration) {
+        pendingFailureDelay.set(delay)
     }
 
     fun reset() {
         codes.clear()
         temporaryPasswords.clear()
-        failNext.set(false)
+        pendingFailureDelay.set(null)
     }
 
     override fun sendVerificationCode(to: String, code: String, purpose: VerificationPurpose) {
@@ -44,9 +49,9 @@ class RecordingEmailSender : EmailSender {
     }
 
     private fun failIfRequested() {
-        if (failNext.compareAndSet(true, false)) {
-            throw MailSendException(INJECTED_FAILURE)
-        }
+        val delay = pendingFailureDelay.getAndSet(null) ?: return
+        Thread.sleep(delay.toMillis())
+        throw MailSendException(INJECTED_FAILURE)
     }
 
     data class SentCode(val to: String, val code: String, val purpose: VerificationPurpose)

@@ -5,9 +5,11 @@ import com.example.mykku.config.RecordingEmailSender.SentTemporaryPassword
 import com.example.mykku.email.domain.VerificationPurpose
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.mail.MailSendException
+import java.time.Duration
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -56,6 +58,32 @@ class RecordingEmailSenderTest {
     }
 
     @Test
+    fun `failNextAfter는 다음 발송 한 번만 주어진 시간이 지난 뒤 실패시키고 그 발송은 기록하지 않는다`() {
+        sender.failNextAfter(DELAY)
+
+        val started = System.nanoTime()
+        assertThatThrownBy { sender.sendVerificationCode(RECIPIENT, "482915", VerificationPurpose.SIGNUP) }
+            .isInstanceOf(MailSendException::class.java)
+        val elapsed = Duration.ofNanos(System.nanoTime() - started)
+        sender.sendVerificationCode(RECIPIENT, "482916", VerificationPurpose.SIGNUP)
+
+        assertThat(elapsed).isGreaterThanOrEqualTo(DELAY)
+        assertThat(sender.sentCodes).containsExactly(SentCode(RECIPIENT, "482916", VerificationPurpose.SIGNUP))
+        assertThat(sender.failurePending).isFalse()
+    }
+
+    @Test
+    fun `reset은 지연 뒤 실패 예약도 지워 다음 발송이 기다리지 않고 성공한다`() {
+        sender.failNextAfter(Duration.ofSeconds(30))
+
+        sender.reset()
+
+        assertThat(sender.failurePending).isFalse()
+        assertTimeoutPreemptively(Duration.ofSeconds(5)) { sender.sendTemporaryPassword(RECIPIENT, TEMPORARY_PASSWORD) }
+        assertThat(sender.sentTemporaryPasswords).hasSize(1)
+    }
+
+    @Test
     fun `reset은 기록과 실패 예약을 모두 지운다`() {
         sender.sendVerificationCode(RECIPIENT, "482915", VerificationPurpose.SIGNUP)
         sender.sendTemporaryPassword(RECIPIENT, TEMPORARY_PASSWORD)
@@ -94,5 +122,6 @@ class RecordingEmailSenderTest {
         const val THREADS = 8
         const val SENDS = 200
         const val TIMEOUT_SECONDS = 10L
+        val DELAY: Duration = Duration.ofMillis(200)
     }
 }
