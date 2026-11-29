@@ -25,6 +25,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.JdbcTemplate
+import java.time.LocalDateTime
 
 @DisplayName("피드 댓글 작성·수정·삭제 규칙 통합 테스트")
 class FeedCommentWriteControllerTest : BaseControllerTest() {
@@ -37,6 +39,9 @@ class FeedCommentWriteControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var memberBlockJpaRepository: MemberBlockJpaRepository
+
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
 
     private val objectMapper = ObjectMapper()
 
@@ -62,6 +67,46 @@ class FeedCommentWriteControllerTest : BaseControllerTest() {
         assertThat(reload(parent).content).isEqualTo("부모 댓글")
         assertThat(reload(reply).content).isEqualTo("남의 답글")
         assertThat(reload(reply).parentComment?.id).isEqualTo(parent.id)
+    }
+
+    @Test
+    @DisplayName("댓글 수정 - 응답의 createdAt은 수정 시각이 아니라 DB에 저장된 처음 작성 시각 그대로다")
+    fun `updateComment - 수정 응답의 createdAt은 처음 작성 시각 그대로다`() {
+        val author = saveMember("cwcreatedat")
+        val comment = saveComment(saveFeed(author), author, "원본 댓글")
+        assertThat(jdbcTemplate.update(UPDATE_CREATED_AT, WRITTEN_AT, comment.id)).isEqualTo(1)
+
+        requestUpdate(comment.id!!, createAuthHeaders(author.id))
+            .statusCode(200)
+            .body("data.content", equalTo(UPDATED_CONTENT))
+            .body("data.createdAt", equalTo(WRITTEN_AT_JSON))
+    }
+
+    @Test
+    @DisplayName("댓글 수정 - 없는 댓글 id면 404 FD002이고 댓글 행이 새로 생기거나 바뀌지 않는다")
+    fun `updateComment - 없는 댓글이면 404 FD002이고 댓글 행이 생기거나 바뀌지 않는다`() {
+        val member = saveMember("cwupmissing")
+        val own = saveComment(saveFeed(member), member, "내 댓글")
+
+        requestUpdate(MISSING_COMMENT_ID, createAuthHeaders(member.id))
+            .statusCode(404)
+            .body("code", equalTo(FeedErrorCode.FEED_COMMENT_NOT_FOUND.code))
+
+        assertKeptWithAuthor(own, member)
+        assertThat(feedCommentJpaRepository.count()).isEqualTo(1)
+    }
+
+    @Test
+    @DisplayName("댓글 삭제 - 없는 댓글 id면 404 FD002이고 요청자의 다른 댓글은 남는다")
+    fun `deleteComment - 없는 댓글이면 404 FD002이고 다른 댓글이 남는다`() {
+        val member = saveMember("cwdelmissing")
+        val own = saveComment(saveFeed(member), member, "내 댓글")
+
+        requestDelete(MISSING_COMMENT_ID, createAuthHeaders(member.id))
+            .statusCode(404)
+            .body("code", equalTo(FeedErrorCode.FEED_COMMENT_NOT_FOUND.code))
+
+        assertKeptWithAuthor(own, member)
     }
 
     @Test
@@ -296,5 +341,8 @@ class FeedCommentWriteControllerTest : BaseControllerTest() {
         private const val NEW_CONTENT = "새로 쓴 댓글"
         private const val UPDATED_CONTENT = "수정한 댓글"
         private const val MISSING_COMMENT_ID = 999_999L
+        private const val UPDATE_CREATED_AT = "UPDATE feed_comment SET created_at = ? WHERE id = ?"
+        private const val WRITTEN_AT_JSON = "2026-01-01T09:00:00"
+        private val WRITTEN_AT: LocalDateTime = LocalDateTime.of(2026, 1, 1, 9, 0)
     }
 }

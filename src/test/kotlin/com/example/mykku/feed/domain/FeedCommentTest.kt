@@ -137,14 +137,17 @@ class FeedCommentTest {
         @Test
         @DisplayName("수정시 다른 필드는 유지된다")
         fun `댓글 수정 - 다른 필드 유지`() {
-            val comment = createComment()
+            val writtenAt = LocalDateTime.of(2026, 1, 1, 9, 0)
+            val comment = storedComment(writtenAt)
 
             val updatedComment = comment.updateContent("수정된 내용")
 
+            assertThat(updatedComment.id).isEqualTo(comment.id)
             assertThat(updatedComment.feedId).isEqualTo(comment.feedId)
             assertThat(updatedComment.memberId).isEqualTo(comment.memberId)
             assertThat(updatedComment.likeCount).isEqualTo(comment.likeCount)
             assertThat(updatedComment.parentCommentId).isEqualTo(comment.parentCommentId)
+            assertThat(updatedComment.createdAt).isEqualTo(writtenAt)
         }
 
         @Test
@@ -252,4 +255,15 @@ class FeedCommentTest {
             memberId = 1L
         )
     }
+
+    private fun storedComment(writtenAt: LocalDateTime): FeedComment = FeedComment.reconstitute(
+        id = 3L,
+        content = "테스트 댓글",
+        likeCount = 2,
+        feedId = 1L,
+        parentCommentId = 4L,
+        memberId = 1L,
+        createdAt = writtenAt,
+        updatedAt = writtenAt
+    )
 }
