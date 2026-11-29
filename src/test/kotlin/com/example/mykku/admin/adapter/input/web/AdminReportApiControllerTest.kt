@@ -236,12 +236,11 @@ class AdminReportApiControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("관리자 세션 없이 접근하면 로그인 페이지로 리다이렉트된다")
-    fun `getReports - 세션이 없으면 리다이렉트된다`() {
+    @DisplayName("관리자 세션 없이 접근하면 401 AD202")
+    fun `getReports - 미인증이면 401`() {
         RestAssured
             .given()
             .contentType(ContentType.JSON)
-            .redirects().follow(false)
             .`when`()
             .get("/admin/api/v1/reports")
             .then()
