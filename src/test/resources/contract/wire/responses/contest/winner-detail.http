@@ -25,7 +25,7 @@ X-Request-ID: <REQ-ID:8hex>
       "awardTitle" : null,
       "feedId" : 2,
       "feedTitle" : "탈퇴한 작성자 글",
-      "feedImageUrl" : "",
+      "feedImageUrl" : "https://cdn.example.com/contest/1.jpg",
       "authorNickname" : "",
       "authorProfileImage" : "",
       "description" : "",
