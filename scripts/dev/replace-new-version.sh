@@ -54,6 +54,20 @@ echo "Waiting for application to be healthy..."
 MAX_RETRIES=30
 RETRY_COUNT=0
 
+filter_app_log() {
+    grep -v -e 'binding parameter' -e 'rejected value' || true
+}
+
+print_app_log_tail() {
+    APP_LOG_STATUS=0
+    APP_LOG_TAIL=$(docker logs mykku-app --tail 30 2>&1) || APP_LOG_STATUS=$?
+    if [ "$APP_LOG_STATUS" -ne 0 ]; then
+        printf '%s\n' "$APP_LOG_TAIL" | filter_app_log >&2
+        return "$APP_LOG_STATUS"
+    fi
+    printf '%s\n' "$APP_LOG_TAIL" | filter_app_log
+}
+
 while [ $RETRY_COUNT -lt $MAX_RETRIES ]; do
     HTTP_STATUS=$(curl -sk -o /dev/null -w "%{http_code}" https://api.dev.mykku.kr/actuator/health/liveness 2>/dev/null || echo "000")
     if [ "$HTTP_STATUS" = "200" ]; then
@@ -75,13 +89,7 @@ done
 if [ $RETRY_COUNT -eq $MAX_RETRIES ]; then
     echo "Warning: Health check timeout. Check container logs."
     echo "=== mykku-app logs ==="
-    APP_LOG_STATUS=0
-    APP_LOG_TAIL=$(docker logs mykku-app --tail 30 2>&1) || APP_LOG_STATUS=$?
-    if [ "$APP_LOG_STATUS" -ne 0 ]; then
-        printf '%s\n' "$APP_LOG_TAIL" >&2
-        exit "$APP_LOG_STATUS"
-    fi
-    printf '%s\n' "$APP_LOG_TAIL" | grep -v -e 'binding parameter' -e 'rejected value' || true
+    print_app_log_tail || exit $?
     echo "=== nginx-proxy logs ==="
     docker logs nginx-proxy --tail 20 2>/dev/null || echo "nginx-proxy not running"
 fi
