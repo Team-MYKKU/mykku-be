@@ -18,8 +18,8 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDate
 
-@DisplayName("어드민 하루덕담 삭제 - 댓글·답글·댓글 좋아요가 있는 덕담 통합 테스트")
-class AdminContentDeleteControllerTest : BaseControllerTest() {
+@DisplayName("AdminDailyMessageApiController 삭제 통합 테스트 - 댓글·댓글 좋아요가 있는 덕담과 답글이 달린 덕담")
+class AdminDailyMessageDeleteApiControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var dailyMessageJpaRepository: DailyMessageJpaRepository

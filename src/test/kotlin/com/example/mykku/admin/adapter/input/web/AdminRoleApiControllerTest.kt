@@ -6,7 +6,6 @@ import com.example.mykku.role.adapter.input.web.CreateRoleRequest
 import com.example.mykku.role.adapter.input.web.UpdateRoleRequest
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import com.example.mykku.role.application.port.output.MemberRoleRepository
-import com.example.mykku.role.domain.entity.Role
 import com.example.mykku.role.exception.RoleErrorCode
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
