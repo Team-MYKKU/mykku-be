@@ -10,6 +10,7 @@ import com.example.mykku.auth.application.dto.LoginResult
 import com.example.mykku.auth.application.port.output.SessionObservationPort
 import com.example.mykku.common.redis.RedisCallBudget
 import com.example.mykku.email.domain.VerificationPurpose
+import com.example.mykku.email.domain.VerificationPurpose.PASSWORD_RESET
 import com.example.mykku.email.exception.EmailAuthException
 import com.example.mykku.email.limit.EmailAuthLimitProperties
 import com.example.mykku.email.limit.SendReservation
@@ -27,6 +28,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionTemplate
 
 @Service
 class EmailAuthService(
@@ -42,7 +44,8 @@ class EmailAuthService(
     private val temporaryPasswordIssuer: TemporaryPasswordIssuer,
     private val temporaryPasswordLimiter: TemporaryPasswordLimiter,
     private val signupVerificationMarker: SignupVerificationMarker,
-    private val sessionObservationPort: SessionObservationPort
+    private val sessionObservationPort: SessionObservationPort,
+    private val transactionTemplate: TransactionTemplate
 ) {
 
     private val log = LoggerFactory.getLogger(EmailAuthService::class.java)
@@ -160,18 +163,51 @@ class EmailAuthService(
     private fun passwordMatches(member: Member, password: String): Boolean =
         member.password != null && passwordEncoder.matches(password, member.password)
 
-    @Transactional
     fun resetPassword(email: String, code: String, newPassword: String) {
-        consumeCode(email, code, VerificationPurpose.PASSWORD_RESET, newBudget())
+        val budget = newBudget()
+        val savedCode = redisVerificationCodeManager.getVerificationCode(email, PASSWORD_RESET.name)
+        val attempt = savedCode?.let { attemptLimiter.begin(VerificationSubject(email, PASSWORD_RESET), it, budget) }
+        val reset = PasswordReset(email, code, newPassword, savedCode, attempt)
+        try {
+            transactionTemplate.executeWithoutResult { resetStoredPassword(reset) }
+        } finally {
+            settleResetAttempt(reset, budget)
+        }
+    }
 
-        val member = memberRepository.findByEmail(email)
+    private fun resetStoredPassword(reset: PasswordReset) {
+        val savedCode = reset.savedCode ?: throw EmailAuthException.verificationCodeExpired()
+        if (reset.attempt?.rejected == true) {
+            throw EmailAuthException.verificationCodeExpired()
+        }
+        if (savedCode != reset.code) {
+            reset.codeMismatched = true
+            throw EmailAuthException.invalidVerificationCode()
+        }
+        redisVerificationCodeManager.deleteVerificationCode(reset.email, PASSWORD_RESET.name)
+        reset.codeConsumed = true
+        changeResetPassword(reset)
+    }
+
+    private fun changeResetPassword(reset: PasswordReset) {
+        val member = memberRepository.findByEmail(reset.email)
             ?.takeUnless { it.hasPlaceholderEmail }
             ?: throw EmailAuthException.invalidEmailOrPassword()
 
-        val encodedPassword = passwordEncoder.encode(newPassword)!!
+        val encodedPassword = passwordEncoder.encode(reset.newPassword)!!
         member.changePassword(encodedPassword)
         memberRepository.save(member)
         sessionObservationPort.credentialChanged(member.id.value, CredentialChange.PASSWORD_RESET)
+    }
+
+    private fun settleResetAttempt(reset: PasswordReset, budget: RedisCallBudget) {
+        val attempt = reset.attempt ?: return
+        if (reset.codeMismatched) {
+            attemptLimiter.fail(attempt, budget)
+        }
+        if (reset.codeConsumed) {
+            attemptLimiter.succeed(attempt, budget)
+        }
     }
 
     fun sendTemporaryPassword(email: String) {

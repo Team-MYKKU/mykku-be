@@ -1,5 +1,6 @@
 package com.example.mykku.email.adapter.input.web
 
+import com.example.mykku.email.adapter.input.web.EmailAuthApi.resetPassword
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.sendCode
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.sendTemporaryPassword
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.uniqueEmail
@@ -7,6 +8,8 @@ import com.example.mykku.email.adapter.input.web.EmailAuthApi.verifyCode
 import com.example.mykku.email.domain.VerificationPurpose
 import com.example.mykku.email.domain.VerificationPurpose.PASSWORD_RESET
 import com.example.mykku.email.domain.VerificationPurpose.SIGNUP
+import com.example.mykku.email.exception.EmailAuthErrorCode.INVALID_VERIFICATION_CODE
+import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.util.CallGate
 import io.restassured.response.Response
 import org.assertj.core.api.Assertions.assertThat
@@ -82,6 +85,54 @@ class EmailAuthConnectionHoldTest : EmailAuthConnectionTestSupport() {
         assertThat(storedCode(email, purpose)).isNull()
     }
 
+    @Test
+    fun `reset-password는 한도용 Redis에 시도를 기록하는 동안 Hikari active 커넥션이 0이고 응답은 그대로 200이다`() {
+        val member = resetTarget()
+        val gate = CallGate()
+
+        val (activeWhileWaiting, response) = withLimitRedisCallHeld(GET_SCRIPT, 1, gate) {
+            activeWhileHeld(gate) { resetPassword(email, RESET_CODE, NEW_PASSWORD) }
+        }
+
+        assertThat(activeWhileWaiting).isZero()
+        assertBody(response, 200, RESET_BODY)
+        assertThat(passwordEncoder.matches(NEW_PASSWORD, storedPassword(member))).isTrue()
+    }
+
+    @Test
+    fun `reset-password는 틀린 코드의 실패를 한도용 Redis에 기록하는 동안 Hikari active 커넥션이 0이고 응답은 그대로 400 EM102다`() {
+        val member = resetTarget()
+        val gate = CallGate()
+
+        val (activeWhileWaiting, response) = withLimitRedisCallHeld(GET_SCRIPT, 2, gate) {
+            activeWhileHeld(gate) { resetPassword(email, EmailAuthApi.wrongCodeFor(RESET_CODE), NEW_PASSWORD) }
+        }
+
+        assertThat(activeWhileWaiting).isZero()
+        response.assertError(INVALID_VERIFICATION_CODE)
+        assertThat(storedPassword(member)).isEqualTo(member.password)
+    }
+
+    @Test
+    fun `reset-password는 맞은 코드의 시도 기록을 한도용 Redis에서 지우는 동안 Hikari active 커넥션이 0이고 응답은 그대로 200이다`() {
+        resetTarget()
+        val gate = CallGate()
+
+        val (activeWhileWaiting, response) = withLimitRedisCallHeld(GET_KEYS, 1, gate) {
+            activeWhileHeld(gate) { resetPassword(email, RESET_CODE, NEW_PASSWORD) }
+        }
+
+        assertThat(activeWhileWaiting).isZero()
+        assertBody(response, 200, RESET_BODY)
+        assertThat(storedCode(email, PASSWORD_RESET)).isNull()
+    }
+
+    private fun resetTarget(): MemberJpaEntity {
+        val member = createAndSaveEmailMember(email, passwordEncoder.encode(OLD_PASSWORD)!!)
+        seedCode(email, PASSWORD_RESET, RESET_CODE)
+        return member
+    }
+
     private fun activeWhileMailHeld(request: () -> Response): Pair<Int, Response> {
         recordingEmailSender.delayNext(MAIL_HOLD)
         val pending = CompletableFuture.supplyAsync({ request() }, requests)
@@ -99,6 +150,8 @@ class EmailAuthConnectionHoldTest : EmailAuthConnectionTestSupport() {
     }
 
     private companion object {
+        const val RESET_CODE = "482915"
+        const val NEW_PASSWORD = "newPassword123!"
         const val TIMEOUT_SECONDS = 20L
         val MAIL_HOLD: Duration = Duration.ofSeconds(1)
         val POLL: Duration = Duration.ofMillis(5)

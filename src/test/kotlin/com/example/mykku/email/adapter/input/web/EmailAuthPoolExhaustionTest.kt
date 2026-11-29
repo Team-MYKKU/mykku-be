@@ -2,6 +2,7 @@ package com.example.mykku.email.adapter.input.web
 
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.login
+import com.example.mykku.email.adapter.input.web.EmailAuthApi.resetPassword
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.sendCode
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.sendTemporaryPassword
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.uniqueEmail
@@ -19,6 +20,8 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -44,6 +47,19 @@ class EmailAuthPoolExhaustionTest : EmailAuthConnectionTestSupport() {
         assertThat(storedCode(email, SIGNUP)).isNull()
         assertThat(recordingEmailSender.sentCodes).isEmpty()
         assertThat(limitKeys()).isEmpty()
+    }
+
+    @ParameterizedTest(name = "코드 {0}")
+    @ValueSource(strings = [RESET_CODE, WRONG_RESET_CODE])
+    fun `풀이 고갈되면 reset-password는 코드가 맞든 틀리든 지금처럼 500 C402이고 저장 코드와 비밀번호가 그대로다`(code: String) {
+        val member = createAndSaveEmailMember(email, passwordEncoder.encode(OLD_PASSWORD)!!)
+        seedCode(email, PASSWORD_RESET, RESET_CODE)
+
+        val response = whileConnectionsExhausted { resetPassword(email, code, NEW_PASSWORD) }
+
+        response.assertError(CommonErrorCode.INTERNAL_SERVER_ERROR)
+        assertThat(storedCode(email, PASSWORD_RESET)).isEqualTo(RESET_CODE)
+        assertThat(storedPassword(member)).isEqualTo(member.password)
     }
 
     @Test
@@ -141,6 +157,9 @@ class EmailAuthPoolExhaustionTest : EmailAuthConnectionTestSupport() {
         const val PREVIOUS_CODE = "previous"
         const val SIX_DIGITS = "\\d{6}"
         const val ANY_CODE = "123456"
+        const val RESET_CODE = "482915"
+        const val WRONG_RESET_CODE = "482916"
+        const val NEW_PASSWORD = "newPassword123!"
         const val TIMEOUT_SECONDS = 20L
     }
 }
