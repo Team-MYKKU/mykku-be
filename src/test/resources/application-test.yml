@@ -10,12 +10,6 @@ spring:
   jackson:
     deserialization:
       accept-float-as-int: false
-  jackson2:
-    deserialization:
-      accept-float-as-int: false
-  http:
-    converters:
-      preferred-json-mapper: jackson2
   config:
     activate:
       on-profile: test
