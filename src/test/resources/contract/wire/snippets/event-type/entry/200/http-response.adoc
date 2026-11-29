@@ -1,0 +1,19 @@
+[source,http,options="nowrap"]
+----
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "message" : "응모를 완료했습니다.",
+  "data" : {
+    "eventId" : 14,
+    "type" : "ENTRY",
+    "isInProgress" : true,
+    "attendance" : null,
+    "entry" : {
+      "hasEntered" : true,
+      "isEnterable" : false
+    }
+  }
+}
+----
