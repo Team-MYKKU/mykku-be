@@ -7,6 +7,7 @@ import com.example.mykku.notification.adapter.output.persistence.repository.Noti
 import com.example.mykku.notification.domain.vo.NotificationType
 import io.restassured.RestAssured
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.hasSize
 import org.junit.jupiter.api.DisplayName
@@ -34,6 +35,18 @@ class NotificationControllerTest : BaseControllerTest() {
             )
         )
     }
+
+    private fun createOtherReceiverNotification(sender: MemberJpaEntity): NotificationJpaEntity {
+        val otherReceiver = createAndSaveMember(
+            memberId = "otherReceiver",
+            email = "other-receiver@example.com",
+            socialId = "otherReceiver1"
+        )
+        return createNotification(NotificationType.FEED_LIKE, sender, otherReceiver, "다른 수신자의 읽지 않은 알림")
+    }
+
+    private fun isReadInDb(notification: NotificationJpaEntity): Boolean =
+        notificationJpaRepository.findById(notification.id!!).get().isRead
 
     @Test
     @DisplayName("알림 목록 조회 - 정상 케이스")
@@ -93,12 +106,13 @@ class NotificationControllerTest : BaseControllerTest() {
         readNotification.markAsRead()
         notificationJpaRepository.save(readNotification)
 
-        createNotification(
+        val unreadNotification = createNotification(
             type = NotificationType.FEED_COMMENT,
             sender = sender,
             receiver = receiver,
             content = "읽지 않은 알림"
         )
+        createOtherReceiverNotification(sender)
 
         val authHeader = getBearerToken(receiver.id)
 
@@ -110,6 +124,7 @@ class NotificationControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("message", equalTo("읽지 않은 알림 목록을 성공적으로 조회했습니다."))
             .body("data.content", hasSize<Any>(1))
+            .body("data.content.id", containsInAnyOrder(unreadNotification.id!!.toInt()))
     }
 
     @Test
@@ -130,6 +145,7 @@ class NotificationControllerTest : BaseControllerTest() {
             receiver = receiver,
             content = "알림2"
         )
+        createOtherReceiverNotification(sender)
 
         val authHeader = getBearerToken(receiver.id)
 
@@ -200,18 +216,19 @@ class NotificationControllerTest : BaseControllerTest() {
         val sender = createAndSaveMember(memberId = "sender", email = "sender@example.com", socialId = "sender1")
         val receiver = createAndSaveMember(memberId = "receiver", email = "receiver@example.com", socialId = "receiver1")
 
-        createNotification(
+        val first = createNotification(
             type = NotificationType.FEED_LIKE,
             sender = sender,
             receiver = receiver,
             content = "알림1"
         )
-        createNotification(
+        val second = createNotification(
             type = NotificationType.FEED_COMMENT,
             sender = sender,
             receiver = receiver,
             content = "알림2"
         )
+        val otherReceiverNotification = createOtherReceiverNotification(sender)
 
         val authHeader = getBearerToken(receiver.id)
 
@@ -225,6 +242,8 @@ class NotificationControllerTest : BaseControllerTest() {
 
         val unreadCount = notificationJpaRepository.countByReceiverIdAndIsRead(receiver.id, false)
         assertThat(unreadCount).isEqualTo(0L)
+        assertThat(listOf(first, second).map { isReadInDb(it) }).containsExactly(true, true)
+        assertThat(isReadInDb(otherReceiverNotification)).isFalse()
     }
 
     @Test
