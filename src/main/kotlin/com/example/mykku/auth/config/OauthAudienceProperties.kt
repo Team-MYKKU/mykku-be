@@ -5,7 +5,7 @@ import org.springframework.boot.convert.DurationUnit
 import java.time.Duration
 import java.time.temporal.ChronoUnit
 
-@ConfigurationProperties(prefix = "oauth.audience")
+@ConfigurationProperties(prefix = "oauth.audience", ignoreInvalidFields = true)
 class OauthAudienceProperties {
     var google = Google()
     var kakao = Kakao()

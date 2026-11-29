@@ -3,7 +3,7 @@ package com.example.mykku.email.limit
 import org.springframework.boot.context.properties.ConfigurationProperties
 import java.time.Duration
 
-@ConfigurationProperties(prefix = "email-auth.limit")
+@ConfigurationProperties(prefix = "email-auth.limit", ignoreInvalidFields = true)
 class EmailAuthLimitProperties {
     var enforce: Boolean = false
     var redisBudget: Duration = Duration.ofSeconds(1)

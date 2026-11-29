@@ -5,7 +5,7 @@ import org.springframework.boot.convert.DurationUnit
 import java.time.Duration
 import java.time.temporal.ChronoUnit
 
-@ConfigurationProperties(prefix = "oauth.apple-jwks")
+@ConfigurationProperties(prefix = "oauth.apple-jwks", ignoreInvalidFields = true)
 class AppleJwksProperties {
 
     @field:DurationUnit(ChronoUnit.DAYS)
