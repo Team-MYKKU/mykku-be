@@ -19,6 +19,7 @@ import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDateTime
 
 @DisplayName("수상작 목록·상세 상태 필터·순위·대표 이미지 통합 테스트")
@@ -35,6 +36,9 @@ class ContestWinnersOrderControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var feedJpaRepository: FeedJpaRepository
+
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
 
     @Test
     @DisplayName(
@@ -104,6 +108,23 @@ class ContestWinnersOrderControllerTest : BaseControllerTest() {
         requestWinners()
             .statusCode(200)
             .body("data.contests[0].winners[0].feedImageUrl", equalTo(contest.thumbnailUrl))
+        requestWinnerDetail(contest.id!!.toInt())
+            .statusCode(200)
+            .body("data.winners[0].feedImageUrl", equalTo(""))
+    }
+
+    @Test
+    @DisplayName(
+        "수상작 목록·상세 조회 - 썸네일이 빈 문자열인 콘테스트(V18 마이그레이션 전에 만든 행)의 " +
+            "이미지 없는 수상 피드는 목록과 상세 모두 feedImageUrl이 빈 문자열이다"
+    )
+    fun `getContestsWithWinners·getContestWinnerDetail - 썸네일이 빈 문자열이면 목록과 상세 모두 빈 문자열이다`() {
+        val contest = saveContestWithOneWinner("legacy", ContestStatusType.WINNER_SELECTED, authorIndex = 1)
+        jdbcTemplate.update("UPDATE contest SET thumbnail_url = '' WHERE id = ?", contest.id)
+
+        requestWinners()
+            .statusCode(200)
+            .body("data.contests[0].winners[0].feedImageUrl", equalTo(""))
         requestWinnerDetail(contest.id!!.toInt())
             .statusCode(200)
             .body("data.winners[0].feedImageUrl", equalTo(""))
