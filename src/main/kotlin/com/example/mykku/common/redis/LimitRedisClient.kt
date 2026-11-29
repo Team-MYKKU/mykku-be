@@ -55,7 +55,9 @@ class LimitRedisClient(private val redisson: RedissonClient) {
     }
 
     private companion object {
-        const val BUDGET_EXHAUSTED = "한도용 Redis 대기 예산을 다 써서 호출하지 않고 한도 없이 진행합니다: operation={}, target={}"
-        const val CALL_FAILED = "한도용 Redis 호출이 실패해 한도 없이 진행합니다: operation={}, target={}, cause={}"
+        const val BUDGET_EXHAUSTED =
+            "요청당 한도용 Redis 대기 합계 예산을 다 써서 이 연산을 건너뛰고 요청을 계속합니다: operation={}, target={}"
+        const val CALL_FAILED =
+            "한도용 Redis 호출이 실패해 이 연산의 결과 없이 요청을 계속합니다: operation={}, target={}, cause={}"
     }
 }

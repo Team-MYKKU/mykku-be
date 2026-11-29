@@ -27,8 +27,8 @@ class LimitRedisClientTest {
 
         assertThat(result).isNull()
         assertThat(warnings).singleElement().asString()
-            .contains(OPERATION, TARGET, "cause=")
-            .doesNotContain(SECRET_KEY, SECRET_EMAIL)
+            .contains(OPERATION, TARGET, "cause=", "이 연산의 결과 없이")
+            .doesNotContain(SECRET_KEY, SECRET_EMAIL, NOT_LIMITED)
     }
 
     @Test
@@ -84,7 +84,9 @@ class LimitRedisClientTest {
 
         assertThat(result).isNull()
         assertThat(called).isFalse()
-        assertThat(warnings).singleElement().asString().contains("예산", OPERATION, TARGET)
+        assertThat(warnings).singleElement().asString()
+            .contains("Redis 대기 합계 예산", "이 연산을 건너뛰고", OPERATION, TARGET)
+            .doesNotContain(NOT_LIMITED)
     }
 
     @Test
@@ -144,6 +146,7 @@ class LimitRedisClientTest {
         const val SECRET_EMAIL = "victim@example.com"
         const val SECRET_KEY = "email-auth:limit:attempt:SIGNUP:$SECRET_EMAIL"
         const val VALUE = "counted"
+        const val NOT_LIMITED = "한도 없이"
         val ONE_SECOND: Duration = Duration.ofSeconds(1)
         val SHORT_TIMEOUT: Duration = Duration.ofMillis(300)
         val LONG_TIMEOUT: Duration = Duration.ofSeconds(30)
