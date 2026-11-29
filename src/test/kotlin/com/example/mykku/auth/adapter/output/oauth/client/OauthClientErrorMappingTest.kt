@@ -1,5 +1,6 @@
 package com.example.mykku.auth.adapter.output.oauth.client
 
+import com.example.mykku.auth.config.RestClientConfig
 import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.auth.exception.AuthException
 import com.example.mykku.member.domain.vo.SocialProvider
@@ -13,6 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.MethodSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
@@ -25,13 +27,12 @@ import org.springframework.test.web.client.match.MockRestRequestMatchers.request
 import org.springframework.test.web.client.response.MockRestResponseCreators.withException
 import org.springframework.test.web.client.response.MockRestResponseCreators.withRawStatus
 import org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess
-import org.springframework.web.client.RestClient
 import java.io.IOException
 
 @DisplayName("Google·Kakao·Naver OAuth 클라이언트 요청과 오류 매핑 단위 테스트")
 class OauthClientErrorMappingTest {
 
-    private val builder = RestClient.builder()
+    private val builder = RestClientConfig().restClient().mutate()
     private val server = MockRestServiceServer.bindTo(builder).build()
     private val restClient = builder.build()
 
@@ -114,6 +115,16 @@ class OauthClientErrorMappingTest {
         expectUserInfo(SocialProvider.NAVER, json(naverBody(resultCode = "024")))
 
         assertRejected(SocialProvider.NAVER, AuthErrorCode.OAUTH_USER_INFO_FAILED)
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["""{"properties":{"nickname":"카카오"}}""", """{"id":null,"properties":{"nickname":"카카오"}}"""])
+    fun `현재 동작 - Kakao 응답에 id가 없거나 null이면 오류 없이 id 0으로 읽는다`(body: String) {
+        expectUserInfo(SocialProvider.KAKAO, withSuccess(body, MediaType.APPLICATION_JSON))
+
+        val result = KakaoOauthClient(restClient).verifyAndGetUserInfo(TOKEN)
+
+        assertThat(result.id).isEqualTo(0L)
     }
 
     @Test

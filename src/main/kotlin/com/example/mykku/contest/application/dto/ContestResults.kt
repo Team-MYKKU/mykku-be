@@ -47,7 +47,7 @@ data class PagedContestsResult(
     val isLast: Boolean
 ) {
     companion object {
-        fun <T> of(page: Page<T>, content: List<ContestListResult>): PagedContestsResult {
+        fun <T : Any> of(page: Page<T>, content: List<ContestListResult>): PagedContestsResult {
             return PagedContestsResult(
                 content = content,
                 page = page.number,
@@ -141,7 +141,7 @@ data class PagedContestParticipantsResult(
     val isLast: Boolean
 ) {
     companion object {
-        fun <T> of(page: Page<T>, content: List<ContestParticipantResult>): PagedContestParticipantsResult {
+        fun <T : Any> of(page: Page<T>, content: List<ContestParticipantResult>): PagedContestParticipantsResult {
             return PagedContestParticipantsResult(
                 content = content,
                 page = page.number,

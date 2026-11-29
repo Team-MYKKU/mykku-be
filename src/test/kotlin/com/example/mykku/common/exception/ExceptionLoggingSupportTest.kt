@@ -74,14 +74,15 @@ class ExceptionLoggingSupportTest {
 
     @Test
     fun `4xx 상태를 지정한 프레임워크 예외는 WARN 레벨로 스택트레이스 없이 기록한다`() {
-        val exception = NoResourceFoundException(HttpMethod.GET, ".env")
+        val exception = NoResourceFoundException(HttpMethod.GET, "/.env", ".env")
 
         ExceptionLoggingSupport.logException(logger, exception, HttpStatus.NOT_FOUND)
 
         val event = appender.list.single()
         assertThat(event.level).isEqualTo(Level.WARN)
         assertThat(event.throwableProxy).isNull()
-        assertThat(event.formattedMessage).isEqualTo("[abcd1234] NoResourceFoundException: No static resource .env.")
+        assertThat(event.formattedMessage)
+            .isEqualTo("[abcd1234] NoResourceFoundException: No static resource .env for request '/.env'.")
     }
 
     @Test

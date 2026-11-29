@@ -353,13 +353,13 @@ class FeedUpdateControllerTest : BaseControllerTest() {
     )
 
     private fun tagTitles(feedId: Long): List<String> =
-        jdbcTemplate.queryForList(SELECT_TAG_TITLES, String::class.java, feedId)
+        jdbcTemplate.queryForList(SELECT_TAG_TITLES, String::class.java, feedId).requireNoNulls()
 
     private fun imageIds(feedId: Long): List<Long> =
-        jdbcTemplate.queryForList(SELECT_IMAGE_IDS, Long::class.java, feedId)
+        jdbcTemplate.queryForList(SELECT_IMAGE_IDS, Long::class.java, feedId).requireNoNulls()
 
     private fun imageUrls(feedId: Long): List<String> =
-        jdbcTemplate.queryForList(SELECT_IMAGE_URLS, String::class.java, feedId)
+        jdbcTemplate.queryForList(SELECT_IMAGE_URLS, String::class.java, feedId).requireNoNulls()
 
     private fun imageRows(feedId: Long): List<List<Any>> =
         jdbcTemplate.query(SELECT_IMAGE_ROWS, RowMapper { rs, _ -> imageRow(rs) }, feedId)

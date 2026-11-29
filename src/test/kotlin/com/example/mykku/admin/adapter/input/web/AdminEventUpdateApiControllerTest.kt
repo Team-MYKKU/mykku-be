@@ -369,7 +369,7 @@ class AdminEventUpdateApiControllerTest : BaseControllerTest() {
             "SELECT url FROM event_image WHERE event_id = ? ORDER BY order_index",
             String::class.java,
             eventId
-        )
+        ).requireNoNulls()
     }
 
     companion object {

@@ -118,6 +118,6 @@ class AdminDailyMessageDeleteApiControllerTest : BaseControllerTest() {
         return jdbcTemplate.queryForList(
             "SELECT daily_message_comment_id FROM like_daily_message_comment",
             Long::class.java
-        )
+        ).requireNoNulls()
     }
 }

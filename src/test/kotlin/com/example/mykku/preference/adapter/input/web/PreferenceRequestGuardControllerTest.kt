@@ -114,7 +114,7 @@ class PreferenceRequestGuardControllerTest : BaseControllerTest() {
     }
 
     private fun storedValues(kind: PreferenceKind): List<String> =
-        jdbcTemplate.queryForList(kind.storedValuesSql, String::class.java, member.id)
+        jdbcTemplate.queryForList(kind.storedValuesSql, String::class.java, member.id).requireNoNulls()
 
     enum class TokenCase { NONE, OTHER_SECRET, EXPIRED, REFRESH, NO_BEARER_PREFIX }
 

@@ -187,6 +187,6 @@ class EventEntryWinnerFlowTest : BaseControllerTest() {
             "SELECT member_id FROM event_entry WHERE event_id = ?",
             Long::class.javaObjectType,
             event.id
-        )
+        ).requireNoNulls()
     }
 }

@@ -151,6 +151,7 @@ class LikeConcurrentRegistrationControllerTest : BaseControllerTest() {
 
     private fun likeIdsOf(likeTable: String): List<Long> =
         jdbcTemplate.queryForList("SELECT id FROM $likeTable WHERE member_id = ?", Long::class.java, liker.id)
+            .requireNoNulls()
 
     private fun createMember(memberId: String): MemberJpaEntity =
         createAndSaveMember(memberId = memberId, email = "$memberId@example.com", socialId = memberId)

@@ -333,13 +333,13 @@ class FeedCreateControllerTest : BaseControllerTest() {
         jdbcTemplate.queryForObject("SELECT COUNT(*) FROM $table", Int::class.java)!!
 
     private fun tagTitles(feedId: Long): List<String> =
-        jdbcTemplate.queryForList(SELECT_TAG_TITLES, String::class.java, feedId)
+        jdbcTemplate.queryForList(SELECT_TAG_TITLES, String::class.java, feedId).requireNoNulls()
 
     private fun imageIds(feedId: Long): List<Long> =
-        jdbcTemplate.queryForList(SELECT_IMAGE_IDS, Long::class.java, feedId)
+        jdbcTemplate.queryForList(SELECT_IMAGE_IDS, Long::class.java, feedId).requireNoNulls()
 
     private fun imageUrls(feedId: Long): List<String> =
-        jdbcTemplate.queryForList(SELECT_IMAGE_URLS, String::class.java, feedId)
+        jdbcTemplate.queryForList(SELECT_IMAGE_URLS, String::class.java, feedId).requireNoNulls()
 
     companion object {
         private const val NON_EXISTENT_BOARD_ID = 99999L

@@ -45,7 +45,7 @@ data class PagedEventsResult(
     val isLast: Boolean
 ) {
     companion object {
-        fun <T> of(page: Page<T>, content: List<EventListResult>): PagedEventsResult {
+        fun <T : Any> of(page: Page<T>, content: List<EventListResult>): PagedEventsResult {
             return PagedEventsResult(
                 content = content,
                 page = page.number,

@@ -2,11 +2,20 @@ server:
   servlet:
     session:
       tracking-modes: cookie
+  tomcat:
+    max-locale-count: -1
+    max-parameter-count: 10000
 
 spring:
   jackson:
     deserialization:
       accept-float-as-int: false
+  jackson2:
+    deserialization:
+      accept-float-as-int: false
+  http:
+    converters:
+      preferred-json-mapper: jackson2
   config:
     activate:
       on-profile: test
@@ -63,3 +72,9 @@ aws:
 
 admin:
   token: "test-admin-token"
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true

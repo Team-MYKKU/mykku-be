@@ -184,7 +184,7 @@ class AdminEventCrossEventIsolationTest : BaseControllerTest() {
     private fun rowIdsOf(eventId: Long): Map<String, List<Long>> {
         return EVENT_KEY_COLUMNS.mapValues { (table, keyColumn) ->
             val sql = "SELECT id FROM $table WHERE $keyColumn = ? ORDER BY id"
-            jdbcTemplate.queryForList(sql, Long::class.java, eventId)
+            jdbcTemplate.queryForList(sql, Long::class.java, eventId).requireNoNulls()
         }
     }
 
@@ -211,7 +211,7 @@ class AdminEventCrossEventIsolationTest : BaseControllerTest() {
             "SELECT url FROM event_image WHERE event_id = ? ORDER BY order_index",
             String::class.java,
             eventId
-        )
+        ).requireNoNulls()
     }
 
     companion object {

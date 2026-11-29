@@ -21,7 +21,7 @@ object MigratedRoleNames {
         dataSource.connection.use { ForkSchema(it).recreate(schema, likeSchema = forkSchema) }
         try {
             Flyway.configure().dataSource(dataSource).schemas(schema).locations(MIGRATIONS).load().migrate()
-            return jdbc.queryForList("SELECT name FROM `$schema`.role", String::class.java)
+            return jdbc.queryForList("SELECT name FROM `$schema`.role", String::class.java).requireNoNulls()
         } finally {
             jdbc.execute("DROP DATABASE IF EXISTS `$schema`")
         }

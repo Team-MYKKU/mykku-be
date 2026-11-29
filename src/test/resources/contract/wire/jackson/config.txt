@@ -1,10 +1,10 @@
 # 라이브러리 버전
-jackson-core 2.21.4
-jackson-databind 2.21.4
-jackson-module-kotlin 2.21.4
-jackson-datatype-jsr310 2.21.4
-jackson-datatype-jdk8 2.21.4
-jackson-module-parameter-names 2.21.4
+jackson-core 2.21.8
+jackson-databind 2.21.8
+jackson-module-kotlin 2.21.8
+jackson-datatype-jsr310 2.21.8
+jackson-datatype-jdk8 2.21.8
+jackson-module-parameter-names 2.21.8
 
 # 등록 모듈
 Spring Data Geo Mixins
@@ -12,8 +12,8 @@ com.fasterxml.jackson.datatype.jdk8.Jdk8Module
 com.fasterxml.jackson.module.kotlin.KotlinModule
 jackson-datatype-jsr310
 jackson-module-parameter-names
-org.springframework.boot.jackson.JsonComponentModule
-org.springframework.boot.jackson.JsonMixinModule
+org.springframework.boot.jackson2.JsonComponentModule
+org.springframework.boot.jackson2.JsonMixinModule
 org.springframework.data.web.config.SpringDataJacksonConfiguration$PageModule
 
 # 포함 규칙·명명·날짜

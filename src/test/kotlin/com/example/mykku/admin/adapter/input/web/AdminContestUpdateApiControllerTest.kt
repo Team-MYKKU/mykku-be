@@ -257,7 +257,7 @@ class AdminContestUpdateApiControllerTest : BaseControllerTest() {
             "SELECT title FROM contest_tag WHERE contest_id = ?",
             String::class.java,
             contestId
-        )
+        ).requireNoNulls()
     }
 
     private fun imageUrlsOf(contestId: Long): List<String> {
@@ -265,7 +265,7 @@ class AdminContestUpdateApiControllerTest : BaseControllerTest() {
             "SELECT url FROM contest_image WHERE contest_id = ? ORDER BY order_index",
             String::class.java,
             contestId
-        )
+        ).requireNoNulls()
     }
 
     companion object {

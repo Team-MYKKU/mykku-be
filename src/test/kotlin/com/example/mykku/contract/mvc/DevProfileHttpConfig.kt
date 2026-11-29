@@ -73,6 +73,8 @@ class DevProfileHttpConfig(
         val PREFIXES = listOf(
             "server.",
             "spring.jackson.",
+            "spring.jackson2.",
+            "spring.http.",
             "spring.mvc.",
             "spring.web.",
             "spring.servlet.",

@@ -7,18 +7,23 @@ import com.example.mykku.contract.dump.DumpSections
 import com.example.mykku.contract.dump.MvcBeans
 import com.example.mykku.contract.support.HandlerCatalog
 import org.springframework.boot.SpringBootVersion
-import org.springframework.boot.autoconfigure.data.web.SpringDataWebProperties
-import org.springframework.boot.autoconfigure.web.ServerProperties
 import org.springframework.boot.autoconfigure.web.WebProperties
-import org.springframework.boot.autoconfigure.web.servlet.MultipartProperties
-import org.springframework.boot.autoconfigure.web.servlet.WebMvcProperties
+import org.springframework.boot.data.autoconfigure.web.DataWebProperties
+import org.springframework.boot.servlet.autoconfigure.MultipartProperties
+import org.springframework.boot.servlet.autoconfigure.ServletEncodingProperties
+import org.springframework.boot.tomcat.autoconfigure.TomcatServerProperties
+import org.springframework.boot.web.server.autoconfigure.ServerProperties
+import org.springframework.boot.webmvc.autoconfigure.WebMvcProperties
 import org.springframework.context.ApplicationContext
 import org.springframework.core.Ordered
 import org.springframework.core.SpringVersion
 import org.springframework.core.annotation.AnnotationAwareOrderComparator
 import org.springframework.http.converter.AbstractHttpMessageConverter
 import org.springframework.data.web.ProjectingJackson2HttpMessageConverter
+import org.springframework.data.web.ProjectingJacksonHttpMessageConverter
 import org.springframework.http.converter.HttpMessageConverter
+import org.springframework.http.server.PathContainer
+import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.web.accept.ContentNegotiationManager
 import org.springframework.web.accept.ContentNegotiationStrategy
 import org.springframework.web.accept.FixedContentNegotiationStrategy
@@ -27,8 +32,11 @@ import org.springframework.web.filter.CharacterEncodingFilter
 import org.springframework.web.multipart.MultipartResolver
 import org.springframework.web.servlet.HandlerExceptionResolver
 import org.springframework.web.servlet.handler.HandlerExceptionResolverComposite
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+import org.springframework.web.util.ServletRequestPathUtils
+import org.springframework.web.util.UrlPathHelper
 
 class MvcConfigDump(private val context: ApplicationContext) {
 
@@ -48,7 +56,7 @@ class MvcConfigDump(private val context: ApplicationContext) {
     private fun servletSections(): List<String> = listOf(
         section("multipart", multipart()),
         section("CharacterEncodingFilter", characterEncoding()),
-        section("ServerProperties", PropertyPaths.render("server", bean<ServerProperties>(), SERVER_PATHS)),
+        section("ServerProperties", serverProperties()),
         section("WebMvcProperties", PropertyPaths.render("spring.mvc", bean<WebMvcProperties>(), MVC_PATHS)),
         section("WebProperties", PropertyPaths.render("spring.web", bean<WebProperties>(), WEB_PATHS)),
         section("SpringDataWebProperties", PropertyPaths.render("spring.data.web", dataWebProperties(), DATA_WEB_PATHS))
@@ -62,10 +70,13 @@ class MvcConfigDump(private val context: ApplicationContext) {
     )
 
     private fun converters(converters: List<HttpMessageConverter<*>>): List<String> =
-        converters.filterNot { it is ProjectingJackson2HttpMessageConverter }.mapIndexed { index, converter ->
+        converters.filterNot { isTestOnlyConverter(it) }.mapIndexed { index, converter ->
             val charset = (converter as? AbstractHttpMessageConverter<*>)?.defaultCharset?.name() ?: "-"
             "${index + 1} ${converter.javaClass.simpleName} types=${converter.supportedMediaTypes} charset=$charset"
         }
+
+    private fun isTestOnlyConverter(converter: HttpMessageConverter<*>): Boolean =
+        converter is ProjectingJackson2HttpMessageConverter || converter is ProjectingJacksonHttpMessageConverter
 
     private fun typeConverters(): List<String> {
         val mapping = context.getBean("requestMappingHandlerMapping", RequestMappingHandlerMapping::class.java)
@@ -76,7 +87,15 @@ class MvcConfigDump(private val context: ApplicationContext) {
     private fun adapterConverters(): List<HttpMessageConverter<*>> =
         bean<RequestMappingHandlerAdapter>().messageConverters
 
-    private fun dataWebProperties(): SpringDataWebProperties = bean()
+    private fun dataWebProperties(): DataWebProperties = bean()
+
+    private fun serverProperties(): List<String> =
+        PropertyPaths.render("server", bean<ServerProperties>(), SERVER_HEAD_PATHS) +
+            PropertyPaths.render("spring.servlet.encoding", bean<ServletEncodingProperties>(), ENCODING_PATHS) +
+            PropertyPaths.render("server", bean<ServerProperties>(), SERVER_PATHS) +
+            PropertyPaths.render("spring.web", bean<WebProperties>(), ERROR_PATHS) +
+            PropertyPaths.render("server", bean<ServerProperties>(), SERVER_TAIL_PATHS) +
+            PropertyPaths.render("server.tomcat", bean<TomcatServerProperties>(), TOMCAT_PATHS)
 
     private fun exceptionConverters(): List<HttpMessageConverter<*>> =
         MvcBeans.exceptionHandlerResolver(
@@ -99,16 +118,32 @@ class MvcConfigDump(private val context: ApplicationContext) {
         else -> "strategy ${strategy.javaClass.simpleName}"
     }
 
-    @Suppress("DEPRECATION")
     private fun pathMatching(): List<String> {
         val mapping = context.getBean("requestMappingHandlerMapping", RequestMappingHandlerMapping::class.java)
         return listOf(
             "uses-path-patterns=${mapping.usesPathPatterns()}",
             "case-sensitive=${mapping.patternParser?.isCaseSensitive}",
-            "match-optional-trailing-separator=${mapping.patternParser?.isMatchOptionalTrailingSeparator}",
-            "trailing-slash-match=${mapping.useTrailingSlashMatch()}",
+            "match-optional-trailing-separator=${matchesTrailingSeparator(mapping)}",
+            "trailing-slash-match=${matchesTrailingSlash(mapping)}",
             "path-prefixes=${mapping.pathPrefixes.keys.sorted()}"
         )
+    }
+
+    private fun matchesTrailingSeparator(mapping: RequestMappingHandlerMapping): Boolean? {
+        val pattern = mapping.patternParser?.parse(TRAILING_PROBE) ?: return null
+        check(pattern.matches(PathContainer.parsePath(TRAILING_PROBE))) { PROBE_CONTROL_FAILED }
+        return pattern.matches(PathContainer.parsePath("$TRAILING_PROBE/"))
+    }
+
+    private fun matchesTrailingSlash(mapping: RequestMappingHandlerMapping): Boolean {
+        val info = RequestMappingInfo.paths(TRAILING_PROBE).options(mapping.builderConfiguration).build()
+        check(info.getMatchingCondition(probeRequest(TRAILING_PROBE)) != null) { PROBE_CONTROL_FAILED }
+        return info.getMatchingCondition(probeRequest("$TRAILING_PROBE/")) != null
+    }
+
+    private fun probeRequest(path: String): MockHttpServletRequest = MockHttpServletRequest("GET", path).also {
+        ServletRequestPathUtils.parseAndCache(it)
+        UrlPathHelper.defaultInstance.resolveAndCacheLookupPath(it)
     }
 
     private fun exceptionResolvers(): List<String> = context.getBeansOfType(HandlerExceptionResolver::class.java).values
@@ -146,23 +181,33 @@ class MvcConfigDump(private val context: ApplicationContext) {
     private fun section(title: String, lines: List<String>): String = DumpSections.render(title, lines)
 
     private companion object {
-        const val TEST_ONLY_CONVERTER_NOTE = "테스트 클래스패스 전용 ProjectingJackson2HttpMessageConverter 제외"
+        const val TRAILING_PROBE = "/contract-trailing-slash-probe"
+        const val PROBE_CONTROL_FAILED = "뒤 슬래시 프로브의 기준 경로가 자기 자신과 맞지 않습니다"
+        const val TEST_ONLY_CONVERTER_NOTE =
+            "테스트 클래스패스 전용 ProjectingJackson2HttpMessageConverter·ProjectingJacksonHttpMessageConverter 제외"
+        val SERVER_HEAD_PATHS = listOf("servlet.context-path")
+        val ENCODING_PATHS = listOf("charset", "force", "force-request", "force-response")
         val SERVER_PATHS = listOf(
-            "servlet.context-path", "servlet.encoding.charset", "servlet.encoding.force",
-            "servlet.encoding.force-request", "servlet.encoding.force-response", "servlet.encoding.mapping",
+            "servlet.encoding.mapping",
             "servlet.session.timeout", "servlet.session.tracking-modes", "servlet.session.cookie.name",
             "servlet.session.cookie.domain", "servlet.session.cookie.path", "servlet.session.cookie.http-only",
             "servlet.session.cookie.secure", "servlet.session.cookie.max-age", "servlet.session.cookie.same-site",
-            "servlet.session.cookie.partitioned", "error.path", "error.include-exception", "error.include-stacktrace",
-            "error.include-message", "error.include-binding-errors", "error.include-path", "error.whitelabel.enabled",
+            "servlet.session.cookie.partitioned"
+        )
+        val ERROR_PATHS = listOf(
+            "error.path", "error.include-exception", "error.include-stacktrace", "error.include-message",
+            "error.include-binding-errors", "error.include-path", "error.whitelabel.enabled"
+        )
+        val SERVER_TAIL_PATHS = listOf(
             "compression.enabled", "compression.mime-types", "compression.excluded-user-agents",
             "compression.min-response-size", "http2.enabled", "max-http-request-header-size",
-            "forward-headers-strategy", "server-header", "tomcat.uri-encoding", "tomcat.max-http-form-post-size",
-            "tomcat.max-swallow-size", "tomcat.max-http-response-header-size", "tomcat.relaxed-path-chars",
-            "tomcat.relaxed-query-chars", "tomcat.redirect-context-root", "tomcat.use-relative-redirects",
-            "tomcat.remoteip.internal-proxies", "tomcat.remoteip.protocol-header",
-            "tomcat.remoteip.protocol-header-https-value", "tomcat.remoteip.host-header",
-            "tomcat.remoteip.port-header", "tomcat.remoteip.remote-ip-header", "tomcat.remoteip.trusted-proxies"
+            "forward-headers-strategy", "server-header"
+        )
+        val TOMCAT_PATHS = listOf(
+            "uri-encoding", "max-http-form-post-size", "max-swallow-size", "max-http-response-header-size",
+            "relaxed-path-chars", "relaxed-query-chars", "redirect-context-root", "use-relative-redirects",
+            "remoteip.internal-proxies", "remoteip.protocol-header", "remoteip.protocol-header-https-value",
+            "remoteip.host-header", "remoteip.port-header", "remoteip.remote-ip-header", "remoteip.trusted-proxies"
         )
         val MVC_PATHS = listOf(
             "servlet.path", "static-path-pattern", "webjars-path-pattern", "dispatch-options-request",

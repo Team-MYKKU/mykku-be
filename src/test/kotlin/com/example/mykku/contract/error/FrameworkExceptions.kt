@@ -52,7 +52,7 @@ object FrameworkExceptions {
     )
 
     private fun routingErrors(): List<Pair<String, Exception>> = listOf(
-        "no-resource-found" to NoResourceFoundException(HttpMethod.GET, PROBE_PATH),
+        "no-resource-found" to NoResourceFoundException(HttpMethod.GET, PROBE_PATH, PROBE_PATH),
         "no-handler-found" to NoHandlerFoundException("GET", PROBE_PATH, HttpHeaders()),
         "http-request-method-not-supported" to HttpRequestMethodNotSupportedException("PUT", listOf("PATCH")),
         "http-media-type-not-supported" to

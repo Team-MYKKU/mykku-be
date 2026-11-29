@@ -108,7 +108,7 @@ class ForkIsolationTest : BaseRepositoryTest() {
         }
     }
 
-    private fun defaultsOf(schema: String): Map<String, Any> = jdbcTemplate.queryForMap(SCHEMA_DEFAULTS, schema)
+    private fun defaultsOf(schema: String): Map<String, Any?> = jdbcTemplate.queryForMap(SCHEMA_DEFAULTS, schema)
 
     private fun productionRedisConfig(): RedisConfig = RedisConfig(
         environment.getRequiredProperty("spring.data.redis.host"),

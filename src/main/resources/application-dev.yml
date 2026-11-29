@@ -6,6 +6,9 @@ server:
         same-site: lax
         secure: true
       tracking-modes: cookie
+  tomcat:
+    max-locale-count: -1
+    max-parameter-count: 10000
 
 spring:
   config:
@@ -13,6 +16,12 @@ spring:
   jackson:
     deserialization:
       accept-float-as-int: false
+  jackson2:
+    deserialization:
+      accept-float-as-int: false
+  http:
+    converters:
+      preferred-json-mapper: jackson2
   lifecycle:
     timeout-per-shutdown-phase: 30s
   servlet:

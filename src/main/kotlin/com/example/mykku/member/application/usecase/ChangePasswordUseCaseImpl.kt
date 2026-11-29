@@ -21,7 +21,7 @@ class ChangePasswordUseCaseImpl(
             throw MemberException.invalidCurrentPassword()
         }
 
-        val encodedNewPassword = passwordEncoder.encode(command.newPassword)
+        val encodedNewPassword = passwordEncoder.encode(command.newPassword)!!
         member.changePassword(encodedNewPassword)
         memberRepository.save(member)
     }
