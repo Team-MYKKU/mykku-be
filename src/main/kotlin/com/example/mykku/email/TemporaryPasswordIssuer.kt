@@ -18,7 +18,7 @@ class TemporaryPasswordIssuer(
     private val temporaryPasswordLimiter: TemporaryPasswordLimiter
 ) {
 
-    fun issue(issuance: TemporaryPasswordIssuance): Member? {
+    fun deliver(issuance: TemporaryPasswordIssuance): DeliveredTemporaryPassword? {
         val member = memberRepository.findByEmail(issuance.email)
             ?: throw EmailAuthException.invalidEmailOrPassword()
         val reservation = temporaryPasswordLimiter.reserve(member.id.value, issuance.email, issuance.budget)
@@ -30,11 +30,11 @@ class TemporaryPasswordIssuer(
     }
 
     @Transactional
-    fun store(member: Member) {
-        memberRepository.save(member)
+    fun store(delivered: DeliveredTemporaryPassword) {
+        memberRepository.save(delivered.member)
     }
 
-    private fun deliverTemporaryPassword(member: Member, email: String): Member {
+    private fun deliverTemporaryPassword(member: Member, email: String): DeliveredTemporaryPassword {
         val temporaryPassword = TemporaryPasswordGenerator.generate()
         val encodedPassword = passwordEncoder.encode(temporaryPassword)!!
 
@@ -48,6 +48,6 @@ class TemporaryPasswordIssuer(
         }
 
         member.changePassword(encodedPassword)
-        return member
+        return DeliveredTemporaryPassword(member)
     }
 }
