@@ -1,10 +1,12 @@
 package com.example.mykku.image
 
+import ch.qos.logback.classic.Level
 import com.example.mykku.config.S3Properties
 import com.example.mykku.image.dto.EntityImagesUpdateUploadResult
 import com.example.mykku.image.dto.FanNoteImagesUploadResult
 import com.example.mykku.image.exception.ImageErrorCode
 import com.example.mykku.image.exception.ImageException
+import com.example.mykku.util.LogCapture
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -24,6 +26,7 @@ import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.atLeastOnce
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
@@ -35,8 +38,11 @@ import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.S3Utilities
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest
+import software.amazon.awssdk.services.s3.model.DeleteObjectsRequest
+import software.amazon.awssdk.services.s3.model.DeleteObjectsResponse
 import software.amazon.awssdk.services.s3.model.PutObjectRequest
 import software.amazon.awssdk.services.s3.model.PutObjectResponse
+import software.amazon.awssdk.services.s3.model.S3Error
 
 @DisplayName("S3ImageUploadService 테스트")
 class S3ImageUploadServiceTest {
@@ -532,6 +538,138 @@ class S3ImageUploadServiceTest {
         assertThat(deletedObjects()).containsExactly(BUCKET to key)
     }
 
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @CsvSource(
+        "https://cdn.test.com/feed-images/a.png, feed-images/a.png",
+        "https://test-bucket.s3.ap-northeast-2.amazonaws.com/feed-images/a.png, feed-images/a.png"
+    )
+    @DisplayName("deleteAll도 delete처럼 CloudFront·S3 URL의 경로에서 앞 슬래시를 뗀 값을 키로 버킷에서 지운다")
+    fun `deleteAll - URL 경로를 키로 삭제`(url: String, key: String) {
+        stubDeleteObjects(DeleteObjectsResponse.builder().build())
+
+        s3ImageUploadService.deleteAll(listOf(url))
+
+        assertThat(batchDeletedObjects()).containsExactly(BUCKET to key)
+    }
+
+    @Test
+    @DisplayName("현재 동작: deleteAll도 delete처럼 호스트를 보지 않아 다른 호스트 URL도 그 경로를 키로 버킷에서 지운다")
+    fun `deleteAll 다른 호스트 - 현재 동작 경로를 키로 삭제`() {
+        stubDeleteObjects(DeleteObjectsResponse.builder().build())
+
+        s3ImageUploadService.deleteAll(listOf("https://other.example.com/profile-images/a.png"))
+
+        assertThat(batchDeletedObjects()).containsExactly(BUCKET to "profile-images/a.png")
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @ValueSource(strings = ["https://cdn.test.com/", "https://cdn.test.com"])
+    @DisplayName("deleteAll도 delete처럼 URL 경로가 비면 S3를 부르지 않는다")
+    fun `deleteAll 빈 경로 - 삭제 안 함`(url: String) {
+        s3ImageUploadService.deleteAll(listOf(url))
+
+        verifyNoInteractions(s3Client)
+    }
+
+    @ParameterizedTest(name = "{displayName} [cloudfrontDomain \"{0}\"]")
+    @ValueSource(strings = ["", " "])
+    @DisplayName("CloudFront 도메인이 비어 S3Utilities의 버킷 URL을 돌려준 이미지도 deleteAll이 delete와 같은 키로 지운다")
+    fun `CloudFront 도메인 없음 - S3 URL 일괄 삭제 키`(cloudfrontDomain: String) {
+        whenever(s3Client.utilities()).thenReturn(standardEndpointUtilities())
+        stubDeleteObjects(DeleteObjectsResponse.builder().build())
+        val service = S3ImageUploadService(s3Client, s3Properties.copy(cloudfrontDomain = cloudfrontDomain))
+
+        val result = service.uploadImage(pngFile("a.png"), "feed-images")
+        service.deleteAll(listOf(result.url))
+
+        val key = capturedKeys().single()
+        assertThat(result.url).isEqualTo("https://test-bucket.s3.ap-northeast-2.amazonaws.com/$key")
+        assertThat(batchDeletedObjects()).containsExactly(BUCKET to key)
+    }
+
+    @Test
+    @DisplayName("deleteAll은 URL을 객체 키로 바꿔 중복과 빈 키를 빼고 DeleteObjects로 1,000개씩 나눠 지운다")
+    fun `일괄 삭제 - 1000개씩 나눔`() {
+        stubDeleteObjects(DeleteObjectsResponse.builder().build())
+        val urls = (1..2_001).map(::imageUrl)
+
+        s3ImageUploadService.deleteAll(urls + imageUrl(1) + "https://cdn.test.com/")
+
+        val requests = capturedDeleteRequests()
+        assertThat(requests.map { it.delete().objects().size }).containsExactly(1_000, 1_000, 1)
+        assertThat(requests).allSatisfy {
+            assertThat(it.bucket()).isEqualTo("test-bucket")
+            assertThat(it.delete().quiet()).isTrue()
+        }
+        assertThat(requests.flatMap { request -> request.delete().objects().map { it.key() } })
+            .containsExactlyElementsOf((1..2_001).map { "feed-images/$it.png" })
+    }
+
+    @Test
+    @DisplayName("deleteAll은 정확히 1,000개면 DeleteObjects를 한 번 부르고, 지울 키가 없으면 부르지 않는다")
+    fun `일괄 삭제 - 1000개 경계와 빈 목록`() {
+        stubDeleteObjects(DeleteObjectsResponse.builder().build())
+
+        s3ImageUploadService.deleteAll(listOf(" ", "https://cdn.test.com/"))
+        verify(s3Client, never()).deleteObjects(any<DeleteObjectsRequest>())
+        s3ImageUploadService.deleteAll((1..1_000).map(::imageUrl))
+
+        assertThat(capturedDeleteRequests().single().delete().objects()).hasSize(1_000)
+    }
+
+    @Test
+    @DisplayName("DeleteObjects 응답의 errors는 키마다 코드·메시지와 함께 WARN 로그로 남긴다")
+    fun `일괄 삭제 - 응답 errors 키별 WARN`() {
+        stubDeleteObjects(
+            DeleteObjectsResponse.builder()
+                .errors(s3Error("feed-images/1.png", "AccessDenied"), s3Error("feed-images/3.png", "InternalError"))
+                .build()
+        )
+
+        val warnings = LogCapture(S3ImageUploadService::class.java).use { capture ->
+            s3ImageUploadService.deleteAll((1..3).map(::imageUrl))
+            capture.messages(Level.WARN)
+        }
+
+        assertThat(warnings).containsExactly(
+            "S3 이미지 삭제에 실패했습니다: key=feed-images/1.png, code=AccessDenied, message=AccessDenied 오류",
+            "S3 이미지 삭제에 실패했습니다: key=feed-images/3.png, code=InternalError, message=InternalError 오류"
+        )
+    }
+
+    @Test
+    @DisplayName("한 묶음 호출이 예외로 실패해도 다음 묶음을 지우고, 실패한 묶음의 키 수와 키 목록을 WARN 로그로 남긴다")
+    fun `일괄 삭제 - 묶음 실패 뒤 다음 묶음 계속`() {
+        whenever(s3Client.deleteObjects(any<DeleteObjectsRequest>()))
+            .thenThrow(SdkClientException.create("연결 실패"))
+            .thenReturn(DeleteObjectsResponse.builder().build())
+
+        val warnings = LogCapture(S3ImageUploadService::class.java).use { capture ->
+            s3ImageUploadService.deleteAll((1..1_001).map(::imageUrl))
+            capture.messages(Level.WARN)
+        }
+
+        verify(s3Client, times(2)).deleteObjects(any<DeleteObjectsRequest>())
+        assertThat(warnings)
+            .containsExactly("S3 이미지 1000개 묶음 삭제에 실패했습니다: keys=${(1..1_000).map { "feed-images/$it.png" }}")
+    }
+
+    @Test
+    @DisplayName("객체 키로 바꿀 수 없는 URL은 WARN 로그를 남기고 건너뛴 뒤 나머지를 지운다")
+    fun `일괄 삭제 - 잘못된 URL 건너뜀`() {
+        stubDeleteObjects(DeleteObjectsResponse.builder().build())
+        val broken = "https://cdn.test.com/feed-images/a b.png"
+
+        val warnings = LogCapture(S3ImageUploadService::class.java).use { capture ->
+            s3ImageUploadService.deleteAll(listOf(broken, imageUrl(1)))
+            capture.messages(Level.WARN)
+        }
+
+        assertThat(capturedDeleteRequests().single().delete().objects().map { it.key() })
+            .containsExactly("feed-images/1.png")
+        assertThat(warnings).containsExactly("S3 객체 키로 바꿀 수 없는 이미지 URL이라 건너뜁니다: $broken")
+    }
+
     private fun assertRejectedWithoutUpload(expected: ImageErrorCode, upload: () -> Unit) {
         val error = assertThrows<ImageException> { upload() }
 
@@ -597,6 +735,24 @@ class S3ImageUploadServiceTest {
     private fun verifyNothingDeleted() {
         verify(s3Client, never()).deleteObject(any<Consumer<DeleteObjectRequest.Builder>>())
     }
+
+    private fun stubDeleteObjects(response: DeleteObjectsResponse) {
+        whenever(s3Client.deleteObjects(any<DeleteObjectsRequest>())).thenReturn(response)
+    }
+
+    private fun capturedDeleteRequests(): List<DeleteObjectsRequest> {
+        val captor = argumentCaptor<DeleteObjectsRequest>()
+        verify(s3Client, atLeastOnce()).deleteObjects(captor.capture())
+        return captor.allValues
+    }
+
+    private fun s3Error(key: String, code: String): S3Error =
+        S3Error.builder().key(key).code(code).message("$code 오류").build()
+
+    private fun imageUrl(index: Int): String = "https://cdn.test.com/feed-images/$index.png"
+
+    private fun batchDeletedObjects(): List<Pair<String, String>> =
+        capturedDeleteRequests().flatMap { request -> request.delete().objects().map { request.bucket() to it.key() } }
 
     private fun standardEndpointUtilities(): S3Utilities = S3Utilities.builder()
         .region(Region.AP_NORTHEAST_2)

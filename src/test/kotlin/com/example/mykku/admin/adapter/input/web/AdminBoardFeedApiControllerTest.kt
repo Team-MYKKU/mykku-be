@@ -10,6 +10,7 @@ import com.example.mykku.admin.exception.AdminErrorCode
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.board.exception.BoardErrorCode
 import com.example.mykku.common.exception.CommonErrorCode
+import com.example.mykku.config.ImageCleanupAsyncConfig
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestParticipationJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestJpaRepository
@@ -22,7 +23,9 @@ import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.feed.application.dto.BulkDeleteFeedsCommand
 import com.example.mykku.feed.application.usecase.AdminBulkDeleteFeedsUseCaseImpl
 import com.example.mykku.feed.exception.FeedsNotInBoardException
+import com.example.mykku.image.ImageCleanupService
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.util.LogCapture
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import io.restassured.response.ValidatableResponse
@@ -30,6 +33,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.equalTo
+import org.hamcrest.Matchers.hasKey
 import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -86,6 +90,26 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("count는 그 조건에 맞는 글 중 작성 시각이 아니라 ID가 가장 큰 글의 ID(maxFeedId)를 함께 주고, 맞는 글이 없으면 null이다")
+    fun `count - 조건에 맞는 최대 글 ID`() {
+        saveFeed("공지 새 글", at(11, 2, 0, 0))
+        saveFeed("공지 정각", BOUNDARY)
+        saveFeed("잡담", at(11, 3, 0, 0))
+        saveFeed("공지 다른 게시판", at(11, 4, 0, 0), otherBoard)
+        val largestId = saveFeed("공지 과거 시각", at(10, 1, 0, 0))
+
+        countRequest(board.id!!, "createdBefore" to BOUNDARY_TEXT, "keyword" to "공지")
+            .statusCode(200)
+            .body("data.count", equalTo(2))
+            .body("data.maxFeedId", equalTo(largestId.id!!.toInt()))
+        countRequest(board.id!!, "keyword" to "없는 제목")
+            .statusCode(200)
+            .body("data.count", equalTo(0))
+            .body("data", hasKey("maxFeedId"))
+            .body("data.maxFeedId", nullValue())
+    }
+
+    @Test
     @DisplayName("count는 없는 게시판이면 404 BO001, createdBefore 형식이 틀리면 400 C106")
     fun `count - 없는 게시판과 잘못된 형식`() {
         countRequest(999999L).statusCode(404).body("code", equalTo(BoardErrorCode.BOARD_NOT_FOUND.code))
@@ -125,7 +149,7 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
 
         assertThat(remainingFeedIds()).containsExactlyInAnyOrder(mine.id, foreign.id)
         assertThat(count("SELECT COUNT(*) FROM feed_image")).isEqualTo(1)
-        assertThat(testImageUploadService.deletedUrls).isEmpty()
+        assertThat(awaitDeletedImageUrls()).isEmpty()
     }
 
     @Test
@@ -162,7 +186,40 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
         FEED_CHILD_TABLES.dropLast(1).forEach { assertThat(countByFeed(it, kept.id!!)).`as`(it).isPositive() }
         assertThat(count("SELECT COUNT(*) FROM contest_winner")).isZero()
         assertThat(count("SELECT COUNT(*) FROM like_feed_comment")).isEqualTo(2)
-        assertThat(testImageUploadService.deletedUrls).containsExactly(imageUrl("doomed.jpg"))
+        assertThat(awaitDeletedImageUrls()).containsExactly(imageUrl("doomed.jpg"))
+    }
+
+    @Test
+    @DisplayName("한 번의 일괄 삭제로 지운 글들의 이미지는 커밋 뒤 정리 실행기 스레드에서 일괄 호출 한 번으로 지운다")
+    fun `bulkDelete - 이미지는 커밋 뒤 한 번에 비동기로 지운다`() {
+        val first = saveFeed("공지 1", at(11, 1, 0, 0))
+        val second = saveFeed("공지 2", at(11, 2, 0, 0))
+        val images = createAndSaveFeedImages(first, "a.jpg", "b.jpg") + createAndSaveFeedImages(second, "c.jpg")
+
+        bulkDelete(board.id!!, mapOf("keyword" to "공지")).statusCode(200).body("data.deletedCount", equalTo(2))
+        awaitImageCleanup()
+
+        val call = testImageUploadService.deleteAllCalls.single()
+        assertThat(call.urls).containsExactlyInAnyOrderElementsOf(images)
+        assertThat(call.threadName).startsWith(ImageCleanupAsyncConfig.THREAD_NAME_PREFIX)
+    }
+
+    @Test
+    @DisplayName("S3 이미지 삭제가 실패해도 일괄 삭제 요청은 성공하고 글은 지워지며, 실패는 정리 실행기에서 이미지 URL과 함께 WARN 로그로 남는다")
+    fun `bulkDelete - S3 삭제 실패는 요청을 깨지 않는다`() {
+        val feed = saveFeed("지울 글", at(11, 1, 0, 0))
+        createAndSaveFeedImages(feed, "fail.jpg")
+        testImageUploadService.failDeleteAll(IllegalStateException("S3 오류"))
+
+        val warnings = LogCapture(ImageCleanupService::class.java).use { capture ->
+            bulkDelete(board.id!!, mapOf("feedIds" to listOf(feed.id))).statusCode(200)
+            awaitImageCleanup()
+            capture.messages(Level.WARN)
+        }
+
+        assertThat(remainingFeedIds()).isEmpty()
+        assertThat(testImageUploadService.deleteAllCalls).hasSize(1)
+        assertThat(warnings).containsExactly("이미지 1개를 지우지 못했습니다: urls=[${imageUrl("fail.jpg")}]")
     }
 
     @Test
@@ -181,6 +238,77 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("data.deletedCount", equalTo(1))
             .body("data.remainingCount", equalTo(0))
+    }
+
+    @Test
+    @DisplayName("조건 삭제에 확인 때 받은 maxFeedId를 주면 같은 조건이어도 그 뒤에 들어온 글(ID가 더 큰 글)은 작성 시각과 관계없이 남긴다")
+    fun `bulkDelete - maxFeedId 뒤의 글은 남긴다`() {
+        saveFeed("공지 1", at(11, 1, 0, 0))
+        saveFeed("공지 2", at(11, 2, 0, 0))
+        val maxFeedId = countMaxFeedId("keyword" to "공지")
+        val arrivedLater = saveFeed("공지 3", at(11, 3, 0, 0))
+        val backdatedLater = saveFeed("공지 과거 시각", at(10, 1, 0, 0))
+
+        bulkDelete(board.id!!, mapOf("keyword" to "공지", "maxFeedId" to maxFeedId))
+            .statusCode(200)
+            .body("data.deletedCount", equalTo(2))
+            .body("data.remainingCount", equalTo(0))
+
+        assertThat(remainingFeedIds()).containsExactlyInAnyOrder(arrivedLater.id, backdatedLater.id)
+    }
+
+    @Test
+    @DisplayName("maxFeedId를 준 조건 삭제는 최신순 500건씩 지우며 remainingCount도 그 상한 안에서만 센다")
+    fun `bulkDelete - maxFeedId 범위의 remainingCount`() {
+        val limit = BulkDeleteFeedsCommand.MAX_FEEDS_PER_CALL
+        insertFeeds(limit + 1)
+        val maxFeedId = countMaxFeedId("createdBefore" to BOUNDARY_TEXT)
+        val arrivedLater = saveFeed("늦게 온 글", BOUNDARY.minusDays(2))
+        val condition = mapOf("createdBefore" to BOUNDARY_TEXT, "maxFeedId" to maxFeedId)
+
+        bulkDelete(board.id!!, condition)
+            .statusCode(200)
+            .body("data.deletedCount", equalTo(limit))
+            .body("data.remainingCount", equalTo(1))
+        bulkDelete(board.id!!, condition)
+            .statusCode(200)
+            .body("data.deletedCount", equalTo(1))
+            .body("data.remainingCount", equalTo(0))
+        assertThat(remainingFeedIds()).containsExactly(arrivedLater.id)
+    }
+
+    @Test
+    @DisplayName("maxFeedId를 빼거나 null로 보내면 지금처럼 조건에 맞는 글을 모두 지운다")
+    fun `bulkDelete - maxFeedId 없으면 기존 동작`() {
+        saveFeed("공지 1", at(11, 1, 0, 0))
+        val keep = saveFeed("잡담", at(11, 2, 0, 0))
+        saveFeed("공지 2", at(11, 3, 0, 0))
+
+        bulkDelete(board.id!!, mapOf("keyword" to "공지", "maxFeedId" to null))
+            .statusCode(200)
+            .body("data.deletedCount", equalTo(2))
+            .body("data.remainingCount", equalTo(0))
+
+        assertThat(remainingFeedIds()).containsExactly(keep.id)
+    }
+
+    @Test
+    @DisplayName("maxFeedId는 조건 방식에만 쓴다: feedIds와 함께 보내거나 maxFeedId만 보내면 아무것도 지우지 않고 400 C101")
+    fun `bulkDelete - maxFeedId도 정확히 하나 규칙`() {
+        val feed = saveFeed("남을 글", at(11, 1, 0, 0))
+        val bodies = listOf(
+            mapOf("feedIds" to listOf(feed.id), "maxFeedId" to feed.id),
+            mapOf("maxFeedId" to feed.id),
+            mapOf("keyword" to "  ", "maxFeedId" to feed.id)
+        )
+
+        bodies.forEach { body ->
+            bulkDelete(board.id!!, body)
+                .statusCode(400)
+                .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+                .body("message", equalTo(BulkDeleteFeedsRequest.SINGLE_MODE_MESSAGE))
+        }
+        assertThat(remainingFeedIds()).containsExactly(feed.id)
     }
 
     @Test
@@ -285,20 +413,22 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("삭제하면 게시판·방식·조건·삭제 건수·남은 건수·지운 글 ID를 INFO 로그 한 줄로 남기고 검색어의 CR·LF는 이스케이프한다")
+    @DisplayName("삭제하면 게시판·방식·조건·상한 ID·삭제 건수·남은 건수·지운 글 ID를 INFO 로그 한 줄로 남기고 검색어의 CR·LF는 이스케이프한다")
     fun `bulkDelete - INFO 로그`() {
         val picked = saveFeed("고른 글", at(11, 1, 0, 0))
 
+        val condition = mapOf("createdBefore" to BOUNDARY_TEXT, "keyword" to "공지\r\n위조", "maxFeedId" to picked.id)
+
         val messages = captureInfoLogs {
             bulkDelete(board.id!!, mapOf("feedIds" to listOf(picked.id))).statusCode(200)
-            bulkDelete(board.id!!, mapOf("createdBefore" to BOUNDARY_TEXT, "keyword" to "공지\r\n위조")).statusCode(200)
+            bulkDelete(board.id!!, condition).statusCode(200)
         }
 
         assertThat(messages).containsExactly(
-            "admin bulk delete feeds boardId=${board.id}, mode=ids, createdBefore=null, keyword=null, deleted=1, " +
-                "remaining=0, feedIds=[${picked.id}]",
+            "admin bulk delete feeds boardId=${board.id}, mode=ids, createdBefore=null, keyword=null, " +
+                "maxFeedId=null, deleted=1, remaining=0, feedIds=[${picked.id}]",
             "admin bulk delete feeds boardId=${board.id}, mode=condition, createdBefore=2026-12-01T00:00, " +
-                "keyword=공지\\r\\n위조, deleted=0, remaining=0, feedIds=[]"
+                "keyword=공지\\r\\n위조, maxFeedId=${picked.id}, deleted=0, remaining=0, feedIds=[]"
         )
     }
 
@@ -400,6 +530,10 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
 
     private fun count(vararg params: Pair<String, Any>): Long {
         return countRequest(board.id!!, *params).statusCode(200).extract().jsonPath().getLong("data.count")
+    }
+
+    private fun countMaxFeedId(vararg params: Pair<String, Any>): Long {
+        return countRequest(board.id!!, *params).statusCode(200).extract().jsonPath().getLong("data.maxFeedId")
     }
 
     private fun countRequest(boardId: Long, vararg params: Pair<String, Any>): ValidatableResponse {

@@ -12,4 +12,12 @@ class TestImageUploadConfig {
     fun testImageUploadService(): TestImageUploadService {
         return TestImageUploadService()
     }
+
+    companion object {
+        @Bean
+        @JvmStatic
+        fun testImageCleanupTracker(): TestImageCleanupTracker {
+            return TestImageCleanupTracker()
+        }
+    }
 }
