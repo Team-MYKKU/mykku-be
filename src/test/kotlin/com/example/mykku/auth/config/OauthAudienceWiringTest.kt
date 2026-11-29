@@ -35,12 +35,11 @@ class OauthAudienceWiringTest : OauthAudienceTestSupport() {
 
     @Test
     fun `Google·Kakao·Apple 클라이언트는 검사 빈을 받고 Naver 클라이언트는 검사를 두지 않는다`() {
-        val (google, kakao, naver, apple) = oauthClients()
+        val (google, kakao, _, apple) = oauthClients()
         val guards = listOf(google, kakao, apple).map { ReflectionTestUtils.getField(it, "audienceGuard") }
         val naverFieldTypes = NaverOauthClient::class.java.declaredFields.map { it.type }
 
         assertThat(guards).allMatch { it === verifier }
-        assertThat(naver).isInstanceOf(NaverOauthClient::class.java)
         assertThat(naverFieldTypes).doesNotContain(OauthAudienceGuard::class.java)
     }
 

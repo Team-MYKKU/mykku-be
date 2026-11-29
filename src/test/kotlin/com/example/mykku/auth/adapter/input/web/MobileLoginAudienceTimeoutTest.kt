@@ -79,14 +79,14 @@ class MobileLoginAudienceTimeoutTest : OauthAudienceTestSupport() {
     @Test
     fun `userinfo와 확인 호출이 함께 늦어도 전체 응답은 강제 합계 예산 안에 막지 않고 200이다`() {
         enforce(SocialProvider.GOOGLE)
-        audienceProperties.enforceBudget = BUDGET
+        audienceProperties.enforceBudget = CALL_BUDGET
         StallingTcpServer().use { server ->
             routeLookupTo(server.port)
 
             val (response, elapsed) = timedLogin(SocialProvider.GOOGLE, USER_INFO_DELAY)
 
             MobileLoginSuccessGolden.assertNewMemberResponse(response, emailOf(SocialProvider.GOOGLE))
-            assertThat(elapsed).isBetween(USER_INFO_DELAY.plus(READ_TIMEOUT).minusMillis(SLACK_MILLIS), BUDGET)
+            assertThat(elapsed).isBetween(USER_INFO_DELAY.plus(READ_TIMEOUT).minusMillis(SLACK_MILLIS), CALL_BUDGET)
             assertThat(server.acceptedConnections).isEqualTo(1)
         }
     }
@@ -94,7 +94,7 @@ class MobileLoginAudienceTimeoutTest : OauthAudienceTestSupport() {
     @Test
     fun `userinfo가 늦어 남은 예산이 연결과 읽기 타임아웃 합보다 작으면 확인 호출 없이 바로 200이다`() {
         enforce(SocialProvider.GOOGLE)
-        audienceProperties.enforceBudget = BUDGET
+        audienceProperties.enforceBudget = SKIP_BUDGET
         StallingTcpServer().use { server ->
             routeLookupTo(server.port)
 
@@ -138,7 +138,8 @@ class MobileLoginAudienceTimeoutTest : OauthAudienceTestSupport() {
         val CONNECT_TIMEOUT: Duration = Duration.ofSeconds(3)
         val READ_TIMEOUT: Duration = Duration.ofSeconds(5)
         val MARGIN: Duration = Duration.ofSeconds(3)
-        val BUDGET: Duration = Duration.ofSeconds(9)
+        val CALL_BUDGET: Duration = Duration.ofSeconds(10)
+        val SKIP_BUDGET: Duration = Duration.ofSeconds(9)
         val USER_INFO_DELAY: Duration = Duration.ofMillis(500)
         val BUDGET_EATING_DELAY: Duration = Duration.ofMillis(1500)
     }

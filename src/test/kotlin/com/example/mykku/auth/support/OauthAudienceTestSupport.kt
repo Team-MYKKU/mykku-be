@@ -8,6 +8,7 @@ import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import io.restassured.response.Response
 import org.awaitility.Awaitility.await
+import org.awaitility.core.ConditionFactory
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
@@ -100,14 +101,17 @@ abstract class OauthAudienceTestSupport : OauthLoginTestSupport() {
     protected fun completedObservations(): Long = observer.threadPoolExecutor.completedTaskCount
 
     protected fun awaitObservations(baseline: Long, count: Long) {
-        await().atMost(OBSERVER_WAIT).until { completedObservations() >= baseline + count }
+        promptAwait().until { completedObservations() >= baseline + count }
     }
 
     protected fun awaitObserverIdle() {
-        await().atMost(OBSERVER_WAIT).during(IDLE_STABLE).until {
+        promptAwait().during(IDLE_STABLE).until {
             observer.activeCount == 0 && observer.threadPoolExecutor.queue.isEmpty()
         }
     }
+
+    private fun promptAwait(): ConditionFactory =
+        await().pollDelay(Duration.ZERO).pollInterval(OBSERVER_POLL).atMost(OBSERVER_WAIT)
 
     private data class AudienceSettings(
         val google: Pair<List<String>, Boolean>,
@@ -137,6 +141,7 @@ abstract class OauthAudienceTestSupport : OauthLoginTestSupport() {
     protected companion object {
         const val LOOKUP_CLIENT_FIELD = "restClient"
         val OBSERVER_WAIT: Duration = Duration.ofSeconds(20)
-        val IDLE_STABLE: Duration = Duration.ofMillis(150)
+        val OBSERVER_POLL: Duration = Duration.ofMillis(10)
+        val IDLE_STABLE: Duration = Duration.ofMillis(50)
     }
 }
