@@ -150,7 +150,7 @@ class AdminBoardApiControllerTest : BaseControllerTest() {
 
         assertThat(boardJpaRepository.existsById(board.id!!)).isFalse()
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM like_board", Int::class.java)).isZero()
-        assertThat(testImageUploadService.deletedUrls).containsExactly(board.logo)
+        assertThat(awaitDeletedImageUrls()).containsExactly(board.logo)
     }
 
     @Test
@@ -164,7 +164,7 @@ class AdminBoardApiControllerTest : BaseControllerTest() {
             .body("code", equalTo(BoardErrorCode.BOARD_HAS_FEEDS.code))
 
         assertThat(boardJpaRepository.existsById(board.id!!)).isTrue()
-        assertThat(testImageUploadService.deletedUrls).isEmpty()
+        assertThat(awaitDeletedImageUrls()).isEmpty()
     }
 
     @Test
@@ -181,7 +181,7 @@ class AdminBoardApiControllerTest : BaseControllerTest() {
         assertThat(boardJpaRepository.existsById(board.id!!)).isFalse()
         val boardIds = feeds.map { boardIdOf(it.id!!) }
         assertThat(boardIds).containsOnly(target.id)
-        assertThat(testImageUploadService.deletedUrls).containsExactly(board.logo)
+        assertThat(awaitDeletedImageUrls()).containsExactly(board.logo)
     }
 
     @Test
@@ -233,7 +233,7 @@ class AdminBoardApiControllerTest : BaseControllerTest() {
         deleteBoard(board.id!!, "?feedAction=DELETE")
             .statusCode(200)
 
-        assertThat(testImageUploadService.deletedUrls).containsExactlyInAnyOrderElementsOf(deletedImages + board.logo)
+        assertThat(awaitDeletedImageUrls()).containsExactlyInAnyOrderElementsOf(deletedImages + board.logo)
     }
 
     @Test

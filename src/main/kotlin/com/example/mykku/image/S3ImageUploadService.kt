@@ -6,12 +6,17 @@ import com.example.mykku.image.dto.EntityImagesUploadResult
 import com.example.mykku.image.dto.FanNoteImagesUploadResult
 import com.example.mykku.image.dto.ImageUploadResult
 import com.example.mykku.image.exception.ImageException
+import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.stereotype.Service
 import org.springframework.web.multipart.MultipartFile
 import software.amazon.awssdk.core.sync.RequestBody
 import software.amazon.awssdk.services.s3.S3Client
+import software.amazon.awssdk.services.s3.model.Delete
+import software.amazon.awssdk.services.s3.model.DeleteObjectsRequest
+import software.amazon.awssdk.services.s3.model.ObjectIdentifier
 import software.amazon.awssdk.services.s3.model.PutObjectRequest
+import software.amazon.awssdk.services.s3.model.S3Error
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.net.URI
@@ -34,6 +39,8 @@ class S3ImageUploadService(
             DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
         private val DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
         private val FILENAME_DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd")
+        private const val DELETE_OBJECTS_MAX_KEYS = 1_000
+        private val log = LoggerFactory.getLogger(S3ImageUploadService::class.java)
     }
 
     override fun uploadImages(images: List<MultipartFile>, pathPrefix: String): List<ImageUploadResult> {
@@ -253,8 +260,42 @@ class S3ImageUploadService(
     }
 
     override fun delete(url: String) {
-        val key = URI(url).path.removePrefix("/")
+        val key = objectKeyOf(url)
         if (key.isBlank()) return
         s3Client.deleteObject { it.bucket(s3Properties.bucketName).key(key) }
+    }
+
+    override fun deleteAll(urls: Collection<String>) {
+        val keys = urls.filter { it.isNotBlank() }
+            .mapNotNull(::objectKeyOrNull)
+            .filter { it.isNotBlank() }
+            .distinct()
+        keys.chunked(DELETE_OBJECTS_MAX_KEYS).forEach(::deleteObjects)
+    }
+
+    private fun objectKeyOf(url: String): String = URI(url).path.removePrefix("/")
+
+    private fun objectKeyOrNull(url: String): String? {
+        return runCatching { objectKeyOf(url) }
+            .onFailure { log.warn("S3 객체 키로 바꿀 수 없는 이미지 URL이라 건너뜁니다: {}", url) }
+            .getOrNull()
+    }
+
+    private fun deleteObjects(keys: List<String>) {
+        runCatching { s3Client.deleteObjects(deleteObjectsRequest(keys)) }
+            .onSuccess { response -> response.errors().forEach(::logDeleteError) }
+            .onFailure { log.warn("S3 이미지 {}개 묶음 삭제에 실패했습니다", keys.size, it) }
+    }
+
+    private fun deleteObjectsRequest(keys: List<String>): DeleteObjectsRequest {
+        val objects = keys.map { ObjectIdentifier.builder().key(it).build() }
+        return DeleteObjectsRequest.builder()
+            .bucket(s3Properties.bucketName)
+            .delete(Delete.builder().objects(objects).quiet(true).build())
+            .build()
+    }
+
+    private fun logDeleteError(error: S3Error) {
+        log.warn("S3 이미지 삭제에 실패했습니다: key={}, code={}, message={}", error.key(), error.code(), error.message())
     }
 }

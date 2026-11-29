@@ -2,6 +2,7 @@ package com.example.mykku.admin.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.admin.exception.AdminErrorCode
+import com.example.mykku.config.ImageCleanupAsyncConfig
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestParticipationJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestJpaRepository
@@ -61,7 +62,26 @@ class AdminFeedApiControllerTest : BaseControllerTest() {
         assertThat(count("SELECT COUNT(*) FROM contest_winner")).isZero()
         assertThat(count("SELECT COUNT(*) FROM like_feed_comment")).isZero()
         assertThat(feedJpaRepository.existsById(feed.id!!)).isFalse()
-        assertThat(testImageUploadService.deletedUrls).containsExactly(FEED_IMAGE_URL)
+        assertThat(awaitDeletedImageUrls()).containsExactly(FEED_IMAGE_URL)
+    }
+
+    @Test
+    @DisplayName("글 삭제 응답은 S3 이미지 삭제가 끝나기를 기다리지 않고, 이미지는 응답 뒤 정리 실행기 스레드에서 지운다")
+    fun `deleteFeed - 응답은 이미지 삭제를 기다리지 않는다`() {
+        val adminSessionId = getAdminSessionId()
+        val author = createAndSaveMember()
+        val feed = saveFeed(author, "지울 피드")
+        saveFeedExtras(feed, author, emptyList())
+        val release = testImageUploadService.holdDeleteAll()
+
+        deleteFeed(adminSessionId, feed.id!!).statusCode(200)
+
+        assertThat(feedJpaRepository.existsById(feed.id!!)).isFalse()
+        assertThat(testImageUploadService.deletedUrls).isEmpty()
+        release.countDown()
+        assertThat(awaitDeletedImageUrls()).containsExactly(FEED_IMAGE_URL)
+        assertThat(testImageUploadService.deleteAllCalls.single().threadName)
+            .startsWith(ImageCleanupAsyncConfig.THREAD_NAME_PREFIX)
     }
 
     @Test

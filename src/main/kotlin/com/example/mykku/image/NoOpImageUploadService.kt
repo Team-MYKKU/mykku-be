@@ -56,6 +56,9 @@ class NoOpImageUploadService : ImageUploadService {
     override fun delete(url: String) {
     }
 
+    override fun deleteAll(urls: Collection<String>) {
+    }
+
     private fun requireNoFiles(files: List<MultipartFile>) {
         if (files.any { !it.isEmpty }) {
             throw ImageException.imageUploadServiceUnavailable()

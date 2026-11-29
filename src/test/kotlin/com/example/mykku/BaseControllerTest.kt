@@ -5,6 +5,7 @@ import com.example.mykku.auth.config.JwtProperties
 import com.example.mykku.config.TestAsyncConfig
 import com.example.mykku.config.TestEmailConfig
 import com.example.mykku.config.TestEmailSenderConfig
+import com.example.mykku.config.TestImageCleanupTracker
 import com.example.mykku.config.TestImageUploadConfig
 import com.example.mykku.config.TestImageUploadService
 import com.example.mykku.contract.support.ContractManifestExtension
@@ -49,6 +50,9 @@ abstract class BaseControllerTest : BaseFixtureTest() {
     protected lateinit var testImageUploadService: TestImageUploadService
 
     @Autowired
+    private lateinit var imageCleanupTracker: TestImageCleanupTracker
+
+    @Autowired
     private lateinit var feedImageFixtureRepository: FeedImageJpaRepository
 
     @Autowired
@@ -57,7 +61,17 @@ abstract class BaseControllerTest : BaseFixtureTest() {
     @BeforeEach
     fun baseSetUp() {
         RestAssured.port = port
+        awaitImageCleanup()
         testImageUploadService.reset()
+    }
+
+    protected fun awaitImageCleanup() {
+        imageCleanupTracker.awaitIdle()
+    }
+
+    protected fun awaitDeletedImageUrls(): List<String> {
+        awaitImageCleanup()
+        return testImageUploadService.deletedUrls
     }
 
     protected fun fillConnectionPool(connections: Int) {

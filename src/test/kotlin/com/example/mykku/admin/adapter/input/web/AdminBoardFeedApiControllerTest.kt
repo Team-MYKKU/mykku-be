@@ -10,6 +10,7 @@ import com.example.mykku.admin.exception.AdminErrorCode
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.board.exception.BoardErrorCode
 import com.example.mykku.common.exception.CommonErrorCode
+import com.example.mykku.config.ImageCleanupAsyncConfig
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestParticipationJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestJpaRepository
@@ -125,7 +126,7 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
 
         assertThat(remainingFeedIds()).containsExactlyInAnyOrder(mine.id, foreign.id)
         assertThat(count("SELECT COUNT(*) FROM feed_image")).isEqualTo(1)
-        assertThat(testImageUploadService.deletedUrls).isEmpty()
+        assertThat(awaitDeletedImageUrls()).isEmpty()
     }
 
     @Test
@@ -162,7 +163,39 @@ class AdminBoardFeedApiControllerTest : BaseControllerTest() {
         FEED_CHILD_TABLES.dropLast(1).forEach { assertThat(countByFeed(it, kept.id!!)).`as`(it).isPositive() }
         assertThat(count("SELECT COUNT(*) FROM contest_winner")).isZero()
         assertThat(count("SELECT COUNT(*) FROM like_feed_comment")).isEqualTo(2)
-        assertThat(testImageUploadService.deletedUrls).containsExactly(imageUrl("doomed.jpg"))
+        assertThat(awaitDeletedImageUrls()).containsExactly(imageUrl("doomed.jpg"))
+    }
+
+    @Test
+    @DisplayName("한 번의 일괄 삭제로 지운 글들의 이미지는 커밋 뒤 정리 실행기 스레드에서 일괄 호출 한 번으로 지운다")
+    fun `bulkDelete - 이미지는 커밋 뒤 한 번에 비동기로 지운다`() {
+        val first = saveFeed("공지 1", at(11, 1, 0, 0))
+        val second = saveFeed("공지 2", at(11, 2, 0, 0))
+        val images = createAndSaveFeedImages(first, "a.jpg", "b.jpg") + createAndSaveFeedImages(second, "c.jpg")
+
+        bulkDelete(board.id!!, mapOf("keyword" to "공지")).statusCode(200).body("data.deletedCount", equalTo(2))
+        awaitImageCleanup()
+
+        val call = testImageUploadService.deleteAllCalls.single()
+        assertThat(call.urls).containsExactlyInAnyOrderElementsOf(images)
+        assertThat(call.threadName).startsWith(ImageCleanupAsyncConfig.THREAD_NAME_PREFIX)
+    }
+
+    @Test
+    @DisplayName("S3 이미지 삭제가 실패해도 일괄 삭제 요청은 성공하고 글은 지워진다")
+    fun `bulkDelete - S3 삭제 실패는 요청을 깨지 않는다`() {
+        val feed = saveFeed("지울 글", at(11, 1, 0, 0))
+        createAndSaveFeedImages(feed, "fail.jpg")
+        testImageUploadService.failDeleteAll(IllegalStateException("S3 오류"))
+
+        bulkDelete(board.id!!, mapOf("feedIds" to listOf(feed.id)))
+            .statusCode(200)
+            .body("data.deletedCount", equalTo(1))
+        awaitImageCleanup()
+
+        assertThat(remainingFeedIds()).isEmpty()
+        assertThat(testImageUploadService.deleteAllCalls).hasSize(1)
+        assertThat(testImageUploadService.deletedUrls).isEmpty()
     }
 
     @Test
