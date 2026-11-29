@@ -9,12 +9,12 @@
 ** `ATTENDANCE`: `attendance` 에 내 출석 현황이 있고 `entry` 는 `null` 입니다. 버튼은 `attendance.isAttendable` 로 열고, 누르면 <<event-type-attendance,출석체크>>를 부릅니다.
 ** `GOOGLE_FORM`: `attendance` · `entry` 가 모두 `null` 입니다(<<event-type-my-status-general>>). 버튼은 `isInProgress` 로 열고, 누르면 <<event-type-google-form,구글폼 링크 조회>>를 부릅니다. `isInProgress` 는 아이디·닉네임 설정 여부를 보지 않으므로 미설정 회원은 링크 조회가 403 `MB201` 입니다.
 ** `GENERAL`: 앱 안에서 참여하지 않는 일반 이벤트입니다. `attendance` · `entry` 가 모두 `null` 이고 참여 버튼이 없습니다.
-** `ENTRY`: `entry` 에 내 응모 상태가 있고 `attendance` 는 `null` 입니다. 버튼은 `entry.isEnterable` 로 엽니다. 응모 기능 출시 전에는 응모 유형 이벤트가 만들어지지 않습니다.
+** `ENTRY`: `entry` 에 내 응모 상태가 있고 `attendance` 는 `null` 입니다(<<event-type-my-status-entry>>). 버튼은 `entry.isEnterable` 로 열고, 누르면 <<event-type-entry,응모>>를 부릅니다. `isEnterable` 은 아이디·닉네임 설정 여부를 보지 않으므로 미설정 회원은 `true` 여도 응모 요청이 403 `MB201` 입니다.
 ** 앞으로 유형이 늘 수 있으니 모르는 `type` 값은 `GENERAL` 처럼(버튼 없음) 다룹니다.
 * *참여 가능 여부*: `isInProgress` 는 서버 기준(KST) `startedAt ≤ 지금 < expiredAt` 인지입니다. 목록·상세의 `status=ACTIVE` 는 시작 전 이벤트도 포함하므로 버튼을 열지 판단하는 데 쓰지 마세요. 종료 일시가 23:59:59 이면 마지막 1초는 참여 기간이 아닙니다.
 * *출석 현황*: `attendance` 의 값은 출석체크 성공 응답과 같은 규칙으로 계산합니다. 오늘 아직 출석하지 않았으면 `hasAttendedToday` 는 `false`, 진행 중이면 `isAttendable` 은 `true` 이고, `consecutiveAttendanceDays` 는 어제까지 끊김 없이 이어진 일수입니다(오늘 출석하면 1 늘고, 오늘을 빠지면 다음 날 0). 시작 전에는 연속 일수가 0이고 출석할 수 없으며, 종료 뒤에는 마지막 날까지 이어진 일수(마지막 날을 빠졌으면 0)입니다. `isAttendable` 은 아이디·닉네임 설정 여부를 보지 않으므로 미설정 회원은 `true` 여도 출석 요청이 403 `MB201` 입니다.
 * *null이 되는 값*: `attendance` 는 출석체크 유형에서만, `entry` 는 응모 유형에서만 있습니다. 출석체크 이벤트라도 기간이 빈 이벤트(`startedAt ≥ expiredAt`)는 `attendance.periodStartDate` · `attendance.periodEndDate` 가 `null` 입니다.
-* *공통 상태 응답*: 이 응답 모양은 <<event-type-attendance,출석체크>> 성공 응답과 같습니다. 출석에 성공했으면 출석 응답으로 화면을 갱신하면 되고, 이 API를 다시 부를 필요가 없습니다. 출석 요청이 409 `EV304` 나 `C301` 로 실패했으면 이 API로 현재 상태를 다시 받으세요.
+* *공통 상태 응답*: 이 응답 모양은 <<event-type-attendance,출석체크>>·<<event-type-entry,응모>> 성공 응답과 같습니다. 출석·응모에 성공했으면 그 응답으로 화면을 갱신하면 되고, 이 API를 다시 부를 필요가 없습니다. 출석 요청이 409 `EV304` 나 `C301` 로, 응모 요청이 409 `EV301` 이나 `C301` 로 실패했으면 이 API로 현재 상태를 다시 받으세요.
 
 operation::event-type/my-status/200[snippets='http-request,request-headers,path-parameters,http-response,response-fields']
 
@@ -24,6 +24,13 @@ operation::event-type/my-status/200[snippets='http-request,request-headers,path-
 일반(`GENERAL`)·구글폼(`GOOGLE_FORM`) 이벤트의 응답입니다. `attendance` · `entry` 가 모두 `null` 입니다.
 
 include::{snippets}/event-type/my-status/general/http-response.adoc[]
+
+[[event-type-my-status-entry]]
+==== 응모 유형의 응답
+
+응모(`ENTRY`) 이벤트에 아직 응모하지 않은 회원의 응답입니다. 응모하면 `entry.hasEntered` 가 `true`, `entry.isEnterable` 이 `false` 가 됩니다(<<event-type-entry,응모>> 응답과 같음).
+
+include::{snippets}/event-type/my-status/entry/http-response.adoc[]
 
 [[event-type-my-status-error]]
 ==== 에러 응답
@@ -131,4 +138,61 @@ include::{snippets}/event-type/google-form/EVENT_NOT_ACTIVE/http-response.adoc[]
 [%collapsible]
 ====
 include::{snippets}/event-type/google-form/PROFILE_NOT_COMPLETED/http-response.adoc[]
+====
+
+[[event-type-entry]]
+=== 응모
+
+응모(`ENTRY`) 이벤트에 응모합니다. 요청 본문은 없습니다. 응모 전 상태(응모 여부·응모 가능 여부)는 <<event-type-my-status,내 이벤트 상태 조회>>로 확인합니다.
+
+* *인증 필요*: 토큰이 없거나 유효하지 않으면(만료 포함) 401 `AU201` (<<overview-error-response,공통 에러>> 참고). 숫자가 아닌 `eventId` 는 토큰이 없어도 400 `C106` 입니다.
+* *프로필 설정 필요*: 아이디와 닉네임을 모두 설정한 회원만 응모할 수 있습니다. 당첨자는 아이디로 정하기 때문입니다. 설정하지 않았으면 403 `MB201` 이므로 <<member-setup-profile,프로필 설정>> 화면으로 안내하세요.
+* *응모 가능 기간*: `startedAt ≤ 지금 < expiredAt` (KST)일 때만 응모할 수 있고, 시작 전이거나 종료된 뒤에는 400 `EV102` 입니다. 종료 일시가 23:59:59 이면 마지막 1초는 응모할 수 없습니다. 목록·상세의 `status=ACTIVE` 는 시작 전 이벤트도 포함하므로 응모 버튼을 열지 판단하는 데 쓰지 마세요.
+* *한 번만*: 같은 이벤트에 다시 응모하면 409 `EV301` 입니다. 버튼을 연타하거나 두 기기에서 거의 동시에 보내도 한 건만 기록되고, 나머지 요청은 같은 `EV301` 을 받습니다(아주 드물게 `C301`, 아래 *드문 경합* 참고). 응모를 취소하는 API는 없습니다.
+* *응답*: 응모한 뒤의 내 이벤트 상태입니다. 이 응답 모양(`eventId`, `type`, `isInProgress`, `attendance`, `entry`)은 <<event-type-my-status,내 이벤트 상태 조회>>와 같은 공통 상태 응답이니, 응모한 뒤에는 이 응답으로 화면을 갱신합니다. 응모 성공 응답에서 `entry.hasEntered` 는 항상 `true`, `entry.isEnterable` 은 항상 `false`, `attendance` 는 항상 `null` 입니다. 응모 시각은 응답에 없습니다.
+* *추가 입력 없음*: 응모할 때 연락처 같은 추가 입력은 받지 않습니다.
+* *당첨*: 응모만으로는 당첨되지 않습니다. 관리자가 이벤트가 끝난 뒤 응모자 중에서 당첨자를 정하면 <<event-winner-list,당첨자 목록>>, <<event-winner-my-status,내 당첨 여부>>, <<event-winner-my-awards,내 당첨 이벤트 목록>>에 나옵니다. 발표 공지는 <<event-winner-announcement,당첨자 발표 공지>>로 봅니다.
+* *드문 경합*: 처리 중에 이벤트가 삭제되거나 회원이 탈퇴하면 409 `C302` 입니다. 같은 회원의 응모 요청이 동시에 처리되다가 먼저 처리하던 요청이 실패하거나 락 대기가 길어지는 아주 드문 경우 409 `C301` 이 올 수 있습니다. 잠시 뒤 다시 시도하면 됩니다(이미 기록됐다면 `EV301`). 기록됐는지는 <<event-type-my-status,내 이벤트 상태 조회>>로 확인할 수 있습니다.
+* *검증 순서*: 경로 변수 형식(C106) → 인증(AU201) → 이벤트 존재(EV001) → 유형(EV108) → 응모 가능 기간(EV102) → 프로필(MB201) → 응모 여부(EV301) 순서로 확인하며, 가장 먼저 걸린 에러 하나만 반환됩니다.
+* 응모 기록만 있는 이벤트는 <<member-events,내가 참여한 이벤트 목록>>에 나오지 않습니다. 당첨자로 선정되면 나옵니다.
+
+operation::event-type/entry/200[snippets='http-request,request-headers,path-parameters,http-response,response-fields']
+
+[[event-type-entry-error]]
+==== 에러 응답
+
+.`EVENT_NOT_FOUND` · 404 · EV001 — 존재하지 않는 이벤트 ID (0 이하 포함)
+[%collapsible]
+====
+include::{snippets}/event-type/entry/EVENT_NOT_FOUND/http-response.adoc[]
+====
+
+.`EVENT_TYPE_MISMATCH` · 400 · EV108 — 응모(`ENTRY`)가 아닌 이벤트
+[%collapsible]
+====
+include::{snippets}/event-type/entry/EVENT_TYPE_MISMATCH/http-response.adoc[]
+====
+
+.`EVENT_NOT_ACTIVE` · 400 · EV102 — 시작 전이거나 종료된 이벤트 (`startedAt ≤ 지금 < expiredAt` 밖, KST)
+[%collapsible]
+====
+include::{snippets}/event-type/entry/EVENT_NOT_ACTIVE/http-response.adoc[]
+====
+
+.`PROFILE_NOT_COMPLETED` · 403 · MB201 — 아이디 또는 닉네임을 설정하지 않은 회원
+[%collapsible]
+====
+include::{snippets}/event-type/entry/PROFILE_NOT_COMPLETED/http-response.adoc[]
+====
+
+.`ALREADY_PARTICIPATED` · 409 · EV301 — 이미 응모함 (거의 동시에 보낸 요청 포함)
+[%collapsible]
+====
+include::{snippets}/event-type/entry/ALREADY_PARTICIPATED/http-response.adoc[]
+====
+
+.`DATA_INTEGRITY_VIOLATION` · 409 · C302 — 아주 드묾: 처리 중에 이벤트가 삭제되거나 회원이 탈퇴함
+[%collapsible]
+====
+include::{snippets}/event-type/entry/DATA_INTEGRITY_VIOLATION/http-response.adoc[]
 ====

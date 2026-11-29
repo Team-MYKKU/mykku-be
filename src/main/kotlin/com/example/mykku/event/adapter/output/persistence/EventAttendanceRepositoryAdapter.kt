@@ -21,7 +21,7 @@ class EventAttendanceRepositoryAdapter(
         try {
             return eventAttendanceJpaRepository.save(entity).toDomain()
         } catch (exception: DataIntegrityViolationException) {
-            if (!EventAttendanceUniqueKey.isViolatedBy(exception)) throw exception
+            if (!EventUniqueKey.ATTENDANCE.isViolatedBy(exception)) throw exception
             throw EventException.alreadyAttendedToday(exception)
         }
     }

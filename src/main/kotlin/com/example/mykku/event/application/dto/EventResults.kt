@@ -172,7 +172,8 @@ data class PagedMyAwardEventsResult(
 data class EventDeletionSummaryResult(
     val participationCount: Int,
     val winnerCount: Int,
-    val attendanceCount: Int
+    val attendanceCount: Int,
+    val entryCount: Int
 )
 
 data class EventEditResult(

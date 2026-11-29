@@ -68,6 +68,10 @@ data class GetEventGoogleFormQuery(
     val eventId: Long
 )
 
+data class EnterEventCommand(
+    val eventId: Long
+)
+
 data class UpdateEventCommand(
     val eventId: Long,
     val content: EventContent,

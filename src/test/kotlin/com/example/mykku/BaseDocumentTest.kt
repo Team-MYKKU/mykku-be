@@ -37,6 +37,7 @@ import com.example.mykku.docs.RestDocumentationRequest
 import com.example.mykku.docs.RestDocumentationResponse
 import com.example.mykku.email.EmailAuthService
 import com.example.mykku.event.application.port.input.AttendEventUseCase
+import com.example.mykku.event.application.port.input.EnterEventUseCase
 import com.example.mykku.event.application.port.input.GetEventGoogleFormUseCase
 import com.example.mykku.event.application.port.input.GetEventUseCase
 import com.example.mykku.event.application.port.input.GetEventWinnerAnnouncementUseCase
@@ -295,6 +296,9 @@ abstract class BaseDocumentTest : SnippetIdentifierSource, RequestResponseLogSou
 
     @MockitoBean
     protected lateinit var getEventGoogleFormUseCase: GetEventGoogleFormUseCase
+
+    @MockitoBean
+    protected lateinit var enterEventUseCase: EnterEventUseCase
 
     @MockitoBean
     protected lateinit var emailAuthService: EmailAuthService

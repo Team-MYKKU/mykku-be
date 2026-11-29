@@ -7,6 +7,7 @@ import com.example.mykku.event.application.dto.GetMyEventStatusQuery
 import com.example.mykku.event.application.dto.MyEventStatusResult
 import com.example.mykku.event.application.port.input.GetMyEventStatusUseCase
 import com.example.mykku.event.application.port.output.EventAttendanceRepository
+import com.example.mykku.event.application.port.output.EventEntryRepository
 import com.example.mykku.event.application.port.output.EventRepository
 import com.example.mykku.event.application.port.output.findDatesIn
 import com.example.mykku.event.domain.entity.Event
@@ -22,7 +23,8 @@ import java.time.LocalDateTime
 class GetMyEventStatusUseCaseImpl(
     private val clock: Clock,
     private val eventRepository: EventRepository,
-    private val eventAttendanceRepository: EventAttendanceRepository
+    private val eventAttendanceRepository: EventAttendanceRepository,
+    private val eventEntryRepository: EventEntryRepository
 ) : GetMyEventStatusUseCase {
 
     @Transactional(readOnly = true)
@@ -32,7 +34,7 @@ class GetMyEventStatusUseCaseImpl(
         return when (event.type) {
             EventType.GENERAL, EventType.GOOGLE_FORM -> statusWithoutParticipation(event, now)
             EventType.ATTENDANCE -> attendanceStatus(event, query.memberId, now)
-            EventType.ENTRY -> entryStatus(event, now)
+            EventType.ENTRY -> entryStatus(event, query.memberId, now)
         }
     }
 
@@ -46,8 +48,9 @@ class GetMyEventStatusUseCaseImpl(
         return MyEventStatusResult.of(event, now, attendance = attendance, entry = null)
     }
 
-    private fun entryStatus(event: Event, now: LocalDateTime): MyEventStatusResult {
-        val entry = EntryStatusResult(hasEntered = false, isEnterable = event.isInProgress(now))
+    private fun entryStatus(event: Event, memberId: Long, now: LocalDateTime): MyEventStatusResult {
+        val hasEntered = eventEntryRepository.existsByEventIdAndMemberId(event.id, memberId)
+        val entry = EntryStatusResult.of(event, now, hasEntered)
         return MyEventStatusResult.of(event, now, attendance = null, entry = entry)
     }
 }

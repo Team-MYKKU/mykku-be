@@ -58,7 +58,7 @@ class MemberWithdrawalControllerTest : BaseControllerTest() {
     }
 
     @Test
-    fun `탈퇴하면 남는 데이터 9종은 행이 그대로 남고 탈퇴 회원을 가리키던 FK 컬럼만 null이 된다`() {
+    fun `탈퇴하면 남는 데이터 10종은 행이 그대로 남고 탈퇴 회원을 가리키던 FK 컬럼만 null이 된다`() {
         val scenario = saveScenario()
         val rows = SET_NULL_KEYS.associateWith { scenario.withdrawnRows.getValue(it) }
         val expected = snapshot(rows).mapValues { (key, row) -> row?.plus(key.column to null) }
@@ -81,7 +81,7 @@ class MemberWithdrawalControllerTest : BaseControllerTest() {
     }
 
     @Test
-    fun `탈퇴해도 다른 회원의 같은 종류 데이터 24종은 한 컬럼도 바뀌지 않는다`() {
+    fun `탈퇴해도 다른 회원의 같은 종류 데이터 25종은 한 컬럼도 바뀌지 않는다`() {
         val scenario = saveScenario()
         val before = snapshot(scenario.otherRows)
         assertThat(before.values).doesNotContainNull()
@@ -199,6 +199,7 @@ class MemberWithdrawalControllerTest : BaseControllerTest() {
     private fun participationValues(targets: Targets, own: Contents): Map<MemberForeignKey, Map<String, Any>> = mapOf(
         fk("event_participation") to mapOf("event_id" to targets.event),
         fk("event_attendance") to mapOf("event_id" to targets.event, "attendance_date" to ATTENDANCE_DATE),
+        fk("event_entry") to mapOf("event_id" to targets.event),
         fk("contest_participation") to mapOf("contest_id" to targets.contest, "feed_id" to own.feed)
     )
 
@@ -332,7 +333,7 @@ class MemberWithdrawalControllerTest : BaseControllerTest() {
         val ATTENDANCE_DATE: LocalDate = LocalDate.of(2026, 1, 2)
         val SET_NULL_KEYS = setOf(
             fk("feed"), fk("feed_comment"), fk("daily_message_comment"), fk("event_participation"),
-            fk("event_attendance"), fk("contest_participation"), fk("notification", "sender_id"),
+            fk("event_attendance"), fk("event_entry"), fk("contest_participation"), fk("notification", "sender_id"),
             fk("report", "reporter_id"), fk("report", "target_member_id")
         )
         val CASCADE_KEYS = setOf(

@@ -5,6 +5,7 @@ import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.DocumentFixtureTime
 import com.example.mykku.docs.RestDocumentationResponse
 import com.example.mykku.event.application.dto.AttendanceStatusResult
+import com.example.mykku.event.application.dto.EntryStatusResult
 import com.example.mykku.event.application.dto.MyEventStatusResult
 import com.example.mykku.event.domain.vo.EventType
 import com.example.mykku.event.exception.EventErrorCode
@@ -54,6 +55,18 @@ class MyEventStatusDocumentTest : BaseDocumentTest() {
     }
 
     @Test
+    fun `응모 이벤트 상태`() {
+        whenever(getMyEventStatusUseCase.execute(any())).thenReturn(ENTRY_STATUS)
+
+        val documentFilter = document("event-type/my-status", "entry")
+            .request(request().applyConfig(apiConfig))
+            .response(response().responseBodyField(*STATUS_FIELDS))
+            .build()
+
+        getMyStatus(documentFilter, ENTRY_EVENT_ID, 200)
+    }
+
+    @Test
     fun `없는 이벤트`() {
         whenever(getMyEventStatusUseCase.execute(any())).thenThrow(EventException(EventErrorCode.EVENT_NOT_FOUND))
 
@@ -78,6 +91,7 @@ class MyEventStatusDocumentTest : BaseDocumentTest() {
     companion object {
         private const val ATTENDANCE_EVENT_ID = 12L
         private const val GENERAL_EVENT_ID = 11L
+        private const val ENTRY_EVENT_ID = 14L
         private val TODAY = DocumentFixtureTime.TODAY
         private val TYPE_VALUES = EventType.entries.joinToString { "${it.name}: ${it.description}" }
 
@@ -103,6 +117,14 @@ class MyEventStatusDocumentTest : BaseDocumentTest() {
             isInProgress = true,
             attendance = null,
             entry = null
+        )
+
+        private val ENTRY_STATUS = MyEventStatusResult(
+            eventId = ENTRY_EVENT_ID,
+            type = EventType.ENTRY,
+            isInProgress = true,
+            attendance = null,
+            entry = EntryStatusResult(hasEntered = false, isEnterable = true)
         )
 
         private val STATUS_FIELDS: Array<FieldDescriptor> = arrayOf(
@@ -153,7 +175,7 @@ class MyEventStatusDocumentTest : BaseDocumentTest() {
                         "시작 전에는 0, 종료 뒤에는 마지막 날까지 이어진 날짜 수(마지막 날을 빠졌으면 0)"
                 ),
             fieldWithPath("data.entry").type(JsonFieldType.OBJECT)
-                .description("내 응모 상태. 응모(ENTRY) 유형 이벤트에서만 값이 있고 그 밖의 유형은 null(응모 기능 출시 후)")
+                .description("내 응모 상태. 응모(ENTRY) 유형 이벤트에서만 값이 있고 그 밖의 유형은 null")
                 .optional(),
             fieldWithPath("data.entry.hasEntered").type(JsonFieldType.BOOLEAN)
                 .description("이미 응모했는지. entry가 있으면 항상 있음"),
