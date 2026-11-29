@@ -3,6 +3,7 @@ package com.example.mykku.auth.adapter.output.oauth.client
 import com.example.mykku.auth.adapter.output.oauth.OauthFailureCause
 import com.example.mykku.auth.adapter.output.oauth.audience.OauthAudienceGuard
 import com.example.mykku.auth.adapter.output.oauth.dto.AppleUserInfo
+import com.example.mykku.auth.config.AppleJwksProperties
 import com.example.mykku.auth.exception.AuthException
 import com.fasterxml.jackson.core.JsonProcessingException
 import com.fasterxml.jackson.databind.JsonNode
@@ -18,6 +19,8 @@ import java.security.KeyFactory
 import java.security.PublicKey
 import java.security.interfaces.RSAPublicKey
 import java.security.spec.RSAPublicKeySpec
+import java.time.Clock
+import java.time.Duration
 import java.time.LocalDateTime
 import java.util.Base64
 import java.util.Date
@@ -27,7 +30,9 @@ import java.util.concurrent.ConcurrentHashMap
 class AppleOauthClient(
     private val restClient: RestClient,
     private val objectMapper: ObjectMapper,
-    private val audienceGuard: OauthAudienceGuard = OauthAudienceGuard.DISABLED
+    private val audienceGuard: OauthAudienceGuard = OauthAudienceGuard.DISABLED,
+    private val clock: Clock = Clock.systemDefaultZone(),
+    private val jwksProperties: AppleJwksProperties = AppleJwksProperties()
 ) : AbstractOauthClient() {
 
     private val logger = LoggerFactory.getLogger(AppleOauthClient::class.java)
@@ -36,14 +41,18 @@ class AppleOauthClient(
     private val cachedAppleKeys = ConcurrentHashMap<String, PublicKey>()
     private var cacheTimestamp: LocalDateTime? = null
     private val cacheTtlMinutes = 60L
+    private val jwksFlights = SingleFlight()
+    private val retiredKeys = RetiredAppleKeys()
 
     fun verifyAndGetUserInfo(idToken: String): AppleUserInfo {
         return executeOauthRequest("APPLE", "ID_TOKEN_VERIFY") {
-            val claims = verifiedClaims(idToken, headerKid(idToken))
+            val kid = headerKid(idToken)
+            val claims = verifiedClaims(idToken, kid)
             checkIssuer(claims.issuer)
             audienceGuard.checkAppleAudience(audienceOf(claims))
             checkExpiration(claims.expiration)
             val sub = claims.subject ?: throw AuthException.oauthUserInfoFailed()
+            warnIfRetiredKey(kid)
             AppleUserInfo(sub = sub, email = claims["email"] as? String)
         }
     }
@@ -96,8 +105,31 @@ class AppleOauthClient(
         if (isFreshlyCached(kid, now)) {
             return cachedAppleKeys.getValue(kid)
         }
+        val flight = jwksFlights.join { fetchAndCacheKeys(now) }
+        flight.failure()?.let { return afterFailedFlight(flight, it, kid) }
+        cachedAppleKeys[kid]?.let { return it }
+        if (flight.leader) {
+            throw kidNotFound()
+        }
+        return fromNextFlight(kid)
+    }
+
+    private fun fromNextFlight(kid: String): PublicKey {
+        val next = jwksFlights.join { fetchAndCacheKeys(LocalDateTime.now()) }
+        next.failure()?.let { return afterFailedFlight(next, it, kid) }
+        return cachedAppleKeys[kid] ?: throw kidNotFound()
+    }
+
+    private fun afterFailedFlight(flight: SingleFlight.Flight, failure: Throwable, kid: String): PublicKey {
+        if (flight.leader) {
+            throw jwksError(failure)
+        }
+        return fetchOnOwn(kid)
+    }
+
+    private fun fetchOnOwn(kid: String): PublicKey {
         try {
-            fetchAndCacheKeys(now)
+            fetchAndCacheKeys(LocalDateTime.now())
         } catch (failure: JwksFailure) {
             throw jwksError(failure)
         }
@@ -111,12 +143,13 @@ class AppleOauthClient(
 
     private fun fetchAndCacheKeys(now: LocalDateTime) {
         val body = fetchJwksBody()
-        try {
-            objectMapper.readTree(body)["keys"].forEach { cacheKey(it) }
+        val published = try {
+            objectMapper.readTree(body)["keys"].map { cacheKey(it) }
         } catch (exception: Exception) {
             throw JwksFailure(OauthFailureCause.JWKS_PARSE_FAILED, exception)
         }
         cacheTimestamp = now
+        retiredKeys.record(published.toSet(), cachedAppleKeys.keys.toSet(), clock.instant())
     }
 
     private fun fetchJwksBody(): String {
@@ -128,20 +161,32 @@ class AppleOauthClient(
         return body ?: throw JwksFailure(OauthFailureCause.JWKS_FETCH_FAILED, null)
     }
 
-    private fun cacheKey(key: JsonNode) {
+    private fun cacheKey(key: JsonNode): String {
         val keyId = key["kid"].asText()
         val n = key["n"].asText()
         val e = key["e"].asText()
         val modulus = BigInteger(1, Base64.getUrlDecoder().decode(n))
         val exponent = BigInteger(1, Base64.getUrlDecoder().decode(e))
         cachedAppleKeys[keyId] = KeyFactory.getInstance("RSA").generatePublic(RSAPublicKeySpec(modulus, exponent))
+        return keyId
     }
 
-    private fun jwksError(failure: JwksFailure): AuthException {
+    private fun warnIfRetiredKey(kid: String) {
+        val missingSince = retiredKeys.missingSince(kid) ?: return
+        val warnAfter = jwksProperties.effectiveRetiredKeyWarnAfter()
+        if (Duration.between(missingSince, clock.instant()) < warnAfter) {
+            return
+        }
+        logger.warn(RETIRED_KEY_ACCEPTED, kid, missingSince, warnAfter)
+    }
+
+    private fun jwksError(problem: Throwable): AuthException {
+        val failure = problem as? JwksFailure ?: throw problem
         val error = failure.cause
         val prefix = if (failure.reason == OauthFailureCause.JWKS_FETCH_FAILED) FETCH_FAILED else PROCESS_FAILED
         logger.error("$prefix: ${error?.message ?: EMPTY_BODY} [${failure.reason.tag}]")
-        return AuthException.oauthServerError(failure.reason.describe(error?.javaClass?.simpleName ?: EMPTY_BODY), error)
+        val detail = error?.javaClass?.simpleName ?: EMPTY_BODY
+        return AuthException.oauthServerError(failure.reason.describe(detail), error)
     }
 
     private fun kidNotFound(): AuthException {
@@ -156,5 +201,7 @@ class AppleOauthClient(
         const val FETCH_FAILED = "Failed to fetch Apple public keys"
         const val PROCESS_FAILED = "Error processing Apple public keys"
         const val EMPTY_BODY = "EMPTY_BODY"
+        const val RETIRED_KEY_ACCEPTED = "JWKS에서 빠진 지 기준 시간이 지난 Apple 키로 서명된 idToken이 검증을 통과했습니다" +
+            "(거절하지 않음, 키 유출·위조 의심): kid={}, missingSince={}, warnAfter={}"
     }
 }
