@@ -211,50 +211,6 @@ class FcmTokenTest {
             assertThat(fcmToken.token).isEqualTo("new-token")
             assertThat(fcmToken.id?.value).isEqualTo(1L)
         }
-
-        @Test
-        @DisplayName("서로 다른 시간으로 복원할 수 있다")
-        fun `복원 - 시간 차이 검증`() {
-            val createdAt = LocalDateTime.of(2024, 1, 1, 10, 0)
-            val updatedAt = LocalDateTime.of(2024, 6, 15, 15, 30)
-
-            val fcmToken = FcmToken.reconstitute(
-                id = FcmTokenId(100L),
-                memberId = 1L,
-                token = "token",
-                deviceId = "device",
-                deviceType = null,
-                createdAt = createdAt,
-                updatedAt = updatedAt
-            )
-
-            assertThat(fcmToken.createdAt).isEqualTo(createdAt)
-            assertThat(fcmToken.updatedAt).isEqualTo(updatedAt)
-            assertThat(fcmToken.createdAt).isBefore(fcmToken.updatedAt)
-        }
-    }
-
-    @Nested
-    @DisplayName("불변성 검증")
-    inner class Immutability {
-
-        @Test
-        @DisplayName("memberId는 변경할 수 없다")
-        fun `불변성 - memberId`() {
-            val fcmToken = createFcmToken()
-            val memberId = fcmToken.memberId
-
-            assertThat(fcmToken.memberId).isEqualTo(memberId)
-        }
-
-        @Test
-        @DisplayName("deviceId는 변경할 수 없다")
-        fun `불변성 - deviceId`() {
-            val fcmToken = createFcmToken()
-            val deviceId = fcmToken.deviceId
-
-            assertThat(fcmToken.deviceId).isEqualTo(deviceId)
-        }
     }
 
     private fun createFcmToken(): FcmToken {

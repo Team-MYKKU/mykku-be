@@ -345,26 +345,6 @@ class NotificationSettingTest {
 
             assertThat(setting.isEnabled).isFalse()
         }
-
-        @Test
-        @DisplayName("서로 다른 시간으로 복원할 수 있다")
-        fun `복원 - 시간 차이 검증`() {
-            val createdAt = LocalDateTime.of(2024, 1, 1, 10, 0)
-            val updatedAt = LocalDateTime.of(2024, 6, 15, 15, 30)
-
-            val setting = NotificationSetting.reconstitute(
-                id = NotificationSettingId(100L),
-                memberId = 1L,
-                notificationType = NotificationType.FEED_LIKE,
-                isEnabled = true,
-                createdAt = createdAt,
-                updatedAt = updatedAt
-            )
-
-            assertThat(setting.createdAt).isEqualTo(createdAt)
-            assertThat(setting.updatedAt).isEqualTo(updatedAt)
-            assertThat(setting.createdAt).isBefore(setting.updatedAt)
-        }
     }
 
     @Nested
@@ -384,32 +364,9 @@ class NotificationSettingTest {
         }
 
         @Test
-        @DisplayName("NotificationType은 2개의 항목을 가진다")
-        fun `타입 검증 - 항목 수`() {
-            assertThat(NotificationType.entries).hasSize(2)
-        }
-    }
-
-    @Nested
-    @DisplayName("불변성 검증")
-    inner class Immutability {
-
-        @Test
-        @DisplayName("memberId는 변경할 수 없다")
-        fun `불변성 - memberId`() {
-            val setting = createNotificationSetting()
-            val memberId = setting.memberId
-
-            assertThat(setting.memberId).isEqualTo(memberId)
-        }
-
-        @Test
-        @DisplayName("notificationType은 변경할 수 없다")
-        fun `불변성 - notificationType`() {
-            val setting = createNotificationSetting()
-            val type = setting.notificationType
-
-            assertThat(setting.notificationType).isEqualTo(type)
+        @DisplayName("현재 규약 고정 - NotificationType 항목은 선언 순서대로 FEED_LIKE, FEED_COMMENT 2개뿐이다")
+        fun `타입 검증 - 현재 규약 고정 - 항목은 FEED_LIKE와 FEED_COMMENT뿐이다`() {
+            assertThat(NotificationType.entries.map { it.name }).containsExactly("FEED_LIKE", "FEED_COMMENT")
         }
     }
 

@@ -9,6 +9,7 @@ import com.example.mykku.notification.adapter.output.persistence.repository.Noti
 import com.example.mykku.notification.domain.vo.NotificationType
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
+import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.hasSize
 import org.junit.jupiter.api.DisplayName
@@ -40,11 +41,7 @@ class NotificationSettingControllerTest : BaseControllerTest() {
     fun `getSettings - 기존 유저의 누락된 설정을 보충한다`() {
         val member = createAndSaveMember()
 
-        createNotificationSetting(
-            member = member,
-            notificationType = NotificationType.FEED_LIKE,
-            isEnabled = true
-        )
+        createNotificationSetting(member = member, notificationType = NotificationType.FEED_LIKE, isEnabled = true)
 
         val authHeader = getBearerToken(member.id)
 
@@ -56,6 +53,7 @@ class NotificationSettingControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("message", equalTo("알림 설정을 성공적으로 조회했습니다."))
             .body("data", hasSize<Any>(2))
+            .body("data.notificationType", containsInAnyOrder("FEED_LIKE", "FEED_COMMENT"))
     }
 
     @Test
@@ -73,6 +71,7 @@ class NotificationSettingControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("message", equalTo("알림 설정을 성공적으로 조회했습니다."))
             .body("data", hasSize<Any>(2))
+            .body("data.notificationType", containsInAnyOrder("FEED_LIKE", "FEED_COMMENT"))
     }
 
     @Test
