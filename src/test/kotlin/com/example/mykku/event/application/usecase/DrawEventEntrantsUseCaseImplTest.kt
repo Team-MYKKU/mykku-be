@@ -286,20 +286,40 @@ class DrawEventEntrantsUseCaseImplTest {
         }
 
         @Test
-        @DisplayName("로그에는 eventId·count·eligibleCount만 남기고 뽑힌 회원의 아이디·닉네임은 남기지 않는다")
-        fun `로그는 건수만`() {
+        @DisplayName("로그에는 eventId·count·eligibleCount와 뽑힌 회원 PK(뽑힌 순서)를 남기고, 아이디·닉네임은 남기지 않는다")
+        fun `로그는 건수와 뽑힌 회원 PK`() {
             givenEvent(entryEvent())
             givenEntrants(*SIX_MEMBERS)
 
+            lateinit var result: DrawEventEntrantsResult
             val messages = LogCapture(DrawEventEntrantsUseCaseImpl::class.java).use { capture ->
-                drawAt(AFTER_END, count = 2)
+                result = drawAt(AFTER_END, count = 2)
+                LOG_LEVELS.flatMap { capture.messages(it) }
+            }
+
+            val pkByMemberId = SIX_MEMBERS.associate { it.memberId!! to it.id }
+            val drawnPks = result.winners.map { pkByMemberId.getValue(it.memberId) }
+            assertThat(drawnPks).hasSize(2)
+            assertThat(messages).containsExactly(
+                "admin draw event entrants eventId=$EVENT_ID, count=2, eligibleCount=6, drawnMemberPks=$drawnPks"
+            )
+            val personal = SIX_MEMBERS.flatMap { listOf(it.memberId!!, it.nickname!!) }
+            assertThat(messages.joinToString()).doesNotContain(personal)
+        }
+
+        @Test
+        @DisplayName("대상이 0명이면 drawnMemberPks는 빈 목록으로 남는다")
+        fun `대상 0명 로그`() {
+            givenEvent(entryEvent())
+            givenEntrantOrder(listOf(1L, 2L), listOf(member(1, null)))
+
+            val messages = LogCapture(DrawEventEntrantsUseCaseImpl::class.java).use { capture ->
+                drawAt(AFTER_END, count = 3)
                 LOG_LEVELS.flatMap { capture.messages(it) }
             }
 
             assertThat(messages)
-                .containsExactly("admin draw event entrants eventId=$EVENT_ID, count=2, eligibleCount=6")
-            val personal = SIX_MEMBERS.flatMap { listOf(it.memberId!!, it.nickname!!) }
-            assertThat(messages.joinToString()).doesNotContain(personal)
+                .containsExactly("admin draw event entrants eventId=$EVENT_ID, count=3, eligibleCount=0, drawnMemberPks=[]")
         }
     }
 

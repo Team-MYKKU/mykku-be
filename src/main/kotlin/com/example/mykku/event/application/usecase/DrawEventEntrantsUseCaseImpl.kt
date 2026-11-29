@@ -11,6 +11,7 @@ import com.example.mykku.event.domain.entity.Event
 import com.example.mykku.event.domain.vo.EventId
 import com.example.mykku.event.domain.vo.EventType
 import com.example.mykku.event.exception.EventException
+import com.example.mykku.member.application.dto.MemberIdentityItem
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.vo.MemberPk
 import org.slf4j.LoggerFactory
@@ -36,12 +37,18 @@ class DrawEventEntrantsUseCaseImpl(
         val candidates = findCandidates(event.id)
         val winners = shuffle(candidates).take(query.count)
         log.info(
-            "admin draw event entrants eventId={}, count={}, eligibleCount={}",
+            "admin draw event entrants eventId={}, count={}, eligibleCount={}, drawnMemberPks={}",
             event.id.value,
             query.count,
-            candidates.size
+            candidates.size,
+            winners.map { it.id }
         )
-        return DrawEventEntrantsResult(event.id.value, entrantCount, candidates.size, winners)
+        return DrawEventEntrantsResult(
+            event.id.value,
+            entrantCount,
+            candidates.size,
+            winners.map { DrawnEntrantResult(memberId = it.memberId!!, nickname = it.nickname!!) }
+        )
     }
 
     private fun findDrawableEvent(eventId: Long): Event {
@@ -51,17 +58,16 @@ class DrawEventEntrantsUseCaseImpl(
         return event
     }
 
-    private fun findCandidates(eventId: EventId): List<DrawnEntrantResult> {
+    private fun findCandidates(eventId: EventId): List<MemberIdentityItem> {
         val memberPks = eventEntryRepository.findEntrantMemberIds(eventId)
         val membersByPk = memberPks.chunked(MEMBER_LOOKUP_CHUNK_SIZE)
             .flatMap { chunk -> memberRepository.findIdentitiesByIds(chunk.map { MemberPk.of(it) }) }
             .associateBy { it.id }
         return memberPks.mapNotNull { membersByPk[it] }
             .filter { it.isProfileComplete }
-            .map { DrawnEntrantResult(memberId = it.memberId!!, nickname = it.nickname!!) }
     }
 
-    private fun shuffle(candidates: List<DrawnEntrantResult>): List<DrawnEntrantResult> {
+    private fun shuffle(candidates: List<MemberIdentityItem>): List<MemberIdentityItem> {
         val shuffled = candidates.toMutableList()
         Collections.shuffle(shuffled, randomGenerator)
         return shuffled
