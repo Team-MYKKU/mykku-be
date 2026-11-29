@@ -12,6 +12,8 @@ import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.feed.exception.FeedErrorCode
+import com.example.mykku.like.adapter.output.persistence.LikeFeedCommentJpaRepository
+import com.example.mykku.like.adapter.output.persistence.entity.LikeFeedCommentJpaEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberErrorCode
@@ -38,6 +40,9 @@ class FeedControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var memberBlockJpaRepository: MemberBlockJpaRepository
+
+    @Autowired
+    private lateinit var likeFeedCommentJpaRepository: LikeFeedCommentJpaRepository
 
     @Test
     @DisplayName("피드 생성 - 정상 케이스")
@@ -497,6 +502,10 @@ class FeedControllerTest : BaseControllerTest() {
         return listOf(comment, reply)
     }
 
+    private fun likeComment(member: MemberJpaEntity, comment: FeedCommentJpaEntity) {
+        likeFeedCommentJpaRepository.save(LikeFeedCommentJpaEntity(member = member, feedComment = comment))
+    }
+
     private fun saveCommentMember(memberId: String, role: RoleJpaEntity?): MemberJpaEntity =
         memberJpaRepository.save(
             MemberJpaEntity(
@@ -663,6 +672,25 @@ class FeedControllerTest : BaseControllerTest() {
             .statusCode(200)
 
         assertThat(awaitDeletedImageUrls()).containsExactlyInAnyOrderElementsOf(deletedImages)
+    }
+
+    @Test
+    @DisplayName("피드 삭제 - 답글이 달린 피드도 작성자가 지울 수 있고, 댓글·답글과 그 좋아요가 함께 지워진다")
+    fun `deleteFeed - 답글이 있어도 200`() {
+        val author = createAndSaveMember()
+        val feed = saveFeed(author)
+        saveCommentAndReply(feed, author).forEach { likeComment(author, it) }
+
+        RestAssured.given()
+            .header("Authorization", getBearerToken(author.id))
+            .`when`()
+            .delete("/api/v1/feeds/{feedId}", feed.id)
+            .then()
+            .statusCode(200)
+
+        assertThat(feedCommentJpaRepository.count()).isZero()
+        assertThat(likeFeedCommentJpaRepository.count()).isZero()
+        assertThat(feedJpaRepository.existsById(feed.id!!)).isFalse()
     }
 
     @Test
