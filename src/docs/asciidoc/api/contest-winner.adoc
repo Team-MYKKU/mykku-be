@@ -97,6 +97,7 @@ include::{snippets}/contest-winner/my-status/WINNER_NOT_ANNOUNCED/http-response.
 * 수상 기록 1건당 1항목입니다. 한 회원은 한 콘테스트에서 한 번만 수상할 수 있으므로 같은 `contestId` 가 반복되지 않습니다.
 * *정렬*: 수상자 선정 시각 최신순으로 고정됩니다(재선정 때 유지된 수상은 처음 선정된 시각 기준). 정렬 파라미터는 없습니다.
 * 수상 이력이 없으면 `content` 는 빈 배열입니다.
+* 수상 피드에 이미지가 없으면 `feedImageUrl` 에 콘테스트 썸네일 URL이 내려갑니다. <<contest-winner-list,수상작 목록 조회>>·<<contest-winner-detail,수상작 상세 조회>>와 같은 규칙입니다.
 * *페이징*: `page` 0 이상, `size` 1~1000. `page` 가 음수면 400 `C103`, `size` 가 범위를 벗어나면 400 `C104`, 숫자가 아니면 400 `C106` (<<overview-error-response,공통 에러>> 참고)
 * 이 API 고유의 에러 응답은 없습니다 (인증·페이징 공통 에러만 발생).
 

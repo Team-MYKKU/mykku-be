@@ -16,8 +16,6 @@ import io.restassured.response.ValidatableResponse
 import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.equalTo
-import org.hamcrest.Matchers.hasKey
-import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -154,11 +152,8 @@ class ContestWinnersOrderControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName(
-        "내 수상 콘테스트 목록 조회 - 현재 동작: 이미지 없는 수상 피드의 feedImageUrl은 수상작 목록·상세의 " +
-            "콘테스트 썸네일과 달리 null이고, thumbnailUrl은 콘테스트 썸네일이다"
-    )
-    fun `getMyAwardContests - 현재 동작 - 이미지 없는 수상 피드의 feedImageUrl은 목록·상세의 썸네일과 달리 null이다`() {
+    @DisplayName("내 수상 콘테스트 목록 조회 - 이미지 없는 수상 피드의 feedImageUrl은 수상작 목록·상세와 같이 콘테스트 썸네일이다")
+    fun `getMyAwardContests - 이미지 없는 수상 피드의 feedImageUrl은 목록·상세와 같이 콘테스트 썸네일이다`() {
         val contest = saveContest("my-award", ContestStatusType.WINNER_SELECTED)
         val author = saveMember(1)
         saveWinner(saveParticipation(author, contest, saveFeed(author, "이미지 없는 수상 피드")), rank = 1)
@@ -171,9 +166,7 @@ class ContestWinnersOrderControllerTest : BaseControllerTest() {
             .body("data.winners[0].feedImageUrl", equalTo(contest.thumbnailUrl))
         requestMyAwards(author)
             .statusCode(200)
-            .body("data.content[0].thumbnailUrl", equalTo(contest.thumbnailUrl))
-            .body("data.content[0]", hasKey("feedImageUrl"))
-            .body("data.content[0].feedImageUrl", nullValue())
+            .body("data.content[0].feedImageUrl", equalTo(contest.thumbnailUrl))
     }
 
     private fun requestWinners(): ValidatableResponse {

@@ -809,7 +809,9 @@ class ContestWinnerDocumentTest : BaseDocumentTest() {
         private const val WINNER_RANK_DESCRIPTION =
             "수상 순위 (1, 2, 3 중 하나. 1이 최고 순위이며 한 콘테스트 안에서 중복되지 않음. " +
                 "수상 피드가 삭제되면 해당 순위가 빠질 수 있음)"
-        private const val FEED_IMAGE_URL_DESCRIPTION = "수상 피드의 첫 번째 이미지 URL (이미지가 없는 피드면 null)"
+        private const val FEED_IMAGE_URL_DESCRIPTION =
+            "수상 피드의 첫 번째 이미지 URL (이미지가 없는 피드면 콘테스트 썸네일 URL. " +
+                "수상 기록의 콘테스트를 찾지 못한 경우에만 null)"
         private const val ACCEPTANCE_SPEECH_DESCRIPTION = "수상 소감 (아직 등록하지 않았으면 빈 문자열(\"\"))"
         private const val PAGE_DESCRIPTION = "페이지 번호 (0부터 시작, 0 이상, 기본값: 0)"
         private const val SIZE_DESCRIPTION = "페이지 크기 (1~1000, 기본값: 20)"
