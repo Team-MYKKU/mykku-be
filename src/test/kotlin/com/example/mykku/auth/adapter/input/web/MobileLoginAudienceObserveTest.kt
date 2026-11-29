@@ -134,7 +134,7 @@ class MobileLoginAudienceObserveTest : OauthAudienceTestSupport() {
         }
     }
 
-    @ParameterizedTest(name = "{0} {1}")
+    @ParameterizedTest(name = "{0}")
     @MethodSource("appleObservations")
     fun `관찰 모드의 Apple aud는 요청 안에서 비교만 하고 목록 밖이거나 없어도 200 그대로 로그만 남긴다`(
         case: String,
