@@ -50,11 +50,14 @@ class FeedCommentListControllerTest : BaseControllerTest() {
         val author = saveMember("orderauthor")
         val feed = saveFeed(author)
         val comments = (0..4).map { saveComment(feed, author, "최상위 댓글 $it") }
+        saveComment(feed, author, "답글", comments[2])
         spreadCreatedAt(comments, listOf(3L, 1L, 5L, 2L, 4L))
+        val totals = PageTotals(totalElements = 5, totalPages = 3)
 
-        assertTopLevelPage(feed, 0, listOf(comments[2], comments[4]), total = 5, hasNext = true)
-        assertTopLevelPage(feed, 1, listOf(comments[0], comments[3]), total = 5, hasNext = true)
-        assertTopLevelPage(feed, 2, listOf(comments[1]), total = 5, hasNext = false)
+        assertTopLevelPage(feed, 0, listOf(comments[2], comments[4]), totals, hasNext = true)
+            .body("data.comments.createdAt", contains("2026-01-01T14:00:00", "2026-01-01T13:00:00"))
+        assertTopLevelPage(feed, 1, listOf(comments[0], comments[3]), totals, hasNext = true)
+        assertTopLevelPage(feed, 2, listOf(comments[1]), totals, hasNext = false)
     }
 
     @Test
@@ -66,11 +69,13 @@ class FeedCommentListControllerTest : BaseControllerTest() {
         val comments = listOf(viewer, blocked, viewer, viewer, viewer).mapIndexed { index, author ->
             saveComment(feed, author, "최상위 댓글 $index")
         }
+        saveComment(feed, viewer, "답글", comments[3])
         spreadCreatedAt(comments, listOf(3L, 5L, 1L, 4L, 2L))
         memberBlockJpaRepository.save(MemberBlockJpaEntity(blocker = viewer, blocked = blocked))
+        val totals = PageTotals(totalElements = 4, totalPages = 2)
 
-        assertTopLevelPage(feed, 0, listOf(comments[3], comments[0]), total = 4, hasNext = true, viewer = viewer)
-        assertTopLevelPage(feed, 1, listOf(comments[4], comments[2]), total = 4, hasNext = false, viewer = viewer)
+        assertTopLevelPage(feed, 0, listOf(comments[3], comments[0]), totals, hasNext = true, viewer = viewer)
+        assertTopLevelPage(feed, 1, listOf(comments[4], comments[2]), totals, hasNext = false, viewer = viewer)
     }
 
     @Test
@@ -162,18 +167,17 @@ class FeedCommentListControllerTest : BaseControllerTest() {
         feed: FeedJpaEntity,
         page: Int,
         expected: List<FeedCommentJpaEntity>,
-        total: Int,
+        totals: PageTotals,
         hasNext: Boolean,
         viewer: MemberJpaEntity? = null
-    ) {
-        requestComments(feed.id!!, page = page, size = 2, viewer = viewer)
-            .statusCode(200)
-            .body("data.comments.id", contains(*idsOf(expected)))
-            .body("data.currentPage", equalTo(page))
-            .body("data.pageSize", equalTo(2))
-            .body("data.totalElements", equalTo(total))
-            .body("data.hasNext", equalTo(hasNext))
-    }
+    ): ValidatableResponse = requestComments(feed.id!!, page = page, size = 2, viewer = viewer)
+        .statusCode(200)
+        .body("data.comments.id", contains(*idsOf(expected)))
+        .body("data.currentPage", equalTo(page))
+        .body("data.pageSize", equalTo(2))
+        .body("data.totalElements", equalTo(totals.totalElements))
+        .body("data.totalPages", equalTo(totals.totalPages))
+        .body("data.hasNext", equalTo(hasNext))
 
     private fun requestComments(
         feedId: Long,
@@ -267,6 +271,8 @@ class FeedCommentListControllerTest : BaseControllerTest() {
 
     private fun replyPath(parent: FeedCommentJpaEntity, reply: FeedCommentJpaEntity): String =
         "${commentPath(parent)}.replies.find { it.id == ${reply.id} }"
+
+    private data class PageTotals(val totalElements: Int, val totalPages: Int)
 
     private data class LikeMembers(
         val viewer: MemberJpaEntity,
