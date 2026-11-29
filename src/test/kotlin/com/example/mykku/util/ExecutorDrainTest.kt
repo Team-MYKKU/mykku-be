@@ -20,8 +20,9 @@ class ExecutorDrainTest {
     fun `앞서 맡긴 작업이 모두 끝난 뒤에야 돌아온다`(threads: Int) {
         val executor = executor(threads)
         val finished = AtomicInteger()
+        val task = Runnable { slowlyCount(finished) }
         try {
-            repeat(TASKS) { executor.execute { slowlyCount(finished) } }
+            repeat(TASKS) { executor.execute(task) }
             ExecutorDrain.await(executor, Duration.ofSeconds(10))
             assertThat(finished).hasValue(TASKS)
         } finally {

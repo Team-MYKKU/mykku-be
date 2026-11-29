@@ -90,8 +90,9 @@ class AuthObservationAsyncConfigTest {
 
     private fun assertDropsAfterShutdown(executor: ThreadPoolTaskExecutor) {
         val ran = CountDownLatch(1)
+        val task = Runnable { ran.countDown() }
         LogCapture(AuthObservationAsyncConfig::class.java).use { logs ->
-            assertDoesNotThrow { executor.execute { ran.countDown() } }
+            assertDoesNotThrow { executor.execute(task) }
             assertThat(logs.messages(Level.WARN)).isEmpty()
             assertThat(logs.messages(Level.INFO)).singleElement().asString().contains("종료 중", "버립니다")
         }
