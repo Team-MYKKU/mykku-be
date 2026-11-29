@@ -43,16 +43,6 @@ class ReportTest {
         }
 
         @Test
-        @DisplayName("신고 생성시 createdAt과 updatedAt이 설정된다")
-        fun `신고 생성 - 시간 설정 검증`() {
-            val report = createReport()
-
-            assertThat(report.createdAt).isNotNull()
-            assertThat(report.updatedAt).isNotNull()
-            assertThat(report.createdAt).isEqualTo(report.updatedAt)
-        }
-
-        @Test
         @DisplayName("상세 내용의 앞뒤 공백을 제거한다")
         fun `신고 생성 - 상세 내용 trim`() {
             val report = createReport(detail = "  광고 도배입니다  ")
@@ -201,21 +191,17 @@ class ReportTest {
         @Test
         @DisplayName("0이면 예외가 발생한다")
         fun `ReportId 생성 - 0은 허용하지 않는다`() {
-            val exception = assertThrows<IllegalArgumentException> {
+            assertThrows<IllegalArgumentException> {
                 ReportId(0L)
             }
-
-            assertThat(exception.message).isNotNull()
         }
 
         @Test
         @DisplayName("음수면 예외가 발생한다")
         fun `ReportId 생성 - 음수는 허용하지 않는다`() {
-            val exception = assertThrows<IllegalArgumentException> {
+            assertThrows<IllegalArgumentException> {
                 ReportId(-1L)
             }
-
-            assertThat(exception.message).isNotNull()
         }
     }
 

@@ -35,6 +35,18 @@ class MemberBlockErrorControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("사용자 차단 - 대소문자만 다른 자기 아이디는 회원 조회가 대소문자를 가리지 않아 본인으로 찾고 400 BL101이며 차단 행을 만들지 않는다")
+    fun `blockMember - 대소문자만 다른 자기 아이디는 400 BL101이다`() {
+        val viewer = member("viewer")
+
+        block(viewer, "VIEWER")
+            .statusCode(400)
+            .body("code", equalTo(BlockErrorCode.CANNOT_BLOCK_SELF.code))
+
+        assertThat(memberBlockJpaRepository.count()).isZero()
+    }
+
+    @Test
     @DisplayName(
         "현재 동작(지금 API 쓰기 경로로는 생기지 않는 상태) - 사용자 차단 - " +
             "자기 자신을 차단한 행이 있어도 본인 여부를 중복보다 먼저 봐 400 BL101이고 행은 그대로다"
