@@ -1,14 +1,17 @@
 package com.example.mykku.auth.adapter.output.oauth.client
 
+import com.example.mykku.auth.adapter.output.oauth.OauthFailureCause
 import com.example.mykku.auth.adapter.output.oauth.audience.OauthAudienceGuard
 import com.example.mykku.auth.adapter.output.oauth.dto.AppleUserInfo
 import com.example.mykku.auth.exception.AuthException
+import com.fasterxml.jackson.core.JsonProcessingException
+import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import io.jsonwebtoken.Claims
 import io.jsonwebtoken.Jwts
+import io.jsonwebtoken.MalformedJwtException
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
-import org.springframework.web.client.HttpClientErrorException
 import org.springframework.web.client.RestClient
 import java.math.BigInteger
 import java.security.KeyFactory
@@ -36,42 +39,49 @@ class AppleOauthClient(
 
     fun verifyAndGetUserInfo(idToken: String): AppleUserInfo {
         return executeOauthRequest("APPLE", "ID_TOKEN_VERIFY") {
-            val tokenParts = idToken.split(".")
-            if (tokenParts.size != 3) {
-                throw AuthException.oauthInvalidToken()
-            }
-
-            val headerJson = String(Base64.getUrlDecoder().decode(tokenParts[0]))
-            val header = objectMapper.readTree(headerJson)
-            val kid = header["kid"]?.asText()
-                ?: throw AuthException.oauthInvalidToken()
-
-            val publicKey = getApplePublicKey(kid)
-            val claims = Jwts.parser()
-                .verifyWith(publicKey as RSAPublicKey)
-                .build()
-                .parseSignedClaims(idToken)
-                .payload
-
-            val issuer = claims.issuer
-            val expiration = claims.expiration
-
-            if (issuer != "https://appleid.apple.com") {
-                throw AuthException.oauthInvalidToken()
-            }
+            val claims = verifiedClaims(idToken, headerKid(idToken))
+            checkIssuer(claims.issuer)
             audienceGuard.checkAppleAudience(audienceOf(claims))
-
-            if (expiration.before(Date())) {
-                throw AuthException.oauthInvalidToken()
-            }
-
+            checkExpiration(claims.expiration)
             val sub = claims.subject ?: throw AuthException.oauthUserInfoFailed()
-            val email = claims["email"] as? String
+            AppleUserInfo(sub = sub, email = claims["email"] as? String)
+        }
+    }
 
-            AppleUserInfo(
-                sub = sub,
-                email = email
-            )
+    private fun headerKid(idToken: String): String {
+        val tokenParts = idToken.split(".")
+        if (tokenParts.size != 3) {
+            throw AuthException.oauthInvalidToken()
+        }
+        return readHeader(tokenParts[0])["kid"]?.asText() ?: throw AuthException.oauthInvalidToken()
+    }
+
+    private fun readHeader(encodedHeader: String): JsonNode = try {
+        objectMapper.readTree(String(Base64.getUrlDecoder().decode(encodedHeader)))
+    } catch (exception: IllegalArgumentException) {
+        throw MalformedJwtException("Apple idToken header is not Base64 URL", exception)
+    } catch (exception: JsonProcessingException) {
+        throw MalformedJwtException("Apple idToken header is not JSON", exception)
+    }
+
+    private fun verifiedClaims(idToken: String, kid: String): Claims = Jwts.parser()
+        .verifyWith(getApplePublicKey(kid) as RSAPublicKey)
+        .build()
+        .parseSignedClaims(idToken)
+        .payload
+
+    private fun checkIssuer(issuer: String?) {
+        if (issuer != APPLE_ISSUER) {
+            throw AuthException.oauthInvalidToken()
+        }
+    }
+
+    private fun checkExpiration(expiration: Date?) {
+        if (expiration == null) {
+            throw AuthException.oauthUserInfoFailed(OauthFailureCause.TOKEN_NO_EXP.describe())
+        }
+        if (expiration.before(Date())) {
+            throw AuthException.oauthInvalidToken()
         }
     }
 
@@ -83,49 +93,68 @@ class AppleOauthClient(
 
     private fun getApplePublicKey(kid: String): PublicKey {
         val now = LocalDateTime.now()
-        if (cacheTimestamp != null &&
-            cachedAppleKeys.containsKey(kid) &&
-            now.isBefore(cacheTimestamp!!.plusMinutes(cacheTtlMinutes))
-        ) {
-            return cachedAppleKeys[kid]!!
+        if (isFreshlyCached(kid, now)) {
+            return cachedAppleKeys.getValue(kid)
         }
-
         try {
-            val keysResponse = restClient.get()
-                .uri(appleKeysUrl)
-                .retrieve()
-                .body(String::class.java)
-                ?: throw AuthException.oauthServerError()
-
-            val keysJson = objectMapper.readTree(keysResponse)
-            val keys = keysJson["keys"]
-
-            for (key in keys) {
-                val keyId = key["kid"].asText()
-                val n = key["n"].asText()
-                val e = key["e"].asText()
-
-                val modulus = BigInteger(1, Base64.getUrlDecoder().decode(n))
-                val exponent = BigInteger(1, Base64.getUrlDecoder().decode(e))
-
-                val publicKeySpec = RSAPublicKeySpec(modulus, exponent)
-                val keyFactory = KeyFactory.getInstance("RSA")
-                val publicKey = keyFactory.generatePublic(publicKeySpec)
-
-                cachedAppleKeys[keyId] = publicKey
-            }
-
-            cacheTimestamp = now
-
-            return cachedAppleKeys[kid]
-                ?: throw AuthException.oauthInvalidToken()
-
-        } catch (e: HttpClientErrorException) {
-            logger.error("Failed to fetch Apple public keys: ${e.message}")
-            throw AuthException.oauthServerError()
-        } catch (e: Exception) {
-            logger.error("Error processing Apple public keys: ${e.message}")
-            throw AuthException.oauthServerError()
+            fetchAndCacheKeys(now)
+        } catch (failure: JwksFailure) {
+            throw jwksError(failure)
         }
+        return cachedAppleKeys[kid] ?: throw kidNotFound()
+    }
+
+    private fun isFreshlyCached(kid: String, now: LocalDateTime): Boolean {
+        val fetchedAt = cacheTimestamp ?: return false
+        return cachedAppleKeys.containsKey(kid) && now.isBefore(fetchedAt.plusMinutes(cacheTtlMinutes))
+    }
+
+    private fun fetchAndCacheKeys(now: LocalDateTime) {
+        val body = fetchJwksBody()
+        try {
+            objectMapper.readTree(body)["keys"].forEach { cacheKey(it) }
+        } catch (exception: Exception) {
+            throw JwksFailure(OauthFailureCause.JWKS_PARSE_FAILED, exception)
+        }
+        cacheTimestamp = now
+    }
+
+    private fun fetchJwksBody(): String {
+        val body = try {
+            restClient.get().uri(appleKeysUrl).retrieve().body(String::class.java)
+        } catch (exception: Exception) {
+            throw JwksFailure(OauthFailureCause.JWKS_FETCH_FAILED, exception)
+        }
+        return body ?: throw JwksFailure(OauthFailureCause.JWKS_FETCH_FAILED, null)
+    }
+
+    private fun cacheKey(key: JsonNode) {
+        val keyId = key["kid"].asText()
+        val n = key["n"].asText()
+        val e = key["e"].asText()
+        val modulus = BigInteger(1, Base64.getUrlDecoder().decode(n))
+        val exponent = BigInteger(1, Base64.getUrlDecoder().decode(e))
+        cachedAppleKeys[keyId] = KeyFactory.getInstance("RSA").generatePublic(RSAPublicKeySpec(modulus, exponent))
+    }
+
+    private fun jwksError(failure: JwksFailure): AuthException {
+        val error = failure.cause
+        val prefix = if (failure.reason == OauthFailureCause.JWKS_FETCH_FAILED) FETCH_FAILED else PROCESS_FAILED
+        logger.error("$prefix: ${error?.message ?: EMPTY_BODY} [${failure.reason.tag}]")
+        return AuthException.oauthServerError(failure.reason.describe(error?.javaClass?.simpleName ?: EMPTY_BODY), error)
+    }
+
+    private fun kidNotFound(): AuthException {
+        logger.error("$PROCESS_FAILED: idToken kid is not in the Apple JWKS [${OauthFailureCause.KID_NOT_FOUND.tag}]")
+        return AuthException.oauthServerError(OauthFailureCause.KID_NOT_FOUND.describe())
+    }
+
+    private class JwksFailure(val reason: OauthFailureCause, error: Throwable?) : RuntimeException(error)
+
+    private companion object {
+        const val APPLE_ISSUER = "https://appleid.apple.com"
+        const val FETCH_FAILED = "Failed to fetch Apple public keys"
+        const val PROCESS_FAILED = "Error processing Apple public keys"
+        const val EMPTY_BODY = "EMPTY_BODY"
     }
 }
