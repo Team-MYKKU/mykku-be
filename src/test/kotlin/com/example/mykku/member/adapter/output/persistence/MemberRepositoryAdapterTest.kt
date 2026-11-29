@@ -430,6 +430,18 @@ class MemberRepositoryAdapterTest : BaseRepositoryTest() {
         }
 
         @Test
+        @DisplayName("요청한 PK의 회원만 주고, 요청하지 않은 회원은 주지 않는다")
+        fun identitiesOnlyForRequestedIds() {
+            val requested = createAndSaveMember(memberId = "asked1", email = "asked1@example.com", socialId = "asked1")
+            createAndSaveMember(memberId = "other1", email = "other1@example.com", socialId = "other1")
+            flushAndClear()
+
+            val identities = memberRepository.findIdentitiesByIds(listOf(MemberPk.of(requested.id)))
+
+            assertThat(identities.map { it.memberId }).containsExactly("asked1")
+        }
+
+        @Test
         @DisplayName("빈 목록이면 빈 목록을 준다")
         fun emptyIds() {
             assertThat(memberRepository.findIdentitiesByIds(emptyList())).isEmpty()
