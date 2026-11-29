@@ -87,13 +87,15 @@ class EventEntryWinnerFlowTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("응모하지 않은 회원도 v1에서는 당첨자로 저장되고, 응모 행은 생기지 않는다(D18)")
+    @DisplayName("응모하지 않은 회원도 v1에서는 당첨자로 저장되고, 응모 행은 생기지 않으며 내 이벤트 상태는 미응모·당첨 여부는 당첨이다(D18)")
     fun `응모하지 않은 회원의 당첨`() {
-        member("outsider")
+        val outsider = member("outsider")
 
         putWinners("winnera", "outsider").statusCode(200)
 
         winners().body("data.winners.memberId", containsInAnyOrder("winnera", "outsider"))
+        myWinnerStatus(outsider).body("data.isWinner", equalTo(true))
+        myStatus(outsider).body("data.entry.hasEntered", equalTo(false))
         assertThat(entrants()).containsExactlyInAnyOrder(winnerA.id, winnerB.id, loserC.id)
     }
 
@@ -137,7 +139,7 @@ class EventEntryWinnerFlowTest : BaseControllerTest() {
     }
 
     private fun endEvent() {
-        val ended = KstTime.now(clock).minusHours(1)
+        val ended = KstTime.now(clock).minusDays(1)
         jdbcTemplate.update("UPDATE event SET expired_at = ? WHERE id = ?", ended, event.id)
     }
 

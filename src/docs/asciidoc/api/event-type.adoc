@@ -151,7 +151,7 @@ include::{snippets}/event-type/google-form/PROFILE_NOT_COMPLETED/http-response.a
 * *한 번만*: 같은 이벤트에 다시 응모하면 409 `EV301` 입니다. 버튼을 연타하거나 두 기기에서 거의 동시에 보내도 한 건만 기록되고, 나머지 요청은 같은 `EV301` 을 받습니다(아주 드물게 `C301`, 아래 *드문 경합* 참고). 응모를 취소하는 API는 없습니다.
 * *응답*: 응모한 뒤의 내 이벤트 상태입니다. 이 응답 모양(`eventId`, `type`, `isInProgress`, `attendance`, `entry`)은 <<event-type-my-status,내 이벤트 상태 조회>>와 같은 공통 상태 응답이니, 응모한 뒤에는 이 응답으로 화면을 갱신합니다. 응모 성공 응답에서 `entry.hasEntered` 는 항상 `true`, `entry.isEnterable` 은 항상 `false`, `attendance` 는 항상 `null` 입니다. 응모 시각은 응답에 없습니다.
 * *추가 입력 없음*: 응모할 때 연락처 같은 추가 입력은 받지 않습니다.
-* *당첨*: 응모만으로는 당첨되지 않습니다. 관리자가 이벤트가 끝난 뒤 응모자 중에서 당첨자를 정하면 <<event-winner-list,당첨자 목록>>, <<event-winner-my-status,내 당첨 여부>>, <<event-winner-my-awards,내 당첨 이벤트 목록>>에 나옵니다. 발표 공지는 <<event-winner-announcement,당첨자 발표 공지>>로 봅니다.
+* *당첨*: 응모만으로는 당첨되지 않습니다. 관리자가 이벤트가 끝난 뒤 당첨자를 정하면 <<event-winner-list,당첨자 목록>>, <<event-winner-my-status,내 당첨 여부>>, <<event-winner-my-awards,내 당첨 이벤트 목록>>에 나옵니다. 발표 공지는 <<event-winner-announcement,당첨자 발표 공지>>로 봅니다. 당첨자는 보통 응모자 중에서 정하지만, 응모하지 않은 회원이 당첨자로 저장될 수도 있습니다. 그때는 <<event-type-my-status,내 이벤트 상태 조회>>의 `entry.hasEntered` 가 `false` 여도 <<event-winner-my-status,내 당첨 여부>>의 `isWinner` 는 `true` 이므로, 당첨 표시는 당첨 API로 판단하세요.
 * *드문 경합*: 처리 중에 이벤트가 삭제되거나 회원이 탈퇴하면 409 `C302` 입니다. 같은 회원의 응모 요청이 동시에 처리되다가 먼저 처리하던 요청이 실패하거나 락 대기가 길어지는 아주 드문 경우 409 `C301` 이 올 수 있습니다. 잠시 뒤 다시 시도하면 됩니다(이미 기록됐다면 `EV301`). 기록됐는지는 <<event-type-my-status,내 이벤트 상태 조회>>로 확인할 수 있습니다.
 * *검증 순서*: 경로 변수 형식(C106) → 인증(AU201) → 이벤트 존재(EV001) → 유형(EV108) → 응모 가능 기간(EV102) → 프로필(MB201) → 응모 여부(EV301) 순서로 확인하며, 가장 먼저 걸린 에러 하나만 반환됩니다.
 * 응모 기록만 있는 이벤트는 <<member-events,내가 참여한 이벤트 목록>>에 나오지 않습니다. 당첨자로 선정되면 나옵니다.
