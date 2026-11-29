@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver
 import java.nio.charset.StandardCharsets
+import java.util.regex.Pattern
 
 @DisplayName("어드민 템플릿 외부 CDN 리소스 SRI")
 class AdminTemplateSriTest : BaseControllerTest() {
@@ -16,7 +17,7 @@ class AdminTemplateSriTest : BaseControllerTest() {
     private lateinit var templatePrefix: String
 
     @Test
-    @DisplayName("모든 어드민 템플릿의 외부 link·script는 아는 CDN 주소이고 그 파일의 sha384 integrity와 crossorigin=anonymous를 단다")
+    @DisplayName("모든 어드민 템플릿의 외부 script·stylesheet link는 해시를 고정한 CDN 주소이고 sha384 integrity와 crossorigin을 단다")
     fun `모든 템플릿의 외부 리소스에 SRI`() {
         val tags = adminTemplates().flatMap { (name, html) -> externalTags(html).map { name to it } }
 
@@ -24,10 +25,24 @@ class AdminTemplateSriTest : BaseControllerTest() {
         tags.forEach { (name, tag) ->
             val url = EXTERNAL_URL.find(tag)!!.groupValues[1]
             assertThat(EXPECTED_INTEGRITY).`as`("$name: 해시를 고정한 CDN 주소인지 ($url)").containsKey(url)
-            assertThat(tag).`as`(name)
-                .contains("integrity=\"${EXPECTED_INTEGRITY[url]}\"")
-                .contains("crossorigin=\"anonymous\"")
+            assertThat(tag).`as`(name).containsPattern(attribute("integrity", EXPECTED_INTEGRITY.getValue(url)))
+            assertThat(tag).`as`(name).containsPattern(attribute("crossorigin", "anonymous"))
         }
+    }
+
+    @Test
+    @DisplayName("외부 태그를 찾을 때 대소문자·작은따옴표·th:src의 @{} 주소·//로 시작하는 주소도 잡고, preconnect 같은 link는 빼고 본다")
+    fun `외부 태그 찾기 규칙`() {
+        val html = """
+            <SCRIPT SRC='https://a.example/x.js'></SCRIPT>
+            <script th:src="@{https://b.example/y.js}"></script>
+            <link rel="stylesheet" href="//c.example/z.css">
+            <link rel="preconnect" href="https://d.example">
+            <script src="/admin/local.js"></script>
+        """
+
+        assertThat(externalTags(html).map { EXTERNAL_URL.find(it)!!.groupValues[1] })
+            .containsExactly("https://a.example/x.js", "https://b.example/y.js", "//c.example/z.css")
     }
 
     @Test
@@ -47,8 +62,18 @@ class AdminTemplateSriTest : BaseControllerTest() {
     }
 
     private fun externalTags(html: String): List<String> {
-        return TAG.findAll(html).map { it.value }.filter { EXTERNAL_URL.containsMatchIn(it) }.toList()
+        return TAG.findAll(html).map { it.value }
+            .filter { EXTERNAL_URL.containsMatchIn(it) && needsIntegrity(it) }
+            .toList()
     }
+
+    private fun needsIntegrity(tag: String): Boolean {
+        if (!tag.startsWith("<link", ignoreCase = true)) return true
+        return REL.find(tag)?.groupValues?.get(1)?.lowercase() in SRI_LINK_RELS
+    }
+
+    private fun attribute(name: String, value: String): Pattern =
+        Pattern.compile("$name\\s*=\\s*[\"']${Pattern.quote(value)}[\"']", Pattern.CASE_INSENSITIVE)
 
     companion object {
         private const val MIN_TEMPLATES_WITH_CDN = 24
@@ -61,7 +86,10 @@ class AdminTemplateSriTest : BaseControllerTest() {
             BOOTSTRAP_JS to "sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz",
             BOOTSTRAP_ICONS to "sha384-l4UPAMHGzl7zwogLW4nOwaU2XTk6oiM1jhCRQstZEndoIiA2I5bg6fST3wzBSRBD"
         )
-        private val TAG = Regex("<(?:link|script)\\b[^>]*>")
-        private val EXTERNAL_URL = Regex("(?:href|src)=\"(https?://[^\"]+)\"")
+        private val TAG = Regex("<(?:link|script)\\b[^>]*>", RegexOption.IGNORE_CASE)
+        private val EXTERNAL_URL =
+            Regex("(?:href|src)\\s*=\\s*[\"'](?:@\\{)?((?:https?:)?//[^\"'}]+)", RegexOption.IGNORE_CASE)
+        private val REL = Regex("rel\\s*=\\s*[\"']([^\"']+)[\"']", RegexOption.IGNORE_CASE)
+        private val SRI_LINK_RELS = setOf("stylesheet", "preload", "modulepreload")
     }
 }
