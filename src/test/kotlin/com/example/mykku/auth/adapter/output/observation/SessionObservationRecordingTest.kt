@@ -3,6 +3,7 @@ package com.example.mykku.auth.adapter.output.observation
 import com.example.mykku.auth.adapter.input.web.SessionApi
 import com.example.mykku.auth.adapter.input.web.SessionApi.IssuedTokens
 import com.example.mykku.auth.application.dto.CredentialChange
+import com.example.mykku.auth.application.port.output.SessionObservationPort
 import com.example.mykku.common.observation.SessionObservationTestSupport
 import com.example.mykku.email.adapter.input.web.EmailAuthApi
 import com.example.mykku.email.domain.VerificationPurpose.PASSWORD_RESET
@@ -12,10 +13,19 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import org.redisson.client.codec.StringCodec
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.support.TransactionTemplate
 import java.time.Duration
 
 @DisplayName("세션 관측 기록(켬) - 토큰 해시를 패밀리로 기록하고 갱신 때 재사용·로그아웃·자격 증명 변경·최대 수명을 로그로만 남긴다 (SEC-09 ③)")
 class SessionObservationRecordingTest : SessionObservationTestSupport() {
+
+    @Autowired
+    private lateinit var transactionManager: PlatformTransactionManager
+
+    @Autowired
+    private lateinit var sessionObservationPort: SessionObservationPort
 
     @Test
     fun `이메일 가입과 로그인은 액세스·리프레시 토큰 해시를 각 만료 TTL로 같은 패밀리에 기록하고 패밀리는 회원·시작 시각·현재 리프레시 해시를 가진다`() {
@@ -129,6 +139,21 @@ class SessionObservationRecordingTest : SessionObservationTestSupport() {
         assertThat(keysMatching("auth:session-observe:family:*")).hasSize(RECORD_LIMIT.toInt())
         assertThat(stringValue("auth:session-observe:records")).isEqualTo("$SESSIONS")
         assertThat(logs.warn).singleElement().asString().contains("상한", "limit=$RECORD_LIMIT")
+    }
+
+    @Test
+    fun `롤백된 트랜잭션 안에서 발행한 세션 관측 이벤트는 관측 작업도 기록도 남기지 않는다`() {
+        val member = emailMember()
+        val tokens = IssuedTokens(jwtTestTokens.access(member.id), jwtTestTokens.refresh(member.id))
+
+        TransactionTemplate(transactionManager).executeWithoutResult { status ->
+            sessionObservationPort.sessionStarted(member.id, tokens.access, tokens.refresh)
+            status.setRollbackOnly()
+        }
+
+        awaitObservationIdle()
+        assertThat(observationTasks.submitted).isZero()
+        assertThat(observationKeys()).isEmpty()
     }
 
     @Test

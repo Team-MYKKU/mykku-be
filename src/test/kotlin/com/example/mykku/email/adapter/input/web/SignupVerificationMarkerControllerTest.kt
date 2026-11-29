@@ -1,6 +1,7 @@
 package com.example.mykku.email.adapter.input.web
 
 import ch.qos.logback.classic.Level
+import com.example.mykku.auth.adapter.output.persistence.JwtTokenProviderAdapter
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.observation.AuthObservationTasks
 import com.example.mykku.common.observation.AuthObservationTestSupport
@@ -32,18 +33,23 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.core.task.TaskExecutor
 import org.springframework.core.task.TaskRejectedException
+import org.springframework.test.util.ReflectionTestUtils
 import org.springframework.transaction.support.TransactionSynchronizationUtils
 import java.time.Duration
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import javax.crypto.spec.SecretKeySpec
 
 @DisplayName("가입 검증 표식 - verify-code(SIGNUP) 성공 때 저장하고 signup 커밋 뒤 확인 로그만 남긴다, 응답은 그대로 (SEC-06 1단계)")
 class SignupVerificationMarkerControllerTest : AuthObservationTestSupport() {
 
     @Autowired
     private lateinit var markerProperties: SignupMarkerProperties
+
+    @Autowired
+    private lateinit var jwtTokenProviderAdapter: JwtTokenProviderAdapter
 
     private val email = "Marker-${UUID.randomUUID().toString().take(8)}@Example.com"
 
@@ -122,6 +128,19 @@ class SignupVerificationMarkerControllerTest : AuthObservationTestSupport() {
         assertThat(observationTasks.submitted).isZero()
         assertThat(stringValue(markerKey)).isEqualTo(email)
         assertThat(logs.values.flatten()).isEmpty()
+    }
+
+    @Test
+    fun `가입이 커밋 전 토큰 발급에서 실패해 롤백되면 500 C402이고 표식을 읽지도 지우지도 않으며 확인 작업도 없다`() {
+        verifySignupCode(email)
+
+        val response = withBrokenSigningKey { signup(email) }
+
+        response.then().statusCode(500).body("code", equalTo(CommonErrorCode.INTERNAL_SERVER_ERROR.code))
+        awaitObservationIdle()
+        assertThat(observationTasks.submitted).isZero()
+        assertThat(stringValue(markerKey)).isEqualTo(email)
+        assertThat(memberJpaRepository.findByEmail(email)).isNull()
     }
 
     @Test
@@ -234,6 +253,16 @@ class SignupVerificationMarkerControllerTest : AuthObservationTestSupport() {
         }
     }
 
+    private fun <T> withBrokenSigningKey(block: () -> T): T {
+        val signingKey = ReflectionTestUtils.getField(jwtTokenProviderAdapter, SECRET_KEY_FIELD)
+        ReflectionTestUtils.setField(jwtTokenProviderAdapter, SECRET_KEY_FIELD, WEAK_KEY)
+        try {
+            return block()
+        } finally {
+            ReflectionTestUtils.setField(jwtTokenProviderAdapter, SECRET_KEY_FIELD, signingKey)
+        }
+    }
+
     private fun captureMarkerLogs(block: () -> Unit): Map<Level, List<String>> =
         LogCapture(SignupVerificationMarker::class.java).use { logs ->
             block()
@@ -272,6 +301,8 @@ class SignupVerificationMarkerControllerTest : AuthObservationTestSupport() {
         const val UNSENT_CODE = "123456"
         const val SIGNUP_BURST = 4
         const val GATE_SECONDS = 20L
+        const val SECRET_KEY_FIELD = "secretKey"
+        val WEAK_KEY = SecretKeySpec(ByteArray(1), "HmacSHA256")
         val DAY: Duration = Duration.ofHours(24)
     }
 }
