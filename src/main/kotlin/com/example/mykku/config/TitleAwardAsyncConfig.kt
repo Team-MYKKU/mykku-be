@@ -1,5 +1,6 @@
 package com.example.mykku.config
 
+import com.example.mykku.common.logging.MdcTaskDecorator
 import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.context.annotation.Bean
@@ -26,6 +27,7 @@ class TitleAwardAsyncConfig {
         executor.queueCapacity = QUEUE_CAPACITY
         executor.setThreadNamePrefix(THREAD_NAME_PREFIX)
         executor.setRejectedExecutionHandler { _, _ -> logRejection() }
+        executor.setTaskDecorator(MdcTaskDecorator)
         executor.initialize()
         return executor
     }
