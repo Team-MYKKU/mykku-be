@@ -34,7 +34,7 @@ class AdminLoginFailureLogTest : BaseControllerTest() {
 
     @Test
     fun `X-Forwarded-For가 없으면 직접 연결한 루프백 주소를 남긴다`() {
-        assertThat(loginFailureWarnings(null)).containsExactly("Admin login failed: remoteAddr=127.0.0.1")
+        assertThat(loginFailureWarnings(null)).singleElement().isIn(LOOPBACK_WARNINGS)
     }
 
     @Test
@@ -55,5 +55,9 @@ class AdminLoginFailureLogTest : BaseControllerTest() {
             request.post("/admin/api/login").then().statusCode(302)
             capture.messages(Level.WARN)
         }
+    }
+
+    private companion object {
+        val LOOPBACK_WARNINGS = listOf("127.0.0.1", "0:0:0:0:0:0:0:1").map { "Admin login failed: remoteAddr=$it" }
     }
 }
