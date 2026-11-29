@@ -27,17 +27,18 @@ class CommonServerErrorMappingTest : BaseControllerTest() {
     @Qualifier("handlerExceptionResolver")
     private lateinit var exceptionResolver: HandlerExceptionResolver
 
-    @ParameterizedTest(name = "{0} → {1}")
+    @ParameterizedTest(name = "{0} → {2} {1}")
     @MethodSource("exceptions")
-    fun `앱 예외 처리기는 예외 타입별 CommonErrorCode의 상태·code·고정 message로 응답하고 예외 메시지는 본문에 넣지 않는다`(
+    fun `앱 예외 처리기는 예외 타입별 지금 상태(409·500)와 CommonErrorCode의 code·고정 message로 응답하고 예외 메시지는 본문에 넣지 않는다`(
         exception: Exception,
-        errorCode: CommonErrorCode
+        errorCode: CommonErrorCode,
+        expectedStatus: Int
     ) {
         val response = MockHttpServletResponse()
         exceptionResolver.resolveException(MockHttpServletRequest("GET", "/api/error-codes"), response, null, exception)
 
         val body = String(response.contentAsByteArray, UTF_8)
-        assertThat(response.status).isEqualTo(errorCode.status.value())
+        assertThat(response.status).isEqualTo(expectedStatus)
         assertThat(JsonPath.from(body).getString("code")).isEqualTo(errorCode.code)
         assertThat(JsonPath.from(body).getString("message")).isEqualTo(errorCode.message)
         assertThat(body).doesNotContain(DETAIL)
@@ -48,13 +49,13 @@ class CommonServerErrorMappingTest : BaseControllerTest() {
 
         @JvmStatic
         fun exceptions(): List<Arguments> = listOf(
-            Arguments.of(PessimisticLockingFailureException(DETAIL), CommonErrorCode.RESOURCE_LOCK_CONFLICT),
-            Arguments.of(CannotAcquireLockException(DETAIL), CommonErrorCode.RESOURCE_LOCK_CONFLICT),
-            Arguments.of(QueryTimeoutException(DETAIL), CommonErrorCode.RESOURCE_LOCK_CONFLICT),
-            Arguments.of(RedisException(DETAIL), CommonErrorCode.REDIS_CONNECTION_FAILURE),
-            Arguments.of(RedisConnectionException(DETAIL), CommonErrorCode.REDIS_CONNECTION_FAILURE),
-            Arguments.of(RedisTimeoutException(DETAIL), CommonErrorCode.REDIS_CONNECTION_FAILURE),
-            Arguments.of(RuntimeException(DETAIL), CommonErrorCode.INTERNAL_SERVER_ERROR)
+            Arguments.of(PessimisticLockingFailureException(DETAIL), CommonErrorCode.RESOURCE_LOCK_CONFLICT, 409),
+            Arguments.of(CannotAcquireLockException(DETAIL), CommonErrorCode.RESOURCE_LOCK_CONFLICT, 409),
+            Arguments.of(QueryTimeoutException(DETAIL), CommonErrorCode.RESOURCE_LOCK_CONFLICT, 409),
+            Arguments.of(RedisException(DETAIL), CommonErrorCode.REDIS_CONNECTION_FAILURE, 500),
+            Arguments.of(RedisConnectionException(DETAIL), CommonErrorCode.REDIS_CONNECTION_FAILURE, 500),
+            Arguments.of(RedisTimeoutException(DETAIL), CommonErrorCode.REDIS_CONNECTION_FAILURE, 500),
+            Arguments.of(RuntimeException(DETAIL), CommonErrorCode.INTERNAL_SERVER_ERROR, 500)
         )
     }
 }
