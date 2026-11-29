@@ -213,6 +213,36 @@ class FeedCommentWriteControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("답글 수정 - 남의 답글은 부모 댓글 작성자와 다른 회원 누구의 토큰으로도 403 FD202이고 답글의 내용·작성자·부모가 그대로다")
+    fun `updateComment - 부모 댓글 작성자도 다른 회원도 남의 답글을 수정할 수 없고 답글 행이 그대로다`() {
+        val parentAuthor = saveMember("cwrpupparent")
+        val reply = saveReplyUnder(parentAuthor, saveMember("cwrpupreply"))
+
+        listOf(parentAuthor, saveMember("cwrpupother")).forEach { member ->
+            requestUpdate(reply.id!!, createAuthHeaders(member.id))
+                .statusCode(403)
+                .body("code", equalTo(FeedErrorCode.FEED_COMMENT_FORBIDDEN_ACCESS.code))
+        }
+
+        assertReplyKept(reply)
+    }
+
+    @Test
+    @DisplayName("답글 삭제 - 남의 답글은 부모 댓글 작성자와 다른 회원 누구의 토큰으로도 403 FD202이고 답글의 내용·작성자·부모가 그대로다")
+    fun `deleteComment - 부모 댓글 작성자도 다른 회원도 남의 답글을 삭제할 수 없고 답글 행이 그대로다`() {
+        val parentAuthor = saveMember("cwrpdelparent")
+        val reply = saveReplyUnder(parentAuthor, saveMember("cwrpdelreply"))
+
+        listOf(parentAuthor, saveMember("cwrpdelother")).forEach { member ->
+            requestDelete(reply.id!!, createAuthHeaders(member.id))
+                .statusCode(403)
+                .body("code", equalTo(FeedErrorCode.FEED_COMMENT_FORBIDDEN_ACCESS.code))
+        }
+
+        assertReplyKept(reply)
+    }
+
+    @Test
     @DisplayName("답글 수정 - 답글을 수정하면 그 답글을 부모로 둔 답글이 있어도 응답의 replies는 비어 있고 replyCount는 0이다")
     fun `updateComment - 답글을 수정한 응답은 replies가 비어 있고 replyCount가 0이다`() {
         val author = saveMember("cwreplyup")
@@ -290,6 +320,19 @@ class FeedCommentWriteControllerTest : BaseControllerTest() {
         val saved = reload(comment)
         assertThat(saved.content).isEqualTo(comment.content)
         assertThat(saved.member?.id).isEqualTo(author.id)
+    }
+
+    private fun saveReplyUnder(parentAuthor: MemberJpaEntity, replier: MemberJpaEntity): FeedCommentJpaEntity {
+        val feed = saveFeed(parentAuthor)
+        val parent = saveComment(feed, parentAuthor, "부모 댓글")
+        return saveComment(feed, replier, "남의 답글", parent)
+    }
+
+    private fun assertReplyKept(reply: FeedCommentJpaEntity) {
+        val saved = reload(reply)
+        assertThat(saved.content).isEqualTo(reply.content)
+        assertThat(saved.member?.id).isEqualTo(reply.member?.id)
+        assertThat(saved.parentComment?.id).isEqualTo(reply.parentComment?.id)
     }
 
     private fun postComment(feedId: Long, author: MemberJpaEntity, parentCommentId: Long?): Int =
