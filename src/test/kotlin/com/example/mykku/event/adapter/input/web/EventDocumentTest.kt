@@ -10,16 +10,19 @@ import com.example.mykku.event.application.dto.PagedEventsResult
 import com.example.mykku.event.domain.vo.EventStatusType
 import com.example.mykku.event.exception.EventErrorCode
 import com.example.mykku.event.exception.EventException
-import io.restassured.http.ContentType
 import java.time.LocalDateTime
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
 import org.mockito.kotlin.any
+import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class EventDocumentTest : BaseDocumentTest() {
 
@@ -127,15 +130,15 @@ class EventDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .param("status", "ACTIVE")
-                .param("sortType", "LATEST")
-                .`when`()
-                .get("/api/v1/events")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/events")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .queryParam("status", "ACTIVE")
+                    .queryParam("sortType", "LATEST")
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 
@@ -225,13 +228,13 @@ class EventDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/events/{eventId}", eventId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/events/{eventId}", eventId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -245,13 +248,13 @@ class EventDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/events/{eventId}", eventId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                get("/api/v1/events/{eventId}", eventId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
     }
 }

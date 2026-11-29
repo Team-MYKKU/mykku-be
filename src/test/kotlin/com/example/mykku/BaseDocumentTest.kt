@@ -29,6 +29,7 @@ import com.example.mykku.dailymessage.application.port.input.GetDailyMessageUseC
 import com.example.mykku.dailymessage.application.port.input.GetDailyMessagesUseCase
 import com.example.mykku.dailymessage.application.port.input.UpdateCommentUseCase
 import com.example.mykku.docs.ApiRequestConfig
+import com.example.mykku.docs.OriginalRequestEncoding
 import com.example.mykku.docs.RequestResponseLogBuffer
 import com.example.mykku.docs.RequestResponseLogOnFailureExtension
 import com.example.mykku.docs.RequestResponseLogSource
@@ -101,27 +102,31 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.databind.SerializationFeature
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
-import io.restassured.RestAssured
-import io.restassured.builder.RequestSpecBuilder
-import io.restassured.http.Header
-import io.restassured.http.Headers
-import io.restassured.specification.RequestSpecification
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mockito.doReturn
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.autoconfigure.web.servlet.WebMvcProperties
+import org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint
+import org.springframework.boot.test.autoconfigure.web.servlet.SpringBootMockMvcBuilderCustomizer
 import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.http.HttpHeaders
 import org.springframework.restdocs.headers.HeaderDescriptor
 import org.springframework.restdocs.headers.HeaderDocumentation.headerWithName
 import org.springframework.restdocs.RestDocumentationContextProvider
 import org.springframework.restdocs.RestDocumentationExtension
+import org.springframework.restdocs.mockmvc.MockMvcRestDocumentation
+import org.springframework.restdocs.mockmvc.MockMvcRestDocumentationConfigurer
 import org.springframework.restdocs.operation.preprocess.Preprocessors
-import org.springframework.restdocs.restassured.RestAssuredRestDocumentation
-import org.springframework.restdocs.restassured.RestDocumentationFilter
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.bean.override.mockito.MockitoBean
+import org.springframework.test.web.servlet.DispatcherServletCustomizer
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.transaction.support.TransactionSynchronizationManager
+import org.springframework.web.context.WebApplicationContext
+import org.springframework.web.servlet.DispatcherServlet
 
 @ActiveProfiles("test")
 @ExtendWith(
@@ -380,10 +385,9 @@ abstract class BaseDocumentTest : SnippetIdentifierSource, RequestResponseLogSou
     companion object {
         const val TEST_MEMBER_EMAIL = "test@example.com"
         const val TEST_ACCESS_TOKEN = "test-access-token"
-
-        val AUTH_HEADER: Headers = Headers(
-            Header(HttpHeaders.AUTHORIZATION, "Bearer $TEST_ACCESS_TOKEN")
-        )
+        const val AUTHORIZATION_VALUE = "Bearer $TEST_ACCESS_TOKEN"
+        private const val OUTSIDE_TRANSACTION = "문서 테스트에는 @Transactional을 달지 않습니다. MockMvc 요청은 테스트 스레드에서 " +
+            "돌아 테스트 트랜잭션에 합류하므로, 실서버라면 보이지 않을 커밋 전 데이터로 응답을 만들어 문서에 남깁니다"
 
         val AUTH_HEADER_DESCRIPTOR: List<HeaderDescriptor> = listOf(
             headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {JWT 액세스 토큰}")
@@ -407,10 +411,13 @@ abstract class BaseDocumentTest : SnippetIdentifierSource, RequestResponseLogSou
     @Autowired
     protected lateinit var memberJpaRepository: MemberJpaRepository
 
-    @LocalServerPort
-    private var port: Int = 0
+    @Autowired
+    private lateinit var webApplicationContext: WebApplicationContext
 
-    private lateinit var spec: RequestSpecification
+    @Autowired
+    private lateinit var webMvcProperties: WebMvcProperties
+
+    protected lateinit var mockMvc: MockMvc
 
     protected lateinit var testMember: MemberJpaEntity
 
@@ -425,26 +432,44 @@ abstract class BaseDocumentTest : SnippetIdentifierSource, RequestResponseLogSou
 
     @BeforeEach
     fun setEnvironment(restDocumentation: RestDocumentationContextProvider) {
+        check(!TransactionSynchronizationManager.isActualTransactionActive()) { OUTSIDE_TRANSACTION }
         requestResponseLogBuffer.reset()
-        setRestAssured(restDocumentation)
+        setMockMvc(restDocumentation)
         setLoginMember()
     }
 
-    private fun setRestAssured(restDocumentation: RestDocumentationContextProvider) {
-        RestAssured.port = port
-        val documentationConfigurer = RestAssuredRestDocumentation.documentationConfiguration(restDocumentation)
-            .operationPreprocessors()
-            .withRequestDefaults(
+    private fun setMockMvc(restDocumentation: RestDocumentationContextProvider) {
+        val builder = MockMvcBuilders.webAppContextSetup(webApplicationContext)
+        SpringBootMockMvcBuilderCustomizer(webApplicationContext)
+            .also { it.print = MockMvcPrint.NONE }
+            .customize(builder)
+        mockMvc = builder
+            .addDispatcherServletCustomizer<DefaultMockMvcBuilder>(DispatcherServletCustomizer(::applyWebMvcProperties))
+            .apply<DefaultMockMvcBuilder>(OriginalRequestEncoding)
+            .apply<DefaultMockMvcBuilder>(documentationConfiguration(restDocumentation))
+            .alwaysDo<DefaultMockMvcBuilder>(requestResponseLogBuffer.resultHandler())
+            .alwaysDo<DefaultMockMvcBuilder>(OriginalRequestEncoding)
+            .defaultResponseCharacterEncoding<DefaultMockMvcBuilder>(Charsets.UTF_8)
+            .build()
+    }
+
+    private fun documentationConfiguration(
+        restDocumentation: RestDocumentationContextProvider
+    ): MockMvcRestDocumentationConfigurer = MockMvcRestDocumentation.documentationConfiguration(restDocumentation)
+        .also {
+            it.operationPreprocessors().withRequestDefaults(
                 Preprocessors.modifyUris()
                     .scheme("https")
                     .host("api.dev.mykku.kr")
                     .removePort()
             )
+        }
 
-        spec = RequestSpecBuilder()
-            .addFilter(documentationConfigurer)
-            .addFilters(requestResponseLogBuffer.filters())
-            .build()
+    private fun applyWebMvcProperties(dispatcherServlet: DispatcherServlet) {
+        dispatcherServlet.setDispatchOptionsRequest(webMvcProperties.isDispatchOptionsRequest)
+        dispatcherServlet.setDispatchTraceRequest(webMvcProperties.isDispatchTraceRequest)
+        dispatcherServlet.setPublishEvents(webMvcProperties.isPublishRequestHandledEvents)
+        dispatcherServlet.setEnableLoggingRequestDetails(webMvcProperties.isLogRequestDetails)
     }
 
     private fun setLoginMember() {
@@ -503,9 +528,4 @@ abstract class BaseDocumentTest : SnippetIdentifierSource, RequestResponseLogSou
         SnippetGolden.DEFAULT.discardGenerated(identifier)
         snippetIdentifiers.add(identifier)
     }
-
-    protected fun given(documentationFilter: RestDocumentationFilter): RequestSpecification =
-        RestAssured.given(spec).filter(documentationFilter)
-
-    protected fun given(): RequestSpecification = RestAssured.given(spec)
 }

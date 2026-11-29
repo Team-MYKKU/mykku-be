@@ -14,7 +14,6 @@ import com.example.mykku.email.dto.SignupRequest
 import com.example.mykku.email.dto.VerifyCodeRequest
 import com.example.mykku.email.exception.EmailAuthErrorCode
 import com.example.mykku.email.exception.EmailAuthException
-import io.restassured.http.ContentType
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -22,8 +21,12 @@ import org.mockito.Mockito.doNothing
 import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.`when`
 import org.mockito.kotlin.any
+import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.post
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class EmailAuthDocumentTest : BaseDocumentTest() {
 
@@ -66,13 +69,13 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/email-auth/send-code")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                post("/api/v1/email-auth/send-code")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -90,13 +93,13 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/email-auth/send-code")
-                .then()
-                .statusCode(429)
+            mockMvc.perform(
+                post("/api/v1/email-auth/send-code")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(429))
         }
 
         @Test
@@ -114,13 +117,13 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/email-auth/send-code")
-                .then()
-                .statusCode(409)
+            mockMvc.perform(
+                post("/api/v1/email-auth/send-code")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(409))
         }
 
         @Test
@@ -138,13 +141,13 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/email-auth/send-code")
-                .then()
-                .statusCode(500)
+            mockMvc.perform(
+                post("/api/v1/email-auth/send-code")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(500))
         }
     }
 
@@ -187,13 +190,13 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/email-auth/verify-code")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                post("/api/v1/email-auth/verify-code")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -212,13 +215,13 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/email-auth/verify-code")
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                post("/api/v1/email-auth/verify-code")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -237,13 +240,13 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/email-auth/verify-code")
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                post("/api/v1/email-auth/verify-code")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
     }
 
@@ -333,13 +336,13 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/email-auth/signup")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                post("/api/v1/email-auth/signup")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -357,13 +360,13 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/email-auth/signup")
-                .then()
-                .statusCode(409)
+            mockMvc.perform(
+                post("/api/v1/email-auth/signup")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(409))
         }
     }
 
@@ -448,13 +451,13 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/email-auth/login")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                post("/api/v1/email-auth/login")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -472,13 +475,13 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/email-auth/login")
-                .then()
-                .statusCode(401)
+            mockMvc.perform(
+                post("/api/v1/email-auth/login")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(401))
         }
     }
 
@@ -524,13 +527,13 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/email-auth/reset-password")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                post("/api/v1/email-auth/reset-password")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -549,13 +552,13 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/email-auth/reset-password")
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                post("/api/v1/email-auth/reset-password")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -574,13 +577,13 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/email-auth/reset-password")
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                post("/api/v1/email-auth/reset-password")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
 
         @Test
@@ -599,13 +602,13 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/email-auth/reset-password")
-                .then()
-                .statusCode(401)
+            mockMvc.perform(
+                post("/api/v1/email-auth/reset-password")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(401))
         }
     }
 
@@ -636,13 +639,13 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/email-auth/send-temporary-password")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                post("/api/v1/email-auth/send-temporary-password")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -657,13 +660,13 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/email-auth/send-temporary-password")
-                .then()
-                .statusCode(401)
+            mockMvc.perform(
+                post("/api/v1/email-auth/send-temporary-password")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(401))
         }
 
         @Test
@@ -678,13 +681,13 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .body(objectMapper.writeValueAsString(request))
-                .`when`()
-                .post("/api/v1/email-auth/send-temporary-password")
-                .then()
-                .statusCode(500)
+            mockMvc.perform(
+                post("/api/v1/email-auth/send-temporary-password")
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(500))
         }
     }
 

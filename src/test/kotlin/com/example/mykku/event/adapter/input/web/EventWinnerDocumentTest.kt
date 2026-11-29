@@ -11,15 +11,18 @@ import com.example.mykku.event.application.dto.MyEventWinnerStatusResult
 import com.example.mykku.event.application.dto.PagedMyAwardEventsResult
 import com.example.mykku.event.exception.EventErrorCode
 import com.example.mykku.event.exception.EventException
-import io.restassured.http.ContentType
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
 import org.mockito.kotlin.any
+import org.springframework.http.HttpHeaders
+import org.springframework.http.MediaType
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -101,12 +104,12 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/events/{eventId}/winners", eventId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/events/{eventId}/winners", eventId)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -134,12 +137,12 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/events/{eventId}/winners", eventId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/events/{eventId}/winners", eventId)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -154,12 +157,12 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/events/{eventId}/winners", eventId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                get("/api/v1/events/{eventId}/winners", eventId)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
     }
 
@@ -207,12 +210,12 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/events/{eventId}/winner-announcement", eventId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/events/{eventId}/winner-announcement", eventId)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -227,12 +230,12 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/events/{eventId}/winner-announcement", eventId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                get("/api/v1/events/{eventId}/winner-announcement", eventId)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
 
         @Test
@@ -247,12 +250,12 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/events/{eventId}/winner-announcement", eventId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                get("/api/v1/events/{eventId}/winner-announcement", eventId)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
     }
 
@@ -292,13 +295,13 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                 .response(myWinnerStatusResponse())
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/events/{eventId}/my-winner-status", eventId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/events/{eventId}/my-winner-status", eventId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -313,13 +316,13 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                 .response(myWinnerStatusResponse())
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/events/{eventId}/my-winner-status", eventId)
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/events/{eventId}/my-winner-status", eventId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
 
         @Test
@@ -334,13 +337,13 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/events/{eventId}/my-winner-status", eventId)
-                .then()
-                .statusCode(404)
+            mockMvc.perform(
+                get("/api/v1/events/{eventId}/my-winner-status", eventId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
         }
 
         @Test
@@ -355,13 +358,13 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                 .response(RestDocumentationResponse.ERROR_RESPONSE)
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/events/{eventId}/my-winner-status", eventId)
-                .then()
-                .statusCode(400)
+            mockMvc.perform(
+                get("/api/v1/events/{eventId}/my-winner-status", eventId)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(400))
         }
     }
 
@@ -425,13 +428,13 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                 )
                 .build()
 
-            given(documentFilter)
-                .headers(AUTH_HEADER)
-                .contentType(ContentType.JSON)
-                .`when`()
-                .get("/api/v1/events/my-awards")
-                .then()
-                .statusCode(200)
+            mockMvc.perform(
+                get("/api/v1/events/my-awards")
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
         }
     }
 }
