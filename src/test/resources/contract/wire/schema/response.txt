@@ -154,7 +154,7 @@ $.data.eligibleCount integer non-null
 $.data.winners array non-null
 $.data.winners[] object non-null
 $.data.winners[].memberId string non-null
-$.data.winners[].nickname string nullable
+$.data.winners[].nickname string non-null
 
 ## PUT /admin/api/v1/events/{eventId}/winner-announcement
 $ object non-null
