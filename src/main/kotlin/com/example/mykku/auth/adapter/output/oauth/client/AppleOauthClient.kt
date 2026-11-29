@@ -1,8 +1,10 @@
 package com.example.mykku.auth.adapter.output.oauth.client
 
+import com.example.mykku.auth.adapter.output.oauth.audience.OauthAudienceGuard
 import com.example.mykku.auth.adapter.output.oauth.dto.AppleUserInfo
 import com.example.mykku.auth.exception.AuthException
 import com.fasterxml.jackson.databind.ObjectMapper
+import io.jsonwebtoken.Claims
 import io.jsonwebtoken.Jwts
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
@@ -21,7 +23,8 @@ import java.util.concurrent.ConcurrentHashMap
 @Component
 class AppleOauthClient(
     private val restClient: RestClient,
-    private val objectMapper: ObjectMapper
+    private val objectMapper: ObjectMapper,
+    private val audienceGuard: OauthAudienceGuard = OauthAudienceGuard.DISABLED
 ) : AbstractOauthClient() {
 
     private val logger = LoggerFactory.getLogger(AppleOauthClient::class.java)
@@ -56,6 +59,7 @@ class AppleOauthClient(
             if (issuer != "https://appleid.apple.com") {
                 throw AuthException.oauthInvalidToken()
             }
+            audienceGuard.checkAppleAudience(audienceOf(claims))
 
             if (expiration.before(Date())) {
                 throw AuthException.oauthInvalidToken()
@@ -69,6 +73,12 @@ class AppleOauthClient(
                 email = email
             )
         }
+    }
+
+    private fun audienceOf(claims: Claims): Collection<String>? = try {
+        claims.audience
+    } catch (exception: RuntimeException) {
+        null
     }
 
     private fun getApplePublicKey(kid: String): PublicKey {
