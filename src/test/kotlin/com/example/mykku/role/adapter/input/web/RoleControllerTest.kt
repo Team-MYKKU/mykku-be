@@ -4,12 +4,14 @@ import com.example.mykku.BaseControllerTest
 import com.example.mykku.role.adapter.output.persistence.entity.MemberRoleJpaEntity
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import com.example.mykku.role.adapter.output.persistence.repository.MemberRoleJpaRepository
+import com.example.mykku.role.exception.RoleErrorCode
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
+import io.restassured.response.ValidatableResponse
+import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.hasItems
 import org.hamcrest.Matchers.hasSize
-import org.hamcrest.Matchers.notNullValue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -39,6 +41,7 @@ class RoleControllerTest : BaseControllerTest() {
             nickname = "테스터",
             role = role1
         )
+        saveOtherMemberRoles()
         memberRoleJpaRepository.save(MemberRoleJpaEntity(memberId = member.id, role = role1))
         memberRoleJpaRepository.save(MemberRoleJpaEntity(memberId = member.id, role = role2))
 
@@ -53,8 +56,8 @@ class RoleControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("message", equalTo("내 칭호 목록 조회 성공"))
             .body("data", hasSize<Any>(2))
-            .body("data[0].role.name", notNullValue())
-            .body("data[0].isRepresentative", notNullValue())
+            .body("data.find { it.role.name == '칭호1' }.isRepresentative", equalTo(true))
+            .body("data.find { it.role.name == '칭호2' }.isRepresentative", equalTo(false))
     }
 
     @Test
@@ -156,6 +159,7 @@ class RoleControllerTest : BaseControllerTest() {
             nickname = "테스터",
             role = role1
         )
+        saveOtherMemberRoles()
         val memberRole1 = memberRoleJpaRepository.save(MemberRoleJpaEntity(memberId = member.id, role = role1))
         val memberRole2 = memberRoleJpaRepository.save(MemberRoleJpaEntity(memberId = member.id, role = role2))
 
@@ -169,5 +173,59 @@ class RoleControllerTest : BaseControllerTest() {
             .then()
             .statusCode(200)
             .body("message", equalTo("대표 칭호 변경 성공"))
+
+        assertThat(memberJpaRepository.findById(member.id).get().role?.id).isEqualTo(role2.id)
+    }
+
+    @Test
+    @DisplayName("다른 회원의 보유 칭호 ID로 대표 칭호를 바꾸면 403 RL201이고 요청자의 대표 칭호는 그대로다")
+    fun `changeRepresentativeRole - 다른 회원의 보유 칭호면 403을 반환하고 대표 칭호를 바꾸지 않는다`() {
+        val member = createAndSaveMember(nickname = "테스터", role = role1)
+        memberRoleJpaRepository.save(MemberRoleJpaEntity(memberId = member.id, role = role1))
+        val otherMemberRole = saveOtherMemberRoles().last()
+
+        requestChangeRepresentative(member.id, otherMemberRole.id!!)
+            .statusCode(403)
+            .body("code", equalTo(RoleErrorCode.MEMBER_ROLE_UNAUTHORIZED.code))
+            .body("message", equalTo(RoleErrorCode.MEMBER_ROLE_UNAUTHORIZED.message))
+
+        assertThat(memberJpaRepository.findById(member.id).get().role?.id).isEqualTo(role1.id)
+    }
+
+    @Test
+    @DisplayName("없는 보유 칭호 ID로 대표 칭호를 바꾸면 404 RL002이고 대표 칭호는 그대로다")
+    fun `changeRepresentativeRole - 없는 보유 칭호면 404를 반환하고 대표 칭호를 바꾸지 않는다`() {
+        val member = createAndSaveMember(nickname = "테스터", role = role1)
+        memberRoleJpaRepository.save(MemberRoleJpaEntity(memberId = member.id, role = role1))
+        val latest = memberRoleJpaRepository.save(MemberRoleJpaEntity(memberId = member.id, role = role2))
+
+        requestChangeRepresentative(member.id, latest.id!! + 1)
+            .statusCode(404)
+            .body("code", equalTo(RoleErrorCode.MEMBER_ROLE_NOT_FOUND.code))
+            .body("message", equalTo(RoleErrorCode.MEMBER_ROLE_NOT_FOUND.message))
+
+        assertThat(memberJpaRepository.findById(member.id).get().role?.id).isEqualTo(role1.id)
+    }
+
+    private fun requestChangeRepresentative(memberPk: Long, memberRoleId: Long): ValidatableResponse =
+        RestAssured
+            .given()
+            .contentType(ContentType.JSON)
+            .headers(createAuthHeaders(memberPk))
+            .`when`()
+            .patch("/api/v1/roles/{memberRoleId}/representative", memberRoleId)
+            .then()
+
+    private fun saveOtherMemberRoles(): List<MemberRoleJpaEntity> {
+        val other = createAndSaveMember(
+            memberId = "otherholder",
+            nickname = "다른회원",
+            email = "other-holder@example.com",
+            socialId = "other-holder-social",
+            role = role1
+        )
+        return listOf(role1, role2).map {
+            memberRoleJpaRepository.save(MemberRoleJpaEntity(memberId = other.id, role = it))
+        }
     }
 }
