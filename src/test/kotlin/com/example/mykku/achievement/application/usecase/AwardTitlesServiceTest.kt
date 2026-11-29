@@ -128,4 +128,21 @@ class AwardTitlesServiceTest : BaseControllerTest() {
         assertThat(earnedTitleNames(member.id)).isEmpty()
         assertThat(activityCount(member.id, ActivityType.DAILYMESSAGE_VIEW)).isEqualTo(1L)
     }
+
+    @Test
+    @DisplayName("시드가 없어 건너뛴 칭호는 나중에 시드하면 다음 활동에서 임계치 순서대로 부여되고 첫 칭호가 대표가 된다")
+    fun awardsSkippedTitlesOnNextActivityAfterLateSeed() {
+        val member = createAndSaveMember(email = "award_late@test.com", socialId = "award_late")
+        repeat(5) { awardTitlesUseCase.handleActivity(member.id, ActivityType.FEED_UPLOAD) }
+        seedRole("여름이었다")
+        val feedFirst = seedRole("이 몸 등장")
+        seedRole("영역전개")
+
+        awardTitlesUseCase.handleActivity(member.id, ActivityType.FEED_UPLOAD)
+
+        assertThat(activityCount(member.id, ActivityType.FEED_UPLOAD)).isEqualTo(6L)
+        val awarded = memberRoleRepository.findUncheckedByMemberIdWithRole(member.id).map { it.role.name }
+        assertThat(awarded).containsExactly("이 몸 등장", "영역전개")
+        assertThat(memberRepository.findById(MemberPk.of(member.id))!!.roleId).isEqualTo(feedFirst.id)
+    }
 }
