@@ -46,7 +46,7 @@ class ContractJsonTest {
     fun `중복 키와 뒤따르는 토큰은 파서 단계에서 실패한다`() {
         assertThatThrownBy { ContractJson.parse("""{"a":1,"a":2}""") }
             .isInstanceOf(ContractViolationError::class.java)
-            .hasMessageContaining("Duplicate field 'a'")
+            .hasMessageContaining("Duplicate Object property \"a\"")
         assertThatThrownBy { ContractJson.parse("""{"a":1}{}""") }
             .isInstanceOf(ContractViolationError::class.java)
             .hasMessageContaining("Trailing token")
@@ -63,7 +63,7 @@ class ContractJsonTest {
 
     @Test
     fun `선언한 경로만 마스킹한다`() {
-        val rules = JsonRules(masks = listOf(JsonMask("/data/*/at") { "<T:${it.asText().length}>" }))
+        val rules = JsonRules(masks = listOf(JsonMask("/data/*/at") { "<T:${it.asString().length}>" }))
 
         val rendered = ContractJson.render("""{"data":[{"at":"2026","n":1},{"at":"20","n":2}]}""".toByteArray(), rules)
 

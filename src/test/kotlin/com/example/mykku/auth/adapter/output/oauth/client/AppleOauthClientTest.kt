@@ -13,6 +13,7 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
@@ -131,6 +132,14 @@ class AppleOauthClientTest {
         repeat(2) { assertRejected(idToken(kid = UNKNOWN_KID), AuthErrorCode.OAUTH_SERVER_ERROR) }
     }
 
+    @ParameterizedTest(name = "현재 동작 - 헤더 kid {0} -> OAUTH_SERVER_ERROR")
+    @ValueSource(strings = ["{}", "[]", "[\"$KID\"]"])
+    fun `현재 동작 - 헤더 kid가 객체나 배열이면 빈 문자열 kid로 JWKS를 조회해 503 AU402다`(kid: String) {
+        expectJwks(jwksOf(KID to SIGNING_KEY))
+
+        assertRejected(withHeader("""{"alg":"RS256","kid":$kid}"""), AuthErrorCode.OAUTH_SERVER_ERROR)
+    }
+
     @ParameterizedTest(name = "JWKS {0} -> OAUTH_SERVER_ERROR")
     @MethodSource("jwksFailures")
     fun `JWKS 조회나 해석이 실패하면 503 AU402다`(case: String, response: ResponseCreator) {
@@ -192,6 +201,12 @@ class AppleOauthClientTest {
         moveLastJwksFetch(minutesAgo = 61)
 
         assertRejected(idToken(), AuthErrorCode.OAUTH_SERVER_ERROR)
+    }
+
+    private fun withHeader(json: String): String {
+        val header = Base64.getUrlEncoder().withoutPadding().encodeToString(json.toByteArray())
+        val signed = idToken()
+        return header + signed.substring(signed.indexOf('.'))
     }
 
     private fun assertRejected(token: String, expected: AuthErrorCode) {
