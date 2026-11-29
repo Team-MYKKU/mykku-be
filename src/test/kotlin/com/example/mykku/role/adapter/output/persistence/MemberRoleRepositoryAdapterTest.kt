@@ -10,7 +10,6 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import java.time.LocalDateTime
 
 @DisplayName("MemberRoleRepository 통합 테스트")
 class MemberRoleRepositoryAdapterTest : BaseRepositoryTest() {
@@ -42,6 +41,26 @@ class MemberRoleRepositoryAdapterTest : BaseRepositoryTest() {
             assertThat(savedMemberRole.id.value).isGreaterThan(0)
             assertThat(savedMemberRole.memberId).isEqualTo(member.id)
             assertThat(savedMemberRole.roleId.value).isEqualTo(role.id)
+        }
+    }
+
+    @Nested
+    @DisplayName("saveIfAbsent 메서드")
+    inner class SaveIfAbsent {
+
+        @Test
+        @DisplayName("같은 회원과 칭호로 두 번 호출하면 처음은 true, 두 번째는 false를 반환하고 행은 하나만 남는다")
+        fun secondCallWithSamePairReturnsFalse() {
+            val role = createAndSaveRole(name = "twice_role", description = "중복 저장")
+            val member = createAndSaveMember(email = "twice_m1@test.com", socialId = "twice_s1")
+            val roleId = RoleId(role.id!!)
+
+            val first = memberRoleRepository.saveIfAbsent(member.id, roleId)
+            val second = memberRoleRepository.saveIfAbsent(member.id, roleId)
+
+            assertThat(first).isTrue()
+            assertThat(second).isFalse()
+            assertThat(memberRoleRepository.findByMemberId(member.id).map { it.roleId }).containsExactly(roleId)
         }
     }
 
