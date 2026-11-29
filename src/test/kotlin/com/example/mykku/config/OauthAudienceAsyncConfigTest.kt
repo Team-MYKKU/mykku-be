@@ -59,6 +59,15 @@ class OauthAudienceAsyncConfigTest {
     }
 
     @Test
+    fun `컨텍스트가 닫혀 실행기가 종료된 뒤 맡긴 작업은 예외 없이 버리고 큐 포화가 아닌 종료 문구로 남긴다`() {
+        contextRunner.run { context ->
+            val executor = observer(context)
+            context.close()
+            assertDropsAfterShutdown(executor)
+        }
+    }
+
+    @Test
     fun `관찰 작업은 맡긴 요청 스레드의 MDC를 받는다`() {
         contextRunner.run { context ->
             val seen = CompletableFuture<String?>()
@@ -83,6 +92,17 @@ class OauthAudienceAsyncConfigTest {
             assertThat(dropped.await(500, TimeUnit.MILLISECONDS)).isFalse()
             assertThat(capture.messages(Level.WARN).single()).contains("queueCapacity=1")
         }
+    }
+
+    private fun assertDropsAfterShutdown(executor: ThreadPoolTaskExecutor) {
+        val ran = CountDownLatch(1)
+        LogCapture(OauthAudienceAsyncConfig::class.java).use { capture ->
+            assertThatCode { executor.execute { ran.countDown() } }.doesNotThrowAnyException()
+            assertThat(capture.messages(Level.WARN)).isEmpty()
+            assertThat(capture.messages(Level.INFO).single()).contains("종료 중")
+        }
+        assertThat(executor.threadPoolExecutor.isShutdown).isTrue()
+        assertThat(ran.await(200, TimeUnit.MILLISECONDS)).isFalse()
     }
 
     private fun observer(context: AssertableApplicationContext): ThreadPoolTaskExecutor =
