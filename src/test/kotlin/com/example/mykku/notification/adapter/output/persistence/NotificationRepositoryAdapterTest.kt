@@ -438,25 +438,13 @@ class NotificationRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("다른 수신자의 알림은 영향을 받지 않는다")
         fun `전체 읽음 처리 - 다른 수신자`() {
-            val otherReceiver = createAndSaveMember(
-                memberId = "other",
-                nickname = "다른유저",
-                email = "other@example.com",
-                socialId = "other123"
-            )
-            val otherNotification = notificationRepository.save(
-                Notification.create(
-                    type = NotificationType.FEED_LIKE,
-                    senderId = senderId,
-                    receiverId = otherReceiver.id,
-                    content = "다른 사람 알림"
-                )
-            )
+            val otherId = saveOtherReceiver()
+            val otherNotification = notificationRepository.save(createNotification(otherId))
             val ownNotification = notificationRepository.save(createNotification())
 
             notificationRepository.markAllAsReadByReceiverId(receiverId)
 
-            val otherUnreadCount = notificationRepository.countByReceiverIdAndIsRead(otherReceiver.id, false)
+            val otherUnreadCount = notificationRepository.countByReceiverIdAndIsRead(otherId, false)
             assertThat(otherUnreadCount).isEqualTo(1)
             flushAndClear()
             assertThat(notificationRepository.findById(otherNotification.id!!)!!.isRead).isFalse()
