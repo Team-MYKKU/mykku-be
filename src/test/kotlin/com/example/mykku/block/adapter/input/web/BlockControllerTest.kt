@@ -10,6 +10,7 @@ import com.example.mykku.block.exception.BlockErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
+import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -105,6 +106,8 @@ class BlockControllerTest : BaseControllerTest() {
             .then()
             .statusCode(200)
             .body("message", equalTo("사용자 차단을 해제했습니다."))
+
+        assertThat(memberBlockJpaRepository.findByBlockerIdAndBlockedId(blocker.id, blocked.id)).isNull()
     }
 
     @Test
@@ -178,6 +181,8 @@ class BlockControllerTest : BaseControllerTest() {
             .then()
             .statusCode(200)
             .body("message", equalTo("키워드 차단을 해제했습니다."))
+
+        assertThat(keywordBlockJpaRepository.findByMemberIdAndKeyword(member.id, "스포일러")).isNull()
     }
 
     @Test

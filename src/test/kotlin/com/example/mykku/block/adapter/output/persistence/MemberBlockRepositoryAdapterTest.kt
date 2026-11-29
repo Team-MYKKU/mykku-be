@@ -315,6 +315,23 @@ class MemberBlockRepositoryAdapterTest : BaseRepositoryTest() {
         }
 
         @Test
+        @DisplayName("차단자와 피차단자 ID로 삭제하면 그 행만 지우고 같은 피차단자·같은 차단자·반대 방향 행은 남긴다")
+        fun deleteByBlockerIdAndBlockedIdKeepsOtherRows() {
+            val blocker = createAndSaveMember(memberId = "dbo_m1", email = "dbo_m1@test.com", socialId = "dbo_s1")
+            val blocked = createAndSaveMember(memberId = "dbo_m2", email = "dbo_m2@test.com", socialId = "dbo_s2")
+            val other = createAndSaveMember(memberId = "dbo_m3", email = "dbo_m3@test.com", socialId = "dbo_s3")
+            val pairs = listOf(blocker to blocked, other to blocked, blocker to other, blocked to blocker)
+            pairs.forEach { (from, to) -> memberBlockRepository.save(createMemberBlock(from.id, to.id)) }
+
+            memberBlockRepository.deleteByBlockerIdAndBlockedId(blocker.id, blocked.id)
+
+            assertThat(memberBlockRepository.findByBlockerIdAndBlockedId(blocker.id, blocked.id)).isNull()
+            assertThat(memberBlockRepository.countByBlockerId(blocker.id)).isEqualTo(1)
+            assertThat(memberBlockRepository.countByBlockerId(other.id)).isEqualTo(1)
+            assertThat(memberBlockRepository.countByBlockerId(blocked.id)).isEqualTo(1)
+        }
+
+        @Test
         @DisplayName("존재하지 않는 조합으로 삭제해도 예외가 발생하지 않는다")
         fun deleteByNonExistingBlockerIdAndBlockedId() {
             memberBlockRepository.deleteByBlockerIdAndBlockedId(-1L, -2L)
