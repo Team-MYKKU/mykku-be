@@ -132,7 +132,7 @@ class EmailAuthService(
         val member = memberRepository.findByEmail(email)
             ?: throw EmailAuthException.invalidEmailOrPassword()
 
-        if (member.password == null || !passwordEncoder.matches(password, member.password)) {
+        if (member.hasPlaceholderEmail || !passwordMatches(member, password)) {
             throw EmailAuthException.invalidEmailOrPassword()
         }
 
@@ -140,11 +140,15 @@ class EmailAuthService(
         return LoginResponse.from(result)
     }
 
+    private fun passwordMatches(member: Member, password: String): Boolean =
+        member.password != null && passwordEncoder.matches(password, member.password)
+
     @Transactional
     fun resetPassword(email: String, code: String, newPassword: String) {
         consumeCode(email, code, VerificationPurpose.PASSWORD_RESET, newBudget())
 
         val member = memberRepository.findByEmail(email)
+            ?.takeUnless { it.hasPlaceholderEmail }
             ?: throw EmailAuthException.invalidEmailOrPassword()
 
         val encodedPassword = passwordEncoder.encode(newPassword)!!
