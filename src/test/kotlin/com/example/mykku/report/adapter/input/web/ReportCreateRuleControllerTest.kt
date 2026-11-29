@@ -8,6 +8,7 @@ import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.report.adapter.output.persistence.entity.ReportJpaEntity
 import com.example.mykku.report.adapter.output.persistence.repository.ReportJpaRepository
 import com.example.mykku.report.domain.vo.ReportReason
 import com.example.mykku.report.domain.vo.ReportStatus
@@ -114,6 +115,43 @@ class ReportCreateRuleControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("게시글 신고 - 다른 회원이 이미 신고한 피드도 201로 접수되고 신고는 두 회원의 것 두 행이다")
+    fun `다른 회원이 신고한 피드도 신고할 수 있다`() {
+        val request = request(ReportTargetType.FEED, feed.id!!)
+        postReport(commenter, request).statusCode(201)
+
+        postReport(reporter, request)
+            .statusCode(201)
+            .body("data.reporterMemberId", equalTo(reporter.memberId))
+        assertThat(reportJpaRepository.findAll().map { it.reporterId })
+            .containsExactlyInAnyOrder(commenter.id, reporter.id)
+    }
+
+    @Test
+    @DisplayName("댓글 신고 - 같은 ID의 피드를 이미 신고했어도 그 ID의 댓글 신고는 201이고 신고는 FEED·FEED_COMMENT 두 행이다")
+    fun `같은 ID의 피드를 신고했어도 그 ID의 댓글을 신고할 수 있다`() {
+        val comment = saveComment(commenter)
+        assertThat(comment.id).isEqualTo(feed.id)
+        postReport(reporter, request(ReportTargetType.FEED, feed.id!!)).statusCode(201)
+
+        postReport(reporter, request(ReportTargetType.FEED_COMMENT, comment.id!!))
+            .statusCode(201)
+            .body("data.targetMemberId", equalTo(commenter.memberId))
+        assertThat(reportJpaRepository.findAll().map { it.targetType })
+            .containsExactlyInAnyOrder(ReportTargetType.FEED, ReportTargetType.FEED_COMMENT)
+    }
+
+    @Test
+    @DisplayName("댓글 신고 - 같은 댓글을 다시 신고하면 409 RP301이고 신고는 한 행 그대로다")
+    fun `같은 댓글을 다시 신고하면 RP301이다`() {
+        val request = request(ReportTargetType.FEED_COMMENT, saveComment(commenter).id!!)
+        postReport(reporter, request).statusCode(201)
+
+        assertError(postReport(reporter, request), ReportErrorCode.ALREADY_REPORTED)
+        assertThat(reportJpaRepository.count()).isEqualTo(1)
+    }
+
+    @Test
     @DisplayName("게시글 신고 - detail이 501자면 400 C101이고 신고는 남지 않는다")
     fun `501자 상세 내용은 C101이다`() {
         val detail = "a".repeat(DETAIL_OVER_LIMIT)
@@ -165,6 +203,42 @@ class ReportCreateRuleControllerTest : BaseControllerTest() {
         assertError(postReport(reporter, blankEtc(feed.id!!)), ReportErrorCode.ALREADY_REPORTED)
         assertThat(reportJpaRepository.count()).isEqualTo(1)
     }
+
+    @Test
+    @DisplayName("검사 순서 - 신고한 피드가 지워진 뒤 같은 신고를 다시 보내면 RP301이 아니라 404 RP002이고 신고는 한 행 그대로다")
+    fun `신고한 뒤 지워진 피드의 재신고는 RP301보다 RP002가 먼저다`() {
+        val request = request(ReportTargetType.FEED, feed.id!!)
+        postReport(reporter, request).statusCode(201)
+        feedJpaRepository.deleteById(feed.id!!)
+
+        assertError(postReport(reporter, request), ReportErrorCode.REPORT_TARGET_NOT_FOUND)
+        assertThat(reportJpaRepository.count()).isEqualTo(1)
+    }
+
+    @Test
+    @DisplayName(
+        "현재 동작(지금 API 쓰기 경로로는 생기지 않는 상태) - 검사 순서 - " +
+            "자기 피드를 신고한 행이 있어도 본인 여부를 중복보다 먼저 봐 400 RP101이고 신고는 한 행 그대로다"
+    )
+    fun `현재 동작 - 지금 API 쓰기 경로로는 생기지 않는 상태 - 자기 피드를 신고한 행이 있어도 RP301보다 RP101이 먼저다`() {
+        reportJpaRepository.save(ownFeedReport())
+
+        assertError(
+            postReport(feedAuthor, request(ReportTargetType.FEED, feed.id!!)),
+            ReportErrorCode.CANNOT_REPORT_OWN_CONTENT
+        )
+        assertThat(reportJpaRepository.count()).isEqualTo(1)
+    }
+
+    private fun ownFeedReport(): ReportJpaEntity =
+        ReportJpaEntity(
+            reporterId = feedAuthor.id,
+            targetType = ReportTargetType.FEED,
+            targetId = feed.id!!,
+            targetMemberId = feedAuthor.id,
+            reason = ReportReason.SPAM,
+            status = ReportStatus.PENDING
+        )
 
     private fun assertError(response: ValidatableResponse, errorCode: DomainErrorCode) {
         response.statusCode(errorCode.status.value()).body("code", equalTo(errorCode.code))
