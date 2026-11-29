@@ -16,6 +16,8 @@ import io.restassured.response.ValidatableResponse
 import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.equalTo
+import org.hamcrest.Matchers.hasKey
+import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -136,10 +138,10 @@ class ContestWinnersOrderControllerTest : BaseControllerTest() {
 
     @Test
     @DisplayName(
-        "수상작 목록·상세 조회 - 썸네일이 빈 문자열인 콘테스트(V18 마이그레이션 전에 만든 행)의 " +
-            "이미지 없는 수상 피드는 목록과 상세 모두 feedImageUrl이 빈 문자열이다"
+        "수상작 목록·상세 조회 - 현재 동작(지금 API 쓰기 경로로는 생기지 않는 상태): 썸네일이 빈 문자열인 콘테스트" +
+            "(V18 마이그레이션 전에 만든 행)의 이미지 없는 수상 피드는 목록과 상세 모두 feedImageUrl이 빈 문자열이다"
     )
-    fun `getContestsWithWinners·getContestWinnerDetail - 썸네일이 빈 문자열이면 목록과 상세 모두 빈 문자열이다`() {
+    fun `getContestsWithWinners·getContestWinnerDetail - 현재 동작 - 지금 API 쓰기 경로로는 생기지 않는 상태 - 빈 썸네일이면 빈 문자열`() {
         val contest = saveContestWithOneWinner("legacy", ContestStatusType.WINNER_SELECTED, authorIndex = 1)
         jdbcTemplate.update("UPDATE contest SET thumbnail_url = '' WHERE id = ?", contest.id)
 
@@ -149,6 +151,29 @@ class ContestWinnersOrderControllerTest : BaseControllerTest() {
         requestWinnerDetail(contest.id!!.toInt())
             .statusCode(200)
             .body("data.winners[0].feedImageUrl", equalTo(""))
+    }
+
+    @Test
+    @DisplayName(
+        "내 수상 콘테스트 목록 조회 - 현재 동작: 이미지 없는 수상 피드의 feedImageUrl은 수상작 목록·상세의 " +
+            "콘테스트 썸네일과 달리 null이고, thumbnailUrl은 콘테스트 썸네일이다"
+    )
+    fun `getMyAwardContests - 현재 동작 - 이미지 없는 수상 피드의 feedImageUrl은 목록·상세의 썸네일과 달리 null이다`() {
+        val contest = saveContest("my-award", ContestStatusType.WINNER_SELECTED)
+        val author = saveMember(1)
+        saveWinner(saveParticipation(author, contest, saveFeed(author, "이미지 없는 수상 피드")), rank = 1)
+
+        requestWinners()
+            .statusCode(200)
+            .body("data.contests[0].winners[0].feedImageUrl", equalTo(contest.thumbnailUrl))
+        requestWinnerDetail(contest.id!!.toInt())
+            .statusCode(200)
+            .body("data.winners[0].feedImageUrl", equalTo(contest.thumbnailUrl))
+        requestMyAwards(author)
+            .statusCode(200)
+            .body("data.content[0].thumbnailUrl", equalTo(contest.thumbnailUrl))
+            .body("data.content[0]", hasKey("feedImageUrl"))
+            .body("data.content[0].feedImageUrl", nullValue())
     }
 
     private fun requestWinners(): ValidatableResponse {
@@ -162,6 +187,14 @@ class ContestWinnersOrderControllerTest : BaseControllerTest() {
         return RestAssured.given()
             .`when`()
             .get("/api/v1/contests/{contestId}/winners", contestId)
+            .then()
+    }
+
+    private fun requestMyAwards(member: MemberJpaEntity): ValidatableResponse {
+        return RestAssured.given()
+            .headers(createAuthHeaders(member.id))
+            .`when`()
+            .get("/api/v1/contests/my-awards")
             .then()
     }
 
