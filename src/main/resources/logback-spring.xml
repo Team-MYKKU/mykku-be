@@ -66,16 +66,6 @@
             <discardingThreshold>0</discardingThreshold>
         </appender>
 
-        <logger name="org.hibernate.SQL" level="DEBUG" additivity="false">
-            <appender-ref ref="CONSOLE"/>
-            <appender-ref ref="ASYNC_FILE"/>
-        </logger>
-
-        <logger name="org.hibernate.orm.jdbc.bind" level="TRACE" additivity="false">
-            <appender-ref ref="CONSOLE"/>
-            <appender-ref ref="ASYNC_FILE"/>
-        </logger>
-
         <logger name="org.springframework" level="INFO"/>
         <logger name="com.example.mykku" level="INFO"/>
 
