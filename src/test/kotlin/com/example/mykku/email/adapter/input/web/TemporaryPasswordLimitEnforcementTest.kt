@@ -70,11 +70,12 @@ class TemporaryPasswordLimitEnforcementTest : EmailAuthLimitControllerTestSuppor
         withFailingMemberSave {
             record(sendTemporaryPassword(email)).assertError(CommonErrorCode.INTERNAL_SERVER_ERROR)
         }
+        val sentBeforeIssues = sentPasswords().size
 
         repeat(PER_TEN_MINUTES) { issue() }
         assertBody(record(sendTemporaryPassword(email)), 200, TEMPORARY_BODY)
 
-        assertThat(sentPasswords()).hasSize(PER_TEN_MINUTES)
+        assertThat(sentPasswords()).hasSize(sentBeforeIssues + PER_TEN_MINUTES)
         assertThat(reservedEntries(member)).hasSize(PER_TEN_MINUTES)
     }
 
