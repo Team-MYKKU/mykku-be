@@ -391,7 +391,7 @@ class MemberDocumentTest : BaseDocumentTest() {
 
             mockMvc.perform(
                 MockMvcRequestBuilders.multipart(HttpMethod.PATCH, "/api/v1/members/me")
-                    .file(MockMultipartFile("request", "file", "application/json", """{"nickname":"새닉네임"}""".toByteArray()))
+                    .file(requestPart("""{"nickname":"새닉네임"}"""))
                     .file(MockMultipartFile("profileImage", "profile.jpg", "image/jpeg", "image data".toByteArray()))
                     .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
             )
@@ -411,7 +411,7 @@ class MemberDocumentTest : BaseDocumentTest() {
 
             mockMvc.perform(
                 MockMvcRequestBuilders.multipart(HttpMethod.PATCH, "/api/v1/members/me")
-                    .file(MockMultipartFile("request", "file", "application/json", """{"nickname":"중복닉네임"}""".toByteArray()))
+                    .file(requestPart("""{"nickname":"중복닉네임"}"""))
                     .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
             )
                 .andDo(documentFilter)
@@ -430,7 +430,7 @@ class MemberDocumentTest : BaseDocumentTest() {
 
             mockMvc.perform(
                 MockMvcRequestBuilders.multipart(HttpMethod.PATCH, "/api/v1/members/me")
-                    .file(MockMultipartFile("request", "file", "application/json", """{"nickname":"닉네임!"}""".toByteArray()))
+                    .file(requestPart("""{"nickname":"닉네임!"}"""))
                     .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
             )
                 .andDo(documentFilter)
@@ -449,7 +449,7 @@ class MemberDocumentTest : BaseDocumentTest() {
 
             mockMvc.perform(
                 MockMvcRequestBuilders.multipart(HttpMethod.PATCH, "/api/v1/members/me")
-                    .file(MockMultipartFile("request", "file", "application/json", """{"nickname":"새닉네임"}""".toByteArray()))
+                    .file(requestPart("""{"nickname":"새닉네임"}"""))
                     .file(MockMultipartFile("profileImage", "profile.bmp", "image/bmp", "image data".toByteArray()))
                     .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
             )
@@ -469,13 +469,16 @@ class MemberDocumentTest : BaseDocumentTest() {
 
             mockMvc.perform(
                 MockMvcRequestBuilders.multipart(HttpMethod.PATCH, "/api/v1/members/me")
-                    .file(MockMultipartFile("request", "file", "application/json", """{"nickname":"새닉네임"}""".toByteArray()))
+                    .file(requestPart("""{"nickname":"새닉네임"}"""))
                     .file(MockMultipartFile("profileImage", "profile.webp", "image/webp", "not an image".toByteArray()))
                     .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
             )
                 .andDo(documentFilter)
                 .andExpect(status().`is`(400))
         }
+
+        private fun requestPart(json: String): MockMultipartFile =
+            MockMultipartFile("request", "file", "application/json", json.toByteArray())
     }
 
     @Nested

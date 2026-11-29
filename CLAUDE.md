@@ -367,6 +367,16 @@ src/main/kotlin/com/example/mykku/
   - `@MockitoBean`으로 UseCase Mock
   - `document("<prefix>", <상태코드 | "ERROR_CODE">)` 메서드로 스니펫 생성 → `build/generated-snippets/<prefix>/<code>/`
   - `request()`, `response()` DSL(`ApiRequestConfig`)로 파라미터·필드 설명
+- **요청 작성 (MockMvc)**: ``mockMvc.perform(<요청>).andDo(documentFilter).andExpect(status().`is`(<상태>))`` 꼴로 쓴다. `documentFilter`는 `document(...).request(...).response(...).build()`이고, `mockMvc`는 `BaseDocumentTest`가 테스트마다 서버의 필터 빈과 DispatcherServlet 설정으로 만든다
+  - `MockMvcRestDocumentation.document()`를 직접 부르지 않고 `document()` 빌더를 쓴다 (`DocumentCallSites`가 리터럴 두 인자가 아닌 `document(` 호출을 잡는다)
+  - 요청은 `RestDocumentationRequestBuilders`의 `get`·`post`·`put`·`patch`·`delete`·`multipart`에 경로 변수 템플릿(`"/api/v1/feeds/{feedId}", feedId`)으로 만든다
+  - 인증 헤더는 `header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)`. Content-Type은 `.contentType()`이 아니라 다른 헤더 뒤에 `header(HttpHeaders.CONTENT_TYPE, ...)`로 넣는다 (`.contentType()`은 헤더 맨 앞에 들어가 http-request 스니펫의 헤더 순서가 바뀐다)
+  - GET이 아닌 요청은 본문이 없어도 Content-Type을 넣는다 (Content-Type 없이 파라미터가 있으면 REST Docs가 `application/x-www-form-urlencoded` 헤더와 폼 본문을 지어 적는다)
+  - 쿼리는 `queryParam`으로 넣는다 (`param`은 공백을 `+`로 적는다)
+  - multipart: JSON 파트는 `MockMultipartFile(name, "file", "application/json", bytes)`, PATCH는 `MockMvcRequestBuilders.multipart(HttpMethod.PATCH, ...)`로 만든다. http-request·curl 스니펫의 multipart 모양(다른 헤더 뒤의 `multipart/form-data; boundary="…"`, 본문 없음)은 `docs/QuotedBoundaryMultipartRequest`가 REST Assured 시절 그대로 적는다
+  - `@Transactional`을 달지 않는다 (MockMvc 요청은 테스트 스레드에서 돌아 테스트 트랜잭션 안에서 실행된다)
+  - MockMvc는 Tomcat을 거치지 않는다. Tomcat 단계 동작(응답 압축·세션 쿠키 같은 응답 헤더, `sendError`·`/error`, multipart 파싱·크기 제한)은 문서 테스트에서 재현되지 않으므로 `BaseControllerTest` 계열 실서버 테스트로 검증한다
+  - 실패한 테스트만 요청·응답을 `MockMvcResultHandlers.print` 형식으로 출력한다
 - **문서(adoc) 반영 필수**:
   - 진입점: `src/docs/asciidoc/index.adoc` (`==` 그룹 헤딩과 문서 속성 담당), API 본문은 `src/docs/asciidoc/api/<도메인>.adoc` partial
   - API 제목·설명은 테스트가 아니라 partial의 `===` 섹션에 작성

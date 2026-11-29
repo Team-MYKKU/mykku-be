@@ -134,7 +134,7 @@ class DailyMessageDocumentTest : BaseDocumentTest() {
             mockMvc.perform(
                 get("/api/v1/daily-messages")
                     .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                    .queryParam("date", date.toString().toString())
+                    .queryParam("date", date.toString())
                     .queryParam("page", "0")
                     .queryParam("size", "20")
             )

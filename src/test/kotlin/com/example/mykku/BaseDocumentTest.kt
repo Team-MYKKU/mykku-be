@@ -102,11 +102,6 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.databind.SerializationFeature
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
-import io.restassured.RestAssured
-import io.restassured.builder.RequestSpecBuilder
-import io.restassured.http.Header
-import io.restassured.http.Headers
-import io.restassured.specification.RequestSpecification
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mockito.doReturn
@@ -115,7 +110,6 @@ import org.springframework.boot.autoconfigure.web.servlet.WebMvcProperties
 import org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint
 import org.springframework.boot.test.autoconfigure.web.servlet.SpringBootMockMvcBuilderCustomizer
 import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.http.HttpHeaders
 import org.springframework.restdocs.headers.HeaderDescriptor
 import org.springframework.restdocs.headers.HeaderDocumentation.headerWithName
@@ -124,8 +118,6 @@ import org.springframework.restdocs.RestDocumentationExtension
 import org.springframework.restdocs.mockmvc.MockMvcRestDocumentation
 import org.springframework.restdocs.mockmvc.MockMvcRestDocumentationConfigurer
 import org.springframework.restdocs.operation.preprocess.Preprocessors
-import org.springframework.restdocs.restassured.RestAssuredRestDocumentation
-import org.springframework.restdocs.restassured.RestDocumentationFilter
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.DispatcherServletCustomizer
@@ -394,10 +386,6 @@ abstract class BaseDocumentTest : SnippetIdentifierSource, RequestResponseLogSou
         const val TEST_ACCESS_TOKEN = "test-access-token"
         const val AUTHORIZATION_VALUE = "Bearer $TEST_ACCESS_TOKEN"
 
-        val AUTH_HEADER: Headers = Headers(
-            Header(HttpHeaders.AUTHORIZATION, "Bearer $TEST_ACCESS_TOKEN")
-        )
-
         val AUTH_HEADER_DESCRIPTOR: List<HeaderDescriptor> = listOf(
             headerWithName(HttpHeaders.AUTHORIZATION).description("Bearer {JWT 액세스 토큰}")
         )
@@ -426,11 +414,6 @@ abstract class BaseDocumentTest : SnippetIdentifierSource, RequestResponseLogSou
     @Autowired
     private lateinit var webMvcProperties: WebMvcProperties
 
-    @LocalServerPort
-    private var port: Int = 0
-
-    private lateinit var spec: RequestSpecification
-
     protected lateinit var mockMvc: MockMvc
 
     protected lateinit var testMember: MemberJpaEntity
@@ -447,7 +430,6 @@ abstract class BaseDocumentTest : SnippetIdentifierSource, RequestResponseLogSou
     @BeforeEach
     fun setEnvironment(restDocumentation: RestDocumentationContextProvider) {
         requestResponseLogBuffer.reset()
-        setRestAssured(restDocumentation)
         setMockMvc(restDocumentation)
         setLoginMember()
     }
@@ -482,23 +464,6 @@ abstract class BaseDocumentTest : SnippetIdentifierSource, RequestResponseLogSou
     private fun applyWebMvcProperties(dispatcherServlet: DispatcherServlet) {
         dispatcherServlet.setDispatchOptionsRequest(webMvcProperties.isDispatchOptionsRequest)
         dispatcherServlet.setDispatchTraceRequest(webMvcProperties.isDispatchTraceRequest)
-    }
-
-    private fun setRestAssured(restDocumentation: RestDocumentationContextProvider) {
-        RestAssured.port = port
-        val documentationConfigurer = RestAssuredRestDocumentation.documentationConfiguration(restDocumentation)
-            .operationPreprocessors()
-            .withRequestDefaults(
-                Preprocessors.modifyUris()
-                    .scheme("https")
-                    .host("api.dev.mykku.kr")
-                    .removePort()
-            )
-
-        spec = RequestSpecBuilder()
-            .addFilter(documentationConfigurer)
-            .addFilters(requestResponseLogBuffer.filters())
-            .build()
     }
 
     private fun setLoginMember() {
@@ -557,9 +522,4 @@ abstract class BaseDocumentTest : SnippetIdentifierSource, RequestResponseLogSou
         SnippetGolden.DEFAULT.discardGenerated(identifier)
         snippetIdentifiers.add(identifier)
     }
-
-    protected fun given(documentationFilter: RestDocumentationFilter): RequestSpecification =
-        RestAssured.given(spec).filter(documentationFilter)
-
-    protected fun given(): RequestSpecification = RestAssured.given(spec)
 }
