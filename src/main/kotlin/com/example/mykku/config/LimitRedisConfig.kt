@@ -18,6 +18,7 @@ class LimitRedisConfig {
     private fun config(shared: SingleServerConfig): Config = Config().apply {
         threads = THREADS
         nettyThreads = NETTY_THREADS
+        isLazyInitialization = true
         useSingleServer()
             .setAddress(shared.address)
             .setDatabase(shared.database)

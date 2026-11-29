@@ -63,6 +63,7 @@ class LimitRedisClientIntegrationTest : BaseControllerTest() {
             .isEqualTo(environment.getRequiredProperty("spring.data.redis.database", Int::class.java))
             .isEqualTo(shared.useSingleServer().database)
         assertThat(server.address).isEqualTo(shared.useSingleServer().address)
+        assertThat(config.isLazyInitialization).isTrue()
         assertThat(config.codec.javaClass).isEqualTo(shared.codec.javaClass)
         assertThat(listOf(server.timeout, server.connectTimeout, server.retryAttempts)).containsExactly(300, 300, 0)
         assertThat(listOf(server.connectionMinimumIdleSize, server.connectionPoolSize)).containsExactly(1, 8)
