@@ -167,6 +167,8 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
             .then()
             .statusCode(200)
             .body("message", equalTo("칭호 삭제 성공"))
+
+        assertThat(roleJpaRepository.findAll().map { it.id }).containsExactlyInAnyOrder(role1.id, role2.id)
     }
 
     @Test

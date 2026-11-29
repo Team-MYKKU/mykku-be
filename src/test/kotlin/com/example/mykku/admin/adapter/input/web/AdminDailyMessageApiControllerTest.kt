@@ -108,6 +108,8 @@ class AdminDailyMessageApiControllerTest : BaseControllerTest() {
             .then()
             .statusCode(200)
             .body("message", equalTo("데일리 메시지가 삭제되었습니다"))
+
+        assertThat(dailyMessageJpaRepository.existsById(dailyMessage.id!!)).isFalse()
     }
 
     @Test

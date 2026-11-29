@@ -133,6 +133,8 @@ class AdminFanNoteApiControllerTest : BaseControllerTest() {
             .then()
             .statusCode(200)
             .body("message", equalTo("팬노트가 삭제되었습니다"))
+
+        assertThat(fanNoteJpaRepository.existsById(fanNote.id!!)).isFalse()
     }
 
     @Test
@@ -151,6 +153,8 @@ class AdminFanNoteApiControllerTest : BaseControllerTest() {
 
         assertThat(awaitDeletedImageUrls()).containsExactly(COVER_URL, PAGE_URL_1, PAGE_URL_2)
         assertThat(pageIds.filter { fanNotePageJpaRepository.existsById(it) }).isEmpty()
+        assertThat(fanNoteJpaRepository.findAll().map { it.title }).containsExactly("남는 팬노트")
+        assertThat(fanNotePageJpaRepository.findAll().map { it.imageUrl }).containsExactly(KEPT_PAGE_URL)
     }
 
     @Test
