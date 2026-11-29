@@ -30,7 +30,7 @@ interface FeedJpaRepository : JpaRepository<FeedJpaEntity, Long> {
     @Query("""
         SELECT f FROM FeedJpaEntity f
         WHERE f.board = :board
-        ORDER BY f.createdAt DESC
+        ORDER BY f.createdAt DESC, f.id ASC
     """)
     fun findAllByBoardOrderByCreatedAtDesc(
         @Param("board") board: BoardJpaEntity,
