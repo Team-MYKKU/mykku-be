@@ -51,7 +51,7 @@ class MemberBlockErrorControllerTest : BaseControllerTest() {
         "현재 동작(지금 API 쓰기 경로로는 생기지 않는 상태) - 사용자 차단 - " +
             "자기 자신을 차단한 행이 있어도 본인 여부를 중복보다 먼저 봐 400 BL101이고 행은 그대로다"
     )
-    fun `blockMember - 본인 여부 검사가 중복 검사보다 먼저다`() {
+    fun `blockMember - 현재 동작 - 지금 API 쓰기 경로로는 생기지 않는 상태 - 본인 여부 검사가 중복 검사보다 먼저다`() {
         val viewer = member("viewer")
         save(viewer, viewer)
 
