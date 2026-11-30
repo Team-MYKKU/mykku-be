@@ -93,48 +93,6 @@ class DailyMessageRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("findByDate 메서드")
-    inner class FindByDate {
-
-        @Test
-        @DisplayName("날짜로 일상 메시지를 조회한다")
-        fun `조회 - 정상 케이스`() {
-            val targetDate = LocalDate.of(2025, 1, 26)
-            val dailyMessage = createDailyMessage(date = targetDate)
-            dailyMessageRepository.save(dailyMessage)
-
-            val foundMessage = dailyMessageRepository.findByDate(targetDate)
-
-            assertThat(foundMessage).isNotNull
-            assertThat(foundMessage!!.date).isEqualTo(targetDate)
-        }
-
-        @Test
-        @DisplayName("해당 날짜의 메시지가 없으면 null을 반환한다")
-        fun `조회 - 해당 날짜 없음`() {
-            val foundMessage = dailyMessageRepository.findByDate(LocalDate.of(2099, 12, 31))
-
-            assertThat(foundMessage).isNull()
-        }
-
-        @Test
-        @DisplayName("여러 날짜의 메시지 중 특정 날짜를 정확히 조회한다")
-        fun `조회 - 여러 날짜 중 특정 날짜`() {
-            val date1 = LocalDate.of(2025, 1, 25)
-            val date2 = LocalDate.of(2025, 1, 26)
-            val date3 = LocalDate.of(2025, 1, 27)
-            dailyMessageRepository.save(createDailyMessage(date = date1, title = "첫번째"))
-            dailyMessageRepository.save(createDailyMessage(date = date2, title = "두번째"))
-            dailyMessageRepository.save(createDailyMessage(date = date3, title = "세번째"))
-
-            val foundMessage = dailyMessageRepository.findByDate(date2)
-
-            assertThat(foundMessage).isNotNull
-            assertThat(foundMessage!!.title).isEqualTo("두번째")
-        }
-    }
-
-    @Nested
     @DisplayName("findByDateBeforeOrEqual 메서드")
     inner class FindByDateBeforeOrEqual {
 

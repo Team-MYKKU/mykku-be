@@ -37,10 +37,6 @@ class DailyMessageRepositoryAdapter(
             .orElse(null)
     }
 
-    override fun findByDate(date: LocalDate): DailyMessage? {
-        return dailyMessageJpaRepository.findByDate(date)?.toDomain()
-    }
-
     override fun findByDateBeforeOrEqual(date: LocalDate, pageable: Pageable): Page<DailyMessage> {
         return dailyMessageJpaRepository.findByDateBeforeOrEqual(date, pageable)
             .map { it.toDomain() }
