@@ -7,6 +7,7 @@
 * *provider별 필수 토큰*: GOOGLE, KAKAO, NAVER는 `accessToken` (GOOGLE도 ID 토큰이 아닌 OAuth 액세스 토큰), APPLE은 `idToken` (Sign in with Apple의 identityToken). 필요한 토큰이 없거나 빈 문자열이면 400 `C101` (<<overview-error-response,공통 에러>> 참고). 나머지 토큰 필드는 보내도 사용되지 않습니다.
 * *자동 회원가입*: 해당 제공자 계정으로 가입된 회원이 없으면 이 요청에서 바로 가입되고 `isExistingUser` 가 false로 옵니다. 신규 가입 시 '첫 만남' 칭호가 비동기로 지급되므로 응답 직후에는 아직 반영되지 않았을 수 있습니다.
 * *계정 식별*: 회원은 제공자와 소셜 계정 ID의 조합으로 구분합니다. 이메일이 같아도 제공자가 다르면 별도 계정이며, 탈퇴한 뒤 같은 소셜 계정으로 로그인하면 새 계정으로 가입됩니다.
+* *같은 이메일 회원이 여러 명일 때*: 이메일로 가입한 회원이 같은 주소의 소셜 계정으로 로그인하거나, 같은 이메일을 쓰는 서로 다른 소셜 계정으로 각각 로그인하면 같은 이메일(영문 대소문자만 다른 이메일 포함)의 회원이 여러 명이 됩니다. 이때 지금은 그 이메일로 하는 <<email-auth-login,이메일 로그인>>·<<email-auth-reset-password,비밀번호 재설정>>·<<email-auth-send-temporary-password,임시 비밀번호 발송>>이 모두 500 `INTERNAL_SERVER_ERROR` (C402)로 실패합니다. 비밀번호 재설정은 이때도 인증 코드를 폐기하므로 같은 코드로 다시 요청하면 `VERIFICATION_CODE_EXPIRED` 입니다.
 * *화면 분기*: `isProfileComplete` 가 false이면 <<member-setup-profile,프로필 설정>> (`POST /api/v1/members/setup-profile`)으로 아이디와 닉네임을 설정해야 합니다. 기존 가입자라도 프로필 설정을 마치지 않았으면 false이므로 분기는 `isExistingUser` 가 아니라 `isProfileComplete` 로 판단하세요. 프로필 설정 전에는 `member.memberId`, `member.nickname` 이 null입니다.
 * `member.profileImage` 는 null이 아니라 빈 문자열(`""`)로 이미지 없음을 나타냅니다.
 * `accessTokenExpiresIn`, `refreshTokenExpiresIn` 은 만료 시각이 아니라 발급 시점부터의 유효 기간(ms)입니다.

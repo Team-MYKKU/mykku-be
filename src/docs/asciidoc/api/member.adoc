@@ -41,7 +41,7 @@ operation::member/get-my-profile/200[snippets='http-request,request-headers,http
 
 * *인증 필요*: 토큰이 없거나 유효하지 않으면(만료, 탈퇴 회원 포함) 401 `AU201` (<<overview-error-response,공통 에러>> 참고)
 * 보낸 필드만 변경됩니다. 필드를 생략하거나 `null` 로 보내면 기존 값을 유지합니다.
-* `nickname`: 최대 10자, 한글 완성형·영문·숫자·공백만 허용합니다. 현재 닉네임과 같은 값이면 중복 검사 없이 통과합니다.
+* `nickname`: 최대 10자, 한글 완성형·영문·숫자·공백만 허용합니다. 다른 회원이 쓰는 닉네임이면 `NICKNAME_ALREADY_EXISTS` 입니다. 중복 여부는 DB에서 영문 대소문자를 구분하지 않고 비교하므로 대소문자만 다른 닉네임도 같은 닉네임으로 봅니다. 현재 닉네임과 대소문자까지 같은 값이면 중복 검사 없이 통과하지만, 본인 닉네임의 대소문자만 바꾼 값(예: `Mykku` → `mykku`)은 본인 닉네임과 겹쳐 `NICKNAME_ALREADY_EXISTS` 입니다.
 * `profileImage`: http 또는 https URL, 최대 255자입니다. 빈 문자열(`+""+`)을 보내면 이미지가 제거되어 이후 응답의 `profileImage` 가 빈 문자열이 됩니다. 서버는 전달한 URL을 변환하지 않고 그대로 저장합니다. (요청 예시의 URL 호스트가 `api.dev.mykku.kr` 로 보이는 것은 문서 생성 과정에서 치환된 것입니다.)
 * 닉네임 10자 초과, `profileImage` 형식·길이 오류는 400 `INVALID_INPUT` (C101)이며 `message` 에 사유가 들어갑니다.
 * 응답은 <<member-get-my-profile,내 프로필 조회>>와 같은 구조입니다. 프로필 설정 전에 호출하면 `memberId` 는 `null` 로 남습니다.
@@ -51,7 +51,7 @@ operation::member/update-profile/200[snippets='http-request,request-headers,requ
 [[member-update-profile-error]]
 ==== 에러 응답
 
-.`NICKNAME_ALREADY_EXISTS` · 409 · MB301 — 다른 회원이 사용 중인 닉네임
+.`NICKNAME_ALREADY_EXISTS` · 409 · MB301 — 다른 회원이 사용 중인 닉네임(영문 대소문자만 다른 닉네임 포함), 또는 본인 닉네임의 영문 대소문자만 바꾼 닉네임
 [%collapsible]
 ====
 include::{snippets}/member/update-profile/NICKNAME_ALREADY_EXISTS/http-response.adoc[]
@@ -89,7 +89,7 @@ operation::member/update-profile-multipart/200[snippets='http-request,request-he
 [[member-update-profile-multipart-error]]
 ==== 에러 응답
 
-.`NICKNAME_ALREADY_EXISTS` · 409 · MB301 — 다른 회원이 사용 중인 닉네임
+.`NICKNAME_ALREADY_EXISTS` · 409 · MB301 — 다른 회원이 사용 중인 닉네임(영문 대소문자만 다른 닉네임 포함), 또는 본인 닉네임의 영문 대소문자만 바꾼 닉네임
 [%collapsible]
 ====
 include::{snippets}/member/update-profile-multipart/NICKNAME_ALREADY_EXISTS/http-response.adoc[]
