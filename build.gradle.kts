@@ -145,7 +145,7 @@ val osivOffOnlyTests = listOf("com.example.mykku.config.OpenEntityManagerInViewO
 val osivOnWiringTests = listOf(
     "com.example.mykku.config.OpenEntityManagerInViewChainTest",
     "com.example.mykku.config.OpenEntityManagerInViewConfigTest",
-    "com.example.mykku.email.adapter.input.web.TemporaryPasswordTransactionBoundaryTest"
+    "com.example.mykku.email.adapter.input.web.TemporaryPasswordOsivBoundSaveTest"
 )
 
 tasks.test {

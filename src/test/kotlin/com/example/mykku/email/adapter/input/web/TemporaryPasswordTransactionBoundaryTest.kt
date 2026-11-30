@@ -1,52 +1,29 @@
 package com.example.mykku.email.adapter.input.web
 
 import com.example.mykku.common.exception.CommonErrorCode
-import com.example.mykku.email.EmailAuthService
 import com.example.mykku.email.TemporaryPasswordIssuer
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.login
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.sendTemporaryPassword
-import com.example.mykku.email.adapter.input.web.EmailAuthApi.uniqueEmail
 import com.example.mykku.email.exception.EmailAuthErrorCode.EMAIL_SEND_FAILED
 import com.example.mykku.email.exception.EmailAuthErrorCode.INVALID_EMAIL_OR_PASSWORD
 import com.example.mykku.email.tool.EmailSender
-import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.vo.MemberPk
-import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
-import jakarta.persistence.EntityManagerFactory
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.dao.DataAccessResourceFailureException
-import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.mock.web.MockHttpServletRequest
-import org.springframework.orm.jpa.support.OpenEntityManagerInViewInterceptor
 import org.springframework.test.util.AopTestUtils
 import org.springframework.test.util.ReflectionTestUtils
 import org.springframework.transaction.support.TransactionSynchronizationManager
-import org.springframework.web.context.request.ServletWebRequest
 import java.util.concurrent.CopyOnWriteArrayList
 
 @DisplayName("임시 비밀번호 - 메일은 트랜잭션 밖에서 보내고 보낸 뒤 짧은 트랜잭션에서 저장한다 (BUG-08)")
-class TemporaryPasswordTransactionBoundaryTest : EmailAuthConnectionTestSupport() {
+class TemporaryPasswordTransactionBoundaryTest : TemporaryPasswordSaveTestSupport() {
 
     @Autowired
     private lateinit var temporaryPasswordIssuer: TemporaryPasswordIssuer
-
-    @Autowired
-    private lateinit var emailAuthService: EmailAuthService
-
-    @Autowired
-    private lateinit var openEntityManagerInViewInterceptor: OpenEntityManagerInViewInterceptor
-
-    @Autowired
-    private lateinit var entityManagerFactory: EntityManagerFactory
-
-    @Autowired
-    private lateinit var jdbcTemplate: JdbcTemplate
-
-    private val email = uniqueEmail("temp-boundary")
 
     private val sendsInTransaction = CopyOnWriteArrayList<Boolean>()
 
@@ -92,17 +69,6 @@ class TemporaryPasswordTransactionBoundaryTest : EmailAuthConnectionTestSupport(
     }
 
     @Test
-    fun `OSIV로 EntityManager를 묶은 스레드에서도 발송 뒤 저장이 실제로 UPDATE되어 메일로 보낸 값과 맞고 role이 그대로다`() {
-        val (member, role) = saveMemberWithRole()
-
-        val bound = withOpenEntityManagerInView { emailAuthService.sendTemporaryPassword(email) }
-
-        assertThat(bound).isTrue()
-        assertStoredPasswordIsMailed(member)
-        assertThat(roleIdOf(member)).isEqualTo(role.id)
-    }
-
-    @Test
     fun `EntityManager를 묶지 않은(OSIV 없는) 스레드에서도 발송 뒤 저장이 실제로 UPDATE되어 메일로 보낸 값과 맞고 role이 그대로다`() {
         val (member, role) = saveMemberWithRole()
 
@@ -111,30 +77,6 @@ class TemporaryPasswordTransactionBoundaryTest : EmailAuthConnectionTestSupport(
 
         assertStoredPasswordIsMailed(member)
         assertThat(roleIdOf(member)).isEqualTo(role.id)
-    }
-
-    private fun saveMemberWithRole(): Pair<MemberJpaEntity, RoleJpaEntity> {
-        val role = roleJpaRepository.save(RoleJpaEntity(name = ROLE_NAME))
-        return createAndSaveEmailMember(email, passwordEncoder.encode(OLD_PASSWORD)!!, role = role) to role
-    }
-
-    private fun assertStoredPasswordIsMailed(member: MemberJpaEntity) {
-        val mailed = recordingEmailSender.sentTemporaryPasswords.single().temporaryPassword
-        val stored = storedPassword(member)
-        assertThat(passwordEncoder.matches(mailed, stored)).isTrue()
-        assertThat(passwordEncoder.matches(OLD_PASSWORD, stored)).isFalse()
-    }
-
-    private fun withOpenEntityManagerInView(call: () -> Unit): Boolean {
-        val request = ServletWebRequest(MockHttpServletRequest())
-        openEntityManagerInViewInterceptor.preHandle(request)
-        try {
-            val bound = TransactionSynchronizationManager.hasResource(entityManagerFactory)
-            call()
-            return bound
-        } finally {
-            openEntityManagerInViewInterceptor.afterCompletion(request, null)
-        }
     }
 
     private fun <T> withProbes(call: () -> T): T =
@@ -152,9 +94,6 @@ class TemporaryPasswordTransactionBoundaryTest : EmailAuthConnectionTestSupport(
             ReflectionTestUtils.setField(issuer, field, original)
         }
     }
-
-    private fun roleIdOf(member: MemberJpaEntity): Long? =
-        jdbcTemplate.queryForObject(ROLE_ID_QUERY, Long::class.javaObjectType, member.id)
 
     private data class SaveObservation(val transactionActive: Boolean, val readOnly: Boolean, val mailsSent: Int)
 
@@ -187,9 +126,7 @@ class TemporaryPasswordTransactionBoundaryTest : EmailAuthConnectionTestSupport(
     }
 
     private companion object {
-        const val ROLE_NAME = "임시 비밀번호 경계 칭호"
         const val EMAIL_SENDER_FIELD = "emailSender"
         const val MEMBER_REPOSITORY_FIELD = "memberRepository"
-        const val ROLE_ID_QUERY = "SELECT role_id FROM member WHERE id = ?"
     }
 }
