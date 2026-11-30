@@ -10,7 +10,7 @@ import org.springframework.stereotype.Repository
 @Repository
 interface FeedImageJpaRepository : JpaRepository<FeedImageJpaEntity, Long> {
     fun findByFeedOrderByIdAsc(feed: FeedJpaEntity): List<FeedImageJpaEntity>
-    fun findByFeedInOrderByIdAsc(feeds: List<FeedJpaEntity>): List<FeedImageJpaEntity>
+    fun findByFeedInOrderByFeedIdAscIdAsc(feeds: List<FeedJpaEntity>): List<FeedImageJpaEntity>
 
     @Query("""
         SELECT fi.feed.id AS feedId, fi.url AS url

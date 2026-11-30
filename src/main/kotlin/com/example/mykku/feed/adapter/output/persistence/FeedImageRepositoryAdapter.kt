@@ -29,7 +29,7 @@ class FeedImageRepositoryAdapter(
         if (feedIds.isEmpty()) return emptyList()
         val feeds = feedJpaRepository.findAllById(feedIds.map { it.value })
         if (feeds.isEmpty()) return emptyList()
-        return feedImageJpaRepository.findByFeedInOrderByIdAsc(feeds).map { it.toDomain() }
+        return feedImageJpaRepository.findByFeedInOrderByFeedIdAscIdAsc(feeds).map { it.toDomain() }
     }
 
     override fun findThumbnailUrlsByFeedIds(feedIds: List<FeedId>): Map<FeedId, String> {

@@ -75,6 +75,19 @@ class FeedImageTagOrderRepositoryAdapterTest : BaseRepositoryTest() {
         assertThat(tags).isEqualTo(expected)
     }
 
+    @Test
+    @DisplayName("findByFeedIds - 여러 피드 결과는 피드 id 오름차순으로 묶여 나오고 각 피드 안은 id 오름차순이다")
+    fun `findByFeedIds - 피드 id 오름차순 다음 피드 안 id 오름차순`() {
+        val feedIds = listOf(second, first)
+        val expected = FIRST_IDS.map { first to it } + SECOND_IDS.map { second to it }
+
+        val images = feedImageRepository.findByFeedIds(feedIds).map { it.feedId to it.id!!.value }
+        val tags = feedTagRepository.findByFeedIds(feedIds).map { it.feedId to it.id!!.value }
+
+        assertThat(images).containsExactlyElementsOf(expected)
+        assertThat(tags).containsExactlyElementsOf(expected)
+    }
+
     private fun saveFeed(member: MemberJpaEntity, board: BoardJpaEntity, title: String): FeedId {
         val feed = feedJpaRepository.save(FeedJpaEntity(title = title, content = "내용", board = board, member = member))
         return FeedId.of(feed.id!!)

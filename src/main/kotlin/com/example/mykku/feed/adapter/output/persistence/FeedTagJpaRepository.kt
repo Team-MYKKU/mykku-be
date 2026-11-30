@@ -8,7 +8,7 @@ import org.springframework.stereotype.Repository
 @Repository
 interface FeedTagJpaRepository : JpaRepository<FeedTagJpaEntity, Long> {
     fun findByFeedOrderByIdAsc(feed: FeedJpaEntity): List<FeedTagJpaEntity>
-    fun findByFeedInOrderByIdAsc(feeds: List<FeedJpaEntity>): List<FeedTagJpaEntity>
+    fun findByFeedInOrderByFeedIdAscIdAsc(feeds: List<FeedJpaEntity>): List<FeedTagJpaEntity>
 
     fun deleteAllByFeed(feed: FeedJpaEntity)
 }
