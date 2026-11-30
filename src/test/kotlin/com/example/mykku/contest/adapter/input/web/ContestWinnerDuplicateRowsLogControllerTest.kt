@@ -56,13 +56,7 @@ class ContestWinnerDuplicateRowsLogControllerTest : BaseControllerTest() {
                 .body("message", equalTo(CommonErrorCode.INTERNAL_SERVER_ERROR.message))
         }
 
-        assertThat(logs.warnings.map { it.formattedMessage }).containsExactly(
-            "같은 회원의 수상 행이 한 콘테스트에 여러 개라 수상 여부를 고를 수 없습니다: " +
-                "contestId=${contest.id}, memberPk=${member.id}"
-        )
-        assertThat(logs.warnings.single().throwableProxy).isNull()
-        assertThat(logs.errors.map { it.throwableProxy?.className })
-            .containsExactly(IncorrectResultSizeDataAccessException::class.java.name)
+        assertDuplicateWinnerLogs(logs, contest, member)
     }
 
     @Test
@@ -89,6 +83,16 @@ class ContestWinnerDuplicateRowsLogControllerTest : BaseControllerTest() {
                 CapturedLogs(adapterLog.events(Level.WARN), handlerLog.events(Level.ERROR))
             }
         }
+
+    private fun assertDuplicateWinnerLogs(logs: CapturedLogs, contest: ContestJpaEntity, member: MemberJpaEntity) {
+        assertThat(logs.warnings.map { it.formattedMessage }).containsExactly(
+            "같은 회원의 수상 행이 한 콘테스트에 여러 개라 수상 여부를 고를 수 없습니다: " +
+                "contestId=${contest.id}, memberPk=${member.id}"
+        )
+        assertThat(logs.warnings.single().throwableProxy).isNull()
+        assertThat(logs.errors.map { it.throwableProxy?.className })
+            .containsExactly(IncorrectResultSizeDataAccessException::class.java.name)
+    }
 
     private fun createContest(): ContestJpaEntity =
         contestJpaRepository.save(
