@@ -6,6 +6,7 @@ import com.example.mykku.contract.support.HandlerCatalog
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.beans.factory.annotation.Autowired
@@ -21,6 +22,11 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
 
 @DisplayName("OSIV 끔 실행 확인 - osivOffTest 태스크에서만 돈다: OSIV 빈이 없고 어느 요청 체인에도 OSIV가 없다 (ARCH-02)")
+@EnabledIfSystemProperty(
+    named = "osivOffTest",
+    matches = "true",
+    disabledReason = "osivOffTest 태스크(spring.jpa.open-in-view=false, -DosivOffTest=true)에서만 돈다"
+)
 class OpenEntityManagerInViewOffRunTest : BaseControllerTest() {
 
     @Autowired
@@ -93,7 +99,8 @@ class OpenEntityManagerInViewOffRunTest : BaseControllerTest() {
         const val PROPERTY = "spring.jpa.open-in-view"
         const val CONFIGURER = "openEntityManagerInViewInterceptorConfigurer"
         const val OSIV_INTERCEPTOR = "OpenEntityManagerInViewInterceptor"
-        const val GUIDE = "이 클래스는 spring.jpa.open-in-view=false를 넣는 osivOffTest 태스크에서만 돈다(기본 test는 뺀다)"
+        const val GUIDE = "이 클래스는 spring.jpa.open-in-view=false를 넣는 osivOffTest 태스크에서만 돈다" +
+            "(기본 test는 빼고, 그 밖의 실행은 -DosivOffTest=true가 없으면 건너뛴다)"
         val API_CHAIN = listOf(
             "LoggingInterceptor", "ConversionServiceExposingInterceptor", "ResourceUrlProviderExposingInterceptor"
         )

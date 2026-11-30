@@ -164,6 +164,7 @@ val osivOffTest by tasks.registering(Test::class) {
     classpath = sourceSets.test.get().runtimeClasspath
     systemProperty("spring.jpa.open-in-view", "false")
     systemProperty("contract.update", "false")
+    systemProperty("osivOffTest", "true")
     filter {
         osivOnWiringTests.forEach { excludeTestsMatching(it) }
     }
