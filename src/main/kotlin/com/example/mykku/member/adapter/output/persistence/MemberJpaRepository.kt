@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 import org.springframework.stereotype.Repository
+import java.time.LocalDateTime
 
 @Repository
 interface MemberJpaRepository : JpaRepository<MemberJpaEntity, Long> {
@@ -27,6 +28,14 @@ interface MemberJpaRepository : JpaRepository<MemberJpaEntity, Long> {
         nativeQuery = true
     )
     fun assignRoleIfAbsent(memberId: Long, roleId: Long): Int
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE MemberJpaEntity m SET m.password = :password, m.updatedAt = :updatedAt WHERE m.id = :memberId")
+    fun updatePassword(
+        @Param("memberId") memberId: Long,
+        @Param("password") password: String,
+        @Param("updatedAt") updatedAt: LocalDateTime
+    ): Int
 
     fun existsByNickname(nickname: String): Boolean
     fun existsByEmail(email: String): Boolean

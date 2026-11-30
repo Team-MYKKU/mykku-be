@@ -11,6 +11,7 @@ interface MemberRepository {
     fun save(member: Member): Member
     fun assignRole(id: MemberPk, roleId: Long)
     fun assignRoleIfAbsent(id: MemberPk, roleId: Long): Boolean
+    fun updatePassword(id: MemberPk, encodedPassword: String): Boolean
     fun findById(id: MemberPk): Member?
     fun findByIds(ids: List<MemberPk>): List<Member>
     fun findIdentitiesByIds(ids: List<MemberPk>): List<MemberIdentityItem>

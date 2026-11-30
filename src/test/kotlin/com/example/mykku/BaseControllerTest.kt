@@ -2,6 +2,8 @@ package com.example.mykku
 
 import com.example.mykku.auth.application.port.output.TokenProvider
 import com.example.mykku.auth.config.JwtProperties
+import com.example.mykku.config.AuthObservationAsyncConfig
+import com.example.mykku.config.RecordingEmailSender
 import com.example.mykku.config.TestAsyncConfig
 import com.example.mykku.config.TestEmailConfig
 import com.example.mykku.config.TestEmailSenderConfig
@@ -14,6 +16,7 @@ import com.example.mykku.feed.adapter.output.persistence.entity.FeedImageJpaEnti
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.util.DatabaseCleaner
+import com.example.mykku.util.ExecutorDrain
 import com.example.mykku.util.JwtTestTokens
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
@@ -21,13 +24,22 @@ import io.restassured.response.ValidatableResponse
 import org.hamcrest.Matchers.matchesPattern
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.extension.ExtendWith
+import org.redisson.api.RedissonClient
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.context.annotation.Import
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor
 import org.springframework.test.context.ActiveProfiles
 import java.sql.Connection
+import java.time.Duration
 import javax.sql.DataSource
+
+private val TEST_SCOPED_REDIS_KEYS =
+    listOf("email-auth:limit:*", "email-auth:signup-verified:*", "auth:session-observe:*")
+
+private val OBSERVATION_DRAIN_TIMEOUT: Duration = Duration.ofSeconds(30)
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -58,11 +70,24 @@ abstract class BaseControllerTest : BaseFixtureTest() {
     @Autowired
     private lateinit var connectionPoolDataSource: DataSource
 
+    @Autowired
+    private lateinit var recordingEmailSender: RecordingEmailSender
+
+    @Autowired
+    private lateinit var forkRedisClient: RedissonClient
+
+    @Autowired
+    @Qualifier(AuthObservationAsyncConfig.EXECUTOR_BEAN_NAME)
+    private lateinit var authObservationExecutor: ThreadPoolTaskExecutor
+
     @BeforeEach
     fun baseSetUp() {
         RestAssured.port = port
         awaitImageCleanup()
+        ExecutorDrain.await(authObservationExecutor, OBSERVATION_DRAIN_TIMEOUT)
         testImageUploadService.reset()
+        recordingEmailSender.reset()
+        TEST_SCOPED_REDIS_KEYS.forEach { forkRedisClient.keys.deleteByPattern(it) }
     }
 
     protected fun awaitImageCleanup() {

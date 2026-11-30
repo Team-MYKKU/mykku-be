@@ -5,17 +5,17 @@
 
     <!-- 콘솔 출력 패턴 (색상 없음 - dev/prod) -->
     <property name="CONSOLE_LOG_PATTERN_SIMPLE"
-              value="[%d{yyyy-MM-dd HH:mm:ss.SSS}] [%thread] %-5level %logger{36} - %msg%n"/>
+              value="[%d{yyyy-MM-dd HH:mm:ss.SSS}] [%thread] %-5level %logger{36} - [%X{req-id:-unknown}|%X{trace-id:--}] %msg%n"/>
 
     <!-- 파일 출력 패턴 -->
     <property name="FILE_LOG_PATTERN"
-              value="[%d{yyyy-MM-dd HH:mm:ss.SSS}] [%thread] %-5level %logger{36} - %msg%n"/>
+              value="[%d{yyyy-MM-dd HH:mm:ss.SSS}] [%thread] %-5level %logger{36} - [%X{req-id:-unknown}|%X{trace-id:--}] %msg%n"/>
 
     <!-- local 프로파일 - 콘솔만 (색상 포함) -->
     <springProfile name="local">
         <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
             <encoder>
-                <pattern>%clr([%d{yyyy-MM-dd HH:mm:ss.SSS}]){faint} %clr([%thread]){magenta} %clr(%-5level){highlight} %clr(%logger{36}){cyan} %clr(-){faint} %msg%n</pattern>
+                <pattern>%clr([%d{yyyy-MM-dd HH:mm:ss.SSS}]){faint} %clr([%thread]){magenta} %clr(%-5level){highlight} %clr(%logger{36}){cyan} %clr(-){faint} [%X{req-id:-unknown}|%X{trace-id:--}] %msg%n</pattern>
                 <charset>UTF-8</charset>
             </encoder>
         </appender>
@@ -65,16 +65,6 @@
             <queueSize>512</queueSize>
             <discardingThreshold>0</discardingThreshold>
         </appender>
-
-        <logger name="org.hibernate.SQL" level="DEBUG" additivity="false">
-            <appender-ref ref="CONSOLE"/>
-            <appender-ref ref="ASYNC_FILE"/>
-        </logger>
-
-        <logger name="org.hibernate.orm.jdbc.bind" level="TRACE" additivity="false">
-            <appender-ref ref="CONSOLE"/>
-            <appender-ref ref="ASYNC_FILE"/>
-        </logger>
 
         <logger name="org.springframework" level="INFO"/>
         <logger name="com.example.mykku" level="INFO"/>

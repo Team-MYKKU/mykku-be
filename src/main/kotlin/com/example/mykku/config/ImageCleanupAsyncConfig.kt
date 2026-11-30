@@ -1,5 +1,6 @@
 package com.example.mykku.config
 
+import com.example.mykku.common.logging.MdcTaskDecorator
 import org.slf4j.LoggerFactory
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -18,6 +19,7 @@ class ImageCleanupAsyncConfig {
         executor.queueCapacity = QUEUE_CAPACITY
         executor.setThreadNamePrefix(THREAD_NAME_PREFIX)
         executor.setRejectedExecutionHandler(RunOnSubmittingThread)
+        executor.setTaskDecorator(MdcTaskDecorator)
         executor.setWaitForTasksToCompleteOnShutdown(true)
         executor.setAwaitTerminationSeconds(AWAIT_TERMINATION_SECONDS)
         return executor
