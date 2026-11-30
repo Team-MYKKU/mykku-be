@@ -1,6 +1,11 @@
 package com.example.mykku.config
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.config.ExpectedInterceptorChains.ADMIN_CHAIN
+import com.example.mykku.config.ExpectedInterceptorChains.API_CHAIN
+import com.example.mykku.config.ExpectedInterceptorChains.OSIV
+import com.example.mykku.config.ExpectedInterceptorChains.OTHER_REQUESTS
+import com.example.mykku.config.ExpectedInterceptorChains.RESOURCE_CHAIN
 import com.example.mykku.contract.support.Endpoint
 import com.example.mykku.contract.support.HandlerCatalog
 import org.assertj.core.api.Assertions.assertThat
@@ -13,14 +18,12 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.context.ApplicationContext
 import org.springframework.core.annotation.AnnotationAwareOrderComparator
-import org.springframework.http.server.PathContainer
 import org.springframework.orm.jpa.support.OpenEntityManagerInViewInterceptor
 import org.springframework.web.method.HandlerMethod
 import org.springframework.web.servlet.HandlerExecutionChain
 import org.springframework.web.servlet.HandlerMapping
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
-import org.springframework.web.util.pattern.PathPatternParser
 
 @DisplayName("OSIV 인터셉터 체인 고정 - 요청마다 지나는 인터셉터 종류·순서 (BUG-08 email-auth OSIV 제외 전 비교 기준)")
 class OpenEntityManagerInViewChainTest : BaseControllerTest() {
@@ -95,13 +98,7 @@ class OpenEntityManagerInViewChainTest : BaseControllerTest() {
     private fun handlerMappings(): List<HandlerMapping> =
         context.getBeansOfType(HandlerMapping::class.java).values.sortedWith(AnnotationAwareOrderComparator.INSTANCE)
 
-    private fun expectedChain(endpoint: Endpoint): List<String> =
-        if (isAdminSessionTarget(endpoint.pattern)) ADMIN_CHAIN else API_CHAIN
-
-    private fun isAdminSessionTarget(pattern: String): Boolean {
-        val path = PathContainer.parsePath(pattern)
-        return ADMIN_SESSION.matches(path) && ADMIN_PUBLIC.none { it.matches(path) }
-    }
+    private fun expectedChain(endpoint: Endpoint): List<String> = ExpectedInterceptorChains.of(endpoint)
 
     private fun isEmailAuth(endpoint: Endpoint): Boolean {
         return endpoint.pattern.startsWith(EMAIL_AUTH_PREFIX)
@@ -114,26 +111,8 @@ class OpenEntityManagerInViewChainTest : BaseControllerTest() {
     companion object {
         private const val EMAIL_AUTH_PREFIX = "/api/v1/email-auth/"
         private const val EMAIL_AUTH_ENDPOINTS = 6
-        private const val OSIV = "WebRequestHandlerInterceptorAdapter(OpenEntityManagerInViewInterceptor)"
-        private val PARSER = PathPatternParser.defaultInstance
-        private val ADMIN_SESSION = PARSER.parse("/admin/**")
-        private val ADMIN_PUBLIC = listOf("/admin/login", "/admin/api/login", "/admin/static/**").map(PARSER::parse)
-        private val API_CHAIN = listOf(
-            "LoggingInterceptor", OSIV, "ConversionServiceExposingInterceptor", "ResourceUrlProviderExposingInterceptor"
-        )
-        private val ADMIN_CHAIN = listOf("AdminInterceptor") + API_CHAIN
-        private val VIEW_CHAIN = listOf("PathExposingHandlerInterceptor") + API_CHAIN
-        private val RESOURCE_CHAIN = listOf("CorsInterceptor", "PathExposingHandlerInterceptor") + API_CHAIN
-        private val ACTUATOR_CHAIN = emptyList<String>()
 
         @JvmStatic
-        fun otherRequests(): List<Arguments> = listOf(
-            Arguments.of("GET", "/docs", VIEW_CHAIN),
-            Arguments.of("GET", "/docs/index.html", RESOURCE_CHAIN),
-            Arguments.of("GET", "/favicon.ico", RESOURCE_CHAIN),
-            Arguments.of("GET", "/api/v1/email-authx/send-code", RESOURCE_CHAIN),
-            Arguments.of("POST", "/api/v1/email-auth-other/send-code", RESOURCE_CHAIN),
-            Arguments.of("GET", "/actuator/health", ACTUATOR_CHAIN)
-        )
+        fun otherRequests(): List<Arguments> = OTHER_REQUESTS.map { Arguments.of(it.method, it.path, it.chain) }
     }
 }

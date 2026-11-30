@@ -1,6 +1,12 @@
 package com.example.mykku.config
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.config.ExpectedInterceptorChains.ADMIN_CHAIN
+import com.example.mykku.config.ExpectedInterceptorChains.API_CHAIN
+import com.example.mykku.config.ExpectedInterceptorChains.OSIV
+import com.example.mykku.config.ExpectedInterceptorChains.OTHER_REQUESTS
+import com.example.mykku.config.ExpectedInterceptorChains.OtherRequest
+import com.example.mykku.config.ExpectedInterceptorChains.RESOURCE_CHAIN
 import com.example.mykku.contract.support.Endpoint
 import com.example.mykku.contract.support.HandlerCatalog
 import org.assertj.core.api.Assertions.assertThat
@@ -8,7 +14,9 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.MethodSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.context.ApplicationContext
@@ -52,22 +60,29 @@ class OpenEntityManagerInViewOffRunTest : BaseControllerTest() {
     }
 
     @Test
-    fun `모든 RequestMapping 엔드포인트는 켬 실행 체인에서 OSIV만 빠진 어드민 또는 API 체인을 지난다`() {
-        val chains = catalog().endpoints.associate { keyOf(it) to chainOf(it) }
+    fun `각 RequestMapping 엔드포인트는 켬 실행의 경로별 체인에서 OSIV만 빠진 체인을 지난다`() {
+        val endpoints = catalog().endpoints
 
-        assertThat(chains.values.toSet()).`as`(GUIDE).containsExactlyInAnyOrder(API_CHAIN, ADMIN_CHAIN)
+        assertThat(endpoints.map(::chainOf)).`as`(GUIDE).contains(ADMIN_CHAIN - OSIV, API_CHAIN - OSIV)
+        assertThat(endpoints).allSatisfy {
+            assertThat(chainOf(it)).`as`(keyOf(it)).isEqualTo(ExpectedInterceptorChains.of(it) - OSIV)
+        }
     }
 
     @ParameterizedTest(name = "{0} {1}")
     @CsvSource("POST, /api/v1/feeds", "GET, /api/v1/feeds/{feedId}", "POST, /api/v1/email-auth/login")
     fun `피드와 email-auth 엔드포인트의 체인에 OSIV가 없다`(method: String, pattern: String) {
-        assertThat(chainOf(catalog().find(method, pattern))).isEqualTo(API_CHAIN)
+        assertThat(chainOf(catalog().find(method, pattern))).isEqualTo(API_CHAIN - OSIV)
     }
 
     @ParameterizedTest(name = "{0} {1}")
-    @CsvSource("GET, /docs", "GET, /docs/index.html", "GET, /favicon.ico", "GET, /api/v1/email-auth/unknown")
-    fun `RequestMapping 밖의 요청 체인에도 OSIV가 없다`(method: String, path: String) {
-        assertThat(dispatchedChain(method, path)).isNotEmpty().noneMatch { it.contains(OSIV_INTERCEPTOR) }
+    @MethodSource("otherRequests")
+    fun `RequestMapping 밖의 요청도 켬 실행 체인에서 OSIV만 빠진 체인을 지난다`(
+        method: String,
+        path: String,
+        expected: List<String>
+    ) {
+        assertThat(dispatchedChain(method, path)).isEqualTo(expected)
     }
 
     private fun catalog(): HandlerCatalog = HandlerCatalog(handlerMapping, handlerAdapter)
@@ -95,15 +110,15 @@ class OpenEntityManagerInViewOffRunTest : BaseControllerTest() {
 
     private fun keyOf(endpoint: Endpoint): String = "${endpoint.method} ${endpoint.pattern} ${endpoint.produces}"
 
-    private companion object {
-        const val PROPERTY = "spring.jpa.open-in-view"
-        const val CONFIGURER = "openEntityManagerInViewInterceptorConfigurer"
-        const val OSIV_INTERCEPTOR = "OpenEntityManagerInViewInterceptor"
-        const val GUIDE = "이 클래스는 spring.jpa.open-in-view=false를 넣는 osivOffTest 태스크에서만 돈다" +
+    companion object {
+        private const val PROPERTY = "spring.jpa.open-in-view"
+        private const val CONFIGURER = "openEntityManagerInViewInterceptorConfigurer"
+        private const val GUIDE = "이 클래스는 spring.jpa.open-in-view=false를 넣는 osivOffTest 태스크에서만 돈다" +
             "(기본 test는 빼고, 그 밖의 실행은 -DosivOffTest=true가 없으면 건너뛴다)"
-        val API_CHAIN = listOf(
-            "LoggingInterceptor", "ConversionServiceExposingInterceptor", "ResourceUrlProviderExposingInterceptor"
-        )
-        val ADMIN_CHAIN = listOf("AdminInterceptor") + API_CHAIN
+        private val EMAIL_AUTH_UNKNOWN = OtherRequest("GET", "/api/v1/email-auth/unknown", RESOURCE_CHAIN)
+
+        @JvmStatic
+        fun otherRequests(): List<Arguments> =
+            (OTHER_REQUESTS + EMAIL_AUTH_UNKNOWN).map { Arguments.of(it.method, it.path, it.chain - OSIV) }
     }
 }
