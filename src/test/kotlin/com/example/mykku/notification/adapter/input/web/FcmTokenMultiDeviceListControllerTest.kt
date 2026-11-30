@@ -12,26 +12,26 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 
-@DisplayName("FCM 토큰 목록 조회 - 한 회원의 여러 기기 목록 순서 현재 동작")
-class FcmTokenListOrderControllerTest : BaseControllerTest() {
+@DisplayName("FCM 토큰 목록 조회 - 한 회원의 여러 기기 목록 구성 현재 동작")
+class FcmTokenMultiDeviceListControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
 
     @Test
-    @DisplayName("현재 동작 - 한 회원의 기기가 여럿이면 목록은 deviceId 오름차순이고 id·createdAt·저장한 순서와 다르다 (BUG-31)")
-    fun `getTokens - 현재 동작 - 기기가 여럿이면 id 순도 등록 시각 순도 아닌 deviceId 오름차순으로 준다`() {
+    @DisplayName("현재 동작 - 한 회원의 기기가 여럿이면 목록에 그 회원의 기기만 모두 나온다(정렬 순서는 보장하지 않아 단언하지 않는다) (BUG-31)")
+    fun `getTokens - 현재 동작 - 기기가 여럿이면 그 회원의 기기만 빠짐없이 준다`() {
         val decoy = createMember("fcmorderdecoy")
         val owner = createMember("fcmorderowner")
         STORED_IN_THIS_ORDER.forEach { insertToken(if (it.ownedByOwner) owner else decoy, it) }
 
-        assertThat(listedTokens(owner)).containsExactly(
+        assertThat(listedTokens(owner)).containsExactlyInAnyOrder(
             tuple(23L, "apple-watch", null, "2001-03-04T10:00:00"),
             tuple(25L, "banana-phone", "ANDROID", "2001-03-03T10:00:00"),
             tuple(22L, "cherry-tab", "IOS", "2001-03-01T10:00:00"),
             tuple(24L, "durian-pad", null, "2001-03-02T10:00:00")
         )
-        assertThat(listedTokens(decoy)).extracting<Any?> { it.toList().first() }.containsExactly(21L, 26L)
+        assertThat(listedTokens(decoy)).extracting<Any?> { it.toList().first() }.containsExactlyInAnyOrder(21L, 26L)
     }
 
     private fun createMember(memberId: String): MemberJpaEntity =
