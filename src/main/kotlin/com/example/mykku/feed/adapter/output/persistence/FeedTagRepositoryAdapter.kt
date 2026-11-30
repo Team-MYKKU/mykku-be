@@ -22,14 +22,14 @@ class FeedTagRepositoryAdapter(
 
     override fun findByFeedId(feedId: FeedId): List<FeedTag> {
         val feed = feedJpaRepository.findById(feedId.value).orElse(null) ?: return emptyList()
-        return feedTagJpaRepository.findByFeed(feed).map { it.toDomain() }
+        return feedTagJpaRepository.findByFeedOrderByIdAsc(feed).map { it.toDomain() }
     }
 
     override fun findByFeedIds(feedIds: List<FeedId>): List<FeedTag> {
         if (feedIds.isEmpty()) return emptyList()
         val feeds = feedJpaRepository.findAllById(feedIds.map { it.value })
         if (feeds.isEmpty()) return emptyList()
-        return feedTagJpaRepository.findByFeedIn(feeds).map { it.toDomain() }
+        return feedTagJpaRepository.findByFeedInOrderByIdAsc(feeds).map { it.toDomain() }
     }
 
     override fun deleteAllByFeedId(feedId: FeedId) {
