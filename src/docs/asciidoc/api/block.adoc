@@ -118,7 +118,7 @@ include::{snippets}/block/keyword/create/KEYWORD_TOO_LONG/http-response.adoc[]
 include::{snippets}/block/keyword/create/KEYWORD_ALREADY_BLOCKED/http-response.adoc[]
 ====
 
-.`KEYWORD_LIMIT_EXCEEDED` · 400 · BL104 — 이미 100개를 등록한 상태에서 새 키워드 등록
+.`KEYWORD_LIMIT_EXCEEDED` · 400 · BL104 — 이미 100개 이상 등록한 상태에서 새 키워드 등록
 [%collapsible]
 ====
 include::{snippets}/block/keyword/create/KEYWORD_LIMIT_EXCEEDED/http-response.adoc[]
@@ -150,7 +150,7 @@ include::{snippets}/block/keyword/delete/KEYWORD_BLOCK_NOT_FOUND/http-response.a
 내가 차단한 키워드 목록을 최근에 차단한 순(차단 일시 내림차순)으로 페이지 단위로 조회합니다. 정렬 방식은 고정이며 정렬 파라미터는 받지 않습니다.
 
 * *인증 필요*: 토큰이 없거나 유효하지 않으면(만료 포함) 401 `AU201` (<<overview-error-response,공통 에러>> 참고)
-* 키워드는 사용자당 최대 100개입니다. `totalCount` 는 내가 차단한 전체 키워드 수이고, `hasNext` 는 다음 페이지가 있는지 여부입니다.
+* 키워드는 사용자당 최대 100개입니다. 다만 서로 다른 키워드를 거의 동시에 차단하면 100개를 넘어 저장될 수 있고, 그때는 목록에도 모두 나옵니다(<<block-keyword-create,키워드 차단>> 참고). `totalCount` 는 내가 차단한 전체 키워드 수이고, `hasNext` 는 다음 페이지가 있는지 여부입니다.
 * `blockedAt` 은 초 단위로 저장된 값이라 소수점 이하가 없고, 차단할 때 받은 <<block-keyword-create,키워드 차단>> 응답의 `blockedAt` 과 다를 수 있습니다.
 * *페이징*: `page` 0 이상, `size` 1~1000. `page` 가 음수면 400 `C103`, `size` 가 범위를 벗어나면 400 `C104`, 숫자가 아니면 400 `C106` (<<overview-error-response,공통 에러>> 참고)
 
