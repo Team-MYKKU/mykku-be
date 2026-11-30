@@ -33,7 +33,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 @EnabledIfSystemProperty(
     named = "osivOffTest",
     matches = "true",
-    disabledReason = "osivOffTest 태스크(spring.jpa.open-in-view=false, -DosivOffTest=true)에서만 돈다"
+    disabledReason = "osivOffTest 태스크에서만 돈다(그 태스크가 테스트 JVM에 spring.jpa.open-in-view=false와 osivOffTest=true를 넘긴다)"
 )
 class OpenEntityManagerInViewOffRunTest : BaseControllerTest() {
 
@@ -113,8 +113,8 @@ class OpenEntityManagerInViewOffRunTest : BaseControllerTest() {
     companion object {
         private const val PROPERTY = "spring.jpa.open-in-view"
         private const val CONFIGURER = "openEntityManagerInViewInterceptorConfigurer"
-        private const val GUIDE = "이 클래스는 spring.jpa.open-in-view=false를 넣는 osivOffTest 태스크에서만 돈다" +
-            "(기본 test는 빼고, 그 밖의 실행은 -DosivOffTest=true가 없으면 건너뛴다)"
+        private const val GUIDE = "이 클래스는 테스트 JVM에 spring.jpa.open-in-view=false와 osivOffTest=true를 넘기는 " +
+            "osivOffTest 태스크에서만 돈다(IDE에서 직접 켤 때도 두 JVM 속성을 함께 넣는다)"
         private val EMAIL_AUTH_UNKNOWN = OtherRequest("GET", "/api/v1/email-auth/unknown", RESOURCE_CHAIN)
 
         @JvmStatic
