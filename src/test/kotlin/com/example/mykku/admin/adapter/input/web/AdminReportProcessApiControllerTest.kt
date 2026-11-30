@@ -9,6 +9,9 @@ import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntit
 import com.example.mykku.report.adapter.input.web.ProcessReportRequest
 import com.example.mykku.report.adapter.output.persistence.entity.ReportJpaEntity
 import com.example.mykku.report.adapter.output.persistence.repository.ReportJpaRepository
+import com.example.mykku.report.application.port.input.ProcessReportUseCase
+import com.example.mykku.report.application.port.output.ReportRepository
+import com.example.mykku.report.domain.entity.Report
 import com.example.mykku.report.domain.vo.ReportReason
 import com.example.mykku.report.domain.vo.ReportStatus
 import com.example.mykku.report.domain.vo.ReportTargetType
@@ -26,8 +29,11 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.test.util.AopTestUtils
+import org.springframework.test.util.ReflectionTestUtils
 import java.time.Duration
 import java.time.LocalDateTime
+import java.util.concurrent.CopyOnWriteArrayList
 
 @DisplayName("어드민 신고 처리 PATCH - 지금 200 본문 바이트·report SQL 횟수·RP001/RP302 응답 고정 (BUG-53 현재 동작)")
 class AdminReportProcessApiControllerTest : BaseControllerTest() {
@@ -37,6 +43,9 @@ class AdminReportProcessApiControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
+
+    @Autowired
+    private lateinit var processReportUseCase: ProcessReportUseCase
 
     private lateinit var reporter: MemberJpaEntity
     private lateinit var author: MemberJpaEntity
@@ -51,19 +60,19 @@ class AdminReportProcessApiControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("200 본문은 지금 필드 순서로 저장된 createdAt(소수부 그대로)과 이번 요청이 메모리에서 정한 processedAt을 담는다")
+    @DisplayName("200 본문은 지금 필드 순서로 저장된 createdAt(소수부 그대로)과 저장 직전 메모리의 processedAt을 나노초까지 담는다(DB는 마이크로초)")
     fun `processReport - 200 본문 바이트는 저장된 createdAt과 이번 처리 시각을 지금 필드 순서로 담는다`() {
         val reportId = saveReports(ReportStatus.PENDING, processedAt = null)
         val before = LocalDateTime.now()
 
-        val response = patchReport(reportId, ReportStatus.RESOLVED)
+        val (response, processed) = withUpdateProcessedAt(PROCESSED_AT) { patchReport(reportId, ReportStatus.RESOLVED) }
 
-        val processedAt = response.path<String>("data.processedAt")
-        assertThat(LocalDateTime.parse(processedAt)).isBetween(before, LocalDateTime.now())
+        assertThat(processed.single()).isBetween(before, LocalDateTime.now())
         assertThat(response.statusCode()).isEqualTo(200)
         assertThat(response.header(HttpHeaders.CONTENT_TYPE)).isEqualTo(MediaType.APPLICATION_JSON_VALUE)
-        assertThat(bodyOf(response)).isEqualTo(expectedProcessedBody(reportId, processedAt))
-        assertThat(Duration.between(storedProcessedAt(reportId), LocalDateTime.parse(processedAt)).abs())
+        assertThat(bodyOf(response)).isEqualTo(expectedProcessedBody(reportId, PROCESSED_AT_JSON))
+        assertThat(storedProcessedAt(reportId)).isNotEqualTo(PROCESSED_AT)
+        assertThat(Duration.between(storedProcessedAt(reportId), PROCESSED_AT).abs())
             .isLessThan(Duration.ofNanos(NANOS_PER_MICRO))
     }
 
@@ -176,10 +185,33 @@ class AdminReportProcessApiControllerTest : BaseControllerTest() {
         .groupingBy { it.substringBefore(' ') }
         .eachCount()
 
+    private fun <T> withUpdateProcessedAt(processedAt: LocalDateTime, call: () -> T): Pair<T, List<LocalDateTime?>> {
+        val service = AopTestUtils.getTargetObject<ProcessReportUseCase>(processReportUseCase)
+        val original = ReflectionTestUtils.getField(service, REPOSITORY_FIELD) as ReportRepository
+        val observed = CopyOnWriteArrayList<LocalDateTime?>()
+        ReflectionTestUtils.setField(service, REPOSITORY_FIELD, UpdateProcessedAt(original, processedAt, observed))
+        try {
+            return call() to observed.toList()
+        } finally {
+            ReflectionTestUtils.setField(service, REPOSITORY_FIELD, original)
+        }
+    }
+
     private fun storedProcessedAt(reportId: Long): LocalDateTime =
         jdbcTemplate.queryForObject(SELECT_PROCESSED_AT, LocalDateTime::class.java, reportId)!!
 
     private fun rowOf(reportId: Long): Map<String, Any?> = jdbcTemplate.queryForMap(SELECT_ROW, reportId)
+
+    private class UpdateProcessedAt(
+        private val delegate: ReportRepository,
+        private val processedAt: LocalDateTime,
+        private val observed: MutableList<LocalDateTime?>
+    ) : ReportRepository by delegate {
+        override fun update(report: Report): Report {
+            observed.add(report.processedAt)
+            return delegate.update(withProcessedAt(report, processedAt))
+        }
+    }
 
     private companion object {
         const val REPORTER = "reporter"
@@ -195,9 +227,26 @@ class AdminReportProcessApiControllerTest : BaseControllerTest() {
         val STORED_CREATED_AT: LocalDateTime = LocalDateTime.of(2001, 2, 1, 10, 0, 0, 120_300_000)
         val STORED_UPDATED_AT: LocalDateTime = LocalDateTime.of(2001, 3, 1, 11, 0, 0, 450_000_000)
         val STORED_PROCESSED_AT: LocalDateTime = LocalDateTime.of(2001, 2, 2, 9, 30, 0, 567_800_000)
+        val PROCESSED_AT: LocalDateTime = LocalDateTime.of(2001, 2, 3, 4, 5, 6, 123_456_789)
+        const val PROCESSED_AT_JSON = "2001-02-03T04:05:06.123456789"
+        const val REPOSITORY_FIELD = "reportRepository"
         val REPORT_TABLE = Regex("\\b(from|update|into) report\\b")
         const val UPDATE_STORED_TIMES = "UPDATE report SET created_at = ?, updated_at = ? WHERE id = ?"
         const val SELECT_PROCESSED_AT = "SELECT processed_at FROM report WHERE id = ?"
         const val SELECT_ROW = "SELECT status, processed_at, created_at, updated_at FROM report WHERE id = ?"
+
+        fun withProcessedAt(report: Report, processedAt: LocalDateTime): Report = Report.reconstitute(
+            id = checkNotNull(report.id),
+            reporterId = report.reporterId,
+            targetType = report.targetType,
+            targetId = report.targetId,
+            targetMemberId = report.targetMemberId,
+            reason = report.reason,
+            detail = report.detail,
+            status = report.status,
+            processedAt = processedAt,
+            createdAt = report.createdAt,
+            updatedAt = report.updatedAt
+        )
     }
 }
