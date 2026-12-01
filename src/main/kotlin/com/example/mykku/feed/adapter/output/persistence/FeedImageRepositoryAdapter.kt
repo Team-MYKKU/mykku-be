@@ -22,14 +22,14 @@ class FeedImageRepositoryAdapter(
 
     override fun findByFeedId(feedId: FeedId): List<FeedImage> {
         val feed = feedJpaRepository.findById(feedId.value).orElse(null) ?: return emptyList()
-        return feedImageJpaRepository.findByFeed(feed).map { it.toDomain() }
+        return feedImageJpaRepository.findByFeedOrderByIdAsc(feed).map { it.toDomain() }
     }
 
     override fun findByFeedIds(feedIds: List<FeedId>): List<FeedImage> {
         if (feedIds.isEmpty()) return emptyList()
         val feeds = feedJpaRepository.findAllById(feedIds.map { it.value })
         if (feeds.isEmpty()) return emptyList()
-        return feedImageJpaRepository.findByFeedIn(feeds).map { it.toDomain() }
+        return feedImageJpaRepository.findByFeedInOrderByFeedIdAscIdAsc(feeds).map { it.toDomain() }
     }
 
     override fun findThumbnailUrlsByFeedIds(feedIds: List<FeedId>): Map<FeedId, String> {

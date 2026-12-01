@@ -9,16 +9,16 @@ import org.springframework.stereotype.Repository
 
 @Repository
 interface FeedImageJpaRepository : JpaRepository<FeedImageJpaEntity, Long> {
-    fun findByFeed(feed: FeedJpaEntity): List<FeedImageJpaEntity>
-    fun findByFeedIn(feeds: List<FeedJpaEntity>): List<FeedImageJpaEntity>
+    fun findByFeedOrderByIdAsc(feed: FeedJpaEntity): List<FeedImageJpaEntity>
+    fun findByFeedInOrderByFeedIdAscIdAsc(feeds: List<FeedJpaEntity>): List<FeedImageJpaEntity>
 
     @Query("""
         SELECT fi.feed.id AS feedId, fi.url AS url
         FROM FeedImageJpaEntity fi
-        WHERE fi.id IN (
+        WHERE fi.feed.id IN :feedIds
+        AND fi.id = (
             SELECT MIN(candidate.id) FROM FeedImageJpaEntity candidate
-            WHERE candidate.feed.id IN :feedIds
-            GROUP BY candidate.feed.id
+            WHERE candidate.feed.id = fi.feed.id
         )
     """)
     fun findThumbnailsByFeedIdIn(@Param("feedIds") feedIds: List<Long>): List<FeedThumbnailRow>

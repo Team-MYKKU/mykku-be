@@ -3,6 +3,8 @@
 
 전체 게시판 목록을 조회합니다.
 
+* *정렬*: 게시판 ID 오름차순(만든 순서)으로 고정됩니다. 정렬 파라미터는 받지 않습니다.
+
 operation::board/list/200[snippets='http-request,http-response,response-fields']
 
 [[board-feeds]]

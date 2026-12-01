@@ -14,7 +14,6 @@ import com.example.mykku.contest.exception.ContestException
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.entity.Feed
-import com.example.mykku.feed.domain.entity.FeedImage
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
@@ -55,9 +54,9 @@ class GetContestWinnerDetailUseCaseImpl(
             .associateBy { it.id.value }
         val feedIds = participationsMap.values.map { FeedId(it.feedId) }
         val feedsMap = feedRepository.findAllByIds(feedIds).associateBy { it.id!!.value }
-        val feedImagesMap = feedImageRepository.findByFeedIds(feedIds).groupBy { it.feedId.value }
+        val thumbnailUrls = feedImageRepository.findThumbnailUrlsByFeedIds(feedIds)
         val membersMap = resolveMembers(participationsMap.values)
-        return WinnerContext(participationsMap, feedsMap, feedImagesMap, membersMap, contest.thumbnailUrl)
+        return WinnerContext(participationsMap, feedsMap, thumbnailUrls, membersMap, contest.thumbnailUrl)
     }
 
     private fun resolveMembers(participations: Collection<ContestParticipation>): Map<Long, Member> =
@@ -68,7 +67,7 @@ class GetContestWinnerDetailUseCaseImpl(
         val participation = context.participationsMap[winner.participationId.value]
             ?: return null
         val feed = context.feedsMap[participation.feedId]
-        val feedImageUrl = feed?.id?.value?.let { context.feedImagesMap[it]?.firstOrNull()?.url }
+        val feedImageUrl = feed?.id?.let { context.thumbnailUrls[it] }
         val member = participation.memberId?.let { context.membersMap[it] }
 
         return WinnerDetailResult(
@@ -88,7 +87,7 @@ class GetContestWinnerDetailUseCaseImpl(
     private data class WinnerContext(
         val participationsMap: Map<Long, ContestParticipation>,
         val feedsMap: Map<Long, Feed>,
-        val feedImagesMap: Map<Long, List<FeedImage>>,
+        val thumbnailUrls: Map<FeedId, String>,
         val membersMap: Map<Long, Member>,
         val contestThumbnailUrl: String
     )

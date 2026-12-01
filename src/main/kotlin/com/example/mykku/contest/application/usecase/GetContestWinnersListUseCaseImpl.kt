@@ -46,11 +46,9 @@ class GetContestWinnersListUseCaseImpl(
     private fun resolveFeedImages(winners: List<ContestWinner>): Map<Long, String?> {
         val participationIds = winners.map { it.participationId }
         val participations = contestParticipationRepository.findAllByIdIn(participationIds)
-        val feedIds = participations.map { FeedId(it.feedId) }
-        val feedImagesMap = feedImageRepository.findByFeedIds(feedIds)
-            .groupBy { it.feedId.value }
+        val thumbnailUrls = feedImageRepository.findThumbnailUrlsByFeedIds(participations.map { FeedId(it.feedId) })
         return participations.associate {
-            it.id.value to feedImagesMap[it.feedId]?.firstOrNull()?.url
+            it.id.value to thumbnailUrls[FeedId(it.feedId)]
         }
     }
 

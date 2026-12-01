@@ -38,14 +38,13 @@ class GetMyAwardContestsUseCaseImpl(
         val feedsMap = feedRepository.findAllByIds(feedIds)
             .associateBy { it.id!!.value }
 
-        val feedImagesMap = feedImageRepository.findByFeedIds(feedIds)
-            .groupBy { it.feedId.value }
+        val thumbnailUrls = feedImageRepository.findThumbnailUrlsByFeedIds(feedIds)
 
         val results = winnerPage.content.map { winner ->
             val contest = contestsMap[winner.contestId.value]
             val participation = participationsMap[winner.participationId.value]
             val feed = participation?.let { feedsMap[it.feedId] }
-            val feedImage = feed?.id?.value?.let { feedImagesMap[it]?.firstOrNull() }
+            val feedImageUrl = feed?.id?.let { thumbnailUrls[it] }
 
             MyAwardContestResult(
                 contestId = winner.contestId.value,
@@ -56,7 +55,7 @@ class GetMyAwardContestsUseCaseImpl(
                 acceptanceSpeech = winner.acceptanceSpeech,
                 feedId = participation?.feedId ?: 0L,
                 feedTitle = feed?.title ?: "",
-                feedImageUrl = feedImage?.url ?: contest?.thumbnailUrl
+                feedImageUrl = feedImageUrl ?: contest?.thumbnailUrl
             )
         }
 

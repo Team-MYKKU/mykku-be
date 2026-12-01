@@ -140,6 +140,37 @@ class FailedForkClassOrder(private val logger: Logger) : TestListener {
     }
 }
 
+val osivOffOnlyTests = listOf("com.example.mykku.config.OpenEntityManagerInViewOffRunTest")
+
+val osivOnWiringTests = listOf(
+    "com.example.mykku.config.OpenEntityManagerInViewChainTest",
+    "com.example.mykku.config.OpenEntityManagerInViewConfigTest",
+    "com.example.mykku.email.adapter.input.web.TemporaryPasswordOsivBoundSaveTest"
+)
+
+tasks.test {
+    filter {
+        osivOffOnlyTests.forEach { excludeTestsMatching(it) }
+    }
+}
+
+val osivOffTest by tasks.registering(Test::class) {
+    description = "spring.jpa.open-in-view=false로 전체 테스트를 한 번 더 돌리는 ARCH-02 증거 실행이다. " +
+        "check·build·asciidoctor와 무관하고 build/generated-snippets·build/contract-actual을 덮어쓴다. " +
+        "끔 실행 뒤 다음 기본 test는 다시 돌고, 끔 실행을 다시 할 때는 --rerun을 붙인다. " +
+        "-Pcontract.update=true와 함께 불러도 끔 실행은 골든을 비교만 한다"
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    systemProperty("spring.jpa.open-in-view", "false")
+    systemProperty("contract.update", "false")
+    systemProperty("osivOffTest", "true")
+    filter {
+        osivOnWiringTests.forEach { excludeTestsMatching(it) }
+    }
+    mustRunAfter(tasks.test, tasks.asciidoctor)
+}
+
 tasks.asciidoctor {
     dependsOn(tasks.test)
     configurations(asciidoctorExt.name)

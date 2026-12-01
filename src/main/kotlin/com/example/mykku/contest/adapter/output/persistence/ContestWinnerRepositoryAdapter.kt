@@ -1,6 +1,7 @@
 package com.example.mykku.contest.adapter.output.persistence
 
 import com.example.mykku.common.adapter.persistence.toCountMap
+import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestWinnerJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestJpaRepository
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestParticipationJpaRepository
@@ -11,6 +12,8 @@ import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.domain.vo.ContestParticipationId
 import com.example.mykku.contest.domain.vo.ContestWinnerId
 import com.example.mykku.contest.exception.ContestException
+import org.slf4j.LoggerFactory
+import org.springframework.dao.IncorrectResultSizeDataAccessException
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Repository
@@ -72,8 +75,7 @@ class ContestWinnerRepositoryAdapter(
     override fun findByContestIdAndMemberId(contestId: ContestId, memberId: Long): ContestWinner? {
         val contestJpaEntity = contestJpaRepository.findById(contestId.value).orElse(null)
             ?: return null
-        return contestWinnerJpaRepository.findByContestAndMemberId(contestJpaEntity, memberId)
-            ?.toDomain()
+        return findSingleWinner(contestJpaEntity, memberId)?.toDomain()
     }
 
     override fun findByContestIds(contestIds: List<ContestId>): List<ContestWinner> {
@@ -132,5 +134,20 @@ class ContestWinnerRepositoryAdapter(
     override fun countByContestIds(contestIds: List<ContestId>): Map<Long, Int> {
         if (contestIds.isEmpty()) return emptyMap()
         return contestWinnerJpaRepository.countGroupedByContestIdIn(contestIds.map { it.value }).toCountMap()
+    }
+
+    private fun findSingleWinner(contest: ContestJpaEntity, memberId: Long): ContestWinnerJpaEntity? {
+        try {
+            return contestWinnerJpaRepository.findByContestAndMemberId(contest, memberId)
+        } catch (exception: IncorrectResultSizeDataAccessException) {
+            log.warn(DUPLICATE_WINNER_ROWS, contest.id, memberId)
+            throw exception
+        }
+    }
+
+    companion object {
+        private const val DUPLICATE_WINNER_ROWS =
+            "같은 회원의 수상 행이 한 콘테스트에 여러 개라 수상 여부를 고를 수 없습니다: contestId={}, memberPk={}"
+        private val log = LoggerFactory.getLogger(ContestWinnerRepositoryAdapter::class.java)
     }
 }

@@ -4,6 +4,7 @@ import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
+import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Repository
 
 @Repository
@@ -32,7 +33,7 @@ class BoardRepositoryAdapter(
     }
 
     override fun findAll(): List<Board> {
-        return boardJpaRepository.findAll().map { it.toDomain() }
+        return boardJpaRepository.findAll(Sort.by(Sort.Direction.ASC, "id")).map { it.toDomain() }
     }
 
     override fun delete(board: Board) {
