@@ -149,6 +149,52 @@ class AdminCreateImageCompensationControllerTest : BaseControllerTest() {
         assertThat(countRows("fan_note") + countRows("fan_note_page")).isZero()
     }
 
+    @Test
+    @DisplayName("이벤트·공모전·덕질노트 생성 - UseCase 저장이 실패해 롤백되면 이 요청이 올린 이미지를 모두 한 번에 지운다")
+    fun `UseCase 실패로 롤백되면 올린 이미지 보상 삭제`() {
+        val requests = listOf(
+            Triple(EVENTS, EVENT_PARTS + ("description" to TOO_LONG_TEXT), EVENT_FILES),
+            Triple(CONTESTS, CONTEST_PARTS + ("description" to TOO_LONG_TEXT), CONTEST_FILES),
+            Triple(FAN_NOTES, FAN_NOTE_PARTS + ("content" to TOO_LONG_TEXT), FAN_NOTE_FILES)
+        )
+
+        requests.forEach { (path, texts, files) -> assertCompensated(postAdmin(path, texts, files)) }
+    }
+
+    @Test
+    @DisplayName("이벤트·공모전·덕질노트 생성 - 커밋 직전 동기화가 실패해 롤백되면 이 요청이 올린 이미지를 모두 지운다")
+    fun `커밋 시점 실패로 롤백되면 올린 이미지 보상 삭제`() {
+        assertCompensated(withFailingCommit(adminEventService, "createEventUseCase", ::failingCommitEvent) {
+            postAdmin(EVENTS, EVENT_PARTS + ("description" to "설명"), EVENT_FILES)
+        })
+        assertCompensated(withFailingCommit(adminContestService, "createContestUseCase", ::failingCommitContest) {
+            postAdmin(CONTESTS, CONTEST_PARTS + ("description" to "설명"), CONTEST_FILES)
+        })
+        assertCompensated(withFailingCommit(adminFanNoteService, "createFanNoteUseCase", ::failingCommitFanNote) {
+            postAdmin(FAN_NOTES, FAN_NOTE_PARTS + ("content" to "본문"), FAN_NOTE_FILES)
+        })
+    }
+
+    @Test
+    @DisplayName("이벤트·공모전·덕질노트 생성 - 커밋되면 올린 이미지를 지우지 않는다")
+    fun `커밋되면 보상 삭제 없음`() {
+        postAdmin(EVENTS, EVENT_PARTS + ("description" to "설명"), EVENT_FILES).then().statusCode(200)
+        postAdmin(CONTESTS, CONTEST_PARTS + ("description" to "설명"), CONTEST_FILES).then().statusCode(200)
+        postAdmin(FAN_NOTES, FAN_NOTE_PARTS + ("content" to "본문"), FAN_NOTE_FILES).then().statusCode(200)
+
+        val uploaded = EVENT_FILES.size + CONTEST_FILES.size + FAN_NOTE_FILES.size
+        assertThat(testImageUploadService.uploadedUrls).hasSize(uploaded)
+        assertThat(awaitDeletedImageUrls()).isEmpty()
+    }
+
+    private fun assertCompensated(response: Response) {
+        assertThat(response.statusCode).isIn(409, 500)
+        val uploaded = testImageUploadService.uploadedUrls
+        assertThat(uploaded).isNotEmpty()
+        assertThat(testImageUploadService.deleteAllCalls.map { it.urls }).containsExactly(uploaded)
+        testImageUploadService.reset()
+    }
+
     private fun failingCommitEvent(original: CreateEventUseCase): CreateEventUseCase =
         object : CreateEventUseCase {
             override fun execute(command: CreateEventCommand) =

@@ -30,7 +30,7 @@ class AdminContestServiceTest {
         listContestsUseCase,
         updateContestUseCase,
         imageUploadService,
-        UploadedImageRollback(imageUploadService)
+        UploadedImageRollback(imageUploadService, mock())
     )
 
     @Test

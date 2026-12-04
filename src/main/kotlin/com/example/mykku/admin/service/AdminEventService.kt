@@ -34,19 +34,18 @@ class AdminEventService(
     private val uploadedImageRollback: UploadedImageRollback
 ) {
 
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     fun create(request: EventCreateRequest): CreateEventResponse {
         val googleFormUrl = validateAndNormalizeGoogleFormUrl(request.type, request.googleFormUrl)
         Event.validatePeriod(request.startedAt, request.expiredAt)
         validateImageCount(request.images?.size ?: 0)
 
-        val uploadResult = imageUploadService.uploadEntityImages(
-            request.thumbnailImage,
-            request.images,
-            EVENT_IMAGE_PATH
-        )
-
-        val result = createEventUseCase.execute(toCreateCommand(request, uploadResult, googleFormUrl))
+        val uploadResult =
+            imageUploadService.uploadEntityImages(request.thumbnailImage, request.images, EVENT_IMAGE_PATH)
+        val command = toCreateCommand(request, uploadResult, googleFormUrl)
+        val result = uploadedImageRollback.runOrDeleteOnRollback(uploadResult.allUrls) {
+            createEventUseCase.execute(command)
+        }
         return CreateEventResponse.from(result)
     }
 

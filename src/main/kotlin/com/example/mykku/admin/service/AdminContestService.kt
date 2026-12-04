@@ -33,19 +33,18 @@ class AdminContestService(
     private val uploadedImageRollback: UploadedImageRollback
 ) {
 
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     fun create(request: ContestCreateRequest): CreateContestResponse {
         Contest.validatePeriod(request.startedAt, request.expiredAt)
         validateImageCount(request.images?.size ?: 0)
         val tags = ContestTag.normalizeAndValidate(request.tags ?: emptyList())
 
-        val uploadResult = imageUploadService.uploadEntityImages(
-            request.thumbnailImage,
-            request.images,
-            CONTEST_IMAGE_PATH
-        )
-
-        val result = createContestUseCase.execute(toCommand(request, uploadResult, tags))
+        val uploadResult =
+            imageUploadService.uploadEntityImages(request.thumbnailImage, request.images, CONTEST_IMAGE_PATH)
+        val command = toCommand(request, uploadResult, tags)
+        val result = uploadedImageRollback.runOrDeleteOnRollback(uploadResult.allUrls) {
+            createContestUseCase.execute(command)
+        }
         return CreateContestResponse.from(result)
     }
 

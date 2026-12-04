@@ -1,12 +1,15 @@
 package com.example.mykku.admin.service
 
+import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Transactional
 
 @Component
 class UploadedImageRollback(
-    private val imageUploadService: ImageUploadService
+    private val imageUploadService: ImageUploadService,
+    private val imageCleanupPort: ImageCleanupPort
 ) {
 
     fun <T> runOrDelete(uploadedUrls: List<String>, action: () -> T): T {
@@ -16,6 +19,12 @@ class UploadedImageRollback(
             uploadedUrls.forEach { deleteQuietly(it) }
             throw e
         }
+    }
+
+    @Transactional
+    fun <T> runOrDeleteOnRollback(uploadedUrls: List<String>, action: () -> T): T {
+        imageCleanupPort.deleteOnRollback(uploadedUrls)
+        return action()
     }
 
     private fun deleteQuietly(url: String) {
