@@ -18,12 +18,14 @@ import org.mockito.kotlin.whenever
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import org.springframework.core.task.SyncTaskExecutor
+import org.springframework.mock.web.MockMultipartFile
 import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.S3Utilities
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest
 import software.amazon.awssdk.services.s3.model.DeleteObjectsRequest
 import software.amazon.awssdk.services.s3.model.DeleteObjectsResponse
+import java.net.URI
 import java.net.URISyntaxException
 import java.util.function.Consumer
 
@@ -100,17 +102,34 @@ class S3ImageDeleteHostCheckTest {
         service.delete(OTHER_URL)
 
         assertThat(deletedKeys()).containsExactly("profile-images/b.png")
-        verify(s3Client, never()).utilities()
     }
 
     @Test
-    fun `만들 때 검증 플래그와 추가 호스트를 INFO 한 줄로 남긴다`() {
-        val infos = LogCapture(S3ImageUploadService::class.java).use { logs ->
-            service(enabled = false)
-            logs.messages(Level.INFO)
-        }
+    fun `켜고 CloudFront 도메인이 비면 업로드가 돌려준 버킷 URL을 클라이언트 설정이 기본과 달라도 자사로 보고 지운다`() {
+        val dualstackClient: S3Client = mock<S3Client>().also { whenever(it.utilities()).thenReturn(DUALSTACK) }
+        val hostCheck = ImageDeleteHostProperties().apply { enabled = true }
+        val service = S3ImageUploadService(
+            dualstackClient, PROPERTIES.copy(cloudfrontDomain = ""), ImageCompensator(SyncTaskExecutor()), hostCheck
+        )
+        val image = MockMultipartFile("image", "a.png", "image/png", ImageFixtures.encoded("png"))
 
-        assertThat(infos).containsExactly("S3 이미지 삭제 호스트 검증: enabled=false, extraHosts=[old-cdn.test.com]")
+        val url = service.uploadImage(image, "feed-images").url
+        service.delete(url)
+
+        assertThat(URI(url).host).isEqualTo(DUALSTACK.getUrl { it.bucket("test-bucket").key("k") }.host)
+        verify(dualstackClient).deleteObject(any<Consumer<DeleteObjectRequest.Builder>>())
+    }
+
+    @Test
+    fun `만들 때 검증 플래그와 추가 호스트를 INFO로 남기고 켜져 있으면 실제로 허용하는 호스트 목록도 남긴다`() {
+        val off = infosWhileCreating(enabled = false)
+        val on = infosWhileCreating(enabled = true)
+
+        assertThat(off).containsExactly("S3 이미지 삭제 호스트 검증: enabled=false, extraHosts=[old-cdn.test.com]")
+        assertThat(on).containsExactly(
+            "S3 이미지 삭제 호스트 검증: enabled=true, extraHosts=[old-cdn.test.com]",
+            "S3 이미지 삭제 허용 호스트: [cdn.test.com, old-cdn.test.com, test-bucket.s3.ap-northeast-2.amazonaws.com]"
+        )
     }
 
     @Test
@@ -138,6 +157,12 @@ class S3ImageDeleteHostCheckTest {
         return S3ImageUploadService(s3Client, PROPERTIES, ImageCompensator(SyncTaskExecutor()), hostCheck)
     }
 
+    private fun infosWhileCreating(enabled: Boolean): List<String> =
+        LogCapture(S3ImageUploadService::class.java).use { logs ->
+            service(enabled)
+            logs.messages(Level.INFO)
+        }
+
     private fun deletedKeys(): List<String> {
         val captor = argumentCaptor<Consumer<DeleteObjectRequest.Builder>>()
         verify(s3Client).deleteObject(captor.capture())
@@ -156,5 +181,6 @@ class S3ImageDeleteHostCheckTest {
         const val BUCKET_URL = "https://test-bucket.s3.ap-northeast-2.amazonaws.com/feed-images/c.png"
         val PROPERTIES =
             S3Properties(region = "ap-northeast-2", bucketName = "test-bucket", cloudfrontDomain = "cdn.test.com")
+        val DUALSTACK: S3Utilities = S3Utilities.builder().region(Region.AP_NORTHEAST_2).dualstackEnabled(true).build()
     }
 }

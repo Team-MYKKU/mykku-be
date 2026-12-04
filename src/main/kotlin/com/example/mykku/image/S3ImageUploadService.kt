@@ -35,7 +35,7 @@ class S3ImageUploadService(
     private val s3Properties: S3Properties,
     private val imageCompensator: ImageCompensator,
     private val deleteHostCheck: ImageDeleteHostProperties = ImageDeleteHostProperties(),
-    private val ownImageHosts: OwnImageHosts = OwnImageHosts(s3Properties, deleteHostCheck)
+    private val ownImageHosts: OwnImageHosts = OwnImageHosts(s3Properties, deleteHostCheck, s3Client)
 ) : ImageUploadService {
     companion object {
         private val ALLOWED_EXTENSIONS = setOf("jpg", "jpeg", "png", "gif", "webp")
@@ -57,6 +57,7 @@ class S3ImageUploadService(
 
     init {
         log.info("S3 이미지 삭제 호스트 검증: enabled={}, extraHosts={}", deleteHostCheck.enabled, deleteHostCheck.extraHosts)
+        if (deleteHostCheck.enabled) log.info("S3 이미지 삭제 허용 호스트: {}", ownImageHosts.hosts.sorted())
     }
 
     override fun uploadImages(images: List<MultipartFile>, pathPrefix: String): List<ImageUploadResult> {

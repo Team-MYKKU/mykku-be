@@ -6,9 +6,20 @@ import com.example.mykku.util.LogCapture
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
+import org.springframework.boot.test.context.runner.ApplicationContextRunner
+import software.amazon.awssdk.regions.Region
+import software.amazon.awssdk.services.s3.S3Client
+import software.amazon.awssdk.services.s3.S3Utilities
 
-@DisplayName("자사 이미지 호스트 - CloudFront 도메인·버킷 URL 호스트·추가 호스트를 한 곳에서 정규화해 삭제 검증과 프로필 분류가 함께 쓴다 (BUG-30·SEC-19)")
+@DisplayName("자사 이미지 호스트 - CloudFront·업로드 클라이언트의 버킷 URL·추가 호스트를 한 곳에서 정규화해 삭제 검증과 프로필 분류가 함께 쓴다 (BUG-30·SEC-19)")
 class OwnImageHostsTest {
+
+    private val wiring = ApplicationContextRunner()
+        .withBean(S3Properties::class.java, { properties("cdn.mykku.test") })
+        .withBean(ImageDeleteHostProperties::class.java)
+        .withBean(OwnImageHosts::class.java)
 
     @Test
     fun `CloudFront 도메인과 S3Utilities 모양의 버킷 URL 호스트를 소문자로 담는다`() {
@@ -42,12 +53,35 @@ class OwnImageHostsTest {
         assertThat(ownHosts(" ").hosts).containsExactly(BUCKET_HOST)
     }
 
+    @Test
+    fun `S3Client 빈이 있으면 그 클라이언트가 업로드 URL을 만들 때 쓰는 버킷 호스트를 담는다`() {
+        val client: S3Client = mock<S3Client>().also { whenever(it.utilities()).thenReturn(DUALSTACK) }
+
+        wiring.withBean(S3Client::class.java, { client }).run { context ->
+            assertThat(context.getBean(OwnImageHosts::class.java).hosts)
+                .containsExactlyInAnyOrder("cdn.mykku.test", DUALSTACK.getUrl { it.bucket(BUCKET).key("k") }.host)
+        }
+    }
+
+    @Test
+    fun `S3Client 빈이 없으면(test·local) 지역만으로 계산한 버킷 호스트를 담는다`() {
+        wiring.run { context ->
+            assertThat(context.getBean(OwnImageHosts::class.java).hosts)
+                .containsExactlyInAnyOrder("cdn.mykku.test", BUCKET_HOST)
+        }
+    }
+
+    private fun properties(cloudfrontDomain: String) =
+        S3Properties(region = "ap-northeast-2", bucketName = BUCKET, cloudfrontDomain = cloudfrontDomain)
+
     private fun ownHosts(cloudfrontDomain: String, vararg extraHosts: String) = OwnImageHosts(
-        S3Properties(region = "ap-northeast-2", bucketName = "mykku-bucket", cloudfrontDomain = cloudfrontDomain),
+        properties(cloudfrontDomain),
         ImageDeleteHostProperties().apply { this.extraHosts = extraHosts.toList() }
     )
 
     private companion object {
+        const val BUCKET = "mykku-bucket"
         const val BUCKET_HOST = "mykku-bucket.s3.ap-northeast-2.amazonaws.com"
+        val DUALSTACK: S3Utilities = S3Utilities.builder().region(Region.AP_NORTHEAST_2).dualstackEnabled(true).build()
     }
 }
