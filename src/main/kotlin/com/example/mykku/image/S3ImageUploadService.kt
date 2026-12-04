@@ -25,12 +25,17 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 import javax.imageio.ImageIO
+import javax.imageio.ImageReader
+import javax.imageio.stream.MemoryCacheImageInputStream
 
 @Service
 @ConditionalOnProperty(name = ["aws.s3.enabled"], havingValue = "true")
 class S3ImageUploadService(
     private val s3Client: S3Client,
-    private val s3Properties: S3Properties
+    private val s3Properties: S3Properties,
+    private val imageCompensator: ImageCompensator,
+    private val deleteHostCheck: ImageDeleteHostProperties = ImageDeleteHostProperties(),
+    private val ownImageHosts: OwnImageHosts = OwnImageHosts(s3Properties, deleteHostCheck, s3Client)
 ) : ImageUploadService {
     companion object {
         private val ALLOWED_EXTENSIONS = setOf("jpg", "jpeg", "png", "gif", "webp")
@@ -40,31 +45,68 @@ class S3ImageUploadService(
         private val DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
         private val FILENAME_DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd")
         private const val DELETE_OBJECTS_MAX_KEYS = 1_000
+        private val FORMAT_CONTENT_TYPES = mapOf("png" to "image/png", "jpeg" to "image/jpeg", "gif" to "image/gif")
+        private val NON_RASTER_MARKERS = listOf("svg", "xml")
+        private const val OCTET_STREAM = "application/octet-stream"
+        private val KEPT_NON_IMAGE_TYPES = setOf(OCTET_STREAM, "binary/octet-stream", "multipart/form-data")
+        private val PRINTABLE_ASCII = 0x20..0x7E
+        private val UNSAFE_HEADER_CHARS = setOf(',', '"', '\\')
+        private val MEDIA_TYPE_ESSENCE = Regex("""[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+*-]+""")
         private val log = LoggerFactory.getLogger(S3ImageUploadService::class.java)
     }
 
+    init {
+        log.info("S3 이미지 삭제 호스트 검증: enabled={}, extraHosts={}", deleteHostCheck.enabled, deleteHostCheck.extraHosts)
+        if (deleteHostCheck.enabled) log.info("S3 이미지 삭제 허용 호스트: {}", ownImageHosts.hosts.sorted())
+    }
+
     override fun uploadImages(images: List<MultipartFile>, pathPrefix: String): List<ImageUploadResult> {
-        return images.map { uploadImage(it, pathPrefix) }
+        val uploaded = mutableListOf<String>()
+        return compensateOnFailure(uploaded) {
+            images.map { image -> uploadDecodedImage(image, pathPrefix, uploaded::add) }
+        }
     }
 
     override fun uploadImage(image: MultipartFile, pathPrefix: String): ImageUploadResult {
+        val uploaded = mutableListOf<String>()
+        return compensateOnFailure(uploaded) { uploadDecodedImage(image, pathPrefix, uploaded::add) }
+    }
+
+    private fun uploadDecodedImage(
+        image: MultipartFile,
+        pathPrefix: String,
+        recordBeforePut: (String) -> Unit
+    ): ImageUploadResult {
         validateImage(image)
 
         val imageBytes = image.bytes
         val dimensions = extractImageDimensions(imageBytes)
         val key = "$pathPrefix/${generateFileName(image.originalFilename)}"
+        val url = putRecorded(key, image, imageBytes, recordBeforePut) { firstReaderFormatName(imageBytes) }
 
-        putObject(key, image, imageBytes)
-
-        return ImageUploadResult(
-            url = buildImageUrl(key),
-            width = dimensions.first,
-            height = dimensions.second
-        )
+        return ImageUploadResult(url = url, width = dimensions.first, height = dimensions.second)
     }
 
-    private fun putObject(key: String, image: MultipartFile, imageBytes: ByteArray) {
-        val contentType = resolveContentType(image, getFileExtension(image.originalFilename))
+    private fun putRecorded(
+        key: String,
+        image: MultipartFile,
+        imageBytes: ByteArray,
+        recordBeforePut: (String) -> Unit,
+        detectFormatName: () -> String? = { null }
+    ): String {
+        val url = buildImageUrl(key)
+        recordBeforePut(url)
+        putObject(key, image, imageBytes, detectFormatName)
+        return url
+    }
+
+    private fun putObject(
+        key: String,
+        image: MultipartFile,
+        imageBytes: ByteArray,
+        detectFormatName: () -> String? = { null }
+    ) {
+        val contentType = resolveContentType(image, getFileExtension(image.originalFilename), detectFormatName)
         val putObjectRequest = PutObjectRequest.builder()
             .bucket(s3Properties.bucketName)
             .key(key)
@@ -112,17 +154,27 @@ class S3ImageUploadService(
     }
 
     private fun extractImageDimensions(imageBytes: ByteArray): Pair<Int, Int> {
-        return try {
-            val bufferedImage: BufferedImage = ImageIO.read(ByteArrayInputStream(imageBytes))
-                ?: throw ImageException.imageUnreadable()
-
-            Pair(bufferedImage.width, bufferedImage.height)
-        } catch (e: ImageException) {
-
-            throw e
+        val bufferedImage: BufferedImage? = try {
+            ImageIO.read(ByteArrayInputStream(imageBytes))
         } catch (e: Exception) {
-            throw ImageException.imageSizeExtractionFailed()
+            throw ImageException.imageSizeExtractionFailed(e)
         }
+        bufferedImage ?: throw ImageException.imageUnreadable()
+        return Pair(bufferedImage.width, bufferedImage.height)
+    }
+
+    private fun firstReaderFormatName(imageBytes: ByteArray): String? = try {
+        MemoryCacheImageInputStream(ByteArrayInputStream(imageBytes)).use { stream ->
+            ImageIO.getImageReaders(stream).asSequence().firstOrNull()?.let(::formatNameThenDispose)
+        }
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun formatNameThenDispose(reader: ImageReader): String = try {
+        reader.formatName
+    } finally {
+        reader.dispose()
     }
 
     override fun uploadFanNoteImages(
@@ -130,16 +182,15 @@ class S3ImageUploadService(
         pageImages: List<MultipartFile>?
     ): FanNoteImagesUploadResult {
         val folderName = createFanNoteFolder()
-
-        val coverUrl = coverImage?.takeIf { !it.isEmpty }?.let {
-            uploadFanNoteImageToS3(it, folderName, 0)
+        val uploaded = mutableListOf<String>()
+        return compensateOnFailure(uploaded) {
+            val coverUrl = coverImage?.takeIf { !it.isEmpty }
+                ?.let { uploadFanNoteImageToS3(it, folderName, 0, uploaded::add) }
+            val pageUrls = pageImages?.filterNot { it.isEmpty }?.mapIndexed { index, file ->
+                uploadFanNoteImageToS3(file, folderName, index + 1, uploaded::add)
+            } ?: emptyList()
+            FanNoteImagesUploadResult(coverUrl, pageUrls)
         }
-
-        val pageUrls = pageImages?.filterNot { it.isEmpty }?.mapIndexed { index, file ->
-            uploadFanNoteImageToS3(file, folderName, index + 1)
-        } ?: emptyList()
-
-        return FanNoteImagesUploadResult(coverUrl, pageUrls)
     }
 
     private fun createFanNoteFolder(): String {
@@ -151,16 +202,15 @@ class S3ImageUploadService(
     private fun uploadFanNoteImageToS3(
         image: MultipartFile,
         folderName: String,
-        pageNumber: Int
+        pageNumber: Int,
+        recordBeforePut: (String) -> Unit = {}
     ): String {
         validateImage(image)
 
         val fileName = generateFanNoteFileName(image.originalFilename, pageNumber)
         val key = "fan-note/$folderName/$fileName"
 
-        putObject(key, image, image.bytes)
-
-        return buildImageUrl(key)
+        return putRecorded(key, image, image.bytes, recordBeforePut)
     }
 
     private fun generateFanNoteFileName(originalFilename: String?, pageNumber: Int): String {
@@ -175,14 +225,14 @@ class S3ImageUploadService(
         pathPrefix: String
     ): EntityImagesUploadResult {
         val folderName = createEntityFolder()
-
-        val thumbnailUrl = uploadImageToS3(thumbnailImage, pathPrefix, folderName, "thumbnail")
-
-        val imageUrls = images?.filterNot { it.isEmpty }?.mapIndexed { index, file ->
-            uploadImageToS3(file, pathPrefix, folderName, "$index")
-        } ?: emptyList()
-
-        return EntityImagesUploadResult(thumbnailUrl, imageUrls)
+        val uploaded = mutableListOf<String>()
+        return compensateOnFailure(uploaded) {
+            val thumbnailUrl = uploadImageToS3(thumbnailImage, pathPrefix, folderName, "thumbnail", uploaded::add)
+            val imageUrls = images?.filterNot { it.isEmpty }?.mapIndexed { index, file ->
+                uploadImageToS3(file, pathPrefix, folderName, "$index", uploaded::add)
+            } ?: emptyList()
+            EntityImagesUploadResult(thumbnailUrl, imageUrls)
+        }
     }
 
     private fun createEntityFolder(): String {
@@ -195,26 +245,40 @@ class S3ImageUploadService(
         image: MultipartFile,
         pathPrefix: String,
         folderName: String,
-        fileLabel: String
+        fileLabel: String,
+        recordBeforePut: (String) -> Unit = {}
     ): String {
         validateImage(image)
 
         val extension = getFileExtension(image.originalFilename)
         val key = "$pathPrefix/$folderName/$fileLabel.$extension"
 
-        putObject(key, image, image.bytes)
-
-        return buildImageUrl(key)
+        return putRecorded(key, image, image.bytes, recordBeforePut)
     }
 
-    private fun resolveContentType(image: MultipartFile, extension: String): String {
-        return image.contentType ?: when (extension) {
-            "jpg", "jpeg" -> "image/jpeg"
-            "png" -> "image/png"
-            "gif" -> "image/gif"
-            "webp" -> "image/webp"
-            else -> "application/octet-stream"
-        }
+    private fun resolveContentType(image: MultipartFile, extension: String, detectFormatName: () -> String?): String {
+        val header = image.contentType ?: return contentTypeOfExtension(extension)
+        if (isStorableAsSent(header)) return header
+        return detectFormatName()?.lowercase()?.let(FORMAT_CONTENT_TYPES::get) ?: contentTypeOfExtension(extension)
+    }
+
+    private fun isStorableAsSent(header: String): Boolean {
+        if (header.any { it in UNSAFE_HEADER_CHARS || (it.isISOControl() && it != '\t') }) return false
+        val sentEssence = header.substringBefore(';')
+        if (sentEssence.any { it.code !in PRINTABLE_ASCII }) return false
+        val essence = sentEssence.trim().lowercase()
+        if (!MEDIA_TYPE_ESSENCE.matches(essence)) return false
+        val subtype = essence.substringAfter('/')
+        if (essence.startsWith("image/")) return NON_RASTER_MARKERS.none { it in subtype }
+        return essence in KEPT_NON_IMAGE_TYPES
+    }
+
+    private fun contentTypeOfExtension(extension: String): String = when (extension) {
+        "jpg", "jpeg" -> "image/jpeg"
+        "png" -> "image/png"
+        "gif" -> "image/gif"
+        "webp" -> "image/webp"
+        else -> OCTET_STREAM
     }
 
     override fun uploadEntityImagesForUpdate(
@@ -250,35 +314,63 @@ class S3ImageUploadService(
         }
     }
 
+    private fun <T> compensateOnFailure(uploaded: List<String>, action: () -> T): T {
+        return try {
+            action()
+        } catch (e: Exception) {
+            imageCompensator.deleteLater(uploaded, ::deleteUploaded)
+            throw e
+        }
+    }
+
     private fun <T> deleteUploadedOnFailure(uploaded: List<String>, action: () -> T): T {
         return try {
             action()
         } catch (e: Exception) {
-            uploaded.forEach { url -> runCatching { delete(url) } }
+            uploaded.forEach { url -> runCatching { delete(url) }.onFailure { logUndeleted(url, it) } }
             throw e
         }
     }
 
     override fun delete(url: String) {
-        val key = objectKeyOf(url)
-        if (key.isBlank()) return
+        val uri = URI(url)
+        val key = deletableKeyOf(uri, url) ?: return
         s3Client.deleteObject { it.bucket(s3Properties.bucketName).key(key) }
     }
 
-    override fun deleteAll(urls: Collection<String>) {
+    override fun deleteAll(urls: Collection<String>) = deleteKeysOf(urls, ::deletableKeyOrNull)
+
+    override fun deleteUploaded(urls: Collection<String>) = deleteKeysOf(urls, ::uploadedKeyOrNull)
+
+    private fun deleteKeysOf(urls: Collection<String>, keyOf: (String) -> String?) {
         val keys = urls.filter { it.isNotBlank() }
-            .mapNotNull(::objectKeyOrNull)
+            .mapNotNull(keyOf)
             .filter { it.isNotBlank() }
             .distinct()
         keys.chunked(DELETE_OBJECTS_MAX_KEYS).forEach(::deleteObjects)
     }
 
-    private fun objectKeyOf(url: String): String = URI(url).path.removePrefix("/")
+    private fun objectKeyOf(uri: URI): String = uri.path.removePrefix("/")
 
-    private fun objectKeyOrNull(url: String): String? {
-        return runCatching { objectKeyOf(url) }
-            .onFailure { log.warn("S3 객체 키로 바꿀 수 없는 이미지 URL이라 건너뜁니다: {}", url) }
-            .getOrNull()
+    private fun deletableKeyOrNull(url: String): String? = parsedOrNull(url)?.let { deletableKeyOf(it, url) }
+
+    private fun uploadedKeyOrNull(url: String): String? =
+        parsedOrNull(url)?.let { ownImageHosts.objectKeyIfOwn(it) ?: deletableKeyOf(it, url) }
+
+    private fun parsedOrNull(url: String): URI? = runCatching { URI(url).also { checkNotNull(it.path) } }
+        .onFailure { log.warn("S3 객체 키로 바꿀 수 없는 이미지 URL이라 건너뜁니다: {}", url) }
+        .getOrNull()
+
+    private fun deletableKeyOf(uri: URI, url: String): String? {
+        val key = objectKeyOf(uri)
+        if (key.isBlank()) return null
+        if (!deleteHostCheck.enabled) return key
+        val ownKey = ownImageHosts.objectKeyIfOwn(uri) ?: return null.also { logNotOwn(uri, url) }
+        return ownKey.takeIf { it.isNotBlank() }
+    }
+
+    private fun logNotOwn(uri: URI, url: String) {
+        log.warn("자사 이미지 호스트가 아니라 S3에서 지우지 않고 건너뜁니다: host={}, url={}", uri.host, url)
     }
 
     private fun deleteObjects(keys: List<String>) {
@@ -293,6 +385,10 @@ class S3ImageUploadService(
             .bucket(s3Properties.bucketName)
             .delete(Delete.builder().objects(objects).quiet(true).build())
             .build()
+    }
+
+    private fun logUndeleted(url: String, failure: Throwable) {
+        log.warn("수정 업로드 실패 정리에서 올린 이미지를 지우지 못해 남깁니다: {}", url, failure)
     }
 
     private fun logDeleteError(error: S3Error) {

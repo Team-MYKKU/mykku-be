@@ -1,5 +1,7 @@
 package com.example.mykku.notification.domain
 
+import com.example.mykku.common.exception.CommonErrorCode
+import com.example.mykku.common.exception.CommonException
 import com.example.mykku.notification.domain.entity.Notification
 import com.example.mykku.notification.domain.vo.NotificationId
 import com.example.mykku.notification.domain.vo.NotificationType
@@ -84,11 +86,11 @@ class NotificationTest {
         }
 
         @Test
-        @DisplayName("알림 내용이 500자를 초과하면 예외가 발생한다")
+        @DisplayName("알림 내용이 500자를 초과하면 C402(INTERNAL_SERVER_ERROR) CommonException이 발생한다")
         fun `알림 생성 - 컨텐츠 길이 초과시 예외`() {
             val longContent = "a".repeat(501)
 
-            val exception = assertThrows<IllegalArgumentException> {
+            val exception = assertThrows<CommonException> {
                 Notification.create(
                     type = NotificationType.FEED_LIKE,
                     senderId = 1L,
@@ -97,7 +99,7 @@ class NotificationTest {
                 )
             }
 
-            assertThat(exception.message).contains("500")
+            assertThat(exception.errorCode).isEqualTo(CommonErrorCode.INTERNAL_SERVER_ERROR)
         }
 
         @Test

@@ -1,58 +1,81 @@
 package com.example.mykku.notification.application.event
 
+import com.example.mykku.block.application.port.input.BlockFilterUseCase
 import com.example.mykku.notification.application.dto.CreateNotificationCommand
 import com.example.mykku.notification.application.port.input.SendNotificationUseCase
 import com.example.mykku.notification.application.util.NotificationContentUtil
 import com.example.mykku.notification.domain.vo.NotificationType
-import org.springframework.context.event.EventListener
+import org.slf4j.LoggerFactory
+import org.springframework.scheduling.annotation.Async
 import org.springframework.stereotype.Component
-import org.springframework.transaction.annotation.Propagation
-import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.event.TransactionPhase
+import org.springframework.transaction.event.TransactionalEventListener
 
 @Component
 class NotificationEventListener(
-    private val sendNotificationUseCase: SendNotificationUseCase
+    private val sendNotificationUseCase: SendNotificationUseCase,
+    private val blockFilterUseCase: BlockFilterUseCase
 ) {
 
-    @EventListener
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    private val log = LoggerFactory.getLogger(NotificationEventListener::class.java)
+
+    @Async("notificationExecutor")
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     fun handleFeedLikedEvent(event: FeedLikedEvent) {
-        if (event.feedAuthorId == event.likerId) {
-            return
-        }
-
-        val command = CreateNotificationCommand(
-            type = NotificationType.FEED_LIKE,
-            senderId = event.likerId,
-            receiverId = event.feedAuthorId,
-            content = "${event.likerNickname}님이 회원님의 피드를 좋아합니다.",
-            relatedResourceId = event.feedId,
-            relatedResourceType = "FEED"
-        )
-
-        sendNotificationUseCase.createAndSendNotification(command)
+        val authorId = event.feedAuthorId ?: return
+        notifyUnlessExcluded(event.feedId, event.likerId, authorId) { likeCommand(event, authorId) }
     }
 
-    @EventListener
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Async("notificationExecutor")
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     fun handleFeedCommentedEvent(event: FeedCommentedEvent) {
-        if (event.feedAuthorId == event.commenterId) {
-            return
-        }
+        val authorId = event.feedAuthorId ?: return
+        notifyUnlessExcluded(event.feedId, event.commenterId, authorId) { commentCommand(event, authorId) }
+    }
 
-        val command = CreateNotificationCommand(
+    private fun notifyUnlessExcluded(
+        feedId: Long,
+        senderId: Long,
+        receiverId: Long,
+        command: () -> CreateNotificationCommand
+    ) {
+        try {
+            if (isExcluded(senderId, receiverId)) return
+            sendNotificationUseCase.createAndSendNotification(command())
+        } catch (exception: Exception) {
+            log.error(NOTIFY_FAILED, feedId, senderId, receiverId, exception)
+        }
+    }
+
+    private fun isExcluded(senderId: Long, receiverId: Long): Boolean =
+        senderId == receiverId || senderId in blockFilterUseCase.getHiddenMemberIds(receiverId)
+
+    private fun likeCommand(event: FeedLikedEvent, receiverId: Long): CreateNotificationCommand =
+        CreateNotificationCommand(
+            type = NotificationType.FEED_LIKE,
+            senderId = event.likerId,
+            receiverId = receiverId,
+            content = "${event.likerNickname}님이 회원님의 피드를 좋아합니다.",
+            relatedResourceId = event.feedId,
+            relatedResourceType = RELATED_RESOURCE_TYPE
+        )
+
+    private fun commentCommand(event: FeedCommentedEvent, receiverId: Long): CreateNotificationCommand =
+        CreateNotificationCommand(
             type = NotificationType.FEED_COMMENT,
             senderId = event.commenterId,
-            receiverId = event.feedAuthorId,
+            receiverId = receiverId,
             content = NotificationContentUtil.buildContent(
                 "%s님이 회원님의 피드에 댓글을 남겼습니다: ",
                 event.commentContent,
                 event.commenterNickname
             ),
             relatedResourceId = event.feedId,
-            relatedResourceType = "FEED"
+            relatedResourceType = RELATED_RESOURCE_TYPE
         )
 
-        sendNotificationUseCase.createAndSendNotification(command)
+    private companion object {
+        const val RELATED_RESOURCE_TYPE = "FEED"
+        const val NOTIFY_FAILED = "알림 생성·발송 실패, 이벤트를 발행한 요청과 무관하게 버립니다: feedId={}, senderId={}, receiverId={}"
     }
 }

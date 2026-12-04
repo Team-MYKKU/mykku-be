@@ -33,6 +33,9 @@ class TestImageUploadService : ImageUploadService {
     @Volatile
     private var deleteAllHold: CountDownLatch? = null
 
+    @Volatile
+    private var uploadFailure: RuntimeException? = null
+
     val uploadedUrls: List<String>
         get() = uploaded.toList()
 
@@ -49,6 +52,11 @@ class TestImageUploadService : ImageUploadService {
         deleteAllFailure = null
         deleteAllHold?.countDown()
         deleteAllHold = null
+        uploadFailure = null
+    }
+
+    fun failUploads(failure: RuntimeException) {
+        uploadFailure = failure
     }
 
     fun failDeleteAll(failure: RuntimeException) {
@@ -64,6 +72,7 @@ class TestImageUploadService : ImageUploadService {
     }
 
     override fun uploadImage(image: MultipartFile, pathPrefix: String): ImageUploadResult {
+        uploadFailure?.let { throw it }
         return ImageUploadResult(
             url = testUrl("$pathPrefix/test-image"),
             width = IMAGE_WIDTH,

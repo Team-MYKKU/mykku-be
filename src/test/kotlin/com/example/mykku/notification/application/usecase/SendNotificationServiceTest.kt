@@ -1,32 +1,43 @@
 package com.example.mykku.notification.application.usecase
 
+import ch.qos.logback.classic.Level
+import com.example.mykku.common.exception.CommonErrorCode
+import com.example.mykku.common.exception.CommonException
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.notification.application.dto.CreateNotificationCommand
 import com.example.mykku.notification.application.dto.NotificationResult
+import com.example.mykku.notification.application.dto.PushMessage
 import com.example.mykku.notification.application.port.output.NotificationRepository
 import com.example.mykku.notification.application.port.output.NotificationSettingRepository
+import com.example.mykku.notification.application.port.output.PushNotificationPort
 import com.example.mykku.notification.domain.entity.Notification
 import com.example.mykku.notification.domain.entity.NotificationSetting
 import com.example.mykku.notification.domain.vo.NotificationId
 import com.example.mykku.notification.domain.vo.NotificationSettingId
 import com.example.mykku.notification.domain.vo.NotificationType
+import com.example.mykku.util.LogCapture
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
+import org.springframework.core.task.TaskRejectedException
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
@@ -40,7 +51,7 @@ class SendNotificationServiceTest {
     private lateinit var notificationSettingRepository: NotificationSettingRepository
 
     @Mock
-    private lateinit var fcmNotificationSender: FcmNotificationSender
+    private lateinit var pushNotificationPort: PushNotificationPort
 
     @Mock
     private lateinit var memberRepository: MemberRepository
@@ -59,7 +70,7 @@ class SendNotificationServiceTest {
 
         assertThat(result).isNull()
         verify(notificationRepository, never()).save(any())
-        verify(fcmNotificationSender, never()).send(any())
+        verify(pushNotificationPort, never()).send(any())
         verifyNoInteractions(memberRepository)
     }
 
@@ -117,6 +128,77 @@ class SendNotificationServiceTest {
         assertThat(result).isEqualTo(expectedResult(command, saved.createdAt, null, null))
     }
 
+    @Test
+    @DisplayName("알림 생성 - 트랜잭션 안에서는 알림만 저장하고 푸시는 그 트랜잭션이 커밋된 뒤에 보낸다")
+    fun `createAndSendNotification - 트랜잭션 동기화 중이면 커밋 전에는 send를 부르지 않고 afterCommit에서 한 번 부른다`() {
+        val command = command(NotificationType.FEED_LIKE)
+        stubSettingAndSave(command.type, setting = null)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+
+        val synchronizations = inSynchronizedTransaction { sendNotificationService.createAndSendNotification(command) }
+
+        verify(notificationRepository).save(any())
+        verify(pushNotificationPort, never()).send(any())
+        synchronizations.forEach { it.afterCommit() }
+        verify(pushNotificationPort).send(PushMessage.from(command))
+    }
+
+    @Test
+    @DisplayName("알림 생성 - 커밋 뒤 푸시 제출이 거절돼도 예외를 내지 않고 receiverId와 원인을 WARN 한 줄로 남긴다")
+    fun `createAndSendNotification - afterCommit에서 send가 TaskRejectedException을 던져도 밖으로 내지 않고 WARN만 남긴다`() {
+        val command = command(NotificationType.FEED_LIKE)
+        stubSettingAndSave(command.type, setting = null)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+        doThrow(TaskRejectedException("실행기 종료됨")).whenever(pushNotificationPort).send(any())
+
+        val synchronizations = inSynchronizedTransaction { sendNotificationService.createAndSendNotification(command) }
+        val warnings = LogCapture(SendNotificationService::class.java).use { logs ->
+            synchronizations.forEach { it.afterCommit() }
+            logs.messages(Level.WARN)
+        }
+
+        assertThat(warnings).containsExactly(
+            "알림은 저장했지만 푸시 발송을 맡기지 못해 건너뜁니다: receiverId=$RECEIVER_ID, error=${TaskRejectedException("실행기 종료됨")}"
+        )
+    }
+
+    @Test
+    @DisplayName("알림 생성 - 알림 트랜잭션이 롤백되면 푸시를 보내지 않는다")
+    fun `createAndSendNotification - 커밋 없이 롤백으로 끝나면 send를 부르지 않는다`() {
+        val command = command(NotificationType.FEED_COMMENT)
+        stubSettingAndSave(command.type, setting = null)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+
+        val synchronizations = inSynchronizedTransaction { sendNotificationService.createAndSendNotification(command) }
+
+        synchronizations.forEach { it.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK) }
+        verify(pushNotificationPort, never()).send(any())
+    }
+
+    @Test
+    @DisplayName("알림 생성 - 내용이 500자를 넘으면 C402 CommonException을 던지고 저장·푸시·발신자 조회를 하지 않는다")
+    fun `createAndSendNotification - 501자 content면 INTERNAL_SERVER_ERROR CommonException이고 save와 send를 부르지 않는다`() {
+        val command = command(NotificationType.FEED_LIKE).copy(content = "가".repeat(501))
+        whenever(notificationSettingRepository.findByMemberIdAndNotificationType(RECEIVER_ID, command.type))
+            .thenReturn(null)
+
+        val exception = assertThrows<CommonException> { sendNotificationService.createAndSendNotification(command) }
+
+        assertThat(exception.errorCode).isEqualTo(CommonErrorCode.INTERNAL_SERVER_ERROR)
+        verify(notificationRepository, never()).save(any())
+        verifyNoInteractions(pushNotificationPort, memberRepository)
+    }
+
+    private fun inSynchronizedTransaction(block: () -> Unit): List<TransactionSynchronization> {
+        TransactionSynchronizationManager.initSynchronization()
+        try {
+            block()
+            return TransactionSynchronizationManager.getSynchronizations()
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization()
+        }
+    }
+
     private fun stubSettingAndSave(type: NotificationType, setting: NotificationSetting?) {
         whenever(notificationSettingRepository.findByMemberIdAndNotificationType(RECEIVER_ID, type)).thenReturn(setting)
         whenever(notificationRepository.save(any())).thenAnswer { withId(it.getArgument(0)) }
@@ -124,9 +206,9 @@ class SendNotificationServiceTest {
 
     private fun verifySavedThenSent(command: CreateNotificationCommand): Notification {
         val captor = argumentCaptor<Notification>()
-        inOrder(notificationRepository, fcmNotificationSender) {
+        inOrder(notificationRepository, pushNotificationPort) {
             verify(notificationRepository).save(captor.capture())
-            verify(fcmNotificationSender).send(command)
+            verify(pushNotificationPort).send(PushMessage.from(command))
         }
         return captor.firstValue
     }

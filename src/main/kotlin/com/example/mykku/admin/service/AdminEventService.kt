@@ -17,6 +17,7 @@ import com.example.mykku.event.domain.vo.EventSortType
 import com.example.mykku.event.domain.vo.EventType
 import com.example.mykku.event.domain.vo.GoogleFormUrl
 import com.example.mykku.event.exception.EventException
+import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.dto.EntityImagesUpdateUploadResult
 import com.example.mykku.image.dto.EntityImagesUploadResult
@@ -31,7 +32,8 @@ class AdminEventService(
     private val listEventsUseCase: ListEventsUseCase,
     private val updateEventUseCase: UpdateEventUseCase,
     private val imageUploadService: ImageUploadService,
-    private val uploadedImageRollback: UploadedImageRollback
+    private val uploadedImageRollback: UploadedImageRollback,
+    private val imageCleanupPort: ImageCleanupPort
 ) {
 
     @Transactional
@@ -45,6 +47,7 @@ class AdminEventService(
             request.images,
             EVENT_IMAGE_PATH
         )
+        imageCleanupPort.deleteOnRollback(uploadResult.allUrls)
 
         val result = createEventUseCase.execute(toCreateCommand(request, uploadResult, googleFormUrl))
         return CreateEventResponse.from(result)

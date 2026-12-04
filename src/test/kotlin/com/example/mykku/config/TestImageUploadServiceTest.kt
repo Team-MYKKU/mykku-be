@@ -51,6 +51,21 @@ class TestImageUploadServiceTest {
     }
 
     @Test
+    fun `failUploads를 설정하면 단건·다건 업로드가 기록 없이 그 예외 객체를 던지고 reset으로 풀린다`() {
+        val failure = IllegalStateException("업로드 실패")
+        service.failUploads(failure)
+
+        val single = runCatching { service.uploadImage(file("a.png"), "profile-images") }.exceptionOrNull()
+        val multi = runCatching { service.uploadImages(listOf(file("b.png")), "feed-images") }.exceptionOrNull()
+
+        assertThat(single).isSameAs(failure)
+        assertThat(multi).isSameAs(failure)
+        assertThat(service.uploadedUrls).isEmpty()
+        service.reset()
+        assertThat(service.uploadImage(file("c.png"), "feed-images").url).isEqualTo(service.uploadedUrls.single())
+    }
+
+    @Test
     fun `holdDeleteAll로 잡으면 일괄 삭제는 풀어 줄 때까지 지운 URL에 더하지 않는다`() {
         val release = service.holdDeleteAll()
         val worker = Thread { service.deleteAll(listOf(OTHER_URL)) }.apply { start() }

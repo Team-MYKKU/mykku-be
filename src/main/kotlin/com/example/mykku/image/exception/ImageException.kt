@@ -21,8 +21,8 @@ class ImageException(
         fun imageUnreadable(): ImageException =
             ImageException(ImageErrorCode.IMAGE_UNREADABLE)
 
-        fun imageSizeExtractionFailed(): ImageException =
-            ImageException(ImageErrorCode.IMAGE_SIZE_EXTRACTION_FAILED)
+        fun imageSizeExtractionFailed(cause: Throwable? = null): ImageException =
+            ImageException(ImageErrorCode.IMAGE_SIZE_EXTRACTION_FAILED, cause = cause)
 
         fun imageInvalidDimensions(): ImageException =
             ImageException(ImageErrorCode.IMAGE_INVALID_DIMENSIONS)

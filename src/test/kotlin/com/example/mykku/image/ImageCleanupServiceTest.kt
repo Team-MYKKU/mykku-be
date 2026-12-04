@@ -16,6 +16,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
+import org.springframework.core.task.SyncTaskExecutor
 import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.util.concurrent.CopyOnWriteArrayList
@@ -33,7 +34,9 @@ class ImageCleanupServiceTest {
         setTaskDecorator { task -> task.also { submitted.incrementAndGet() } }
         initialize()
     }
-    private val imageCleanupService = ImageCleanupService(imageUploadService, executor)
+    private val imageCleanupService = ImageCleanupService(
+        imageUploadService, executor, ImageCompensator(SyncTaskExecutor())
+    ) { CommitOutcome { false } }
 
     @AfterEach
     fun tearDown() {

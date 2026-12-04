@@ -24,6 +24,7 @@ import com.example.mykku.feed.application.port.output.FeedTagRepository
 import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.entity.FeedTag
 import com.example.mykku.feed.domain.vo.FeedId
+import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.SocialProvider
@@ -78,6 +79,9 @@ class CreateFeedUseCaseImplTest {
 
     @Mock
     private lateinit var activityEventPublisher: ActivityEventPublisher
+
+    @Mock
+    private lateinit var imageCleanupPort: ImageCleanupPort
 
     @InjectMocks
     private lateinit var useCase: CreateFeedUseCaseImpl

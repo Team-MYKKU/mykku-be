@@ -15,6 +15,7 @@ import com.example.mykku.feed.domain.entity.FeedImage
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.feed.exception.FeedException
+import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.like.application.port.output.LikeFeedPort
 import com.example.mykku.member.domain.entity.Member
@@ -70,6 +71,9 @@ class UpdateFeedUseCaseImplTest {
 
     @Mock
     private lateinit var blockFilterUseCase: BlockFilterUseCase
+
+    @Mock
+    private lateinit var imageCleanupPort: ImageCleanupPort
 
     @InjectMocks
     private lateinit var useCase: UpdateFeedUseCaseImpl

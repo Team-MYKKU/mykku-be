@@ -1,18 +1,25 @@
 package com.example.mykku.notification.application.event
 
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.spi.ILoggingEvent
+import com.example.mykku.block.application.port.input.BlockFilterUseCase
 import com.example.mykku.notification.application.dto.CreateNotificationCommand
 import com.example.mykku.notification.application.port.input.SendNotificationUseCase
 import com.example.mykku.notification.domain.vo.NotificationType
+import com.example.mykku.util.LogCapture
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
+import org.mockito.kotlin.whenever
 
 @ExtendWith(MockitoExtension::class)
 @DisplayName("알림 이벤트 리스너 단위 테스트")
@@ -20,6 +27,9 @@ class NotificationEventListenerTest {
 
     @Mock
     private lateinit var sendNotificationUseCase: SendNotificationUseCase
+
+    @Mock
+    private lateinit var blockFilterUseCase: BlockFilterUseCase
 
     @InjectMocks
     private lateinit var notificationEventListener: NotificationEventListener
@@ -29,7 +39,7 @@ class NotificationEventListenerTest {
     fun `handleFeedLikedEvent - 피드 작성자와 좋아요한 회원이 같으면 createAndSendNotification을 부르지 않는다`() {
         notificationEventListener.handleFeedLikedEvent(FeedLikedEvent(FEED_ID, AUTHOR_ID, AUTHOR_ID, "작성덕후"))
 
-        verifyNoInteractions(sendNotificationUseCase)
+        verifyNoInteractions(sendNotificationUseCase, blockFilterUseCase)
     }
 
     @Test
@@ -54,7 +64,7 @@ class NotificationEventListenerTest {
     fun `handleFeedCommentedEvent - 피드 작성자와 댓글 작성자가 같으면 createAndSendNotification을 부르지 않는다`() {
         notificationEventListener.handleFeedCommentedEvent(commentedEvent(AUTHOR_ID, "내 피드 댓글"))
 
-        verifyNoInteractions(sendNotificationUseCase)
+        verifyNoInteractions(sendNotificationUseCase, blockFilterUseCase)
     }
 
     @Test
@@ -89,6 +99,80 @@ class NotificationEventListenerTest {
         assertThat(command.content).hasSize(MAX_CONTENT_LENGTH)
     }
 
+    @Test
+    @DisplayName("작성자 없음 - 탈퇴 등으로 피드 작성자가 없으면 좋아요·댓글 알림을 만들지 않고 차단도 조회하지 않는다")
+    fun `feedAuthorId가 null이면 두 이벤트 모두 createAndSendNotification과 차단 조회를 부르지 않는다`() {
+        notificationEventListener.handleFeedLikedEvent(FeedLikedEvent(FEED_ID, null, ACTOR_ID, "좋아요덕후"))
+        notificationEventListener.handleFeedCommentedEvent(commentedEvent(ACTOR_ID, "댓글").copy(feedAuthorId = null))
+
+        verifyNoInteractions(sendNotificationUseCase, blockFilterUseCase)
+    }
+
+    @Test
+    @DisplayName("차단 - 작성자 기준 차단 관계(작성자가 차단했거나 작성자를 차단한 회원)의 좋아요·댓글이면 알림을 만들지 않는다")
+    fun `발신자가 수신자의 getHiddenMemberIds에 있으면 두 이벤트 모두 createAndSendNotification을 부르지 않는다`() {
+        whenever(blockFilterUseCase.getHiddenMemberIds(AUTHOR_ID)).thenReturn(setOf(OTHER_ID, ACTOR_ID))
+
+        notificationEventListener.handleFeedLikedEvent(likedEvent(ACTOR_ID))
+        notificationEventListener.handleFeedCommentedEvent(commentedEvent(ACTOR_ID, "댓글"))
+
+        verifyNoInteractions(sendNotificationUseCase)
+    }
+
+    @Test
+    @DisplayName("차단 - 작성자의 차단 관계에 다른 회원만 있으면 알림을 만든다")
+    fun `발신자가 수신자의 getHiddenMemberIds에 없으면 createAndSendNotification을 부른다`() {
+        whenever(blockFilterUseCase.getHiddenMemberIds(AUTHOR_ID)).thenReturn(setOf(OTHER_ID))
+
+        notificationEventListener.handleFeedLikedEvent(likedEvent(ACTOR_ID))
+
+        verify(sendNotificationUseCase).createAndSendNotification(any())
+    }
+
+    @Test
+    @DisplayName("차단 - 차단 조회가 예외를 던져도 밖으로 던지지 않고 ERROR 한 줄을 남기며 알림을 만들지 않는다")
+    fun `getHiddenMemberIds가 던지면 예외를 삼키고 createAndSendNotification을 부르지 않는다`() {
+        whenever(blockFilterUseCase.getHiddenMemberIds(AUTHOR_ID)).thenThrow(IllegalStateException("차단 조회 실패"))
+
+        val errors = errorsWhile { notificationEventListener.handleFeedLikedEvent(likedEvent(ACTOR_ID)) }
+
+        assertThat(errors.map { it.formattedMessage }).containsExactly(failureLog(ACTOR_ID))
+        verifyNoInteractions(sendNotificationUseCase)
+    }
+
+    @Test
+    @DisplayName("피드 좋아요 - 알림 생성·발송이 예외를 던져도 밖으로 던지지 않고 피드·발신자·수신자와 스택트레이스로 ERROR를 남긴다")
+    fun `handleFeedLikedEvent - createAndSendNotification이 던지면 예외를 삼키고 ERROR 한 줄을 남긴다`() {
+        whenever(sendNotificationUseCase.createAndSendNotification(any())).thenThrow(IllegalStateException("저장 실패"))
+
+        val errors = errorsWhile { notificationEventListener.handleFeedLikedEvent(likedEvent(ACTOR_ID)) }
+
+        assertThat(errors.map { it.formattedMessage }).containsExactly(failureLog(ACTOR_ID))
+        assertThat(errors.single().throwableProxy.className).isEqualTo(IllegalStateException::class.java.name)
+    }
+
+    @Test
+    @DisplayName("피드 댓글 - 알림 생성·발송이 예외를 던져도 밖으로 던지지 않고 피드·발신자·수신자와 스택트레이스로 ERROR를 남긴다")
+    fun `handleFeedCommentedEvent - createAndSendNotification이 던지면 예외를 삼키고 ERROR 한 줄을 남긴다`() {
+        whenever(sendNotificationUseCase.createAndSendNotification(any())).thenThrow(IllegalStateException("저장 실패"))
+
+        val errors = errorsWhile { notificationEventListener.handleFeedCommentedEvent(commentedEvent(ACTOR_ID, "댓글")) }
+
+        assertThat(errors.map { it.formattedMessage }).containsExactly(failureLog(ACTOR_ID))
+        assertThat(errors.single().throwableProxy.className).isEqualTo(IllegalStateException::class.java.name)
+    }
+
+    private fun errorsWhile(handle: () -> Unit): List<ILoggingEvent> =
+        LogCapture(NotificationEventListener::class.java).use { logs ->
+            assertDoesNotThrow(handle)
+            logs.events(Level.ERROR)
+        }
+
+    private fun failureLog(senderId: Long): String =
+        "알림 생성·발송 실패, 이벤트를 발행한 요청과 무관하게 버립니다: feedId=$FEED_ID, senderId=$senderId, receiverId=$AUTHOR_ID"
+
+    private fun likedEvent(likerId: Long): FeedLikedEvent = FeedLikedEvent(FEED_ID, AUTHOR_ID, likerId, "좋아요덕후")
+
     private fun commentedEvent(commenterId: Long, comment: String): FeedCommentedEvent =
         FeedCommentedEvent(
             feedId = FEED_ID,
@@ -102,6 +186,7 @@ class NotificationEventListenerTest {
         const val FEED_ID = 42L
         const val AUTHOR_ID = 7L
         const val ACTOR_ID = 9L
+        const val OTHER_ID = 11L
         const val COMMENTER_NICKNAME = "댓글덕후"
         const val MAX_CONTENT_LENGTH = 500
     }

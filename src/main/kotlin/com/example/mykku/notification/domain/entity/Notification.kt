@@ -1,5 +1,7 @@
 package com.example.mykku.notification.domain.entity
 
+import com.example.mykku.common.exception.CommonErrorCode
+import com.example.mykku.common.exception.CommonException
 import com.example.mykku.notification.domain.vo.NotificationId
 import com.example.mykku.notification.domain.vo.NotificationType
 import java.time.LocalDateTime
@@ -25,6 +27,8 @@ class Notification private constructor(
 
     companion object {
         private const val MAX_CONTENT_LENGTH = 500
+        private const val CONTENT_TOO_LONG =
+            "Notification content exceeds maximum length of $MAX_CONTENT_LENGTH characters"
 
         fun create(
             type: NotificationType,
@@ -34,9 +38,7 @@ class Notification private constructor(
             relatedResourceId: Long? = null,
             relatedResourceType: String? = null
         ): Notification {
-            require(content.length <= MAX_CONTENT_LENGTH) {
-                "Notification content exceeds maximum length of $MAX_CONTENT_LENGTH characters"
-            }
+            requireContentWithinLimit(content)
 
             val now = LocalDateTime.now()
             return Notification(
@@ -51,6 +53,11 @@ class Notification private constructor(
                 createdAt = now,
                 updatedAt = now
             )
+        }
+
+        private fun requireContentWithinLimit(content: String) {
+            if (content.length <= MAX_CONTENT_LENGTH) return
+            throw CommonException(CommonErrorCode.INTERNAL_SERVER_ERROR, additionalMessage = CONTENT_TOO_LONG)
         }
 
         fun reconstitute(
