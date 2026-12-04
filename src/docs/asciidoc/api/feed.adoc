@@ -13,7 +13,7 @@
 * 형식 검사는 파일명의 확장자로 합니다 (`jpg`, `jpeg`, `png`, `gif`, `webp`, 대소문자 무관). 파트의 `Content-Type` 은 이 검사에 쓰지 않습니다. 크기 제한 안의 파일이 빈 파일이 아니면서 그 외 확장자이거나 파일명에 확장자가 없으면 내용과 관계없이 `IMAGE_INVALID_FORMAT` 입니다. 검사 순서는 크기 제한(413 `C205`, 아래 참고) → 빈 파일(`IMAGE_FILE_EMPTY`) → 확장자(`IMAGE_INVALID_FORMAT`) → 내용 디코딩(`IMAGE_UNREADABLE`, `IMAGE_SIZE_EXTRACTION_FAILED`)입니다.
 * 확장자 검사를 통과하면 서버가 내용을 디코딩해 가로·세로 크기(px)를 저장합니다. 서버가 이미지로 읽지 못하는 내용은 확장자가 맞아도 `IMAGE_UNREADABLE` 입니다. 실제 WebP 내용은 현재 서버에서 디코딩되지 않아 이름과 관계없이 `IMAGE_UNREADABLE` 이고, 이름이 `.webp` 여도 내용이 JPEG·PNG·GIF면 업로드됩니다. 형식은 인식되지만 데이터가 손상된 파일은 500 `IMAGE_SIZE_EXTRACTION_FAILED` (IM401)이 될 수 있습니다.
 * 크기가 0 bytes인 파일은 `IMAGE_FILE_EMPTY` 입니다.
-* 파일 하나가 10MB, 요청 전체가 50MB를 넘으면 413 `C205` (`PAYLOAD_TOO_LARGE`) 입니다 (개발 서버 기준, <<overview-error-response,공통 에러>> 참고). 이 제한은 서버가 요청을 받는 단계에서 보므로 위 검사보다 먼저이고, 확장자가 틀린 큰 파일도 `IMAGE_INVALID_FORMAT` 이 아니라 413 `C205` 입니다. 서비스도 빈 파일 검사 다음·확장자 검사 앞에서 파일 크기를 다시 보지만(`IMAGE_FILE_TOO_LARGE`) 기준이 같은 10MB라 지금은 나오지 않습니다.
+* 파일 하나가 10MB, 요청 전체가 50MB를 넘으면 413 `C205` (`PAYLOAD_TOO_LARGE`) 입니다 (개발 서버 기준, <<overview-error-response,공통 에러>> 참고). 이 제한은 서버가 요청을 받는 단계에서 보므로 위 검사보다 먼저이고, 확장자가 틀린 큰 파일도 `IMAGE_INVALID_FORMAT` 이 아니라 413 `C205` 입니다. 서비스도 빈 파일 검사 다음·확장자 검사 앞에서 파일 크기를 다시 보지만(`IMAGE_FILE_TOO_LARGE`) 개발 서버 설정에서는 기준이 같은 10MB라 나오지 않습니다.
 
 *태그 규칙*
 
