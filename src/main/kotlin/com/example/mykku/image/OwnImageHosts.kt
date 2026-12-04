@@ -17,14 +17,38 @@ class OwnImageHosts(
 
     private val normalizedExtraHosts: List<String> = extraHosts()
 
-    val hosts: Set<String> by lazy { (listOfNotNull(cloudfrontHost(), bucketHost()) + normalizedExtraHosts).toSet() }
+    private val bucketUrl: URI? by lazy { bucketUrl() }
 
-    fun contains(host: String?): Boolean = host?.lowercase() in hosts
+    private val pathStyleBucketHost: String? by lazy { bucketUrl?.takeIf(::isPathStyle)?.host?.lowercase() }
+
+    private val wholeHosts: Set<String> by lazy {
+        val virtualHostedBucketHost = bucketUrl?.takeUnless(::isPathStyle)?.host?.lowercase()
+        (listOfNotNull(cloudfrontHost(), virtualHostedBucketHost) + normalizedExtraHosts).toSet()
+    }
+
+    val hosts: Set<String> by lazy { wholeHosts + listOfNotNull(pathStyleBucketHost?.let { "$it/$bucket" }) }
+
+    fun isOwn(uri: URI): Boolean = objectKeyIfOwn(uri) != null
+
+    fun objectKeyIfOwn(uri: URI): String? {
+        val host = uri.host?.lowercase() ?: return null
+        if (host == pathStyleBucketHost) return pathStyleKeyOf(uri.path)
+        return if (host in wholeHosts) uri.path.removePrefix("/") else null
+    }
+
+    private fun pathStyleKeyOf(path: String?): String? =
+        path?.takeIf { it.startsWith(bucketPrefix) }?.removePrefix(bucketPrefix)
+
+    private val bucket: String get() = s3Properties.bucketName
+
+    private val bucketPrefix: String get() = "/$bucket/"
+
+    private fun isPathStyle(url: URI): Boolean = url.path.startsWith(bucketPrefix)
 
     private fun cloudfrontHost(): String? = s3Properties.cloudfrontDomain.takeIf { it.isNotBlank() }?.let(::hostOf)
 
-    private fun bucketHost(): String? = runCatching {
-        bucketUrls().getUrl { it.bucket(s3Properties.bucketName).key(HOST_PROBE_KEY) }.host.lowercase()
+    private fun bucketUrl(): URI? = runCatching {
+        bucketUrls().getUrl { it.bucket(bucket).key(HOST_PROBE_KEY) }.toURI()
     }.onFailure { log.warn(BUCKET_HOST_FAILED, it.toString()) }.getOrNull()
 
     private fun bucketUrls(): S3Utilities =

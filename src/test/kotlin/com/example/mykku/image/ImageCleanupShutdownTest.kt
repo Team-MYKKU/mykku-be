@@ -92,6 +92,8 @@ class ImageCleanupShutdownTest {
             events += "deleted $urls"
         }
 
+        override fun deleteUploaded(urls: Collection<String>) = deleteAll(urls)
+
         override fun destroy() {
             events += "closed"
         }

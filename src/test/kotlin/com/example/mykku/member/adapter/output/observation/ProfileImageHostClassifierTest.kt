@@ -8,6 +8,11 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
+import software.amazon.awssdk.regions.Region
+import software.amazon.awssdk.services.s3.S3Client
+import software.amazon.awssdk.services.s3.S3Utilities
 
 @DisplayName("프로필 이미지 호스트 분류 - 자사(CloudFront·버킷 URL)·소셜 CDN·기타의 고정 분류값 (SEC-19)")
 class ProfileImageHostClassifierTest {
@@ -60,6 +65,22 @@ class ProfileImageHostClassifierTest {
     }
 
     @Test
+    fun `점이 든 버킷의 path-style URL은 첫 경로 세그먼트가 설정한 버킷일 때만 자사이고 같은 호스트의 다른 버킷은 기타다`() {
+        val dotted = ProfileImageHostClassifier(
+            OwnImageHosts(
+                S3Properties(region = "ap-northeast-2", bucketName = "mykku.bucket", cloudfrontDomain = ""),
+                ImageDeleteHostProperties(),
+                mock<S3Client>().also { whenever(it.utilities()).thenReturn(PINNED) }
+            )
+        )
+
+        assertThat(dotted.classify("https://s3.ap-northeast-2.amazonaws.com/mykku.bucket/profile-images/a.png"))
+            .isEqualTo(ProfileImageHostCategory.SELF)
+        assertThat(dotted.classify("https://s3.ap-northeast-2.amazonaws.com/other.bucket/profile-images/a.png"))
+            .isEqualTo(ProfileImageHostCategory.OTHER)
+    }
+
+    @Test
     fun `지표 태그는 고정 분류값 세 가지뿐이다`() {
         assertThat(ProfileImageHostCategory.entries.map { it.tag }).containsExactly("self", "social_cdn", "other")
     }
@@ -68,4 +89,9 @@ class ProfileImageHostClassifierTest {
         S3Properties(region = "ap-northeast-2", bucketName = "mykku-bucket", cloudfrontDomain = cloudfrontDomain),
         ImageDeleteHostProperties().apply { this.extraHosts = extraHosts.toList() }
     )
+
+    private companion object {
+        val PINNED: S3Utilities =
+            S3Utilities.builder().region(Region.AP_NORTHEAST_2).fipsEnabled(false).dualstackEnabled(false).build()
+    }
 }

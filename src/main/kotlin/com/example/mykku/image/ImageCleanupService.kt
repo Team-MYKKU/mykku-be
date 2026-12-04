@@ -88,7 +88,7 @@ class ImageCleanupService(
         override fun afterCompletion(status: Int) {
             if (status != TransactionSynchronization.STATUS_ROLLED_BACK) return
             if (commitOutcome.mayHaveCommitted()) return log.warn(ROLLBACK_UNCONFIRMED, urls.size, urls)
-            imageCompensator.deleteLater(urls.toList(), imageUploadService::deleteAll)
+            imageCompensator.deleteLater(urls.toList(), imageUploadService::deleteUploaded)
         }
     }
 

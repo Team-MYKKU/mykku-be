@@ -10,9 +10,10 @@ class ProfileImageHostClassifier(
 ) {
 
     fun classify(url: String): ProfileImageHostCategory {
-        val host = runCatching { URI(url).host?.lowercase() }.getOrNull() ?: return ProfileImageHostCategory.OTHER
+        val uri = runCatching { URI(url) }.getOrNull() ?: return ProfileImageHostCategory.OTHER
+        val host = uri.host?.lowercase() ?: return ProfileImageHostCategory.OTHER
         return when {
-            ownImageHosts.contains(host) -> ProfileImageHostCategory.SELF
+            ownImageHosts.isOwn(uri) -> ProfileImageHostCategory.SELF
             SOCIAL_CDN_DOMAINS.any { host == it || host.endsWith(".$it") } -> ProfileImageHostCategory.SOCIAL_CDN
             else -> ProfileImageHostCategory.OTHER
         }

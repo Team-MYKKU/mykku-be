@@ -303,7 +303,7 @@ class S3ImageUploadService(
         return try {
             action()
         } catch (e: Exception) {
-            imageCompensator.deleteLater(uploaded, ::deleteAll)
+            imageCompensator.deleteLater(uploaded, ::deleteUploaded)
             throw e
         }
     }
@@ -319,14 +319,17 @@ class S3ImageUploadService(
 
     override fun delete(url: String) {
         val uri = URI(url)
-        val key = objectKeyOf(uri)
-        if (key.isBlank() || !isDeletableHost(uri, url)) return
+        val key = deletableKeyOf(uri, url) ?: return
         s3Client.deleteObject { it.bucket(s3Properties.bucketName).key(key) }
     }
 
-    override fun deleteAll(urls: Collection<String>) {
+    override fun deleteAll(urls: Collection<String>) = deleteKeysOf(urls, ::deletableKeyOrNull)
+
+    override fun deleteUploaded(urls: Collection<String>) = deleteKeysOf(urls, ::uploadedKeyOrNull)
+
+    private fun deleteKeysOf(urls: Collection<String>, keyOf: (String) -> String?) {
         val keys = urls.filter { it.isNotBlank() }
-            .mapNotNull(::deletableKeyOrNull)
+            .mapNotNull(keyOf)
             .filter { it.isNotBlank() }
             .distinct()
         keys.chunked(DELETE_OBJECTS_MAX_KEYS).forEach(::deleteObjects)
@@ -334,17 +337,25 @@ class S3ImageUploadService(
 
     private fun objectKeyOf(uri: URI): String = uri.path.removePrefix("/")
 
-    private fun deletableKeyOrNull(url: String): String? {
-        val (uri, key) = runCatching { URI(url).let { it to objectKeyOf(it) } }
-            .onFailure { log.warn("S3 객체 키로 바꿀 수 없는 이미지 URL이라 건너뜁니다: {}", url) }
-            .getOrNull() ?: return null
-        return key.takeIf { it.isBlank() || isDeletableHost(uri, url) }
+    private fun deletableKeyOrNull(url: String): String? = parsedOrNull(url)?.let { deletableKeyOf(it, url) }
+
+    private fun uploadedKeyOrNull(url: String): String? =
+        parsedOrNull(url)?.let { ownImageHosts.objectKeyIfOwn(it) ?: deletableKeyOf(it, url) }
+
+    private fun parsedOrNull(url: String): URI? = runCatching { URI(url).also { checkNotNull(it.path) } }
+        .onFailure { log.warn("S3 객체 키로 바꿀 수 없는 이미지 URL이라 건너뜁니다: {}", url) }
+        .getOrNull()
+
+    private fun deletableKeyOf(uri: URI, url: String): String? {
+        val key = objectKeyOf(uri)
+        if (key.isBlank()) return null
+        if (!deleteHostCheck.enabled) return key
+        val ownKey = ownImageHosts.objectKeyIfOwn(uri) ?: return null.also { logNotOwn(uri, url) }
+        return ownKey.takeIf { it.isNotBlank() }
     }
 
-    private fun isDeletableHost(uri: URI, url: String): Boolean {
-        if (!deleteHostCheck.enabled || ownImageHosts.contains(uri.host)) return true
+    private fun logNotOwn(uri: URI, url: String) {
         log.warn("자사 이미지 호스트가 아니라 S3에서 지우지 않고 건너뜁니다: host={}, url={}", uri.host, url)
-        return false
     }
 
     private fun deleteObjects(keys: List<String>) {

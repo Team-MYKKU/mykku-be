@@ -2,6 +2,7 @@ package com.example.mykku.image
 
 import ch.qos.logback.classic.Level
 import com.example.mykku.config.S3Properties
+import com.example.mykku.image.exception.ImageException
 import com.example.mykku.util.LogCapture
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
@@ -19,12 +20,14 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import org.springframework.core.task.SyncTaskExecutor
 import org.springframework.mock.web.MockMultipartFile
+import software.amazon.awssdk.core.sync.RequestBody
 import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.S3Utilities
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest
 import software.amazon.awssdk.services.s3.model.DeleteObjectsRequest
 import software.amazon.awssdk.services.s3.model.DeleteObjectsResponse
+import software.amazon.awssdk.services.s3.model.PutObjectRequest
 import java.net.URI
 import java.net.URISyntaxException
 import java.util.function.Consumer
@@ -121,6 +124,57 @@ class S3ImageDeleteHostCheckTest {
     }
 
     @Test
+    fun `켜면 점이 든 버킷의 path-style URL은 설정한 버킷일 때만 버킷 세그먼트를 뺀 키로 지우고 같은 호스트의 다른 버킷은 WARN 뒤 건너뛴다`() {
+        val service = dottedService(enabled = true)
+
+        val warnings = LogCapture(S3ImageUploadService::class.java).use { logs ->
+            listOf(DOTTED_URL, OTHER_BUCKET_URL).forEach(service::delete)
+            service.deleteAll(listOf(DOTTED_URL, OTHER_BUCKET_URL))
+            logs.messages(Level.WARN)
+        }
+
+        assertThat(deletedKeys()).containsExactly("feed-images/a.png")
+        assertThat(batchDeletedKeys()).containsExactly("feed-images/a.png")
+        assertThat(warnings).hasSize(2).allMatch { it.endsWith("url=$OTHER_BUCKET_URL") }
+    }
+
+    @Test
+    fun `끄면 delete·deleteAll은 path-style URL도 develop처럼 경로에서 맨 앞 슬래시만 뗀 값을 키로 지운다`() {
+        val service = dottedService(enabled = false)
+
+        service.delete(DOTTED_URL)
+        service.deleteAll(listOf(DOTTED_URL))
+
+        assertThat(deletedKeys()).containsExactly("$DOTTED_BUCKET/feed-images/a.png")
+        assertThat(batchDeletedKeys()).containsExactly("$DOTTED_BUCKET/feed-images/a.png")
+    }
+
+    @ParameterizedTest(name = "enabled={0}")
+    @ValueSource(booleans = [true, false])
+    fun `업로드 보상 삭제는 플래그와 관계없이 path-style 자사 URL을 버킷 세그먼트를 뺀 실제 키로 지운다`(enabled: Boolean) {
+        val service = dottedService(enabled)
+        val files = listOf(MockMultipartFile("image", "a.png", "image/png", ImageFixtures.encoded("png")), bmp())
+
+        assertThrows<ImageException> { service.uploadImages(files, "feed-images") }
+
+        assertThat(putKeys()).hasSize(1)
+        assertThat(batchDeletedKeys()).containsExactlyElementsOf(putKeys())
+    }
+
+    @Test
+    fun `업로드 보상 삭제도 켜져 있으면 자사가 아닌 URL은 지우지 않고 WARN을 남긴다`() {
+        val service = dottedService(enabled = true)
+
+        val warnings = LogCapture(S3ImageUploadService::class.java).use { logs ->
+            service.deleteUploaded(listOf(DOTTED_URL, OTHER_BUCKET_URL))
+            logs.messages(Level.WARN)
+        }
+
+        assertThat(batchDeletedKeys()).containsExactly("feed-images/a.png")
+        assertThat(warnings).hasSize(1).allMatch { it.endsWith("url=$OTHER_BUCKET_URL") }
+    }
+
+    @Test
     fun `만들 때 검증 플래그와 추가 호스트를 INFO로 남기고 켜져 있으면 실제로 허용하는 호스트 목록도 남긴다`() {
         val off = infosWhileCreating(enabled = false)
         val on = infosWhileCreating(enabled = true)
@@ -157,6 +211,20 @@ class S3ImageDeleteHostCheckTest {
         return S3ImageUploadService(s3Client, PROPERTIES, ImageCompensator(SyncTaskExecutor()), hostCheck)
     }
 
+    private fun dottedService(enabled: Boolean): S3ImageUploadService {
+        val hostCheck = ImageDeleteHostProperties().apply { this.enabled = enabled }
+        val properties = PROPERTIES.copy(bucketName = DOTTED_BUCKET, cloudfrontDomain = "")
+        return S3ImageUploadService(s3Client, properties, ImageCompensator(SyncTaskExecutor()), hostCheck)
+    }
+
+    private fun bmp() = MockMultipartFile("image", "photo.bmp", "image/bmp", ImageFixtures.encoded("bmp"))
+
+    private fun putKeys(): List<String> {
+        val captor = argumentCaptor<PutObjectRequest>()
+        verify(s3Client).putObject(captor.capture(), any<RequestBody>())
+        return captor.allValues.map { it.key() }
+    }
+
     private fun infosWhileCreating(enabled: Boolean): List<String> =
         LogCapture(S3ImageUploadService::class.java).use { logs ->
             service(enabled)
@@ -179,6 +247,9 @@ class S3ImageDeleteHostCheckTest {
         const val CDN_URL = "https://cdn.test.com/feed-images/a.png"
         const val OTHER_URL = "https://other.example.com/profile-images/b.png"
         const val BUCKET_URL = "https://test-bucket.s3.ap-northeast-2.amazonaws.com/feed-images/c.png"
+        const val DOTTED_BUCKET = "mykku.bucket"
+        const val DOTTED_URL = "https://s3.ap-northeast-2.amazonaws.com/$DOTTED_BUCKET/feed-images/a.png"
+        const val OTHER_BUCKET_URL = "https://s3.ap-northeast-2.amazonaws.com/other.bucket/feed-images/a.png"
         val PROPERTIES =
             S3Properties(region = "ap-northeast-2", bucketName = "test-bucket", cloudfrontDomain = "cdn.test.com")
         val DUALSTACK: S3Utilities = S3Utilities.builder().region(Region.AP_NORTHEAST_2).dualstackEnabled(true).build()

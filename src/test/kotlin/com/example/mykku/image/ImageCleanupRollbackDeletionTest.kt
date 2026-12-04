@@ -157,7 +157,8 @@ class ImageCleanupRollbackDeletionTest {
         service.destroy()
 
         assertThat(thrown).isSameAs(failure)
-        assertThat(deletions.map { it.first }).containsExactly(listOf(URL_2))
+        assertThat(deletions).isEmpty()
+        assertThat(imageUploadService.afterCommitDeletions).containsExactly(listOf(URL_2))
     }
 
     private fun saturateCompensation(): CountDownLatch {
@@ -188,6 +189,8 @@ class ImageCleanupRollbackDeletionTest {
     private class RecordingDeletes(
         private val deletions: MutableList<Pair<List<String>, String>>
     ) : ImageUploadService by NoOpImageUploadService() {
+        val afterCommitDeletions = CopyOnWriteArrayList<List<String>>()
+
         @Volatile
         private var hold = CountDownLatch(0)
 
@@ -200,6 +203,10 @@ class ImageCleanupRollbackDeletionTest {
         }
 
         override fun deleteAll(urls: Collection<String>) {
+            afterCommitDeletions += urls.toList()
+        }
+
+        override fun deleteUploaded(urls: Collection<String>) {
             hold.await(10, TimeUnit.SECONDS)
             deletions += urls.toList() to Thread.currentThread().name
         }

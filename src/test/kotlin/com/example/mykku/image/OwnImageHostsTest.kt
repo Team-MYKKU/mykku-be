@@ -6,12 +6,15 @@ import com.example.mykku.util.LogCapture
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.S3Utilities
+import java.net.URI
 
 @DisplayName("자사 이미지 호스트 - CloudFront·업로드 클라이언트의 버킷 URL·추가 호스트를 한 곳에서 정규화해 삭제 검증과 프로필 분류가 함께 쓴다 (BUG-30·SEC-19)")
 class OwnImageHostsTest {
@@ -26,8 +29,8 @@ class OwnImageHostsTest {
         val hosts = ownHosts("CDN.Mykku.Test")
 
         assertThat(hosts.hosts).containsExactlyInAnyOrder("cdn.mykku.test", BUCKET_HOST)
-        assertThat(hosts.contains("CDN.MYKKU.TEST")).isTrue()
-        assertThat(hosts.contains(null)).isFalse()
+        assertThat(hosts.isOwn(URI("https://CDN.MYKKU.TEST/a.png"))).isTrue()
+        assertThat(hosts.isOwn(URI("feed-images/a.png"))).isFalse()
     }
 
     @Test
@@ -88,6 +91,60 @@ class OwnImageHostsTest {
         }
     }
 
+    @Test
+    fun `SDK는 점이 든 버킷이면 지역 공용 호스트의 path-style URL을, 점이 없으면 virtual-hosted URL을 만든다`() {
+        assertThat(PINNED.getUrl { it.bucket(DOTTED_BUCKET).key("a.png") }.toString())
+            .isEqualTo("https://$PATH_STYLE_HOST/$DOTTED_BUCKET/a.png")
+        assertThat(PINNED.getUrl { it.bucket(BUCKET).key("a.png") }.toString())
+            .isEqualTo("https://$BUCKET_HOST/a.png")
+    }
+
+    @Test
+    fun `path-style 호스트는 통째로 담지 않고 첫 경로 세그먼트가 설정한 버킷인 URL만 자사로 보며 그 세그먼트를 뺀 키를 낸다`() {
+        val hosts = pinnedHosts(DOTTED_BUCKET, " ")
+        val uploaded = PINNED.getUrl { it.bucket(DOTTED_BUCKET).key("profile-images/a.png") }.toURI()
+
+        assertThat(hosts.hosts).containsExactly("$PATH_STYLE_HOST/$DOTTED_BUCKET")
+        assertThat(hosts.objectKeyIfOwn(uploaded)).isEqualTo("profile-images/a.png")
+        assertThat(hosts.objectKeyIfOwn(URI("https://S3.AP-NORTHEAST-2.amazonaws.com/$DOTTED_BUCKET/a.png")))
+            .isEqualTo("a.png")
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(
+        strings = [
+            "https://s3.ap-northeast-2.amazonaws.com/other.bucket/profile-images/a.png",
+            "https://s3.ap-northeast-2.amazonaws.com/mykku.bucket-copy/profile-images/a.png",
+            "https://s3.ap-northeast-2.amazonaws.com/profile-images/a.png",
+            "https://s3.ap-northeast-2.amazonaws.com/mykku.bucket"
+        ]
+    )
+    fun `같은 path-style 호스트라도 다른 버킷·버킷 이름으로 시작하는 세그먼트·버킷 세그먼트가 없는 URL은 자사가 아니다`(url: String) {
+        val hosts = pinnedHosts(DOTTED_BUCKET, "cdn.mykku.test")
+
+        assertThat(hosts.isOwn(URI(url))).isFalse()
+        assertThat(hosts.objectKeyIfOwn(URI(url))).isNull()
+    }
+
+    @Test
+    fun `virtual-hosted 버킷 URL과 CloudFront URL의 키는 develop처럼 경로에서 맨 앞 슬래시만 뗀 값이다`() {
+        val virtualHosted = pinnedHosts(BUCKET, "cdn.mykku.test")
+        val dotted = pinnedHosts(DOTTED_BUCKET, "cdn.mykku.test")
+
+        assertThat(virtualHosted.objectKeyIfOwn(URI("https://$BUCKET_HOST/$BUCKET/a.png"))).isEqualTo("$BUCKET/a.png")
+        assertThat(virtualHosted.objectKeyIfOwn(URI("https://cdn.mykku.test/feed-images/a.png")))
+            .isEqualTo("feed-images/a.png")
+        assertThat(dotted.objectKeyIfOwn(URI("https://cdn.mykku.test/$DOTTED_BUCKET/a.png")))
+            .isEqualTo("$DOTTED_BUCKET/a.png")
+        assertThat(virtualHosted.isOwn(URI("https://$PATH_STYLE_HOST/$BUCKET/a.png"))).isFalse()
+    }
+
+    private fun pinnedHosts(bucket: String, cloudfrontDomain: String) = OwnImageHosts(
+        properties(cloudfrontDomain).copy(bucketName = bucket),
+        ImageDeleteHostProperties(),
+        mock<S3Client>().also { whenever(it.utilities()).thenReturn(PINNED) }
+    )
+
     private fun properties(cloudfrontDomain: String) =
         S3Properties(region = "ap-northeast-2", bucketName = BUCKET, cloudfrontDomain = cloudfrontDomain)
 
@@ -99,6 +156,10 @@ class OwnImageHostsTest {
     private companion object {
         const val BUCKET = "mykku-bucket"
         const val BUCKET_HOST = "mykku-bucket.s3.ap-northeast-2.amazonaws.com"
+        const val DOTTED_BUCKET = "mykku.bucket"
+        const val PATH_STYLE_HOST = "s3.ap-northeast-2.amazonaws.com"
+        val PINNED: S3Utilities =
+            S3Utilities.builder().region(Region.AP_NORTHEAST_2).fipsEnabled(false).dualstackEnabled(false).build()
         val DUALSTACK: S3Utilities = S3Utilities.builder().region(Region.AP_NORTHEAST_2).dualstackEnabled(true).build()
     }
 }
