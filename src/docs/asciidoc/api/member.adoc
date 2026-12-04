@@ -77,7 +77,7 @@ include::{snippets}/member/update-profile/INVALID_INPUT/http-response.adoc[]
 * *인증 필요*: 토큰이 없거나 유효하지 않으면(만료, 탈퇴 회원 포함) 401 `AU201` (<<overview-error-response,공통 에러>> 참고)
 * 두 파트 모두 선택입니다. 보낸 값만 변경되고 나머지는 기존 값을 유지합니다.
 ** `request`: 수정할 정보 JSON입니다. 파트의 `Content-Type` 은 `application/json` 이어야 하며, 아니면 415 `UNSUPPORTED_MEDIA_TYPE` (C203)이 반환됩니다. 필드 규칙은 <<member-update-profile,프로필 수정>>과 같습니다.
-** `profileImage`: 이미지 파일입니다. 비어 있지 않은 파일을 보내면 업로드 후 그 URL로 프로필 이미지가 변경되고, `request` 파트의 `profileImage` URL은 무시됩니다. 빈 파일이면 파일은 무시되고 `request` 파트의 `profileImage` 값이 적용됩니다.
+** `profileImage`: 이미지 파일입니다. 비어 있지 않은 파일을 보내면 업로드 후 그 URL로 프로필 이미지가 변경되고, `request` 파트의 `profileImage` URL은 무시됩니다. 빈 파일이면 파일은 무시되고 `request` 파트의 `profileImage` 값이 적용됩니다. 프로필 이미지를 바꿔도 이전에 업로드한 이미지 파일은 현재 서버가 지우지 않습니다.
 * 이미지 파일 규칙: 확장자 jpg, jpeg, png, gif (대소문자 무관). 파일 형식은 파트의 `Content-Type` 이 아니라 파일명 확장자로 판단합니다. webp 확장자는 확장자 검사는 통과하지만 현재 서버에서 이미지로 읽지 못해 `IMAGE_UNREADABLE` 이 반환됩니다. 파일이 10MB를 넘으면 413 `PAYLOAD_TOO_LARGE` (C205)가 반환됩니다.
 * 이미지로 인식되지만 내용이 손상된 파일은 500 `IMAGE_SIZE_EXTRACTION_FAILED` (IM401)이 반환될 수 있습니다.
 * 닉네임 10자 초과, `request` 파트의 `profileImage` 형식·길이 오류는 400 `INVALID_INPUT` (C101), multipart 형식 자체가 잘못되면 400 `INVALID_MULTIPART_REQUEST` (C107)입니다.
@@ -168,6 +168,7 @@ include::{snippets}/member/change-member-id/MEMBER_ID_ALREADY_EXISTS/http-respon
 * *인증 필요*: 토큰이 없거나 유효하지 않으면(만료, 탈퇴 회원 포함) 401 `AU201` (<<overview-error-response,공통 에러>> 참고)
 * *남는 데이터*: 작성한 피드, 피드 댓글, 하루 덕담 댓글, 이벤트·콘테스트 참여 기록, 다른 회원에게 보낸 알림, 내가 한 신고(관리자 검토용으로 신고자 정보 없이 보존). 이 데이터를 조회하면 작성자·발신자 정보가 `null` 로 내려가므로(예: 피드의 `author` 는 `null`), '탈퇴한 회원' 표시는 클라이언트에서 처리해야 합니다. 단, 댓글의 `author.nickname` 은 서버가 `탈퇴한 회원` 으로 내려줍니다. API별 표현은 <<overview-empty-values,탈퇴 회원과 빈 값>>을 참고하세요.
 * *삭제되는 데이터*: 좋아요(피드·피드 댓글·하루 덕담 댓글 좋아요, 게시판 즐겨찾기), 취향 설정, 받은 알림, 알림 설정, FCM 토큰, 보유 칭호, 칭호 획득용 활동 집계, 차단 목록(내가 차단한 회원·키워드, 다른 회원이 나를 차단한 기록).
+* 업로드한 프로필 이미지 파일은 현재 탈퇴할 때 지우지 않습니다. 이미 받은 그 이미지 URL은 계속 열릴 수 있습니다.
 * 탈퇴 후 기존 액세스 토큰으로 인증이 필요한 API를 호출하면 401 `AU201`, 리프레시 토큰으로 재발급을 요청하면 404 `MEMBER_NOT_FOUND` (MB001)가 반환됩니다. 204 응답을 받으면 클라이언트에 저장된 토큰을 삭제하세요.
 * 같은 소셜 계정이나 이메일로 다시 가입하면 이전 데이터와 연결되지 않은 새 회원으로 생성되며, <<member-setup-profile,프로필 설정>>부터 다시 진행합니다.
 
