@@ -28,6 +28,7 @@ import com.example.mykku.like.application.port.output.LikeFeedPort
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.role.application.port.output.RoleRepository
 import com.example.mykku.role.domain.vo.RoleId
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -120,6 +121,7 @@ class UpdateFeedUseCaseImpl(
             throw FeedException.feedImageNotFound()
         }
         feedImageRepository.deleteAllByIds(deleteImageIds)
+        log.info(REMOVED_IMAGES_KEPT, imagesToDelete.size, feedId.value, imagesToDelete.map { it.url })
     }
 
     private fun uploadImages(images: List<org.springframework.web.multipart.MultipartFile>): List<ImageUploadResult> {
@@ -171,4 +173,9 @@ class UpdateFeedUseCaseImpl(
 
     private fun countVisibleComments(feedId: FeedId, viewerId: Long?): Int =
         feedCommentRepository.countByFeedId(feedId, blockFilterUseCase.getHiddenMemberIds(viewerId)).toInt()
+
+    companion object {
+        private val log = LoggerFactory.getLogger(UpdateFeedUseCaseImpl::class.java)
+        const val REMOVED_IMAGES_KEPT = "피드 수정으로 빠진 이미지 {}개는 S3에서 지우지 않습니다: feedId={}, urls={}"
+    }
 }
