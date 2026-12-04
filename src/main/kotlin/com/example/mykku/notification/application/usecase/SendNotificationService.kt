@@ -1,5 +1,6 @@
 package com.example.mykku.notification.application.usecase
 
+import com.example.mykku.common.util.AfterCommit
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.notification.application.dto.CreateNotificationCommand
@@ -10,11 +11,10 @@ import com.example.mykku.notification.application.port.output.NotificationReposi
 import com.example.mykku.notification.application.port.output.NotificationSettingRepository
 import com.example.mykku.notification.application.port.output.PushNotificationPort
 import com.example.mykku.notification.domain.entity.Notification
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
-import org.springframework.transaction.support.TransactionSynchronization
-import org.springframework.transaction.support.TransactionSynchronizationManager
 
 @Service
 class SendNotificationService(
@@ -37,10 +37,15 @@ class SendNotificationService(
         val savedNotification = notificationRepository.save(newNotification(command))
 
         val pushMessage = PushMessage.from(command)
-        afterCommit { pushNotificationPort.send(pushMessage) }
+        AfterCommit.run { submitPush(pushMessage) }
 
         val sender = command.senderId?.let { memberRepository.findById(MemberPk.of(it)) }
         return NotificationResult.from(savedNotification, sender?.nickname, sender?.profileImage)
+    }
+
+    private fun submitPush(message: PushMessage) {
+        runCatching { pushNotificationPort.send(message) }
+            .onFailure { log.warn(PUSH_NOT_SUBMITTED, message.receiverId, it.toString()) }
     }
 
     private fun newNotification(command: CreateNotificationCommand): Notification =
@@ -53,10 +58,8 @@ class SendNotificationService(
             relatedResourceType = command.relatedResourceType
         )
 
-    private fun afterCommit(action: () -> Unit) {
-        if (!TransactionSynchronizationManager.isSynchronizationActive()) return action()
-        TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
-            override fun afterCommit() = action()
-        })
+    private companion object {
+        val log = LoggerFactory.getLogger(SendNotificationService::class.java)
+        const val PUSH_NOT_SUBMITTED = "알림은 저장했지만 푸시 발송을 맡기지 못해 건너뜁니다: receiverId={}, error={}"
     }
 }

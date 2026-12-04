@@ -1,5 +1,6 @@
 package com.example.mykku.notification.application.usecase
 
+import ch.qos.logback.classic.Level
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.exception.CommonException
 import com.example.mykku.member.application.port.output.MemberRepository
@@ -17,6 +18,7 @@ import com.example.mykku.notification.domain.entity.NotificationSetting
 import com.example.mykku.notification.domain.vo.NotificationId
 import com.example.mykku.notification.domain.vo.NotificationSettingId
 import com.example.mykku.notification.domain.vo.NotificationType
+import com.example.mykku.util.LogCapture
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -27,11 +29,13 @@ import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
+import org.springframework.core.task.TaskRejectedException
 import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.time.LocalDateTime
@@ -137,6 +141,25 @@ class SendNotificationServiceTest {
         verify(pushNotificationPort, never()).send(any())
         synchronizations.forEach { it.afterCommit() }
         verify(pushNotificationPort).send(PushMessage.from(command))
+    }
+
+    @Test
+    @DisplayName("알림 생성 - 커밋 뒤 푸시 제출이 거절돼도 예외를 내지 않고 receiverId와 원인을 WARN 한 줄로 남긴다")
+    fun `createAndSendNotification - afterCommit에서 send가 TaskRejectedException을 던져도 밖으로 내지 않고 WARN만 남긴다`() {
+        val command = command(NotificationType.FEED_LIKE)
+        stubSettingAndSave(command.type, setting = null)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+        doThrow(TaskRejectedException("실행기 종료됨")).whenever(pushNotificationPort).send(any())
+
+        val synchronizations = inSynchronizedTransaction { sendNotificationService.createAndSendNotification(command) }
+        val warnings = LogCapture(SendNotificationService::class.java).use { logs ->
+            synchronizations.forEach { it.afterCommit() }
+            logs.messages(Level.WARN)
+        }
+
+        assertThat(warnings).containsExactly(
+            "알림은 저장했지만 푸시 발송을 맡기지 못해 건너뜁니다: receiverId=$RECEIVER_ID, error=${TaskRejectedException("실행기 종료됨")}"
+        )
     }
 
     @Test
