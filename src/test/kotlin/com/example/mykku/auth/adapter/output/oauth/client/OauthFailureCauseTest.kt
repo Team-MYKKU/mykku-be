@@ -13,8 +13,8 @@ import com.example.mykku.auth.support.AppleIdTokenFixtures.SIGNING_KEY
 import com.example.mykku.auth.support.OauthProviderFixtures.ACCESS_TOKEN
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.util.LogCapture
-import com.fasterxml.jackson.core.JsonProcessingException
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.core.JacksonException
+import com.example.mykku.config.Jackson2CompatibleDefaults
 import io.jsonwebtoken.ExpiredJwtException
 import io.jsonwebtoken.MalformedJwtException
 import io.jsonwebtoken.security.SignatureException
@@ -170,7 +170,7 @@ class OauthFailureCauseTest {
 
     companion object {
         private const val APPLE_KEYS_URL = "https://appleid.apple.com/auth/keys"
-        private val MAPPER = jacksonObjectMapper()
+        private val MAPPER = Jackson2CompatibleDefaults.jsonMapper()
         private val JWKS = AppleIdTokenFixtures.jwks(KID to SIGNING_KEY)
         private val FETCH = OauthFailureCause.JWKS_FETCH_FAILED
         private val PARSE = OauthFailureCause.JWKS_PARSE_FAILED
@@ -204,7 +204,7 @@ class OauthFailureCauseTest {
             Arguments.of("404", withRawStatus(404), FETCH, HttpClientErrorException::class.java),
             Arguments.of("입출력 실패", withException(IOException("reset")), FETCH, ResourceAccessException::class.java),
             Arguments.of("빈 본문", withSuccess(), FETCH, null),
-            Arguments.of("JSON이 아닌 본문", json("not-json"), PARSE, JsonProcessingException::class.java),
+            Arguments.of("JSON이 아닌 본문", json("not-json"), PARSE, JacksonException::class.java),
             Arguments.of("keys 없는 본문", json("{}"), PARSE, NullPointerException::class.java),
             Arguments.of(
                 "키에 n 없음",

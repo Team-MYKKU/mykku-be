@@ -4,7 +4,7 @@ import com.example.mykku.BaseControllerTest
 import com.example.mykku.auth.application.dto.LoginResult
 import com.example.mykku.auth.application.dto.MemberInfoResult
 import com.example.mykku.common.dto.ApiResponse
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test

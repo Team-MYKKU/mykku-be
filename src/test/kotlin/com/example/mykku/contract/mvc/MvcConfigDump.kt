@@ -19,7 +19,6 @@ import org.springframework.core.Ordered
 import org.springframework.core.SpringVersion
 import org.springframework.core.annotation.AnnotationAwareOrderComparator
 import org.springframework.http.converter.AbstractHttpMessageConverter
-import org.springframework.data.web.ProjectingJackson2HttpMessageConverter
 import org.springframework.data.web.ProjectingJacksonHttpMessageConverter
 import org.springframework.http.converter.HttpMessageConverter
 import org.springframework.http.server.PathContainer
@@ -76,7 +75,7 @@ class MvcConfigDump(private val context: ApplicationContext) {
         }
 
     private fun isTestOnlyConverter(converter: HttpMessageConverter<*>): Boolean =
-        converter is ProjectingJackson2HttpMessageConverter || converter is ProjectingJacksonHttpMessageConverter
+        converter is ProjectingJacksonHttpMessageConverter
 
     private fun typeConverters(): List<String> {
         val mapping = context.getBean("requestMappingHandlerMapping", RequestMappingHandlerMapping::class.java)
@@ -184,7 +183,7 @@ class MvcConfigDump(private val context: ApplicationContext) {
         const val TRAILING_PROBE = "/contract-trailing-slash-probe"
         const val PROBE_CONTROL_FAILED = "뒤 슬래시 프로브의 기준 경로가 자기 자신과 맞지 않습니다"
         const val TEST_ONLY_CONVERTER_NOTE =
-            "테스트 클래스패스 전용 ProjectingJackson2HttpMessageConverter·ProjectingJacksonHttpMessageConverter 제외"
+            "테스트 클래스패스 전용 ProjectingJacksonHttpMessageConverter 제외"
         val SERVER_HEAD_PATHS = listOf("servlet.context-path")
         val ENCODING_PATHS = listOf("charset", "force", "force-request", "force-response")
         val SERVER_PATHS = listOf(

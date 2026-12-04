@@ -1,8 +1,6 @@
 package com.example.mykku.contract.error
 
 import com.example.mykku.auth.exception.AuthException
-import com.fasterxml.jackson.databind.exc.ValueInstantiationException
-import com.fasterxml.jackson.databind.type.TypeFactory
 import jakarta.validation.ConstraintViolationException
 import org.redisson.client.RedisException
 import org.springframework.core.MethodParameter
@@ -29,6 +27,8 @@ import org.springframework.web.multipart.MultipartException
 import org.springframework.web.multipart.support.MissingServletRequestPartException
 import org.springframework.web.servlet.NoHandlerFoundException
 import org.springframework.web.servlet.resource.NoResourceFoundException
+import tools.jackson.databind.exc.ValueInstantiationException
+import tools.jackson.databind.type.TypeFactory
 
 object FrameworkExceptions {
 
@@ -84,7 +84,7 @@ object FrameworkExceptions {
     private fun emptyInput(): MockHttpInputMessage = MockHttpInputMessage(ByteArray(0))
 
     private fun authCauseChain(): HttpMessageNotReadableException {
-        val type = TypeFactory.defaultInstance().constructType(Any::class.java)
+        val type = TypeFactory.createDefaultInstance().constructType(Any::class.java)
         val instantiation = ValueInstantiationException.from(null, PROBE, type, AuthException.mobileLoginNotSupported())
         return HttpMessageNotReadableException(PROBE, instantiation, emptyInput())
     }

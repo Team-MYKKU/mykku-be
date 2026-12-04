@@ -1,6 +1,6 @@
 package com.example.mykku.auth.support
 
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import io.jsonwebtoken.Jwts
 import org.springframework.http.MediaType
 import org.springframework.test.web.client.ResponseCreator

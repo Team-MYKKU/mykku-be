@@ -2,7 +2,7 @@ package com.example.mykku.config
 
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.common.exception.CommonErrorCode
-import com.fasterxml.jackson.databind.ObjectMapper
+import com.example.mykku.util.Jackson2Mappers
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.params.ParameterizedTest
@@ -67,7 +67,7 @@ class TomcatStrictQueryParsingControllerTest : BaseControllerTest() {
 
     private class RawResponse(val status: Int, val body: String) {
 
-        fun code(): String = MAPPER.readTree(body).path("code").asText()
+        fun code(): String = MAPPER.readTree(body).path("code").asString()
 
         companion object {
             fun parse(text: String): RawResponse = RawResponse(
@@ -82,6 +82,6 @@ class TomcatStrictQueryParsingControllerTest : BaseControllerTest() {
         const val COMMENTS_PATH = "/api/v1/daily-messages/1/comments"
         const val CONTESTS_PATH = "/api/v1/contests"
         const val NO_PARAMETER_PATH = "/api/error-codes/domains"
-        val MAPPER = ObjectMapper()
+        val MAPPER = Jackson2Mappers.PLAIN
     }
 }

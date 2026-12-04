@@ -68,8 +68,8 @@ class FrameworkErrorHttpContractTest : BaseControllerTest() {
         val body = ContractJson.parse(ContractJson.decodeUtf8(response.asByteArray()))
 
         assertThat(response.statusCode).isEqualTo(400)
-        assertThat(body.path("code").asText()).isEqualTo("C101")
-        assertThat(body.path("message").asText()).isIn(joinedPermutations(messages))
+        assertThat(body.path("code").asString()).isEqualTo("C101")
+        assertThat(body.path("message").asString()).isIn(joinedPermutations(messages))
     }
 
     private fun joinedPermutations(messages: List<String>): List<String> {

@@ -1,7 +1,7 @@
 package com.example.mykku.auth.support
 
 import com.example.mykku.member.domain.vo.SocialProvider
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import io.jsonwebtoken.Jwts
 import java.math.BigInteger
 import java.net.URI

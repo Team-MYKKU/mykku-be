@@ -7,8 +7,6 @@ import com.fasterxml.jackson.annotation.JsonFormat
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.fasterxml.jackson.annotation.JsonSetter
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.introspect.BeanPropertyDefinition
 import jakarta.validation.Validator
 import jakarta.validation.metadata.BeanDescriptor
 import jakarta.validation.metadata.PropertyDescriptor
@@ -16,6 +14,8 @@ import org.springframework.beans.BeanUtils
 import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.format.annotation.NumberFormat
 import org.springframework.web.bind.annotation.BindParam
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.introspect.BeanPropertyDefinition
 import kotlin.reflect.KClass
 import kotlin.reflect.KParameter
 import kotlin.reflect.KType
@@ -168,7 +168,7 @@ class RequestSchemaWriter(private val mapper: ObjectMapper, private val validato
     }
 
     private fun jacksonProperties(klass: KClass<*>): List<BeanPropertyDefinition> =
-        mapper.deserializationConfig.introspect(mapper.constructType(klass.java)).findProperties()
+        mapper._deserializationContext().introspectBeanDescription(mapper.constructType(klass.java)).findProperties()
 
     private fun bindName(parameter: KParameter): String =
         parameter.annotations.filterIsInstance<BindParam>().firstOrNull()?.value ?: parameter.name.orEmpty()

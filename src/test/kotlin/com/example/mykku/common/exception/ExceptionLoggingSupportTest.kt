@@ -9,8 +9,8 @@ import com.example.mykku.auth.exception.AuthException
 import com.example.mykku.common.logging.RequestLogContext
 import com.example.mykku.email.EmailAuthController
 import com.example.mykku.email.dto.SignupRequest
-import com.fasterxml.jackson.core.JsonParseException
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.core.exc.StreamReadException
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -145,7 +145,7 @@ class ExceptionLoggingSupportTest {
 
     @Test
     fun `깨진 JSON은 파서 메시지의 토큰 조각 없이 원인 예외 클래스명만 기록한다`() {
-        val cause = assertThrows<JsonParseException> { jacksonObjectMapper().readTree(BROKEN_JSON) }
+        val cause = assertThrows<StreamReadException> { jacksonObjectMapper().readTree(BROKEN_JSON) }
         val message = "JSON parse error: ${cause.originalMessage}"
         val exception = HttpMessageNotReadableException(message, cause, emptyBody())
 
@@ -154,7 +154,7 @@ class ExceptionLoggingSupportTest {
         val event = appender.list.single()
         assertThat(event.level).isEqualTo(Level.WARN)
         assertThat(event.formattedMessage)
-            .isEqualTo("HttpMessageNotReadableException: cause=JsonParseException")
+            .isEqualTo("HttpMessageNotReadableException: cause=StreamReadException")
         assertThat(cause.originalMessage).contains(BROKEN_TOKEN)
     }
 

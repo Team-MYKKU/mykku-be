@@ -1,15 +1,15 @@
 package com.example.mykku.contract.support
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.node.ObjectNode
-import com.fasterxml.jackson.databind.node.TextNode
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.node.ObjectNode
+import tools.jackson.databind.node.StringNode
 
 class JsonMask(
     val path: String,
     private val replacement: (JsonNode) -> String
 ) {
     fun replace(slot: JsonSlot) {
-        slot.replace(TextNode(replacement(slot.value)))
+        slot.replace(StringNode(replacement(slot.value)))
     }
 }
 

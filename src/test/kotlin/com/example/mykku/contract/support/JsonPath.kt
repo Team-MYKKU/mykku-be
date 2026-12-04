@@ -1,8 +1,8 @@
 package com.example.mykku.contract.support
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.node.ArrayNode
-import com.fasterxml.jackson.databind.node.ObjectNode
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.node.ArrayNode
+import tools.jackson.databind.node.ObjectNode
 
 class JsonSlot(private val container: JsonNode, private val key: String) {
 
@@ -47,7 +47,7 @@ object JsonPath {
 
     private fun keys(node: JsonNode, segment: String, path: String): List<String> = when {
         segment == WILDCARD && node.isArray -> node.indices().map { it.toString() }
-        segment == WILDCARD && node.isObject -> node.fieldNames().asSequence().toList()
+        segment == WILDCARD && node.isObject -> node.propertyNames().toList()
         node.isArray && segment.toIntOrNull() in node.indices() -> listOf(segment)
         node.isObject && node.has(segment) -> listOf(segment)
         else -> throw missing(path)

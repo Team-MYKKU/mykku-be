@@ -3,16 +3,16 @@ package com.example.mykku.contract.jackson
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.contract.support.ContractJson
 import com.example.mykku.contract.support.JsonRules
-import com.fasterxml.jackson.databind.JsonNode
 import org.springframework.core.ResolvableType
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
 import org.springframework.http.MediaType
 import org.springframework.http.converter.HttpMessageNotReadableException
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter
 import org.springframework.mock.http.MockHttpInputMessage
 import org.springframework.mock.http.MockHttpOutputMessage
+import tools.jackson.databind.JsonNode
 import java.lang.reflect.Type
 import java.math.BigDecimal
 import java.nio.charset.StandardCharsets.UTF_8
@@ -25,19 +25,19 @@ class SerializationProbe(
     private val type: Type,
     private val rules: JsonRules = JsonRules()
 ) {
-    fun serialize(converter: MappingJackson2HttpMessageConverter): JsonNode {
+    fun serialize(converter: JacksonJsonHttpMessageConverter): JsonNode {
         val message = MockHttpOutputMessage()
-        converter.write(value, type, MediaType.APPLICATION_JSON, message)
+        converter.write(value, ResolvableType.forType(type), MediaType.APPLICATION_JSON, message, null)
         return ContractJson.parse(ContractJson.render(message.bodyAsBytes, rules))
     }
 }
 
 class DeserializationProbe(private val name: String, private val json: String, private val type: Class<*>) {
 
-    fun describe(converter: MappingJackson2HttpMessageConverter): String = "$name: $json -> ${result(converter)}"
+    fun describe(converter: JacksonJsonHttpMessageConverter): String = "$name: $json -> ${result(converter)}"
 
-    private fun result(converter: MappingJackson2HttpMessageConverter): String = try {
-        "값 ${converter.read(type, null, input())}"
+    private fun result(converter: JacksonJsonHttpMessageConverter): String = try {
+        "값 ${converter.read(ResolvableType.forClass(type), input(), null)}"
     } catch (exception: HttpMessageNotReadableException) {
         "오류 ${generateSequence<Throwable>(exception) { it.cause }.joinToString(" <- ") { it.javaClass.simpleName }}"
     }

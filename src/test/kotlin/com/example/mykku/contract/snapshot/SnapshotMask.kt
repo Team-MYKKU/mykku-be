@@ -2,7 +2,7 @@ package com.example.mykku.contract.snapshot
 
 import com.example.mykku.contract.support.ContractViolationError
 import com.example.mykku.contract.support.JsonMask
-import com.fasterxml.jackson.databind.JsonNode
+import tools.jackson.databind.JsonNode
 import java.time.Duration
 import java.time.LocalDateTime
 
@@ -17,7 +17,7 @@ class SnapshotMask(val path: String, private val token: (String, SnapshotClock) 
     fun bind(clock: SnapshotClock): JsonMask = JsonMask(path) { token(textOf(it), clock) }
 
     private fun textOf(node: JsonNode): String =
-        node.textValue() ?: throw MaskViolation.of(path, "문자열이 아닙니다", node.toString())
+        node.takeIf { it.isString }?.stringValue() ?: throw MaskViolation.of(path, "문자열이 아닙니다", node.toString())
 
     companion object {
         fun jvmTime(path: String) = SnapshotMask(path) { text, clock -> ServerTime.token(path, text, clock.jvmNow()) }

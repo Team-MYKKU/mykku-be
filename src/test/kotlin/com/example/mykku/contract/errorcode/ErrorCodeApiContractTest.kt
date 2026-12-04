@@ -2,7 +2,7 @@ package com.example.mykku.contract.errorcode
 
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.contract.support.HttpSnapshot
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import com.example.mykku.util.Jackson2Mappers
 import io.restassured.RestAssured
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
@@ -14,7 +14,7 @@ import org.junit.jupiter.params.provider.MethodSource
 @DisplayName("에러 코드 조회 API 계약")
 class ErrorCodeApiContractTest : BaseControllerTest() {
 
-    private val objectMapper = jacksonObjectMapper()
+    private val objectMapper = Jackson2Mappers.KOTLIN
 
     @ParameterizedTest(name = "{1}")
     @MethodSource("requests")
@@ -34,9 +34,9 @@ class ErrorCodeApiContractTest : BaseControllerTest() {
         assertThat(domainKeys()).containsExactlyElementsOf(DOMAINS.sorted())
     }
 
-    private fun codesOf(path: String): List<String> = dataOf(path).map { it.path("code").asText() }
+    private fun codesOf(path: String): List<String> = dataOf(path).values().map { it.path("code").asString() }
 
-    private fun domainKeys(): List<String> = dataOf("/api/error-codes/domains").map { it.asText() }
+    private fun domainKeys(): List<String> = dataOf("/api/error-codes/domains").values().map { it.asString() }
 
     private fun dataOf(path: String) = objectMapper.readTree(RestAssured.given().get(path).asByteArray()).path("data")
 

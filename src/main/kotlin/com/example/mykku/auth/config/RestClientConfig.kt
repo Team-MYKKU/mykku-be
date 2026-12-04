@@ -1,9 +1,10 @@
 package com.example.mykku.auth.config
 
+import com.example.mykku.config.Jackson2CompatibleDefaults
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.client.JdkClientHttpRequestFactory
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter
 import org.springframework.web.client.RestClient
 import java.net.http.HttpClient
 import java.time.Duration
@@ -16,7 +17,8 @@ class RestClientConfig {
         return RestClient.builder()
             .requestFactory(oauthRequestFactory(OAUTH_CONNECT_TIMEOUT, OAUTH_READ_TIMEOUT))
             .configureMessageConverters { converters ->
-                converters.registerDefaults().withJsonConverter(MappingJackson2HttpMessageConverter())
+                converters.registerDefaults()
+                    .withJsonConverter(JacksonJsonHttpMessageConverter(Jackson2CompatibleDefaults.jsonMapper()))
             }
             .build()
     }

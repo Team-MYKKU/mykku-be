@@ -18,7 +18,7 @@ import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntit
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
-import com.fasterxml.jackson.databind.ObjectMapper
+import com.example.mykku.util.Jackson2Mappers
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import org.assertj.core.api.Assertions.assertThat
@@ -72,7 +72,7 @@ class FeedControllerTest : BaseControllerTest() {
             boardId = board.id!!,
             tags = listOf("tag1", "tag2")
         )
-        val objectMapper = ObjectMapper()
+        val objectMapper = Jackson2Mappers.PLAIN
         val requestJson = objectMapper.writeValueAsString(request)
 
         // when & then
@@ -105,7 +105,7 @@ class FeedControllerTest : BaseControllerTest() {
             tags = listOf("tag1", "tag2")
         )
 
-        val objectMapper = ObjectMapper()
+        val objectMapper = Jackson2Mappers.PLAIN
         val requestJson = objectMapper.writeValueAsString(request)
 
         // when & then
@@ -149,7 +149,7 @@ class FeedControllerTest : BaseControllerTest() {
             boardId = board.id!!,
             tags = listOf("tag1", "tag2")
         )
-        val requestJson = ObjectMapper().writeValueAsString(request)
+        val requestJson = Jackson2Mappers.PLAIN.writeValueAsString(request)
 
         // when & then
         RestAssured.given()
@@ -191,7 +191,7 @@ class FeedControllerTest : BaseControllerTest() {
             boardId = board.id!!,
             tags = listOf("tag1", "tag2")
         )
-        val requestJson = ObjectMapper().writeValueAsString(request)
+        val requestJson = Jackson2Mappers.PLAIN.writeValueAsString(request)
 
         // when & then
         RestAssured.given()
@@ -465,7 +465,7 @@ class FeedControllerTest : BaseControllerTest() {
         RestAssured.given()
             .headers(createAuthHeaders(author.id))
             .contentType(ContentType.MULTIPART)
-            .multiPart("request", ObjectMapper().writeValueAsString(request), "application/json")
+            .multiPart("request", Jackson2Mappers.PLAIN.writeValueAsString(request), "application/json")
             .`when`()
             .patch("/api/v1/feeds/{feedId}", feed.id)
             .then()

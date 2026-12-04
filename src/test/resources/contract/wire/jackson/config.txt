@@ -1,32 +1,29 @@
 # 라이브러리 버전
-jackson-core 2.21.8
-jackson-databind 2.21.8
-jackson-module-kotlin 2.21.8
-jackson-datatype-jsr310 2.21.8
-jackson-datatype-jdk8 2.21.8
-jackson-module-parameter-names 2.21.8
+jackson-core 3.1.8
+jackson-databind 3.1.8
+jackson-module-kotlin 3.1.8
+jackson-datatype-jsr310 jackson-databind 3.1.8에 포함
+jackson-datatype-jdk8 jackson-databind 3.1.8에 포함
+jackson-module-parameter-names jackson-databind 3.1.8에 포함
 
 # 등록 모듈
 Spring Data Geo Mixins
-com.fasterxml.jackson.datatype.jdk8.Jdk8Module
-com.fasterxml.jackson.module.kotlin.KotlinModule
-jackson-datatype-jsr310
-jackson-module-parameter-names
-org.springframework.boot.jackson2.JsonComponentModule
-org.springframework.boot.jackson2.JsonMixinModule
-org.springframework.data.web.config.SpringDataJacksonConfiguration$PageModule
+org.springframework.boot.jackson.JacksonComponentModule
+org.springframework.boot.jackson.JacksonMixinModule
+org.springframework.data.web.config.SpringDataJackson3Configuration$PageModule
+tools.jackson.module.kotlin.KotlinModule
 
 # 포함 규칙·명명·날짜
 default-property-inclusion=JsonInclude.Value(value=USE_DEFAULTS,content=USE_DEFAULTS)
 property-naming-strategy=null
-date-format=com.fasterxml.jackson.databind.util.StdDateFormat
+date-format=tools.jackson.databind.util.StdDateFormat
 time-zone=UTC
 explicit-time-zone=false
-serialization-visibility=[Visibility: getter=PUBLIC_ONLY,isGetter=PUBLIC_ONLY,setter=ANY,creator=ANY,field=PUBLIC_ONLY]
-deserialization-visibility=[Visibility: getter=PUBLIC_ONLY,isGetter=PUBLIC_ONLY,setter=ANY,creator=ANY,field=PUBLIC_ONLY]
+serialization-visibility=[Visibility: field=PUBLIC_ONLY,getter=PUBLIC_ONLY,isGetter=PUBLIC_ONLY,setter=ANY,creator=ANY,scalarConstructor=ANY]
+deserialization-visibility=[Visibility: field=PUBLIC_ONLY,getter=PUBLIC_ONLY,isGetter=PUBLIC_ONLY,setter=ANY,creator=ANY,scalarConstructor=ANY]
 default-setter-info=JsonSetter.Value(valueNulls=DEFAULT,contentNulls=DEFAULT)
 default-mergeable=null
-annotation-introspectors=[com.fasterxml.jackson.module.kotlin.KotlinAnnotationIntrospector, com.fasterxml.jackson.module.paramnames.ParameterNamesAnnotationIntrospector, com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector, com.fasterxml.jackson.module.kotlin.KotlinNamesAnnotationIntrospector]
+annotation-introspectors=[tools.jackson.module.kotlin.KotlinAnnotationIntrospector, tools.jackson.databind.introspect.JacksonAnnotationIntrospector, tools.jackson.module.kotlin.KotlinNamesAnnotationIntrospector]
 
 # SerializationFeature
 WRAP_ROOT_VALUE=false
@@ -47,7 +44,7 @@ WRITE_CHAR_ARRAYS_AS_JSON_ARRAYS=false
 WRITE_ENUMS_USING_TO_STRING=false
 WRITE_ENUMS_USING_INDEX=false
 WRITE_ENUM_KEYS_USING_INDEX=false
-WRITE_NULL_MAP_VALUES=true
+WRITE_NULL_MAP_VALUES=없음(Jackson 3)
 WRITE_EMPTY_JSON_ARRAYS=true
 WRITE_SINGLE_ELEM_ARRAYS_UNWRAPPED=false
 WRITE_BIGDECIMAL_AS_PLAIN=false
@@ -56,6 +53,7 @@ ORDER_MAP_ENTRIES_BY_KEYS=false
 FAIL_ON_ORDER_MAP_BY_INCOMPARABLE_KEY=true
 EAGER_SERIALIZER_FETCH=true
 USE_EQUALITY_FOR_OBJECT_ID=false
+SerializationFeature.APPLY_JSON_INCLUDE_FOR_CONTAINERS=false
 
 # DeserializationFeature
 USE_BIG_DECIMAL_FOR_FLOATS=false
@@ -89,16 +87,19 @@ READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE=false
 READ_DATE_TIMESTAMPS_AS_NANOSECONDS=true
 ADJUST_DATES_TO_CONTEXT_TIME_ZONE=true
 EAGER_DESERIALIZER_FETCH=true
+DeserializationFeature.USE_NULL_FOR_MISSING_REFERENCE_VALUES=false
+DeserializationFeature.USE_NULL_FOR_EMPTY_UNWRAPPED=false
+DeserializationFeature.IGNORE_ABSTRACT_TYPES_FOR_DEDUCTION=true
 
 # MapperFeature
 USE_ANNOTATIONS=true
 USE_GETTERS_AS_SETTERS=true
 PROPAGATE_TRANSIENT_MARKER=false
-AUTO_DETECT_CREATORS=true
-AUTO_DETECT_FIELDS=true
-AUTO_DETECT_GETTERS=true
-AUTO_DETECT_IS_GETTERS=true
-AUTO_DETECT_SETTERS=true
+AUTO_DETECT_CREATORS=없음(Jackson 3)
+AUTO_DETECT_FIELDS=없음(Jackson 3)
+AUTO_DETECT_GETTERS=없음(Jackson 3)
+AUTO_DETECT_IS_GETTERS=없음(Jackson 3)
+AUTO_DETECT_SETTERS=없음(Jackson 3)
 REQUIRE_SETTERS_FOR_GETTERS=false
 ALLOW_FINAL_FIELDS_AS_MUTATORS=true
 INFER_PROPERTY_MUTATORS=true
@@ -115,21 +116,24 @@ REQUIRE_TYPE_ID_FOR_SUBTYPES=true
 DEFAULT_VIEW_INCLUSION=false
 SORT_PROPERTIES_ALPHABETICALLY=false
 SORT_CREATOR_PROPERTIES_FIRST=true
-SORT_CREATOR_PROPERTIES_BY_DECLARATION_ORDER=false
+SORT_CREATOR_PROPERTIES_BY_DECLARATION_ORDER=없음(Jackson 3)
 ACCEPT_CASE_INSENSITIVE_PROPERTIES=false
 ACCEPT_CASE_INSENSITIVE_ENUMS=false
 ACCEPT_CASE_INSENSITIVE_VALUES=false
 USE_WRAPPER_NAME_AS_PROPERTY_NAME=false
-USE_STD_BEAN_NAMING=false
+USE_STD_BEAN_NAMING=없음(Jackson 3)
 ALLOW_EXPLICIT_PROPERTY_RENAMING=false
 FIX_FIELD_NAME_UPPER_CASE_PREFIX=false
 ALLOW_COERCION_OF_SCALARS=true
-IGNORE_DUPLICATE_MODULE_REGISTRATIONS=true
+IGNORE_DUPLICATE_MODULE_REGISTRATIONS=없음(Jackson 3)
 IGNORE_MERGE_FOR_UNMERGEABLE=true
-BLOCK_UNSAFE_POLYMORPHIC_BASE_TYPES=false
+BLOCK_UNSAFE_POLYMORPHIC_BASE_TYPES=없음(Jackson 3)
 APPLY_DEFAULT_VALUES=true
-REQUIRE_HANDLERS_FOR_JAVA8_OPTIONALS=true
-REQUIRE_HANDLERS_FOR_JAVA8_TIMES=true
+REQUIRE_HANDLERS_FOR_JAVA8_OPTIONALS=없음(Jackson 3)
+REQUIRE_HANDLERS_FOR_JAVA8_TIMES=없음(Jackson 3)
+MapperFeature.INFER_RECORD_GETTERS_FROM_COMPONENTS_ONLY=false
+MapperFeature.DETECT_PARAMETER_NAMES=true
+MapperFeature.WRAPPERS_DEFAULT_TO_NULL=false
 
 # JsonParser.Feature(실제 파서)
 AUTO_CLOSE_SOURCE=true
@@ -171,10 +175,10 @@ ESCAPE_FORWARD_SLASHES=false
 COMBINE_UNICODE_SURROGATES_IN_UTF8=false
 
 # JsonFactory.Feature
-INTERN_FIELD_NAMES=true
+INTERN_FIELD_NAMES=false
 CANONICALIZE_FIELD_NAMES=true
 FAIL_ON_SYMBOL_HASH_OVERFLOW=true
-USE_THREAD_LOCAL_FOR_BUFFER_RECYCLING=true
+USE_THREAD_LOCAL_FOR_BUFFER_RECYCLING=없음(Jackson 3)
 CHARSET_DETECTION=true
 
 # DatatypeFeature
@@ -186,6 +190,13 @@ JsonNodeFeature.WRITE_PROPERTIES_SORTED=false
 JsonNodeFeature.STRIP_TRAILING_BIGDECIMAL_ZEROES=true
 JsonNodeFeature.FAIL_ON_NAN_TO_BIG_DECIMAL_COERCION=false
 JsonNodeFeature.USE_BIG_DECIMAL_FOR_FLOATS=false
+DateTimeFeature.ALWAYS_ALLOW_STRINGIFIED_DATE_TIMESTAMPS=false
+DateTimeFeature.NORMALIZE_DESERIALIZED_ZONE_ID=true
+DateTimeFeature.ONE_BASED_MONTHS=false
+DateTimeFeature.TRUNCATE_TO_MSECS_ON_READ=false
+DateTimeFeature.TRUNCATE_TO_MSECS_ON_WRITE=false
+DateTimeFeature.USE_TIME_ZONE_FOR_LENIENT_DATE_PARSING=false
+DateTimeFeature.WRITE_UTC_AS_OFFSET=true
 
 # 강제 변환(LogicalType × 입력 형태)
 Array: Array=TryConvert Object=TryConvert Integer=TryConvert Float=TryConvert Boolean=TryConvert String=TryConvert Binary=TryConvert EmptyArray=Fail EmptyObject=TryConvert EmptyString=Fail

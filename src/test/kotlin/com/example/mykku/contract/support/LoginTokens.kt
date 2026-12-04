@@ -1,9 +1,9 @@
 package com.example.mykku.contract.support
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import com.example.mykku.util.Jackson2Mappers
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
+import tools.jackson.databind.JsonNode
 
 data class IssuedTokens(val accessToken: String, val refreshToken: String)
 
@@ -11,7 +11,7 @@ object LoginTokens {
 
     private const val EMAIL_LOGIN_PATH = "/api/v1/email-auth/login"
 
-    private val objectMapper = jacksonObjectMapper()
+    private val objectMapper = Jackson2Mappers.KOTLIN
 
     fun emailLogin(email: String, password: String): IssuedTokens {
         val response = RestAssured.given()
@@ -30,10 +30,10 @@ object LoginTokens {
 
     private fun requiredText(data: JsonNode, field: String): String {
         val value = data.path(field)
-        if (!value.isTextual || value.asText().isBlank()) {
-            val fields = data.fieldNames().asSequence().toList()
+        if (!value.isString || value.asString().isBlank()) {
+            val fields = data.propertyNames().toList()
             throw AssertionError("이메일 로그인 응답에 data.$field 문자열이 없습니다. data 필드: $fields")
         }
-        return value.asText()
+        return value.asString()
     }
 }

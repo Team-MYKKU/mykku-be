@@ -1,16 +1,10 @@
 package com.example.mykku.contract.schema
 
+import com.example.mykku.util.Jackson2Mappers
 import com.fasterxml.jackson.annotation.JsonFormat
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
-import com.fasterxml.jackson.core.type.TypeReference
-import com.fasterxml.jackson.databind.MapperFeature
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.SerializationFeature
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.jacksonMapperBuilder
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import jakarta.validation.GroupSequence
 import jakarta.validation.Valid
 import jakarta.validation.Validation
@@ -24,14 +18,16 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
+import tools.jackson.core.type.TypeReference
+import tools.jackson.databind.MapperFeature
+import tools.jackson.databind.ObjectMapper
 import java.time.LocalDateTime
 import kotlin.reflect.typeOf
 
 @DisplayName("스키마 덤프 작성기")
 class SchemaWritersTest {
 
-    private val mapper: ObjectMapper = jacksonObjectMapper().registerModule(JavaTimeModule())
-        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+    private val mapper: ObjectMapper = Jackson2Mappers.KOTLIN_ISO_DATES
 
     private val validator = Validation.buildDefaultValidatorFactory().validator
 
@@ -50,7 +46,9 @@ class SchemaWritersTest {
 
     @Test
     fun `Page는 PageImpl의 직렬화기로 보고 프로퍼티를 이름순으로 적으며 Java 타입의 nullable 열은 비운다`() {
-        val pageMapper = jacksonObjectMapper().addMixIn(PageImpl::class.java, PageImplWithoutPageable::class.java)
+        val pageMapper = Jackson2Mappers.kotlinBuilder()
+            .addMixIn(PageImpl::class.java, PageImplWithoutPageable::class.java)
+            .build()
         val type = pageMapper.typeFactory.constructType(object : TypeReference<HolderProbe<Page<String>>>() {})
         val lines = ResponseSchemaWriter(pageMapper).lines(type, typeOf<HolderProbe<Page<String>>>())
         val pageProperties = lines.filter { it.matches(PAGE_PROPERTY) }.map { it.split(' ')[0] }
@@ -113,7 +111,7 @@ class SchemaWritersTest {
 
     @Test
     fun `Jackson이 소문자 enum을 받으면 요청 필드에 표시하고 값 클래스는 내부 값 타입으로 적는다`() {
-        val lenient = jacksonMapperBuilder().enable(MapperFeature.ACCEPT_CASE_INSENSITIVE_ENUMS).build()
+        val lenient = Jackson2Mappers.kotlinBuilder().enable(MapperFeature.ACCEPT_CASE_INSENSITIVE_ENUMS).build()
         val lines = RequestSchemaWriter(lenient, validator).render(target<EnumAndValueProbe>(validated = true)).lines()
         val level = lines.single { it.startsWith("level ") }
 
@@ -158,8 +156,9 @@ class SchemaWritersTest {
 
     @Test
     fun `타입별 포함 규칙 재정의는 직렬화기처럼 선언 타입과 접근자 타입 기준으로 적는다`() {
-        val overriding = jacksonObjectMapper()
-        overriding.configOverride(List::class.java).setIncludeAsProperty(NON_EMPTY)
+        val overriding = Jackson2Mappers.kotlinBuilder()
+            .withConfigOverride(List::class.java) { it.setIncludeAsProperty(NON_EMPTY) }
+            .build()
         val holder = overriding.typeFactory.constructType(object : TypeReference<HolderProbe<List<String>>>() {})
         val generic = ResponseSchemaWriter(overriding).lines(holder, typeOf<HolderProbe<List<String>>>())
         val listType = overriding.constructType(ListProbe::class.java)

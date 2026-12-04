@@ -1,14 +1,14 @@
 package com.example.mykku.contract.support
 
-import com.fasterxml.jackson.core.JsonProcessingException
-import com.fasterxml.jackson.core.StreamReadFeature
-import com.fasterxml.jackson.core.util.DefaultIndenter
-import com.fasterxml.jackson.core.util.DefaultPrettyPrinter
-import com.fasterxml.jackson.databind.DeserializationFeature
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectWriter
-import com.fasterxml.jackson.databind.cfg.JsonNodeFeature
-import com.fasterxml.jackson.databind.json.JsonMapper
+import tools.jackson.core.JacksonException
+import tools.jackson.core.StreamReadFeature
+import tools.jackson.core.util.DefaultIndenter
+import tools.jackson.core.util.DefaultPrettyPrinter
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectWriter
+import tools.jackson.databind.cfg.JsonNodeFeature
+import tools.jackson.databind.json.JsonMapper
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
@@ -27,8 +27,8 @@ object ContractJson {
 
     private val compactWriter: ObjectWriter = JsonMapper.builder().build().writer()
 
-    private val prettyWriter: ObjectWriter = JsonMapper.builder().build()
-        .writer(DefaultPrettyPrinter().withObjectIndenter(DefaultIndenter("  ", "\n")))
+    private val prettyWriter: ObjectWriter = JsonMapper.builder().build().writer()
+        .with(DefaultPrettyPrinter().withObjectIndenter(DefaultIndenter("  ", "\n")))
 
     fun render(body: ByteArray, rules: JsonRules = JsonRules()): String {
         val text = decodeUtf8(body)
@@ -40,7 +40,7 @@ object ContractJson {
 
     fun parse(text: String): JsonNode = try {
         reader.readTree(text)
-    } catch (exception: JsonProcessingException) {
+    } catch (exception: JacksonException) {
         throw ContractViolationError("[API 계약 위반] JSON으로 읽을 수 없습니다(중복 키 포함): ${exception.message}", exception)
     }
 

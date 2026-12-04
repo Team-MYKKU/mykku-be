@@ -3,8 +3,6 @@ package com.example.mykku.util
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.auth.application.port.output.TokenProvider
 import com.example.mykku.auth.config.JwtProperties
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
 import io.jsonwebtoken.ExpiredJwtException
 import io.jsonwebtoken.Jwts
 import io.jsonwebtoken.security.Keys
@@ -14,6 +12,7 @@ import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import tools.jackson.databind.JsonNode
 import java.time.Instant
 import java.util.Base64
 
@@ -26,7 +25,7 @@ class JwtTestTokensTest : BaseControllerTest() {
     @Autowired
     private lateinit var jwtProperties: JwtProperties
 
-    private val objectMapper = ObjectMapper()
+    private val objectMapper = Jackson2Mappers.PLAIN
 
     @Test
     fun `getBearerToken과 createAuthHeaders는 운영 TokenProvider가 받는 액세스 토큰을 Bearer 형식으로 준다`() {
@@ -93,16 +92,16 @@ class JwtTestTokensTest : BaseControllerTest() {
 
     private fun assertAccessClaims(payload: JsonNode, lifetimeSeconds: Long) {
         assertThat(claimNamesOf(payload)).containsExactly("sub", "email", "tokenType", "iat", "exp")
-        assertThat(payload["sub"].asText()).isEqualTo(MEMBER_PK.toString())
-        assertThat(payload["email"].asText()).isEqualTo(JwtTestTokens.DEFAULT_EMAIL)
-        assertThat(payload["tokenType"].asText()).isEqualTo("access")
+        assertThat(payload["sub"].asString()).isEqualTo(MEMBER_PK.toString())
+        assertThat(payload["email"].asString()).isEqualTo(JwtTestTokens.DEFAULT_EMAIL)
+        assertThat(payload["tokenType"].asString()).isEqualTo("access")
         assertThat(payload["exp"].asLong() - payload["iat"].asLong()).isEqualTo(lifetimeSeconds)
     }
 
     private fun assertRefreshClaims(payload: JsonNode, lifetimeSeconds: Long) {
         assertThat(claimNamesOf(payload)).containsExactly("sub", "tokenType", "iat", "exp")
-        assertThat(payload["sub"].asText()).isEqualTo(MEMBER_PK.toString())
-        assertThat(payload["tokenType"].asText()).isEqualTo("refresh")
+        assertThat(payload["sub"].asString()).isEqualTo(MEMBER_PK.toString())
+        assertThat(payload["tokenType"].asString()).isEqualTo("refresh")
         assertThat(payload["exp"].asLong() - payload["iat"].asLong()).isEqualTo(lifetimeSeconds)
     }
 
@@ -120,7 +119,7 @@ class JwtTestTokensTest : BaseControllerTest() {
     private fun expectedAlgorithm(): String =
         "HS" + serverKey().algorithm.removePrefix("HmacSHA")
 
-    private fun claimNamesOf(payload: JsonNode): List<String> = payload.fieldNames().asSequence().toList()
+    private fun claimNamesOf(payload: JsonNode): List<String> = payload.propertyNames().toList()
 
     private fun headerOf(token: String): JsonNode = decode(token.split('.')[0])
 

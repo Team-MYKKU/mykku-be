@@ -3,8 +3,8 @@ package com.example.mykku.auth.adapter.output.oauth.audience
 import com.example.mykku.auth.config.OauthAudienceProperties
 import com.example.mykku.auth.config.RestClientConfig
 import com.example.mykku.member.domain.vo.SocialProvider
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
@@ -64,7 +64,7 @@ class OauthAudienceLookup(
         return AudienceLookup.Issued(claims)
     }
 
-    private fun scalarText(node: JsonNode?): String? = node?.takeIf { it.isTextual || it.isNumber }?.asText()
+    private fun scalarText(node: JsonNode?): String? = node?.takeIf { it.isString || it.isNumber }?.asString()
 
     private fun requestFactory(properties: OauthAudienceProperties) =
         RestClientConfig.oauthRequestFactory(properties.effectiveConnectTimeout(), properties.effectiveReadTimeout())

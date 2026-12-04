@@ -4,7 +4,7 @@ import com.example.mykku.auth.config.RestClientConfig
 import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.auth.exception.AuthException
 import com.example.mykku.member.domain.vo.SocialProvider
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import com.example.mykku.util.Jackson2Mappers
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
@@ -204,7 +204,7 @@ class OauthClientErrorMappingTest {
         private const val KAKAO_PROPERTIES_IMAGE = "https://k.kakaocdn.net/properties.png"
         private const val KAKAO_ACCOUNT_IMAGE = "https://k.kakaocdn.net/account.png"
         private const val NAVER_IMAGE = "https://phinf.pstatic.net/naver-1.png"
-        private val MAPPER = jacksonObjectMapper()
+        private val MAPPER = Jackson2Mappers.KOTLIN
         private val USER_INFO_URLS = mapOf(
             SocialProvider.GOOGLE to "https://www.googleapis.com/oauth2/v2/userinfo",
             SocialProvider.KAKAO to "https://kapi.kakao.com/v2/user/me",

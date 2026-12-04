@@ -61,7 +61,7 @@ class HandlerMappingLines(private val context: ApplicationContext) {
     private fun orderOf(bean: Any): String = (bean as? Ordered)?.order?.toString() ?: "-"
 
     private companion object {
-        val ACTUATOR_PACKAGES = listOf("org.springframework.boot.actuate.", "org.springframework.boot.webmvc.actuate.")
+        val ACTUATOR_PACKAGES = listOf("org.springframework.boot.webmvc.actuate.")
         const val NO_ROUTES = "(없음)"
         val EXCLUDED_PATTERNS = listOf("/actuator", "/docs")
     }

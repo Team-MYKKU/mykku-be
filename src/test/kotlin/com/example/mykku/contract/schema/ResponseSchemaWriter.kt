@@ -2,16 +2,16 @@ package com.example.mykku.contract.schema
 
 import com.fasterxml.jackson.annotation.JsonFormat
 import com.fasterxml.jackson.annotation.JsonInclude
-import com.fasterxml.jackson.databind.BeanProperty
-import com.fasterxml.jackson.databind.JavaType
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.SerializerProvider
-import com.fasterxml.jackson.databind.jsonFormatVisitors.JsonFormatVisitable
-import com.fasterxml.jackson.databind.type.TypeFactory
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Sort
+import tools.jackson.databind.BeanProperty
+import tools.jackson.databind.JavaType
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.SerializationContext
+import tools.jackson.databind.jsonFormatVisitors.JsonFormatVisitable
+import tools.jackson.databind.type.TypeFactory
 import kotlin.reflect.KType
 import kotlin.reflect.KTypeParameter
 
@@ -26,7 +26,7 @@ data class SchemaTarget(
 
 class ResponseSchemaWriter(private val mapper: ObjectMapper) {
 
-    private val provider: SerializerProvider = mapper.serializerProviderInstance
+    private val provider: SerializationContext = mapper._serializationContext()
 
     fun lines(type: JavaType, declared: KType?): List<String> {
         val out = mutableListOf<String>()
@@ -104,7 +104,7 @@ class ResponseSchemaWriter(private val mapper: ObjectMapper) {
     private fun inclusion(target: SchemaTarget): String? {
         val property = target.property ?: return null
         val owner = target.owner ?: return null
-        val value = PropertyInclusions.effective(mapper.serializationConfig, owner, property)
+        val value = PropertyInclusions.effective(provider, owner, property)
         if (value.valueInclusion in DEFAULT_INCLUSIONS && value.contentInclusion in DEFAULT_INCLUSIONS) {
             return null
         }
@@ -113,7 +113,7 @@ class ResponseSchemaWriter(private val mapper: ObjectMapper) {
 
     private fun jsonFormat(target: SchemaTarget): String? {
         val property = target.property ?: return null
-        val format = property.findPropertyFormat(mapper.serializationConfig, target.type.rawClass)
+        val format = property.findPropertyFormat(mapper.serializationConfig(), target.type.rawClass)
         return if (format == JsonFormat.Value.empty()) null else "jsonformat=$format"
     }
 

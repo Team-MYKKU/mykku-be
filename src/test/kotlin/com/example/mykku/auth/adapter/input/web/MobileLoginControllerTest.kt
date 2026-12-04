@@ -16,7 +16,7 @@ import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntit
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import com.example.mykku.role.adapter.output.persistence.repository.MemberRoleJpaRepository
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import com.example.mykku.util.Jackson2Mappers
 import io.jsonwebtoken.Jwts
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
@@ -572,7 +572,7 @@ class MobileLoginControllerTest : BaseControllerTest() {
         private const val APPLE_KID = "apple-kid-1"
         private const val APPLE_EMAIL = "apple-user@privaterelay.appleid.com"
         private const val DUPLICATE_ID = "google-duplicate"
-        private val MAPPER = jacksonObjectMapper()
+        private val MAPPER = Jackson2Mappers.KOTLIN
         private val APPLE_KEY: KeyPair = rsaKeyPair()
         private val OTHER_APPLE_KEY: KeyPair = rsaKeyPair()
         private val USER_INFO_URLS = mapOf(

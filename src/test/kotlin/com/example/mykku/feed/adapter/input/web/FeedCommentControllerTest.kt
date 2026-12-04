@@ -14,7 +14,7 @@ import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberErrorCode
-import com.fasterxml.jackson.databind.ObjectMapper
+import com.example.mykku.util.Jackson2Mappers
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import org.assertj.core.api.Assertions.assertThat
@@ -36,7 +36,7 @@ class FeedCommentControllerTest : BaseControllerTest() {
     @Autowired
     private lateinit var memberBlockJpaRepository: MemberBlockJpaRepository
 
-    private val objectMapper = ObjectMapper()
+    private val objectMapper = Jackson2Mappers.PLAIN
 
     @Test
     @DisplayName("댓글 생성 - 정상 케이스")

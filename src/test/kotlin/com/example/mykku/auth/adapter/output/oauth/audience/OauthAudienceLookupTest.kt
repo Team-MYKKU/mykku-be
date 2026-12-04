@@ -6,7 +6,7 @@ import com.example.mykku.auth.support.OauthProviderFixtures.ACCESS_TOKEN
 import com.example.mykku.auth.support.expectGoogleTokenInfo
 import com.example.mykku.auth.support.expectKakaoTokenInfo
 import com.example.mykku.member.domain.vo.SocialProvider
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import com.example.mykku.config.Jackson2CompatibleDefaults
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
@@ -29,7 +29,7 @@ import java.time.Duration
 @DisplayName("OAuth 발급 대상 확인 호출 - 토큰은 URL에 두지 않고, 응답을 발급 대상·토큰 무효·확인 불가로 나눈다 (SEC-02)")
 class OauthAudienceLookupTest {
 
-    private val lookup = OauthAudienceLookup(OauthAudienceProperties(), jacksonObjectMapper())
+    private val lookup = OauthAudienceLookup(OauthAudienceProperties(), Jackson2CompatibleDefaults.jsonMapper())
     private val builder = RestClient.builder()
     private val server = MockRestServiceServer.bindTo(builder).build()
 
@@ -129,9 +129,20 @@ class OauthAudienceLookupTest {
         assertThat(results).containsExactly(
             AudienceLookup.Unavailable("ResourceAccessException"),
             AudienceLookup.Unavailable("EMPTY_BODY"),
-            AudienceLookup.Unavailable("JsonParseException"),
+            AudienceLookup.Unavailable("StreamReadException"),
             AudienceLookup.Unavailable("NOT_JSON_OBJECT")
         )
+    }
+
+    @Test
+    fun `발급 대상 객체 뒤에 다른 JSON 값이 이어진 본문도 운영 매퍼처럼 첫 객체로 읽는다`() {
+        server.expectGoogleTokenInfo(
+            withSuccess("""{"aud":"aud-client","azp":"azp-client"} {"aud":"other"}""", MediaType.APPLICATION_JSON)
+        )
+
+        val result = lookup.lookup(SocialProvider.GOOGLE, ACCESS_TOKEN)
+
+        assertThat(result).isEqualTo(AudienceLookup.Issued(mapOf("aud" to "aud-client", "azp" to "azp-client")))
     }
 
     @ParameterizedTest(name = "{0}")
@@ -146,7 +157,7 @@ class OauthAudienceLookupTest {
             checkConnectTimeout = Duration.ofMillis(700)
             checkReadTimeout = Duration.ofMillis(1200)
         }
-        val factory = requestFactoryOf(OauthAudienceLookup(properties, jacksonObjectMapper()))
+        val factory = requestFactoryOf(OauthAudienceLookup(properties, Jackson2CompatibleDefaults.jsonMapper()))
         val httpClient = ReflectionTestUtils.getField(factory, "httpClient") as HttpClient
 
         assertThat(ReflectionTestUtils.getField(factory, "readTimeout")).isEqualTo(Duration.ofMillis(1200))
@@ -156,7 +167,7 @@ class OauthAudienceLookupTest {
 
     @Test
     fun `기본 설정의 확인 호출용 RestClient는 연결 3초·읽기 5초다`() {
-        val factory = requestFactoryOf(OauthAudienceLookup(OauthAudienceProperties(), jacksonObjectMapper()))
+        val factory = requestFactoryOf(OauthAudienceLookup(OauthAudienceProperties(), Jackson2CompatibleDefaults.jsonMapper()))
         val httpClient = ReflectionTestUtils.getField(factory, "httpClient") as HttpClient
 
         assertThat(ReflectionTestUtils.getField(factory, "readTimeout")).isEqualTo(Duration.ofSeconds(5))

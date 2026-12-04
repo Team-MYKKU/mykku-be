@@ -1,8 +1,8 @@
 package com.example.mykku.contract.schema
 
 import com.example.mykku.contract.dump.KotlinTypes
-import com.fasterxml.jackson.databind.JavaType
-import com.fasterxml.jackson.databind.introspect.AnnotatedMember
+import tools.jackson.databind.JavaType
+import tools.jackson.databind.introspect.AnnotatedMember
 import java.lang.reflect.Method
 import kotlin.reflect.KClass
 import kotlin.reflect.KType

@@ -6,7 +6,7 @@ import com.example.mykku.achievement.application.port.output.MemberActivityCount
 import com.example.mykku.achievement.domain.vo.ActivityType
 import com.example.mykku.feed.adapter.input.web.dto.CreateFeedRequestDto
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
-import com.fasterxml.jackson.databind.ObjectMapper
+import com.example.mykku.util.Jackson2Mappers
 import io.restassured.RestAssured
 import io.restassured.builder.MultiPartSpecBuilder
 import io.restassured.http.ContentType
@@ -25,7 +25,7 @@ import org.springframework.transaction.support.TransactionTemplate
 @DisplayName("칭호 부여 실패 격리 통합 테스트")
 class TitleAwardFailureIsolationTest : BaseControllerTest() {
 
-    private val objectMapper = ObjectMapper()
+    private val objectMapper = Jackson2Mappers.PLAIN
 
     @MockitoBean
     private lateinit var memberActivityCountRepository: MemberActivityCountRepository

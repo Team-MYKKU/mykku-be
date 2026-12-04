@@ -13,7 +13,7 @@ import com.example.mykku.auth.support.AppleIdTokenFixtures.SUB
 import com.example.mykku.auth.support.ConcurrentCall
 import com.example.mykku.auth.support.MutableClock
 import com.example.mykku.auth.support.UpstreamGate
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import com.example.mykku.config.Jackson2CompatibleDefaults
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
@@ -110,7 +110,7 @@ class AppleJwksFollowerDeadlineTest {
 
     private companion object {
         const val APPLE_KEYS_URL = "https://appleid.apple.com/auth/keys"
-        val MAPPER = jacksonObjectMapper()
+        val MAPPER = Jackson2CompatibleDefaults.jsonMapper()
         val WITHIN_GRACE: Duration = Duration.ofMillis(1_500)
         val BEYOND_GRACE: Duration = Duration.ofSeconds(3)
     }
