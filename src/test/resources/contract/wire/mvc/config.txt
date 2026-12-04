@@ -4,23 +4,23 @@ spring-framework 7.0.11
 tomcat Apache Tomcat/11.0.27
 hibernate-validator 9.1.6.Final
 
-# 메시지 컨버터(핸들러 어댑터, 테스트 클래스패스 전용 ProjectingJackson2HttpMessageConverter·ProjectingJacksonHttpMessageConverter 제외)
+# 메시지 컨버터(핸들러 어댑터, 테스트 클래스패스 전용 ProjectingJacksonHttpMessageConverter 제외)
 1 ByteArrayHttpMessageConverter types=[application/octet-stream, */*] charset=-
 2 StringHttpMessageConverter types=[text/plain, */*] charset=UTF-8
 3 ResourceHttpMessageConverter types=[*/*] charset=-
 4 ResourceRegionHttpMessageConverter types=[*/*] charset=-
 5 AllEncompassingFormHttpMessageConverter types=[application/x-www-form-urlencoded, multipart/form-data, multipart/mixed, multipart/related] charset=-
-6 MappingJackson2HttpMessageConverter types=[application/json, application/*+json] charset=-
+6 JacksonJsonHttpMessageConverter types=[application/json, application/*+json] charset=-
 7 MappingJackson2YamlHttpMessageConverter types=[application/yaml] charset=-
 8 Jaxb2RootElementHttpMessageConverter types=[application/xml, text/xml, application/*+xml] charset=-
 
-# 메시지 컨버터(@ExceptionHandler, 테스트 클래스패스 전용 ProjectingJackson2HttpMessageConverter·ProjectingJacksonHttpMessageConverter 제외)
+# 메시지 컨버터(@ExceptionHandler, 테스트 클래스패스 전용 ProjectingJacksonHttpMessageConverter 제외)
 1 ByteArrayHttpMessageConverter types=[application/octet-stream, */*] charset=-
 2 StringHttpMessageConverter types=[text/plain, */*] charset=UTF-8
 3 ResourceHttpMessageConverter types=[*/*] charset=-
 4 ResourceRegionHttpMessageConverter types=[*/*] charset=-
 5 AllEncompassingFormHttpMessageConverter types=[application/x-www-form-urlencoded, multipart/form-data, multipart/mixed, multipart/related] charset=-
-6 MappingJackson2HttpMessageConverter types=[application/json, application/*+json] charset=-
+6 JacksonJsonHttpMessageConverter types=[application/json, application/*+json] charset=-
 7 MappingJackson2YamlHttpMessageConverter types=[application/yaml] charset=-
 8 Jaxb2RootElementHttpMessageConverter types=[application/xml, text/xml, application/*+xml] charset=-
 
