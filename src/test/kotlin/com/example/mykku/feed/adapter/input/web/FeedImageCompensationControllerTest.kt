@@ -113,6 +113,56 @@ class FeedImageCompensationControllerTest : BaseControllerTest() {
         assertThat(rowsOf(feedId)).isEqualTo(before)
     }
 
+    @ParameterizedTest(name = "{displayName} [{1}]")
+    @MethodSource("invalidTags")
+    @DisplayName("피드 작성 - 이미지 2장을 올린 뒤 태그 오류로 롤백되면 이 요청이 올린 2장을 한 번에 지운다")
+    fun `피드 작성 롤백이면 올린 이미지 보상 삭제`(tag: String, errorCode: FeedErrorCode) {
+        val member = createAndSaveMember()
+
+        postFeed(member.id, createRequest(createAndSaveBoard().id!!, tag), images = 2)
+
+        assertThat(testImageUploadService.deleteAllCalls.map { it.urls })
+            .containsExactly(testImageUploadService.uploadedUrls)
+        assertThat(testImageUploadService.uploadedUrls).hasSize(2)
+    }
+
+    @ParameterizedTest(name = "{displayName} [{1}]")
+    @MethodSource("invalidTags")
+    @DisplayName("피드 수정 - 새 이미지를 올린 뒤 태그 오류로 롤백되면 이 요청이 올린 이미지만 지우고 기존 이미지 URL은 지우지 않는다")
+    fun `피드 수정 롤백이면 새 이미지만 보상 삭제`(tag: String, errorCode: FeedErrorCode) {
+        val member = createAndSaveMember()
+        val feedId = saveFeed(member)
+
+        patchFeed(member.id, feedId, updateRequest(tag), images = 1)
+
+        assertThat(testImageUploadService.deletedUrls).containsExactlyElementsOf(testImageUploadService.uploadedUrls)
+        assertThat(testImageUploadService.deletedUrls).doesNotContainAnyElementsOf(imageUrlsOf(feedId))
+    }
+
+    @Test
+    @DisplayName("피드 작성·수정 - 커밋되면 올린 이미지를 지우지 않는다")
+    fun `커밋되면 보상 삭제 없음`() {
+        val member = createAndSaveMember()
+        val feedId = saveFeed(member)
+
+        postFeed(member.id, createRequest(createAndSaveBoard().id!!, "태그"), images = 1).then().statusCode(200)
+        patchFeed(member.id, feedId, updateRequest("태그"), images = 1).then().statusCode(200)
+
+        assertThat(testImageUploadService.uploadedUrls).hasSize(2)
+        assertThat(awaitDeletedImageUrls()).isEmpty()
+    }
+
+    @Test
+    @DisplayName("피드 작성 - 업로드가 S3 오류로 실패하면 올린 것이 없어 지우지 않는다")
+    fun `업로드 실패면 보상 삭제 없음`() {
+        val member = createAndSaveMember()
+        testImageUploadService.failUploads(SdkClientException.create("S3 업로드 실패"))
+
+        postFeed(member.id, createRequest(createAndSaveBoard().id!!, "정상"), images = 1)
+
+        assertThat(testImageUploadService.deleteAllCalls).isEmpty()
+    }
+
     private fun saveFeed(member: MemberJpaEntity): Long {
         val feed = feedJpaRepository.save(
             FeedJpaEntity(title = ORIGINAL_TITLE, content = "원래 내용", board = createAndSaveBoard(), member = member)
@@ -159,6 +209,9 @@ class FeedImageCompensationControllerTest : BaseControllerTest() {
         jdbcTemplate.queryForList(SELECT_TAG_TITLES, String::class.java, feedId),
         jdbcTemplate.queryForList(SELECT_IMAGE_URLS, String::class.java, feedId)
     )
+
+    private fun imageUrlsOf(feedId: Long): List<String> =
+        jdbcTemplate.queryForList(SELECT_IMAGE_URLS, String::class.java, feedId).requireNoNulls()
 
     private fun countRows(table: String): Int =
         jdbcTemplate.queryForObject("SELECT COUNT(*) FROM $table", Int::class.java)!!

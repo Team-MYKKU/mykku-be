@@ -21,6 +21,7 @@ import com.example.mykku.feed.domain.entity.FeedImage
 import com.example.mykku.feed.domain.entity.FeedTag
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.exception.FeedException
+import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.dto.ImageUploadResult
 import com.example.mykku.like.application.port.output.LikeFeedPort
@@ -42,7 +43,8 @@ class UpdateFeedUseCaseImpl(
     private val contestTagRepository: ContestTagRepository,
     private val imageUploadService: ImageUploadService,
     private val likeFeedPort: LikeFeedPort,
-    private val blockFilterUseCase: BlockFilterUseCase
+    private val blockFilterUseCase: BlockFilterUseCase,
+    private val imageCleanupPort: ImageCleanupPort
 ) : UpdateFeedUseCase {
 
     override fun execute(command: UpdateFeedCommand, member: Member): FeedDetailResult {
@@ -55,6 +57,7 @@ class UpdateFeedUseCaseImpl(
 
         deleteImages(command.deleteImageIds, feed.id!!)
         val newImageResults = uploadImages(command.newImages)
+        imageCleanupPort.deleteOnRollback(newImageResults.map { it.url })
         addNewImages(newImageResults, feed.id!!)
         val updatedTags = updateTags(command.tags, feed.id!!)
 
