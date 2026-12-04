@@ -27,10 +27,10 @@ class ImageCleanupRollbackDeletionTest {
     private val imageUploadService = RecordingDeletes(deletions)
     private val cleanupExecutor = ImageCleanupAsyncConfig().imageCleanupExecutor().apply { initialize() }
     private val compensationExecutor = ImageCompensationAsyncConfig().imageCompensationExecutor().apply { initialize() }
-    private var commitCallFailed = false
+    private var mayHaveCommitted = false
     private val service = ImageCleanupService(
         imageUploadService, cleanupExecutor, ImageCompensator(compensationExecutor)
-    ) { CommitOutcome { commitCallFailed } }
+    ) { CommitOutcome { mayHaveCommitted } }
 
     @AfterEach
     fun tearDown() {
@@ -74,7 +74,7 @@ class ImageCleanupRollbackDeletionTest {
     }
 
     @Test
-    fun `커밋 단계 실패라도 커밋 호출 실패 신호가 없으면(플러시 교착 등) STATUS_ROLLED_BACK이라 지운다`() {
+    fun `커밋 단계 실패라도 Hibernate가 롤백을 확인했으면(플러시 교착 등) STATUS_ROLLED_BACK이라 지운다`() {
         val flushFailure = CannotAcquireLockException("Deadlock found when trying to get lock")
 
         val thrown = assertThrows<CannotAcquireLockException> {
@@ -87,8 +87,8 @@ class ImageCleanupRollbackDeletionTest {
     }
 
     @Test
-    fun `커밋 호출 자체가 실패했다는 신호가 있으면 STATUS_ROLLED_BACK이어도 지우지 않고 남기는 URL과 함께 WARN을 남긴다`() {
-        commitCallFailed = true
+    fun `Hibernate가 롤백을 확인하지 않았으면(COMMIT 호출 실패·커밋 통지·통지 없음) STATUS_ROLLED_BACK이어도 지우지 않고 남기는 URL과 함께 WARN을 남긴다`() {
+        mayHaveCommitted = true
         val failure = CannotAcquireLockException("Communications link failure")
 
         val warnings = LogCapture(ImageCleanupService::class.java).use { logs ->
@@ -97,7 +97,7 @@ class ImageCleanupRollbackDeletionTest {
         }
         service.destroy()
 
-        assertThat(warnings).containsExactly("커밋 호출이 실패해 커밋됐는지 알 수 없어 이미지 1개를 남깁니다: urls=[$URL_1]")
+        assertThat(warnings).containsExactly("Hibernate가 롤백을 확인하지 않아 커밋됐을 수 있는 이미지 1개를 남깁니다: urls=[$URL_1]")
         assertThat(deletions).isEmpty()
     }
 
@@ -134,11 +134,8 @@ class ImageCleanupRollbackDeletionTest {
         val started = System.nanoTime()
 
         assertThrows<FeedException> {
-            inTransaction(FakeTransactionManager()) {
-                service.deleteOnRollback(listOf(URL_1)); throw failure
-            }
+            inTransaction(FakeTransactionManager()) { service.deleteOnRollback(listOf(URL_1)); throw failure }
         }
-
         val elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
         assertThat(elapsedMillis).isLessThan(RESPONSE_BUDGET_MILLIS)
         assertThat(deletions).isEmpty()

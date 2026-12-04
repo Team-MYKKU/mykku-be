@@ -5,9 +5,9 @@ fun interface CommitOutcomePort {
 }
 
 fun interface CommitOutcome {
-    fun commitCallFailed(): Boolean
+    fun mayHaveCommitted(): Boolean
 
     companion object {
-        val UNOBSERVED = CommitOutcome { false }
+        val UNKNOWN = CommitOutcome { true }
     }
 }

@@ -87,7 +87,7 @@ class ImageCleanupService(
 
         override fun afterCompletion(status: Int) {
             if (status != TransactionSynchronization.STATUS_ROLLED_BACK) return
-            if (commitOutcome.commitCallFailed()) return log.warn(COMMIT_OUTCOME_UNKNOWN, urls.size, urls)
+            if (commitOutcome.mayHaveCommitted()) return log.warn(ROLLBACK_UNCONFIRMED, urls.size, urls)
             imageCompensator.deleteLater(urls.toList(), imageUploadService::deleteAll)
         }
     }
@@ -95,6 +95,6 @@ class ImageCleanupService(
     companion object {
         private val log = LoggerFactory.getLogger(ImageCleanupService::class.java)
         private const val NO_TRANSACTION_TO_WATCH = "트랜잭션 밖이라 롤백을 지켜볼 수 없어 이미지 {}개를 남깁니다: urls={}"
-        private const val COMMIT_OUTCOME_UNKNOWN = "커밋 호출이 실패해 커밋됐는지 알 수 없어 이미지 {}개를 남깁니다: urls={}"
+        private const val ROLLBACK_UNCONFIRMED = "Hibernate가 롤백을 확인하지 않아 커밋됐을 수 있는 이미지 {}개를 남깁니다: urls={}"
     }
 }

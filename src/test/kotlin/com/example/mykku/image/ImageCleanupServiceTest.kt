@@ -36,7 +36,7 @@ class ImageCleanupServiceTest {
     }
     private val imageCleanupService = ImageCleanupService(
         imageUploadService, executor, ImageCompensator(SyncTaskExecutor())
-    ) { CommitOutcome.UNOBSERVED }
+    ) { CommitOutcome { false } }
 
     @AfterEach
     fun tearDown() {
