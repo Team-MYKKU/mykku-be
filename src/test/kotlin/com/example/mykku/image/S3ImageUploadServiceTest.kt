@@ -274,11 +274,11 @@ class S3ImageUploadServiceTest {
 
     @ParameterizedTest(name = "{displayName} [헤더 \"{0}\"]")
     @ValueSource(strings = ["text/html", ""])
-    @DisplayName("현재 동작: 파트 헤더가 text/html이거나 빈 문자열이어도 확장자로 바꾸지 않고 그대로 저장한다")
-    fun `contentType 문서형과 빈 헤더 - 현재 동작 그대로 저장`(header: String) {
+    @DisplayName("파트 헤더가 text/html이거나 빈 문자열이면 그대로 저장하지 않고 서버가 읽은 형식(image/png)으로 저장한다")
+    fun `contentType 문서형과 빈 헤더 - 서버가 읽은 형식으로 저장`(header: String) {
         s3ImageUploadService.uploadImage(fileOf("a.png", pngBytes(), header), "profile-images")
 
-        assertThat(capturedRequests().single().contentType()).isEqualTo(header)
+        assertThat(capturedRequests().single().contentType()).isEqualTo("image/png")
     }
 
     @ParameterizedTest(name = "{displayName} [{0} -> {1}]")

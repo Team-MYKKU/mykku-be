@@ -43,6 +43,12 @@ class S3ImageUploadService(
         private val FILENAME_DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd")
         private const val DELETE_OBJECTS_MAX_KEYS = 1_000
         private const val HOST_PROBE_KEY = "host-probe"
+        private val FORMAT_CONTENT_TYPES = mapOf("png" to "image/png", "jpeg" to "image/jpeg", "gif" to "image/gif")
+        private val NON_RASTER_MARKERS = listOf("svg", "xml")
+        private const val OCTET_STREAM = "application/octet-stream"
+        private val PRINTABLE_ASCII = 0x20..0x7E
+        private val UNSAFE_HEADER_CHARS = setOf(',', '"', '\\')
+        private val MEDIA_TYPE_ESSENCE = Regex("""[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+*-]+""")
         private val log = LoggerFactory.getLogger(S3ImageUploadService::class.java)
     }
 
@@ -68,7 +74,7 @@ class S3ImageUploadService(
         val dimensions = extractImageDimensions(imageBytes)
         val key = "$pathPrefix/${generateFileName(image.originalFilename)}"
 
-        putObject(key, image, imageBytes)
+        putObject(key, image, imageBytes) { firstReaderFormatName(imageBytes) }
 
         return ImageUploadResult(
             url = buildImageUrl(key),
@@ -77,8 +83,13 @@ class S3ImageUploadService(
         )
     }
 
-    private fun putObject(key: String, image: MultipartFile, imageBytes: ByteArray) {
-        val contentType = resolveContentType(image, getFileExtension(image.originalFilename))
+    private fun putObject(
+        key: String,
+        image: MultipartFile,
+        imageBytes: ByteArray,
+        detectFormatName: () -> String? = { null }
+    ) {
+        val contentType = resolveContentType(image, getFileExtension(image.originalFilename), detectFormatName)
         val putObjectRequest = PutObjectRequest.builder()
             .bucket(s3Properties.bucketName)
             .key(key)
@@ -126,18 +137,21 @@ class S3ImageUploadService(
     }
 
     private fun extractImageDimensions(imageBytes: ByteArray): Pair<Int, Int> {
-        return try {
-            val bufferedImage: BufferedImage = ImageIO.read(ByteArrayInputStream(imageBytes))
-                ?: throw ImageException.imageUnreadable()
-
-            Pair(bufferedImage.width, bufferedImage.height)
-        } catch (e: ImageException) {
-
-            throw e
+        val bufferedImage: BufferedImage? = try {
+            ImageIO.read(ByteArrayInputStream(imageBytes))
         } catch (e: Exception) {
-            throw ImageException.imageSizeExtractionFailed()
+            throw ImageException.imageSizeExtractionFailed(e)
         }
+        bufferedImage ?: throw ImageException.imageUnreadable()
+        return Pair(bufferedImage.width, bufferedImage.height)
     }
+
+    private fun firstReaderFormatName(imageBytes: ByteArray): String? = runCatching {
+        ImageIO.createImageInputStream(ByteArrayInputStream(imageBytes))?.use { stream ->
+            val reader = ImageIO.getImageReaders(stream).asSequence().firstOrNull()
+            reader?.formatName.also { reader?.dispose() }
+        }
+    }.getOrNull()
 
     override fun uploadFanNoteImages(
         coverImage: MultipartFile?,
@@ -220,14 +234,26 @@ class S3ImageUploadService(
         return buildImageUrl(key)
     }
 
-    private fun resolveContentType(image: MultipartFile, extension: String): String {
-        return image.contentType ?: when (extension) {
-            "jpg", "jpeg" -> "image/jpeg"
-            "png" -> "image/png"
-            "gif" -> "image/gif"
-            "webp" -> "image/webp"
-            else -> "application/octet-stream"
-        }
+    private fun resolveContentType(image: MultipartFile, extension: String, detectFormatName: () -> String?): String {
+        val header = image.contentType ?: return contentTypeOfExtension(extension)
+        if (isStorableAsSent(header)) return header
+        return detectFormatName()?.lowercase()?.let(FORMAT_CONTENT_TYPES::get) ?: contentTypeOfExtension(extension)
+    }
+
+    private fun isStorableAsSent(header: String): Boolean {
+        if (header.any { it.code !in PRINTABLE_ASCII || it in UNSAFE_HEADER_CHARS }) return false
+        val essence = header.substringBefore(';').trim().lowercase()
+        if (!MEDIA_TYPE_ESSENCE.matches(essence)) return false
+        val subtype = essence.substringAfter('/')
+        return (essence.startsWith("image/") && NON_RASTER_MARKERS.none { it in subtype }) || essence == OCTET_STREAM
+    }
+
+    private fun contentTypeOfExtension(extension: String): String = when (extension) {
+        "jpg", "jpeg" -> "image/jpeg"
+        "png" -> "image/png"
+        "gif" -> "image/gif"
+        "webp" -> "image/webp"
+        else -> OCTET_STREAM
     }
 
     override fun uploadEntityImagesForUpdate(
