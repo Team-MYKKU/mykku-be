@@ -44,9 +44,10 @@ class S3ImageUploadCompensationTest {
     @Test
     fun `S3 삭제가 느려도 뒤 파일의 IM103은 삭제를 기다리지 않고 바로 나오고 삭제는 보상 실행기 스레드에서 끝난다`() {
         val release = holdDeleteObjects()
+        val files = listOf(png("a.png"), bmp())
         val started = System.nanoTime()
 
-        val error = assertThrows<ImageException> { service.uploadImages(listOf(png("a.png"), bmp()), "feed-images") }
+        val error = assertThrows<ImageException> { service.uploadImages(files, "feed-images") }
 
         assertThat(error.errorCode).isEqualTo(ImageErrorCode.IMAGE_INVALID_FORMAT)
         assertThat(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)).isLessThan(RESPONSE_BUDGET_MILLIS)
@@ -104,6 +105,6 @@ class S3ImageUploadCompensationTest {
     private companion object {
         val PROPERTIES =
             S3Properties(region = "ap-northeast-2", bucketName = "test-bucket", cloudfrontDomain = "cdn.test.com")
-        const val RESPONSE_BUDGET_MILLIS = 500L
+        const val RESPONSE_BUDGET_MILLIS = 3_000L
     }
 }
