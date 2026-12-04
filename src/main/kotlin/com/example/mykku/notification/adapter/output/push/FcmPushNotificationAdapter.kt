@@ -1,6 +1,5 @@
 package com.example.mykku.notification.adapter.output.push
 
-import com.example.mykku.config.NotificationAsyncConfig
 import com.example.mykku.notification.application.dto.PushMessage
 import com.example.mykku.notification.application.port.output.FcmTokenRepository
 import com.example.mykku.notification.application.port.output.PushNotificationPort
@@ -20,7 +19,7 @@ open class FcmPushNotificationAdapter(
 
     private val log = LoggerFactory.getLogger(FcmPushNotificationAdapter::class.java)
 
-    @Async(NotificationAsyncConfig.EXECUTOR_BEAN_NAME)
+    @Async("applicationTaskExecutor")
     override fun send(message: PushMessage) {
         val tokens = fcmTokenRepository.findAllByMemberId(message.receiverId)
         if (tokens.isEmpty()) {
