@@ -1,7 +1,6 @@
 package com.example.mykku.notification.application.event
 
 import com.example.mykku.block.application.port.input.BlockFilterUseCase
-import com.example.mykku.config.NotificationAsyncConfig
 import com.example.mykku.notification.application.dto.CreateNotificationCommand
 import com.example.mykku.notification.application.port.input.SendNotificationUseCase
 import com.example.mykku.notification.application.util.NotificationContentUtil
@@ -20,14 +19,14 @@ class NotificationEventListener(
 
     private val log = LoggerFactory.getLogger(NotificationEventListener::class.java)
 
-    @Async(NotificationAsyncConfig.EXECUTOR_BEAN_NAME)
+    @Async("notificationExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     fun handleFeedLikedEvent(event: FeedLikedEvent) {
         val authorId = event.feedAuthorId ?: return
         notifyUnlessExcluded(event.feedId, event.likerId, authorId) { likeCommand(event, authorId) }
     }
 
-    @Async(NotificationAsyncConfig.EXECUTOR_BEAN_NAME)
+    @Async("notificationExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     fun handleFeedCommentedEvent(event: FeedCommentedEvent) {
         val authorId = event.feedAuthorId ?: return
