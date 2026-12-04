@@ -1,5 +1,6 @@
 package com.example.mykku.member.application.usecase
 
+import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.member.application.dto.MemberProfileResult
 import com.example.mykku.member.application.dto.UpdateProfileCommand
@@ -18,7 +19,8 @@ import org.springframework.transaction.annotation.Transactional
 class UpdateMemberProfileUseCaseImpl(
     private val memberRepository: MemberRepository,
     private val roleRepository: RoleRepository,
-    private val imageUploadService: ImageUploadService
+    private val imageUploadService: ImageUploadService,
+    private val imageCleanupPort: ImageCleanupPort
 ) : UpdateMemberProfileUseCase {
 
     override fun updateProfile(member: Member, command: UpdateProfileCommand): MemberProfileResult {
@@ -40,6 +42,7 @@ class UpdateMemberProfileUseCaseImpl(
     private fun resolveProfileImageUrl(command: UpdateProfileCommand): String? {
         val file = command.profileImageFile?.takeIf { !it.isEmpty } ?: return command.profileImage
         return imageUploadService.uploadImage(file, PROFILE_IMAGE_PATH_PREFIX).url
+            .also { imageCleanupPort.deleteOnRollback(listOf(it)) }
     }
 
     private fun resolveRole(member: Member): RoleResult? {

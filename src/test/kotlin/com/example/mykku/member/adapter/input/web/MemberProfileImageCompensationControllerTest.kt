@@ -58,6 +58,29 @@ class MemberProfileImageCompensationControllerTest : BaseControllerTest() {
         assertThat(storedRow(member)[1]).isEqualTo(uploaded)
     }
 
+    @Test
+    @DisplayName("multipart 프로필 수정 - 이미지를 올린 뒤 MB102로 롤백되면 이 요청이 올린 이미지만 지우고 원래 프로필 이미지 URL은 지우지 않는다")
+    fun `MB102로 롤백되면 올린 프로필 이미지 보상 삭제`() {
+        val member = saveMember()
+
+        patchProfile(member.id, "닉네임!")
+
+        assertThat(testImageUploadService.uploadedUrls).hasSize(1)
+        assertThat(testImageUploadService.deletedUrls).isEqualTo(testImageUploadService.uploadedUrls)
+        assertThat(testImageUploadService.deletedUrls).doesNotContain(ORIGINAL_PROFILE_IMAGE)
+    }
+
+    @Test
+    @DisplayName("multipart 프로필 수정 - 커밋되면 올린 프로필 이미지를 지우지 않는다")
+    fun `커밋되면 프로필 이미지 보상 삭제 없음`() {
+        val member = saveMember()
+
+        patchProfile(member.id, "새닉네임")
+
+        assertThat(testImageUploadService.uploadedUrls).hasSize(1)
+        assertThat(awaitDeletedImageUrls()).isEmpty()
+    }
+
     private fun saveMember(): MemberJpaEntity = createAndSaveMember(
         memberId = "profilecomp",
         nickname = "원래닉네임",
