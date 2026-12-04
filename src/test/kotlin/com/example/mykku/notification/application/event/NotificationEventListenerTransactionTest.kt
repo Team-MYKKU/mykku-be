@@ -12,6 +12,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
+import org.junit.jupiter.api.assertThrows
+import org.springframework.core.NestedRuntimeException
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.jdbc.core.JdbcTemplate
@@ -75,6 +77,19 @@ class NotificationEventListenerTransactionTest : BaseControllerTest() {
     }
 
     @Test
+    fun `발행한 트랜잭션이 커밋 단계 flush에서 실패해 롤백되면 알림을 만들지 않는다`() {
+        assertThrows<NestedRuntimeException> {
+            transactionTemplate.executeWithoutResult {
+                eventPublisher.publishEvent(FeedLikedEvent(FEED_ID, author.id, actor.id, ACTOR_NICKNAME))
+                memberJpaRepository.findById(actor.id).get().nickname = TOO_LONG_NICKNAME
+            }
+        }
+
+        assertThat(notificationRows()).isEmpty()
+        assertThat(memberJpaRepository.findById(actor.id).get().nickname).isEqualTo(ACTOR_NICKNAME)
+    }
+
+    @Test
     fun `트랜잭션 밖에서 발행한 이벤트는 알림을 만들지 않는다`() {
         eventPublisher.publishEvent(FeedLikedEvent(FEED_ID, author.id, actor.id, ACTOR_NICKNAME))
 
@@ -114,6 +129,7 @@ class NotificationEventListenerTransactionTest : BaseControllerTest() {
         const val FEED_ID = 42L
         const val MISSING_MEMBER_PK = 999_999_999L
         const val ACTOR_NICKNAME = "좋아요덕후"
+        const val TOO_LONG_NICKNAME = "컬럼 길이 10자를 넘는 닉네임입니다"
         const val BYSTANDER_ID = "bystander"
         const val LIKED = "님이 회원님의 피드를 좋아합니다."
         const val COMMENTED = "님이 회원님의 피드에 댓글을 남겼습니다: 멋져요"
