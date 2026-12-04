@@ -1,5 +1,6 @@
 package com.example.mykku.notification.application.event
 
+import com.example.mykku.block.application.port.input.BlockFilterUseCase
 import com.example.mykku.config.NotificationAsyncConfig
 import com.example.mykku.notification.application.dto.CreateNotificationCommand
 import com.example.mykku.notification.application.port.input.SendNotificationUseCase
@@ -13,7 +14,8 @@ import org.springframework.transaction.event.TransactionalEventListener
 
 @Component
 class NotificationEventListener(
-    private val sendNotificationUseCase: SendNotificationUseCase
+    private val sendNotificationUseCase: SendNotificationUseCase,
+    private val blockFilterUseCase: BlockFilterUseCase
 ) {
 
     private val log = LoggerFactory.getLogger(NotificationEventListener::class.java)
@@ -21,49 +23,49 @@ class NotificationEventListener(
     @Async(NotificationAsyncConfig.EXECUTOR_BEAN_NAME)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     fun handleFeedLikedEvent(event: FeedLikedEvent) {
-        if (event.feedAuthorId == event.likerId) {
-            return
-        }
-        notifyAbsorbingFailure(event.feedId, event.likerId, event.feedAuthorId) { likeCommand(event) }
+        val authorId = event.feedAuthorId ?: return
+        notifyUnlessExcluded(event.feedId, event.likerId, authorId) { likeCommand(event, authorId) }
     }
 
     @Async(NotificationAsyncConfig.EXECUTOR_BEAN_NAME)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     fun handleFeedCommentedEvent(event: FeedCommentedEvent) {
-        if (event.feedAuthorId == event.commenterId) {
-            return
-        }
-        notifyAbsorbingFailure(event.feedId, event.commenterId, event.feedAuthorId) { commentCommand(event) }
+        val authorId = event.feedAuthorId ?: return
+        notifyUnlessExcluded(event.feedId, event.commenterId, authorId) { commentCommand(event, authorId) }
     }
 
-    private fun notifyAbsorbingFailure(
+    private fun notifyUnlessExcluded(
         feedId: Long,
         senderId: Long,
         receiverId: Long,
         command: () -> CreateNotificationCommand
     ) {
         try {
+            if (isExcluded(senderId, receiverId)) return
             sendNotificationUseCase.createAndSendNotification(command())
         } catch (exception: Exception) {
             log.error(NOTIFY_FAILED, feedId, senderId, receiverId, exception)
         }
     }
 
-    private fun likeCommand(event: FeedLikedEvent): CreateNotificationCommand =
+    private fun isExcluded(senderId: Long, receiverId: Long): Boolean =
+        senderId == receiverId || senderId in blockFilterUseCase.getHiddenMemberIds(receiverId)
+
+    private fun likeCommand(event: FeedLikedEvent, receiverId: Long): CreateNotificationCommand =
         CreateNotificationCommand(
             type = NotificationType.FEED_LIKE,
             senderId = event.likerId,
-            receiverId = event.feedAuthorId,
+            receiverId = receiverId,
             content = "${event.likerNickname}님이 회원님의 피드를 좋아합니다.",
             relatedResourceId = event.feedId,
             relatedResourceType = RELATED_RESOURCE_TYPE
         )
 
-    private fun commentCommand(event: FeedCommentedEvent): CreateNotificationCommand =
+    private fun commentCommand(event: FeedCommentedEvent, receiverId: Long): CreateNotificationCommand =
         CreateNotificationCommand(
             type = NotificationType.FEED_COMMENT,
             senderId = event.commenterId,
-            receiverId = event.feedAuthorId,
+            receiverId = receiverId,
             content = NotificationContentUtil.buildContent(
                 "%s님이 회원님의 피드에 댓글을 남겼습니다: ",
                 event.commentContent,
