@@ -59,7 +59,7 @@ class S3ImageContentTypeDecisionTest {
         assertThat(storedContentTypes()).containsExactly("image/gif")
     }
 
-    @ParameterizedTest(name = "[{0}]")
+    @ParameterizedTest(name = "[{index}] {0}")
     @ValueSource(
         strings = [
             "image/png;a=b,text/html", "image/png; x=\"a\"", "image/png; x=a\\b", "image/png;\nx=1",
