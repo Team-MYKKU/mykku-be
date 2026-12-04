@@ -25,6 +25,8 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 import javax.imageio.ImageIO
+import javax.imageio.ImageReader
+import javax.imageio.stream.MemoryCacheImageInputStream
 
 @Service
 @ConditionalOnProperty(name = ["aws.s3.enabled"], havingValue = "true")
@@ -143,12 +145,19 @@ class S3ImageUploadService(
         return Pair(bufferedImage.width, bufferedImage.height)
     }
 
-    private fun firstReaderFormatName(imageBytes: ByteArray): String? = runCatching {
-        ImageIO.createImageInputStream(ByteArrayInputStream(imageBytes))?.use { stream ->
-            val reader = ImageIO.getImageReaders(stream).asSequence().firstOrNull()
-            reader?.formatName.also { reader?.dispose() }
+    private fun firstReaderFormatName(imageBytes: ByteArray): String? = try {
+        MemoryCacheImageInputStream(ByteArrayInputStream(imageBytes)).use { stream ->
+            ImageIO.getImageReaders(stream).asSequence().firstOrNull()?.let(::formatNameThenDispose)
         }
-    }.getOrNull()
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun formatNameThenDispose(reader: ImageReader): String = try {
+        reader.formatName
+    } finally {
+        reader.dispose()
+    }
 
     override fun uploadFanNoteImages(
         coverImage: MultipartFile?,
