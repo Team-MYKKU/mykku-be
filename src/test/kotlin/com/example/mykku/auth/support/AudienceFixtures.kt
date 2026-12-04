@@ -1,7 +1,7 @@
 package com.example.mykku.auth.support
 
 import com.example.mykku.auth.adapter.output.oauth.audience.OauthAudienceLookup
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType

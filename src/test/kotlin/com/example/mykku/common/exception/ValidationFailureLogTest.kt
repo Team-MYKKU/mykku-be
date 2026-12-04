@@ -66,7 +66,7 @@ class ValidationFailureLogTest : BaseControllerTest() {
 
         val logs = captureLogs { json().body(body).post(SIGNUP) }
 
-        assertThat(handlerWarning(logs)).endsWith("HttpMessageNotReadableException: cause=JsonParseException")
+        assertThat(handlerWarning(logs)).endsWith("HttpMessageNotReadableException: cause=StreamReadException")
         assertNoneContains(logs, "Secret1234", LEAKED_EMAIL)
     }
 

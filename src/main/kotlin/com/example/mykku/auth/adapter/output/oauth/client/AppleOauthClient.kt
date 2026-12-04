@@ -5,9 +5,9 @@ import com.example.mykku.auth.adapter.output.oauth.audience.OauthAudienceGuard
 import com.example.mykku.auth.adapter.output.oauth.dto.AppleUserInfo
 import com.example.mykku.auth.config.AppleJwksProperties
 import com.example.mykku.auth.exception.AuthException
-import com.fasterxml.jackson.core.JsonProcessingException
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.core.JacksonException
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
 import io.jsonwebtoken.Claims
 import io.jsonwebtoken.Jwts
 import io.jsonwebtoken.MalformedJwtException
@@ -63,14 +63,14 @@ class AppleOauthClient(
         if (tokenParts.size != 3) {
             throw AuthException.oauthInvalidToken()
         }
-        return readHeader(tokenParts[0])["kid"]?.asText() ?: throw AuthException.oauthInvalidToken()
+        return readHeader(tokenParts[0])["kid"]?.jackson2Text() ?: throw AuthException.oauthInvalidToken()
     }
 
     private fun readHeader(encodedHeader: String): JsonNode = try {
         objectMapper.readTree(String(Base64.getUrlDecoder().decode(encodedHeader)))
     } catch (exception: IllegalArgumentException) {
         throw MalformedJwtException("Apple idToken header is not Base64 URL", exception)
-    } catch (exception: JsonProcessingException) {
+    } catch (exception: JacksonException) {
         throw MalformedJwtException("Apple idToken header is not JSON", exception)
     }
 
@@ -154,7 +154,8 @@ class AppleOauthClient(
     private fun fetchAndCacheKeys(now: LocalDateTime) {
         val body = fetchJwksBody()
         val published = try {
-            objectMapper.readTree(body)["keys"].map { cacheKey(it) }
+            // Jackson 3 JsonNode에는 멤버 map(Function)이 있어 Iterable.map을 가린다. 원소를 돌려면 values()를 쓴다.
+            objectMapper.readTree(body)["keys"].values().map { cacheKey(it) }
         } catch (exception: Exception) {
             throw JwksFailure(OauthFailureCause.JWKS_PARSE_FAILED, exception)
         }
@@ -172,9 +173,9 @@ class AppleOauthClient(
     }
 
     private fun cacheKey(key: JsonNode): String {
-        val keyId = key["kid"].asText()
-        val n = key["n"].asText()
-        val e = key["e"].asText()
+        val keyId = key["kid"].jackson2Text()
+        val n = key["n"].jackson2Text()
+        val e = key["e"].jackson2Text()
         val modulus = BigInteger(1, Base64.getUrlDecoder().decode(n))
         val exponent = BigInteger(1, Base64.getUrlDecoder().decode(e))
         cachedAppleKeys[keyId] = KeyFactory.getInstance("RSA").generatePublic(RSAPublicKeySpec(modulus, exponent))
@@ -215,4 +216,11 @@ class AppleOauthClient(
         const val RETIRED_KEY_ACCEPTED = "JWKS에서 빠진 지 기준 시간이 지난 Apple 키로 서명된 idToken이 검증을 통과했습니다" +
             "(거절하지 않음, 키 유출·위조 의심): kid={}, missingSince={}, warnAfter={}"
     }
+}
+
+/** Jackson 2 `asText()`와 같은 결과: 컨테이너는 "", null 노드는 "null", 나머지는 값 문자열이다. */
+private fun JsonNode.jackson2Text(): String = when {
+    isContainer -> ""
+    isNull -> "null"
+    else -> asString()
 }

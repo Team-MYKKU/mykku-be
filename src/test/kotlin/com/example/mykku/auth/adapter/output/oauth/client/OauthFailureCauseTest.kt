@@ -13,8 +13,8 @@ import com.example.mykku.auth.support.AppleIdTokenFixtures.SIGNING_KEY
 import com.example.mykku.auth.support.OauthProviderFixtures.ACCESS_TOKEN
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.util.LogCapture
-import com.fasterxml.jackson.core.JsonProcessingException
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.core.JacksonException
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import io.jsonwebtoken.ExpiredJwtException
 import io.jsonwebtoken.MalformedJwtException
 import io.jsonwebtoken.security.SignatureException
@@ -204,7 +204,7 @@ class OauthFailureCauseTest {
             Arguments.of("404", withRawStatus(404), FETCH, HttpClientErrorException::class.java),
             Arguments.of("입출력 실패", withException(IOException("reset")), FETCH, ResourceAccessException::class.java),
             Arguments.of("빈 본문", withSuccess(), FETCH, null),
-            Arguments.of("JSON이 아닌 본문", json("not-json"), PARSE, JsonProcessingException::class.java),
+            Arguments.of("JSON이 아닌 본문", json("not-json"), PARSE, JacksonException::class.java),
             Arguments.of("keys 없는 본문", json("{}"), PARSE, NullPointerException::class.java),
             Arguments.of(
                 "키에 n 없음",

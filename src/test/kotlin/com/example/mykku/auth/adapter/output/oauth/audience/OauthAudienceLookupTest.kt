@@ -6,7 +6,7 @@ import com.example.mykku.auth.support.OauthProviderFixtures.ACCESS_TOKEN
 import com.example.mykku.auth.support.expectGoogleTokenInfo
 import com.example.mykku.auth.support.expectKakaoTokenInfo
 import com.example.mykku.member.domain.vo.SocialProvider
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
@@ -129,7 +129,7 @@ class OauthAudienceLookupTest {
         assertThat(results).containsExactly(
             AudienceLookup.Unavailable("ResourceAccessException"),
             AudienceLookup.Unavailable("EMPTY_BODY"),
-            AudienceLookup.Unavailable("JsonParseException"),
+            AudienceLookup.Unavailable("StreamReadException"),
             AudienceLookup.Unavailable("NOT_JSON_OBJECT")
         )
     }

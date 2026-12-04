@@ -11,7 +11,7 @@ import com.example.mykku.auth.support.AppleIdTokenFixtures.SIGNING_KEY
 import com.example.mykku.auth.support.AppleIdTokenFixtures.SPARE_KEY
 import com.example.mykku.auth.support.AppleIdTokenFixtures.SPARE_KID
 import com.example.mykku.auth.support.AppleIdTokenFixtures.SUB
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName

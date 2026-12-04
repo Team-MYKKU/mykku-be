@@ -7,8 +7,10 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.core.task.SimpleAsyncTaskExecutor
 import org.springframework.http.client.JdkClientHttpRequestFactory
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter
 import org.springframework.test.util.ReflectionTestUtils
 import org.springframework.web.util.DefaultUriBuilderFactory
+import tools.jackson.databind.DeserializationFeature
 import java.net.http.HttpClient
 import javax.net.ssl.SSLContext
 
@@ -50,10 +52,13 @@ class OauthRestClientBeanTest : OauthLoginTestSupport() {
     }
 
     @Test
-    fun `메시지 컨버터는 Spring 7 기본 목록에서 JSON만 Jackson 2 컨버터로 둔 구성과 순서 그대로다`() {
+    fun `메시지 컨버터는 Spring 7 기본 목록에서 JSON만 Jackson 2 호환 매퍼의 Jackson 3 컨버터로 둔 구성과 순서 그대로다`() {
         val converters = ReflectionTestUtils.getField(restClient, "messageConverters") as List<*>
 
         assertThat(converters.map { it!!::class.java.name }).containsExactly(*EXPECTED_CONVERTERS.toTypedArray())
+        val json = converters.filterIsInstance<JacksonJsonHttpMessageConverter>().single()
+        assertThat(json.mapper.isEnabled(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)).isFalse()
+        assertThat(json.mapper.isEnabled(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)).isFalse()
     }
 
     @Test
@@ -94,7 +99,7 @@ class OauthRestClientBeanTest : OauthLoginTestSupport() {
             "org.springframework.http.converter.StringHttpMessageConverter",
             "org.springframework.http.converter.ResourceHttpMessageConverter",
             "org.springframework.http.converter.support.AllEncompassingFormHttpMessageConverter",
-            "org.springframework.http.converter.json.MappingJackson2HttpMessageConverter",
+            "org.springframework.http.converter.json.JacksonJsonHttpMessageConverter",
             "org.springframework.http.converter.yaml.MappingJackson2YamlHttpMessageConverter",
             "org.springframework.http.converter.xml.Jaxb2RootElementHttpMessageConverter"
         )

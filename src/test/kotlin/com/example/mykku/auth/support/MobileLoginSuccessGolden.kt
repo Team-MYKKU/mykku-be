@@ -5,7 +5,7 @@ import com.example.mykku.contract.support.ContractJson
 import com.example.mykku.contract.support.JsonMask
 import com.example.mykku.contract.support.JsonPath
 import com.example.mykku.contract.support.JsonRules
-import com.fasterxml.jackson.databind.JsonNode
+import tools.jackson.databind.JsonNode
 import io.restassured.response.Response
 import org.assertj.core.api.Assertions.assertThat
 import org.springframework.http.HttpStatus
@@ -40,6 +40,6 @@ object MobileLoginSuccessGolden {
     }
 
     private fun goldenValues(golden: JsonNode): JsonRules = JsonRules(
-        VARYING_PATHS.map { path -> JsonMask(path) { JsonPath.select(golden, path).single().asText() } }
+        VARYING_PATHS.map { path -> JsonMask(path) { JsonPath.select(golden, path).single().asString() } }
     )
 }
