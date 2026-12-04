@@ -13,7 +13,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 class ImageCleanupService(
     private val imageUploadService: ImageUploadService,
     @param:Qualifier(ImageCleanupAsyncConfig.EXECUTOR_BEAN_NAME)
-    private val imageCleanupExecutor: ThreadPoolTaskExecutor
+    private val imageCleanupExecutor: ThreadPoolTaskExecutor,
+    private val imageCompensator: ImageCompensator
 ) : ImageCleanupPort, DisposableBean {
 
     override fun deleteAfterCommit(urls: Collection<String>) {
@@ -24,6 +25,16 @@ class ImageCleanupService(
             return
         }
         pendingDeletion().add(targets)
+    }
+
+    override fun deleteOnRollback(urls: Collection<String>) {
+        val targets = urls.filter { it.isNotBlank() }.distinct()
+        if (targets.isEmpty()) return
+        if (!isInActualTransaction()) {
+            log.warn(NO_TRANSACTION_TO_WATCH, targets.size, targets)
+            return
+        }
+        rollbackDeletion().add(targets)
     }
 
     private fun isInActualTransaction(): Boolean {
@@ -37,8 +48,15 @@ class ImageCleanupService(
             ?: PendingDeletion().also(TransactionSynchronizationManager::registerSynchronization)
     }
 
+    private fun rollbackDeletion(): RollbackDeletion {
+        val registered = TransactionSynchronizationManager.getSynchronizations().filterIsInstance<RollbackDeletion>()
+        return registered.firstOrNull()
+            ?: RollbackDeletion().also(TransactionSynchronizationManager::registerSynchronization)
+    }
+
     override fun destroy() {
         imageCleanupExecutor.shutdown()
+        imageCompensator.shutdown()
     }
 
     private fun deleteQuietly(urls: List<String>) {
@@ -59,7 +77,21 @@ class ImageCleanupService(
         }
     }
 
+    private inner class RollbackDeletion : TransactionSynchronization {
+        private val urls = LinkedHashSet<String>()
+
+        fun add(targets: List<String>) {
+            urls += targets
+        }
+
+        override fun afterCompletion(status: Int) {
+            if (status != TransactionSynchronization.STATUS_ROLLED_BACK) return
+            imageCompensator.deleteLater(urls.toList(), imageUploadService::deleteAll)
+        }
+    }
+
     companion object {
         private val log = LoggerFactory.getLogger(ImageCleanupService::class.java)
+        private const val NO_TRANSACTION_TO_WATCH = "트랜잭션 밖이라 롤백을 지켜볼 수 없어 이미지 {}개를 남깁니다: urls={}"
     }
 }
