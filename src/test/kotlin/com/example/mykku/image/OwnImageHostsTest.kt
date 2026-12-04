@@ -130,6 +130,16 @@ class OwnImageHostsTest {
     }
 
     @Test
+    fun `추가 호스트에 path-style 공용 호스트를 넣어도 통째로 허용하지 않고 설정 버킷만 자사로 보며 허용 목록에도 그렇게 적는다`() {
+        val extra = ImageDeleteHostProperties().apply { extraHosts = listOf(PATH_STYLE_HOST.uppercase()) }
+        val hosts = OwnImageHosts(properties(" ").copy(bucketName = DOTTED_BUCKET), extra, pinnedClient())
+
+        assertThat(hosts.hosts).containsExactly("$PATH_STYLE_HOST/$DOTTED_BUCKET")
+        assertThat(hosts.isOwn(URI("https://$PATH_STYLE_HOST/other.bucket/a.png"))).isFalse()
+        assertThat(hosts.objectKeyIfOwn(URI("https://$PATH_STYLE_HOST/$DOTTED_BUCKET/a.png"))).isEqualTo("a.png")
+    }
+
+    @Test
     fun `virtual-hosted 버킷 URL과 CloudFront URL의 키는 develop처럼 경로에서 맨 앞 슬래시만 뗀 값이다`() {
         val virtualHosted = pinnedHosts(BUCKET, "cdn.mykku.test")
         val dotted = pinnedHosts(DOTTED_BUCKET, "cdn.mykku.test")

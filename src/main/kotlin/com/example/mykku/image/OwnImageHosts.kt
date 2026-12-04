@@ -23,7 +23,8 @@ class OwnImageHosts(
 
     private val wholeHosts: Set<String> by lazy {
         val virtualHostedBucketHost = bucketUrl?.takeUnless(::isPathStyle)?.host?.lowercase()
-        (listOfNotNull(cloudfrontHost(), virtualHostedBucketHost) + normalizedExtraHosts).toSet()
+        (listOfNotNull(cloudfrontHost(), virtualHostedBucketHost) + normalizedExtraHosts).toSet() -
+            setOfNotNull(pathStyleBucketHost)
     }
 
     val hosts: Set<String> by lazy { wholeHosts + listOfNotNull(pathStyleBucketHost?.let { "$it/$bucket" }) }
