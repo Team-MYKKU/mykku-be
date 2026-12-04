@@ -2,6 +2,7 @@ package com.example.mykku.image
 
 import ch.qos.logback.classic.Level
 import com.example.mykku.config.S3Properties
+import com.example.mykku.image.exception.ImageErrorCode
 import com.example.mykku.image.exception.ImageException
 import com.example.mykku.util.LogCapture
 import org.assertj.core.api.Assertions.assertThat
@@ -155,8 +156,9 @@ class S3ImageDeleteHostCheckTest {
         val service = dottedService(enabled)
         val files = listOf(MockMultipartFile("image", "a.png", "image/png", ImageFixtures.encoded("png")), bmp())
 
-        assertThrows<ImageException> { service.uploadImages(files, "feed-images") }
+        val error = assertThrows<ImageException> { service.uploadImages(files, "feed-images") }
 
+        assertThat(error.errorCode).isEqualTo(ImageErrorCode.IMAGE_INVALID_FORMAT)
         assertThat(putKeys()).hasSize(1)
         assertThat(batchDeletedKeys()).containsExactlyElementsOf(putKeys())
     }
