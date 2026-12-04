@@ -64,6 +64,23 @@ class OwnImageHostsTest {
     }
 
     @Test
+    fun `버킷 URL 호스트를 계산하지 못하면 WARN을 남기고 그 호스트 없이 나머지만 담는다`() {
+        val broken: S3Client = mock()
+        whenever(broken.utilities()).thenThrow(IllegalStateException("설정 오류"))
+        val hosts = OwnImageHosts(properties("cdn.mykku.test"), ImageDeleteHostProperties(), broken)
+
+        val warnings = LogCapture(OwnImageHosts::class.java).use { logs ->
+            hosts.hosts
+            logs.messages(Level.WARN)
+        }
+
+        assertThat(hosts.hosts).containsExactly("cdn.mykku.test")
+        assertThat(warnings).containsExactly(
+            "버킷 URL 호스트를 계산하지 못해 자사 호스트에서 뺍니다: " + "java.lang.IllegalStateException: 설정 오류"
+        )
+    }
+
+    @Test
     fun `S3Client 빈이 없으면(test·local) 지역만으로 계산한 버킷 호스트를 담는다`() {
         wiring.run { context ->
             assertThat(context.getBean(OwnImageHosts::class.java).hosts)
