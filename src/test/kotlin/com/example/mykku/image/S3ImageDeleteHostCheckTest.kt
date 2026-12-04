@@ -252,6 +252,7 @@ class S3ImageDeleteHostCheckTest {
         const val OTHER_BUCKET_URL = "https://s3.ap-northeast-2.amazonaws.com/other.bucket/feed-images/a.png"
         val PROPERTIES =
             S3Properties(region = "ap-northeast-2", bucketName = "test-bucket", cloudfrontDomain = "cdn.test.com")
-        val DUALSTACK: S3Utilities = S3Utilities.builder().region(Region.AP_NORTHEAST_2).dualstackEnabled(true).build()
+        val DUALSTACK: S3Utilities =
+            S3Utilities.builder().region(Region.AP_NORTHEAST_2).fipsEnabled(false).dualstackEnabled(true).build()
     }
 }

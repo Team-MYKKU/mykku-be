@@ -84,10 +84,13 @@ class OwnImageHostsTest {
     }
 
     @Test
-    fun `S3Client 빈이 없으면(test·local) 지역만으로 계산한 버킷 호스트를 담는다`() {
+    fun `S3Client 빈이 없으면(test·local) 지역만으로 만든 S3Utilities가 주는 버킷 호스트를 담는다`() {
+        val regionOnly = S3Utilities.builder().region(Region.of("ap-northeast-2")).build()
+        val expected = regionOnly.getUrl { it.bucket(BUCKET).key("k") }.host
+
         wiring.run { context ->
             assertThat(context.getBean(OwnImageHosts::class.java).hosts)
-                .containsExactlyInAnyOrder("cdn.mykku.test", BUCKET_HOST)
+                .containsExactlyInAnyOrder("cdn.mykku.test", expected)
         }
     }
 
@@ -142,15 +145,18 @@ class OwnImageHostsTest {
     private fun pinnedHosts(bucket: String, cloudfrontDomain: String) = OwnImageHosts(
         properties(cloudfrontDomain).copy(bucketName = bucket),
         ImageDeleteHostProperties(),
-        mock<S3Client>().also { whenever(it.utilities()).thenReturn(PINNED) }
+        pinnedClient()
     )
+
+    private fun pinnedClient(): S3Client = mock<S3Client>().also { whenever(it.utilities()).thenReturn(PINNED) }
 
     private fun properties(cloudfrontDomain: String) =
         S3Properties(region = "ap-northeast-2", bucketName = BUCKET, cloudfrontDomain = cloudfrontDomain)
 
     private fun ownHosts(cloudfrontDomain: String, vararg extraHosts: String) = OwnImageHosts(
         properties(cloudfrontDomain),
-        ImageDeleteHostProperties().apply { this.extraHosts = extraHosts.toList() }
+        ImageDeleteHostProperties().apply { this.extraHosts = extraHosts.toList() },
+        pinnedClient()
     )
 
     private companion object {
@@ -160,6 +166,7 @@ class OwnImageHostsTest {
         const val PATH_STYLE_HOST = "s3.ap-northeast-2.amazonaws.com"
         val PINNED: S3Utilities =
             S3Utilities.builder().region(Region.AP_NORTHEAST_2).fipsEnabled(false).dualstackEnabled(false).build()
-        val DUALSTACK: S3Utilities = S3Utilities.builder().region(Region.AP_NORTHEAST_2).dualstackEnabled(true).build()
+        val DUALSTACK: S3Utilities =
+            S3Utilities.builder().region(Region.AP_NORTHEAST_2).fipsEnabled(false).dualstackEnabled(true).build()
     }
 }

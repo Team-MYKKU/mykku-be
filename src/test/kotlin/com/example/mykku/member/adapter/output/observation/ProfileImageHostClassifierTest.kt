@@ -66,13 +66,7 @@ class ProfileImageHostClassifierTest {
 
     @Test
     fun `점이 든 버킷의 path-style URL은 첫 경로 세그먼트가 설정한 버킷일 때만 자사이고 같은 호스트의 다른 버킷은 기타다`() {
-        val dotted = ProfileImageHostClassifier(
-            OwnImageHosts(
-                S3Properties(region = "ap-northeast-2", bucketName = "mykku.bucket", cloudfrontDomain = ""),
-                ImageDeleteHostProperties(),
-                mock<S3Client>().also { whenever(it.utilities()).thenReturn(PINNED) }
-            )
-        )
+        val dotted = ProfileImageHostClassifier(ownHosts("", bucketName = "mykku.bucket"))
 
         assertThat(dotted.classify("https://s3.ap-northeast-2.amazonaws.com/mykku.bucket/profile-images/a.png"))
             .isEqualTo(ProfileImageHostCategory.SELF)
@@ -101,10 +95,12 @@ class ProfileImageHostClassifierTest {
         assertThat(ProfileImageHostCategory.entries.map { it.tag }).containsExactly("self", "social_cdn", "other")
     }
 
-    private fun ownHosts(cloudfrontDomain: String, vararg extraHosts: String) = OwnImageHosts(
-        S3Properties(region = "ap-northeast-2", bucketName = "mykku-bucket", cloudfrontDomain = cloudfrontDomain),
-        ImageDeleteHostProperties().apply { this.extraHosts = extraHosts.toList() }
-    )
+    private fun ownHosts(cloudfrontDomain: String, vararg extraHosts: String, bucketName: String = "mykku-bucket") =
+        OwnImageHosts(
+            S3Properties(region = "ap-northeast-2", bucketName = bucketName, cloudfrontDomain = cloudfrontDomain),
+            ImageDeleteHostProperties().apply { this.extraHosts = extraHosts.toList() },
+            mock<S3Client>().also { whenever(it.utilities()).thenReturn(PINNED) }
+        )
 
     private companion object {
         val PINNED: S3Utilities =

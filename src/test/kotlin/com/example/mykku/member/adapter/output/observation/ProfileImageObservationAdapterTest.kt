@@ -14,12 +14,16 @@ import org.junit.jupiter.api.assertDoesNotThrow
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.support.StaticListableBeanFactory
 import org.springframework.transaction.TransactionDefinition
 import org.springframework.transaction.support.AbstractPlatformTransactionManager
 import org.springframework.transaction.support.DefaultTransactionStatus
 import org.springframework.transaction.support.TransactionTemplate
+import software.amazon.awssdk.regions.Region
+import software.amazon.awssdk.services.s3.S3Client
+import software.amazon.awssdk.services.s3.S3Utilities
 
 @DisplayName("프로필 이미지 관측 - 저장 뒤 분류 지표·외부 호스트 WARN, 교체·탈퇴로 끊긴 자사 URL INFO, 예외는 삼킨다 (SEC-19·BUG-30)")
 class ProfileImageObservationAdapterTest {
@@ -151,7 +155,8 @@ class ProfileImageObservationAdapterTest {
 
     private fun ownHosts(cloudfrontDomain: String, vararg extraHosts: String) = OwnImageHosts(
         S3Properties(region = "ap-northeast-2", bucketName = "mykku-bucket", cloudfrontDomain = cloudfrontDomain),
-        ImageDeleteHostProperties().apply { this.extraHosts = extraHosts.toList() }
+        ImageDeleteHostProperties().apply { this.extraHosts = extraHosts.toList() },
+        mock<S3Client>().also { whenever(it.utilities()).thenReturn(PINNED) }
     )
 
     private class NoOpTransactionManager : AbstractPlatformTransactionManager() {
@@ -165,6 +170,8 @@ class ProfileImageObservationAdapterTest {
     }
 
     private companion object {
+        val PINNED: S3Utilities =
+            S3Utilities.builder().region(Region.AP_NORTHEAST_2).fipsEnabled(false).dualstackEnabled(false).build()
         const val SELF_URL = "https://cdn.mykku.test/profile-images/a.png"
         const val SECRET_SELF_URL =
             "https://user:pa55@cdn.mykku.test/profile-images/a.png?X-Amz-Credential=k&X-Amz-Signature=s#frag"
