@@ -1,8 +1,11 @@
 package com.example.mykku.image
 
+import ch.qos.logback.classic.Level
 import com.example.mykku.config.S3Properties
 import com.example.mykku.image.exception.ImageErrorCode
 import com.example.mykku.image.exception.ImageException
+import com.example.mykku.image.exception.ImageExceptionHandler
+import com.example.mykku.util.LogCapture
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -111,19 +114,22 @@ class S3ImageContentTypeDecisionTest {
 
     @Test
     fun `손상 이미지의 500 IM401은 메시지가 그대로이고 원인 예외를 담아 ERROR 로그에 Caused by가 남는다`() {
-        val error = assertThrows<ImageException> {
-            service.uploadImage(file("b.png", ImageFixtures.truncatedPng(), "image/png"), "feed-images")
-        }
-        val unreadable = assertThrows<ImageException> {
-            service.uploadImage(file("c.png", "not-an-image".toByteArray(), "image/png"), "feed-images")
+        val error = uploadFailure("b.png", ImageFixtures.truncatedPng())
+        val unreadable = uploadFailure("c.png", "not-an-image".toByteArray())
+        val logged = LogCapture(ImageExceptionHandler::class.java).use { logs ->
+            ImageExceptionHandler().handleImageException(error)
+            logs.events(Level.ERROR).single().throwableProxy
         }
 
         assertThat(error.errorCode).isEqualTo(ImageErrorCode.IMAGE_SIZE_EXTRACTION_FAILED)
         assertThat(error.message).isEqualTo(ImageErrorCode.IMAGE_SIZE_EXTRACTION_FAILED.message)
-        assertThat(error.cause).isInstanceOf(IIOException::class.java)
+        assertThat(logged.cause.className).isEqualTo(IIOException::class.java.name)
         assertThat(unreadable.errorCode).isEqualTo(ImageErrorCode.IMAGE_UNREADABLE)
         assertThat(unreadable.cause).isNull()
     }
+
+    private fun uploadFailure(name: String, bytes: ByteArray): ImageException =
+        assertThrows { service.uploadImage(file(name, bytes, "image/png"), "feed-images") }
 
     private fun file(name: String, bytes: ByteArray, contentType: String) =
         MockMultipartFile("image", name, contentType, bytes)
