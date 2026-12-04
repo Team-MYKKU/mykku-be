@@ -83,6 +83,14 @@ class ProfileImageHostClassifierTest {
     }
 
     @Test
+    fun `로그용 URL은 경로의 ASCII 밖 문자(방향 바꿈 U+202E 등)를 퍼센트 인코딩해 ASCII만 남긴다`() {
+        val url = "https://cdn.mykku.test/profile-images/a\u202Eb\u00E9.png"
+
+        assertThat(classifier.loggableUrlOf(url))
+            .isEqualTo("https://cdn.mykku.test/profile-images/a%E2%80%AEb%C3%A9.png")
+    }
+
+    @Test
     fun `로그용 URL은 URI로 읽지 못하거나 스킴·호스트가 없으면 고정 문자열이다`() {
         val unreadable = listOf("http://a b", "//cdn.mykku.test/a.png", "https:///a.png", "not-a-url", "mailto:a@b")
 

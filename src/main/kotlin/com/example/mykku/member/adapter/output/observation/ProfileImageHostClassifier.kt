@@ -25,7 +25,8 @@ class ProfileImageHostClassifier(
         val uri = runCatching { URI(url) }.getOrNull()
         val scheme = uri?.scheme ?: return UNREADABLE_URL
         val host = uri.host ?: return UNREADABLE_URL
-        return "$scheme://$host${uri.rawPath.orEmpty()}"
+        return runCatching { URI("$scheme://$host${uri.rawPath.orEmpty()}").toASCIIString() }
+            .getOrDefault(UNREADABLE_URL)
     }
 
     companion object {
