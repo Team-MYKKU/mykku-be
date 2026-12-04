@@ -25,6 +25,7 @@ class ImageCleanupShutdownTest {
             .withBean(EarlyExecutorUser::class.java)
             .withBean(RecordingImageUploadService::class.java, { RecordingImageUploadService(events) })
             .withBean(ImageCompensator::class.java)
+            .withBean(CommitOutcomePort::class.java, { CommitOutcomePort { CommitOutcome.UNOBSERVED } })
             .withBean(ImageCleanupService::class.java)
             .withUserConfiguration(ImageCleanupAsyncConfig::class.java, ImageCompensationAsyncConfig::class.java)
             .run { context -> commitDeletion(context.getBean(ImageCleanupPort::class.java)) }
@@ -41,6 +42,7 @@ class ImageCleanupShutdownTest {
             .withBean(EarlyCompensationExecutorUser::class.java)
             .withBean(RecordingImageUploadService::class.java, { RecordingImageUploadService(events) })
             .withBean(ImageCompensator::class.java)
+            .withBean(CommitOutcomePort::class.java, { CommitOutcomePort { CommitOutcome.UNOBSERVED } })
             .withBean(ImageCleanupService::class.java)
             .withUserConfiguration(ImageCleanupAsyncConfig::class.java, ImageCompensationAsyncConfig::class.java)
             .run { context -> rollbackDeletion(context.getBean(ImageCleanupPort::class.java)) }

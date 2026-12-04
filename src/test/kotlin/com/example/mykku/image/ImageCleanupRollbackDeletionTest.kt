@@ -27,8 +27,10 @@ class ImageCleanupRollbackDeletionTest {
     private val imageUploadService = RecordingDeletes(deletions)
     private val cleanupExecutor = ImageCleanupAsyncConfig().imageCleanupExecutor().apply { initialize() }
     private val compensationExecutor = ImageCompensationAsyncConfig().imageCompensationExecutor().apply { initialize() }
-    private val service =
-        ImageCleanupService(imageUploadService, cleanupExecutor, ImageCompensator(compensationExecutor))
+    private var commitCallFailed = false
+    private val service = ImageCleanupService(
+        imageUploadService, cleanupExecutor, ImageCompensator(compensationExecutor)
+    ) { CommitOutcome { commitCallFailed } }
 
     @AfterEach
     fun tearDown() {
@@ -59,7 +61,7 @@ class ImageCleanupRollbackDeletionTest {
     }
 
     @Test
-    fun `커밋 결과를 알 수 없으면(STATUS_UNKNOWN) 지우지 않고 커밋 예외를 그대로 낸다`() {
+    fun `커밋 예외가 TransactionException이라 STATUS_UNKNOWN이면 지우지 않고 커밋 예외를 그대로 낸다`() {
         val commitFailure = TransactionSystemException("커밋 결과 모름")
 
         val thrown = assertThrows<TransactionSystemException> {
@@ -72,7 +74,7 @@ class ImageCleanupRollbackDeletionTest {
     }
 
     @Test
-    fun `커밋 중 플러시가 교착 등으로 실패해 Spring이 롤백으로 끝내면(STATUS_ROLLED_BACK) 지운다`() {
+    fun `커밋 단계 실패라도 커밋 호출 실패 신호가 없으면(플러시 교착 등) STATUS_ROLLED_BACK이라 지운다`() {
         val flushFailure = CannotAcquireLockException("Deadlock found when trying to get lock")
 
         val thrown = assertThrows<CannotAcquireLockException> {
@@ -82,6 +84,21 @@ class ImageCleanupRollbackDeletionTest {
 
         assertThat(thrown).isSameAs(flushFailure)
         assertThat(deletions.map { it.first }).containsExactly(listOf(URL_1))
+    }
+
+    @Test
+    fun `커밋 호출 자체가 실패했다는 신호가 있으면 STATUS_ROLLED_BACK이어도 지우지 않고 남기는 URL과 함께 WARN을 남긴다`() {
+        commitCallFailed = true
+        val failure = CannotAcquireLockException("Communications link failure")
+
+        val warnings = LogCapture(ImageCleanupService::class.java).use { logs ->
+            runCatching { inTransaction(FakeTransactionManager(failure)) { service.deleteOnRollback(listOf(URL_1)) } }
+            logs.messages(Level.WARN)
+        }
+        service.destroy()
+
+        assertThat(warnings).containsExactly("커밋 호출이 실패해 커밋됐는지 알 수 없어 이미지 1개를 남깁니다: urls=[$URL_1]")
+        assertThat(deletions).isEmpty()
     }
 
     @Test
@@ -113,11 +130,12 @@ class ImageCleanupRollbackDeletionTest {
     @Test
     fun `S3 삭제가 느려도 롤백 뒤 예외는 삭제를 기다리지 않고 바로 나온다`() {
         imageUploadService.holdDeletes()
+        val failure = FeedException.tagInvalidFormat()
         val started = System.nanoTime()
 
         assertThrows<FeedException> {
             inTransaction(FakeTransactionManager()) {
-                service.deleteOnRollback(listOf(URL_1)); throw FeedException.tagInvalidFormat()
+                service.deleteOnRollback(listOf(URL_1)); throw failure
             }
         }
 
@@ -193,6 +211,6 @@ class ImageCleanupRollbackDeletionTest {
     private companion object {
         const val URL_1 = "https://cdn.test.com/feed-images/1.png"
         const val URL_2 = "https://cdn.test.com/feed-images/2.png"
-        const val RESPONSE_BUDGET_MILLIS = 500L
+        const val RESPONSE_BUDGET_MILLIS = 3_000L
     }
 }

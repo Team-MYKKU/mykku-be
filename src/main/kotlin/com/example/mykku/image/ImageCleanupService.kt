@@ -14,7 +14,8 @@ class ImageCleanupService(
     private val imageUploadService: ImageUploadService,
     @param:Qualifier(ImageCleanupAsyncConfig.EXECUTOR_BEAN_NAME)
     private val imageCleanupExecutor: ThreadPoolTaskExecutor,
-    private val imageCompensator: ImageCompensator
+    private val imageCompensator: ImageCompensator,
+    private val commitOutcomePort: CommitOutcomePort
 ) : ImageCleanupPort, DisposableBean {
 
     override fun deleteAfterCommit(urls: Collection<String>) {
@@ -50,8 +51,8 @@ class ImageCleanupService(
 
     private fun rollbackDeletion(): RollbackDeletion {
         val registered = TransactionSynchronizationManager.getSynchronizations().filterIsInstance<RollbackDeletion>()
-        return registered.firstOrNull()
-            ?: RollbackDeletion().also(TransactionSynchronizationManager::registerSynchronization)
+        return registered.firstOrNull() ?: RollbackDeletion(commitOutcomePort.watchCurrentTransaction())
+            .also(TransactionSynchronizationManager::registerSynchronization)
     }
 
     override fun destroy() {
@@ -77,7 +78,7 @@ class ImageCleanupService(
         }
     }
 
-    private inner class RollbackDeletion : TransactionSynchronization {
+    private inner class RollbackDeletion(private val commitOutcome: CommitOutcome) : TransactionSynchronization {
         private val urls = LinkedHashSet<String>()
 
         fun add(targets: List<String>) {
@@ -86,6 +87,7 @@ class ImageCleanupService(
 
         override fun afterCompletion(status: Int) {
             if (status != TransactionSynchronization.STATUS_ROLLED_BACK) return
+            if (commitOutcome.commitCallFailed()) return log.warn(COMMIT_OUTCOME_UNKNOWN, urls.size, urls)
             imageCompensator.deleteLater(urls.toList(), imageUploadService::deleteAll)
         }
     }
@@ -93,5 +95,6 @@ class ImageCleanupService(
     companion object {
         private val log = LoggerFactory.getLogger(ImageCleanupService::class.java)
         private const val NO_TRANSACTION_TO_WATCH = "트랜잭션 밖이라 롤백을 지켜볼 수 없어 이미지 {}개를 남깁니다: urls={}"
+        private const val COMMIT_OUTCOME_UNKNOWN = "커밋 호출이 실패해 커밋됐는지 알 수 없어 이미지 {}개를 남깁니다: urls={}"
     }
 }

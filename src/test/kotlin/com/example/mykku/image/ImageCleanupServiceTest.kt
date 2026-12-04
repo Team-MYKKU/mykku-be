@@ -34,8 +34,9 @@ class ImageCleanupServiceTest {
         setTaskDecorator { task -> task.also { submitted.incrementAndGet() } }
         initialize()
     }
-    private val imageCleanupService =
-        ImageCleanupService(imageUploadService, executor, ImageCompensator(SyncTaskExecutor()))
+    private val imageCleanupService = ImageCleanupService(
+        imageUploadService, executor, ImageCompensator(SyncTaskExecutor())
+    ) { CommitOutcome.UNOBSERVED }
 
     @AfterEach
     fun tearDown() {
