@@ -11,7 +11,7 @@ import com.example.mykku.auth.support.AppleIdTokenFixtures.SIGNING_KEY
 import com.example.mykku.auth.support.AppleIdTokenFixtures.SPARE_KEY
 import com.example.mykku.auth.support.AppleIdTokenFixtures.SPARE_KID
 import com.example.mykku.auth.support.AppleIdTokenFixtures.SUB
-import tools.jackson.module.kotlin.jacksonObjectMapper
+import com.example.mykku.config.Jackson2CompatibleDefaults
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
@@ -122,7 +122,7 @@ class AppleJwksCurrentBehaviorTest {
     companion object {
         private const val APPLE_KEYS_URL = "https://appleid.apple.com/auth/keys"
         private const val EVIL_ISSUER = "https://evil.example.com"
-        private val MAPPER = jacksonObjectMapper()
+        private val MAPPER = Jackson2CompatibleDefaults.jsonMapper()
         private val KEYS = mapOf(KID to SIGNING_KEY, ROTATED_KID to ROTATED_KEY, SPARE_KID to SPARE_KEY)
         private val OAUTH_USER_INFO_FAILED = AuthErrorCode.OAUTH_USER_INFO_FAILED
 

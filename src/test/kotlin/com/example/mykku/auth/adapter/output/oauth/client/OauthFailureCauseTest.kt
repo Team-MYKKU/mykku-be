@@ -14,7 +14,7 @@ import com.example.mykku.auth.support.OauthProviderFixtures.ACCESS_TOKEN
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.util.LogCapture
 import tools.jackson.core.JacksonException
-import tools.jackson.module.kotlin.jacksonObjectMapper
+import com.example.mykku.config.Jackson2CompatibleDefaults
 import io.jsonwebtoken.ExpiredJwtException
 import io.jsonwebtoken.MalformedJwtException
 import io.jsonwebtoken.security.SignatureException
@@ -170,7 +170,7 @@ class OauthFailureCauseTest {
 
     companion object {
         private const val APPLE_KEYS_URL = "https://appleid.apple.com/auth/keys"
-        private val MAPPER = jacksonObjectMapper()
+        private val MAPPER = Jackson2CompatibleDefaults.jsonMapper()
         private val JWKS = AppleIdTokenFixtures.jwks(KID to SIGNING_KEY)
         private val FETCH = OauthFailureCause.JWKS_FETCH_FAILED
         private val PARSE = OauthFailureCause.JWKS_PARSE_FAILED
