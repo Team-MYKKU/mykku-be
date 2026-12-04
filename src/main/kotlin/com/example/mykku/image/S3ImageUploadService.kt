@@ -63,24 +63,41 @@ class S3ImageUploadService(
     override fun uploadImages(images: List<MultipartFile>, pathPrefix: String): List<ImageUploadResult> {
         val uploaded = mutableListOf<String>()
         return compensateOnFailure(uploaded) {
-            images.map { image -> uploadImage(image, pathPrefix).also { uploaded += it.url } }
+            images.map { image -> uploadDecodedImage(image, pathPrefix, uploaded::add) }
         }
     }
 
     override fun uploadImage(image: MultipartFile, pathPrefix: String): ImageUploadResult {
+        val uploaded = mutableListOf<String>()
+        return compensateOnFailure(uploaded) { uploadDecodedImage(image, pathPrefix, uploaded::add) }
+    }
+
+    private fun uploadDecodedImage(
+        image: MultipartFile,
+        pathPrefix: String,
+        recordBeforePut: (String) -> Unit
+    ): ImageUploadResult {
         validateImage(image)
 
         val imageBytes = image.bytes
         val dimensions = extractImageDimensions(imageBytes)
         val key = "$pathPrefix/${generateFileName(image.originalFilename)}"
+        val url = putRecorded(key, image, imageBytes, recordBeforePut) { firstReaderFormatName(imageBytes) }
 
-        putObject(key, image, imageBytes) { firstReaderFormatName(imageBytes) }
+        return ImageUploadResult(url = url, width = dimensions.first, height = dimensions.second)
+    }
 
-        return ImageUploadResult(
-            url = buildImageUrl(key),
-            width = dimensions.first,
-            height = dimensions.second
-        )
+    private fun putRecorded(
+        key: String,
+        image: MultipartFile,
+        imageBytes: ByteArray,
+        recordBeforePut: (String) -> Unit,
+        detectFormatName: () -> String? = { null }
+    ): String {
+        val url = buildImageUrl(key)
+        recordBeforePut(url)
+        putObject(key, image, imageBytes, detectFormatName)
+        return url
     }
 
     private fun putObject(
@@ -168,9 +185,9 @@ class S3ImageUploadService(
         val uploaded = mutableListOf<String>()
         return compensateOnFailure(uploaded) {
             val coverUrl = coverImage?.takeIf { !it.isEmpty }
-                ?.let { uploadFanNoteImageToS3(it, folderName, 0).also(uploaded::add) }
+                ?.let { uploadFanNoteImageToS3(it, folderName, 0, uploaded::add) }
             val pageUrls = pageImages?.filterNot { it.isEmpty }?.mapIndexed { index, file ->
-                uploadFanNoteImageToS3(file, folderName, index + 1).also(uploaded::add)
+                uploadFanNoteImageToS3(file, folderName, index + 1, uploaded::add)
             } ?: emptyList()
             FanNoteImagesUploadResult(coverUrl, pageUrls)
         }
@@ -185,16 +202,15 @@ class S3ImageUploadService(
     private fun uploadFanNoteImageToS3(
         image: MultipartFile,
         folderName: String,
-        pageNumber: Int
+        pageNumber: Int,
+        recordBeforePut: (String) -> Unit = {}
     ): String {
         validateImage(image)
 
         val fileName = generateFanNoteFileName(image.originalFilename, pageNumber)
         val key = "fan-note/$folderName/$fileName"
 
-        putObject(key, image, image.bytes)
-
-        return buildImageUrl(key)
+        return putRecorded(key, image, image.bytes, recordBeforePut)
     }
 
     private fun generateFanNoteFileName(originalFilename: String?, pageNumber: Int): String {
@@ -211,9 +227,9 @@ class S3ImageUploadService(
         val folderName = createEntityFolder()
         val uploaded = mutableListOf<String>()
         return compensateOnFailure(uploaded) {
-            val thumbnailUrl = uploadImageToS3(thumbnailImage, pathPrefix, folderName, "thumbnail").also(uploaded::add)
+            val thumbnailUrl = uploadImageToS3(thumbnailImage, pathPrefix, folderName, "thumbnail", uploaded::add)
             val imageUrls = images?.filterNot { it.isEmpty }?.mapIndexed { index, file ->
-                uploadImageToS3(file, pathPrefix, folderName, "$index").also(uploaded::add)
+                uploadImageToS3(file, pathPrefix, folderName, "$index", uploaded::add)
             } ?: emptyList()
             EntityImagesUploadResult(thumbnailUrl, imageUrls)
         }
@@ -229,16 +245,15 @@ class S3ImageUploadService(
         image: MultipartFile,
         pathPrefix: String,
         folderName: String,
-        fileLabel: String
+        fileLabel: String,
+        recordBeforePut: (String) -> Unit = {}
     ): String {
         validateImage(image)
 
         val extension = getFileExtension(image.originalFilename)
         val key = "$pathPrefix/$folderName/$fileLabel.$extension"
 
-        putObject(key, image, image.bytes)
-
-        return buildImageUrl(key)
+        return putRecorded(key, image, image.bytes, recordBeforePut)
     }
 
     private fun resolveContentType(image: MultipartFile, extension: String, detectFormatName: () -> String?): String {

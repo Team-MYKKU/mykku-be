@@ -155,6 +155,7 @@ class S3ImageUploadServiceTest {
         assertThat(unreadable.errorCode).isEqualTo(ImageErrorCode.IMAGE_UNREADABLE)
         assertThat(broken.errorCode).isEqualTo(ImageErrorCode.IMAGE_SIZE_EXTRACTION_FAILED)
         verify(s3Client, never()).putObject(any<PutObjectRequest>(), any<RequestBody>())
+        verify(s3Client, never()).deleteObjects(any<DeleteObjectsRequest>())
     }
 
     @Test
@@ -518,8 +519,8 @@ class S3ImageUploadServiceTest {
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(CreateUpload::class)
-    @DisplayName("생성 업로드는 두 번째 putObject가 실패하면 첫 키만 보상 삭제하고 그 예외 객체를 그대로 던진다")
-    fun `생성 업로드 두 번째 putObject 실패 - 첫 키 보상 삭제와 같은 예외`(upload: CreateUpload) {
+    @DisplayName("생성 업로드는 두 번째 putObject가 실패하면 저장됐는지 모르는 그 키도 첫 키와 함께 보상 삭제하고 그 예외 객체를 그대로 던진다")
+    fun `생성 업로드 두 번째 putObject 실패 - 결과 모르는 키까지 보상 삭제와 같은 예외`(upload: CreateUpload) {
         stubDeleteObjects(DeleteObjectsResponse.builder().build())
         val failure = SdkClientException.create("S3 업로드 실패")
         failPutObjectAfter(1, failure)
@@ -529,7 +530,39 @@ class S3ImageUploadServiceTest {
         }
 
         assertThat(thrown).isSameAs(failure)
-        assertThat(batchDeletedObjects()).containsExactly(BUCKET to capturedKeys().first())
+        assertThat(capturedKeys()).hasSize(2)
+        assertThat(batchDeletedObjects()).containsExactlyElementsOf(capturedKeys().map { BUCKET to it })
+    }
+
+    @Test
+    @DisplayName("다건 업로드는 뒤 파일이 PUT 전 검사(IM101·IM102·IM103·IM104·IM401)에서 거부되면 그 파일 없이 앞서 올린 키만 보상 삭제한다")
+    fun `다건 업로드 뒤 파일 PUT 전 거부 - 앞서 올린 키만 보상 삭제`() {
+        stubDeleteObjects(DeleteObjectsResponse.builder().build())
+        val rejected = listOf(
+            emptyFile("e.png"), fileOf("big.png", pngPaddedTo(MAX_FILE_SIZE + 1)), bmpFile(),
+            fileOf("f.png", "fake-image".toByteArray()), fileOf("t.png", truncatedPng())
+        )
+
+        val errors = rejected.map { file ->
+            assertThrows<ImageException> { s3ImageUploadService.uploadImages(listOf(pngFile("a.png"), file), FEED) }
+        }
+
+        assertThat(errors.map { it.errorCode }).containsExactlyElementsOf(PUT_BEFORE_REJECTIONS)
+        assertThat(capturedDeleteRequests().map { request -> request.delete().objects().map { it.key() } })
+            .containsExactlyElementsOf(capturedKeys().map { listOf(it) })
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(CreateUpload::class)
+    @DisplayName("생성 업로드는 뒤 파일이 크기 검사(IM102)에서 거부되면 그 파일 없이 앞서 올린 키만 보상 삭제한다")
+    fun `생성 업로드 뒤 파일 크기 초과 - 앞서 올린 키만 보상 삭제`(upload: CreateUpload) {
+        stubDeleteObjects(DeleteObjectsResponse.builder().build())
+        val tooLarge = fileOf("big.png", pngPaddedTo(MAX_FILE_SIZE + 1))
+
+        val error = assertThrows<ImageException> { uploadForCreate(upload, pngFile("first.png"), tooLarge) }
+
+        assertThat(error.errorCode).isEqualTo(ImageErrorCode.IMAGE_FILE_TOO_LARGE)
+        assertThat(batchDeletedObjects()).containsExactly(BUCKET to capturedKeys().single())
     }
 
     @ParameterizedTest(name = "{displayName} [{0}]")
@@ -549,8 +582,9 @@ class S3ImageUploadServiceTest {
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(CreateUpload::class)
-    @DisplayName("생성 업로드는 첫 파일이 실패하면 올린 것이 없어 지우지 않는다")
-    fun `생성 업로드 첫 파일 실패 - 삭제 없음`(upload: CreateUpload) {
+    @DisplayName("생성 업로드는 첫 putObject가 실패해도 저장됐는지 모르는 그 키를 보상 삭제하고 그 예외 객체를 그대로 던진다")
+    fun `생성 업로드 첫 putObject 실패 - 결과 모르는 키 보상 삭제와 같은 예외`(upload: CreateUpload) {
+        stubDeleteObjects(DeleteObjectsResponse.builder().build())
         val failure = SdkClientException.create("S3 업로드 실패")
         failPutObjectAfter(0, failure)
 
@@ -559,7 +593,21 @@ class S3ImageUploadServiceTest {
         }
 
         assertThat(thrown).isSameAs(failure)
-        verify(s3Client, never()).deleteObjects(any<DeleteObjectsRequest>())
+        assertThat(batchDeletedObjects()).containsExactly(BUCKET to capturedKeys().single())
+        verifyNothingDeleted()
+    }
+
+    @Test
+    @DisplayName("단건 업로드는 putObject가 실패하면 저장됐는지 모르는 그 키를 보상 삭제하고 그 예외 객체를 그대로 던진다")
+    fun `단건 업로드 putObject 실패 - 결과 모르는 키 보상 삭제와 같은 예외`() {
+        stubDeleteObjects(DeleteObjectsResponse.builder().build())
+        val failure = SdkClientException.create("S3 업로드 실패")
+        failPutObjectAfter(0, failure)
+
+        val thrown = assertThrows<SdkClientException> { s3ImageUploadService.uploadImage(pngFile("a.png"), FEED) }
+
+        assertThat(thrown).isSameAs(failure)
+        assertThat(batchDeletedObjects()).containsExactly(BUCKET to capturedKeys().single())
         verifyNothingDeleted()
     }
 
@@ -744,6 +792,7 @@ class S3ImageUploadServiceTest {
 
         assertThat(error.errorCode).isEqualTo(expected)
         verify(s3Client, never()).putObject(any<PutObjectRequest>(), any<RequestBody>())
+        verify(s3Client, never()).deleteObjects(any<DeleteObjectsRequest>())
     }
 
     private fun uploadForCreate(upload: CreateUpload, first: MultipartFile, second: MultipartFile): Any =
@@ -886,6 +935,14 @@ class S3ImageUploadServiceTest {
     companion object {
         private const val BUCKET = "test-bucket"
         private const val MAX_FILE_SIZE = 10 * 1024 * 1024
+        private const val FEED = "feed-images"
+        private val PUT_BEFORE_REJECTIONS = listOf(
+            ImageErrorCode.IMAGE_FILE_EMPTY,
+            ImageErrorCode.IMAGE_FILE_TOO_LARGE,
+            ImageErrorCode.IMAGE_INVALID_FORMAT,
+            ImageErrorCode.IMAGE_UNREADABLE,
+            ImageErrorCode.IMAGE_SIZE_EXTRACTION_FAILED
+        )
         private const val SINGLE_FILE_NAME = """\d{14}_[0-9a-f]{32}"""
         private const val DATE_FOLDER = """\d{4}-\d{2}-\d{2}-[0-9a-f]{8}"""
         private val NOT_AN_IMAGE: ByteArray = "not-an-image".toByteArray()
