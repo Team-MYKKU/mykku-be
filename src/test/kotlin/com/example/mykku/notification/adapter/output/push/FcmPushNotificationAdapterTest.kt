@@ -1,8 +1,9 @@
-package com.example.mykku.notification.application.usecase
+package com.example.mykku.notification.adapter.output.push
 
 import ch.qos.logback.classic.Level
 import ch.qos.logback.classic.spi.ILoggingEvent
 import com.example.mykku.notification.application.dto.CreateNotificationCommand
+import com.example.mykku.notification.application.dto.PushMessage
 import com.example.mykku.notification.application.port.output.FcmTokenRepository
 import com.example.mykku.notification.domain.vo.NotificationType
 import com.example.mykku.notification.support.FcmTestMessages.SentMulticast
@@ -12,7 +13,6 @@ import com.example.mykku.notification.support.FcmTestMessages.fcmToken
 import com.example.mykku.notification.support.FcmTestMessages.sentMulticast
 import com.example.mykku.notification.support.FcmTestMessages.success
 import com.example.mykku.util.LogCapture
-import com.google.firebase.FirebaseApp
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.MessagingErrorCode
 import com.google.firebase.messaging.MulticastMessage
@@ -22,7 +22,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
-import org.mockito.Mockito
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
@@ -31,8 +30,8 @@ import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 
 @ExtendWith(MockitoExtension::class)
-@DisplayName("FCM 발송기 현재 동작 - 등록 기기 전체에 한 번에 보내는 메시지 형식, 실패 로그, 예외 삼킴 (ARCH-15·OPS-12·OPS-13 이전)")
-class FcmNotificationSenderTest {
+@DisplayName("FCM 푸시 어댑터 - 주입한 FirebaseMessaging으로 보내는 메시지 형식, 실패 로그, 예외 삼킴 (ARCH-15)")
+class FcmPushNotificationAdapterTest {
 
     @Mock
     private lateinit var fcmTokenRepository: FcmTokenRepository
@@ -41,13 +40,13 @@ class FcmNotificationSenderTest {
     private lateinit var firebaseMessaging: FirebaseMessaging
 
     @InjectMocks
-    private lateinit var sender: FcmNotificationSender
+    private lateinit var adapter: FcmPushNotificationAdapter
 
     @Test
     fun `등록한 토큰이 없으면 FCM을 부르지 않고 회원 PK로 INFO 한 줄만 남긴다`() {
         whenever(fcmTokenRepository.findAllByMemberId(RECEIVER_ID)).thenReturn(emptyList())
 
-        val logs = capture { sender.send(command()) }
+        val logs = capture { adapter.send(message()) }
 
         verifyNoInteractions(firebaseMessaging)
         assertThat(logs).isEqualTo(Captured(info = listOf("No FCM tokens found for member: $RECEIVER_ID")))
@@ -58,7 +57,7 @@ class FcmNotificationSenderTest {
         stubTokens(PHONE, TABLET)
         whenever(firebaseMessaging.sendEachForMulticast(any())).thenReturn(batch(listOf(success(), success())))
 
-        val logs = capture { sendWithFirebaseMessaging(command()) }
+        val logs = capture { adapter.send(message()) }
 
         assertThat(sentMessages()).containsExactly(
             SentMulticast(listOf(PHONE_TOKEN, TABLET_TOKEN), "피드 좋아요", CONTENT, DATA_WITH_FEED)
@@ -71,7 +70,7 @@ class FcmNotificationSenderTest {
         stubTokens(PHONE)
         whenever(firebaseMessaging.sendEachForMulticast(any())).thenReturn(batch(listOf(success())))
 
-        sendWithFirebaseMessaging(command().copy(relatedResourceId = null, relatedResourceType = null))
+        adapter.send(PushMessage.from(command().copy(relatedResourceId = null, relatedResourceType = null)))
 
         assertThat(sentMessages().single().data)
             .isEqualTo(mapOf("type" to "FEED_LIKE", "relatedResourceId" to "", "relatedResourceType" to ""))
@@ -83,7 +82,7 @@ class FcmNotificationSenderTest {
         val failed = failure(MessagingErrorCode.UNREGISTERED, NOT_FOUND_MESSAGE)
         whenever(firebaseMessaging.sendEachForMulticast(any())).thenReturn(batch(listOf(success(), failed)))
 
-        val logs = capture { sendWithFirebaseMessaging(command()) }
+        val logs = capture { adapter.send(message()) }
 
         assertThat(logs.error.map { it.formattedMessage })
             .containsExactly("Failed to send FCM message to device: $TABLET_DEVICE, error: $NOT_FOUND_MESSAGE")
@@ -95,19 +94,7 @@ class FcmNotificationSenderTest {
         stubTokens(PHONE)
         whenever(firebaseMessaging.sendEachForMulticast(any())).thenThrow(IllegalStateException("FCM 연결 실패"))
 
-        val logs = capture { sendWithFirebaseMessaging(command()) }
-
-        assertThat(logs.error.map { it.formattedMessage }).containsExactly(MEMBER_FAILURE)
-        assertThat(logs.error.single().throwableProxy.className).isEqualTo(IllegalStateException::class.java.name)
-        assertThat(logs.info + logs.warn).isEmpty()
-    }
-
-    @Test
-    fun `FirebaseApp이 초기화되지 않았으면 getInstance 예외를 삼키고 스택트레이스가 붙은 ERROR를 남긴다`() {
-        assertThat(FirebaseApp.getApps()).isEmpty()
-        stubTokens(PHONE)
-
-        val logs = capture { sender.send(command()) }
+        val logs = capture { adapter.send(message()) }
 
         assertThat(logs.error.map { it.formattedMessage }).containsExactly(MEMBER_FAILURE)
         assertThat(logs.error.single().throwableProxy.className).isEqualTo(IllegalStateException::class.java.name)
@@ -121,13 +108,6 @@ class FcmNotificationSenderTest {
         whenever(fcmTokenRepository.findAllByMemberId(RECEIVER_ID)).thenReturn(tokens)
     }
 
-    private fun sendWithFirebaseMessaging(command: CreateNotificationCommand) {
-        Mockito.mockStatic(FirebaseMessaging::class.java).use { mocked ->
-            mocked.`when`<FirebaseMessaging> { FirebaseMessaging.getInstance() }.thenReturn(firebaseMessaging)
-            sender.send(command)
-        }
-    }
-
     private fun sentMessages(): List<SentMulticast> {
         val captor = argumentCaptor<MulticastMessage>()
         verify(firebaseMessaging).sendEachForMulticast(captor.capture())
@@ -135,10 +115,12 @@ class FcmNotificationSenderTest {
     }
 
     private fun capture(block: () -> Unit): Captured =
-        LogCapture(FcmNotificationSender::class.java).use { logs ->
+        LogCapture(FcmPushNotificationAdapter::class.java).use { logs ->
             block()
             Captured(logs.messages(Level.INFO), logs.messages(Level.WARN), logs.events(Level.ERROR))
         }
+
+    private fun message(): PushMessage = PushMessage.from(command())
 
     private fun command(): CreateNotificationCommand =
         CreateNotificationCommand(

@@ -6,8 +6,10 @@ import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.notification.application.dto.CreateNotificationCommand
 import com.example.mykku.notification.application.dto.NotificationResult
+import com.example.mykku.notification.application.dto.PushMessage
 import com.example.mykku.notification.application.port.output.NotificationRepository
 import com.example.mykku.notification.application.port.output.NotificationSettingRepository
+import com.example.mykku.notification.application.port.output.PushNotificationPort
 import com.example.mykku.notification.domain.entity.Notification
 import com.example.mykku.notification.domain.entity.NotificationSetting
 import com.example.mykku.notification.domain.vo.NotificationId
@@ -40,7 +42,7 @@ class SendNotificationServiceTest {
     private lateinit var notificationSettingRepository: NotificationSettingRepository
 
     @Mock
-    private lateinit var fcmNotificationSender: FcmNotificationSender
+    private lateinit var pushNotificationPort: PushNotificationPort
 
     @Mock
     private lateinit var memberRepository: MemberRepository
@@ -59,7 +61,7 @@ class SendNotificationServiceTest {
 
         assertThat(result).isNull()
         verify(notificationRepository, never()).save(any())
-        verify(fcmNotificationSender, never()).send(any())
+        verify(pushNotificationPort, never()).send(any())
         verifyNoInteractions(memberRepository)
     }
 
@@ -124,9 +126,9 @@ class SendNotificationServiceTest {
 
     private fun verifySavedThenSent(command: CreateNotificationCommand): Notification {
         val captor = argumentCaptor<Notification>()
-        inOrder(notificationRepository, fcmNotificationSender) {
+        inOrder(notificationRepository, pushNotificationPort) {
             verify(notificationRepository).save(captor.capture())
-            verify(fcmNotificationSender).send(command)
+            verify(pushNotificationPort).send(PushMessage.from(command))
         }
         return captor.firstValue
     }
