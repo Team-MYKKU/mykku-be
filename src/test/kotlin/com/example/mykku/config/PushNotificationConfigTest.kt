@@ -1,9 +1,11 @@
 package com.example.mykku.config
 
+import ch.qos.logback.classic.Level
 import com.example.mykku.notification.adapter.output.push.FcmPushNotificationAdapter
 import com.example.mykku.notification.adapter.output.push.NoOpPushNotificationAdapter
 import com.example.mykku.notification.application.port.output.FcmTokenRepository
 import com.example.mykku.notification.application.port.output.PushNotificationPort
+import com.example.mykku.util.LogCapture
 import com.google.firebase.FirebaseApp
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
@@ -48,11 +50,16 @@ class PushNotificationConfigTest {
     }
 
     @Test
-    fun `dev 프로필에서 빈 키 경로면 no-op 어댑터 하나로 정상 기동한다`() {
-        devContext().run { context ->
-            assertThat(context).hasNotFailed()
-            assertSingleAdapter(context, NoOpPushNotificationAdapter::class.java)
+    fun `dev 프로필에서 빈 키 경로면 FirebaseConfig WARN 한 줄을 남기고 no-op 어댑터 하나로 정상 기동한다`() {
+        val warnings = LogCapture(FirebaseConfig::class.java).use { logs ->
+            devContext().run { context ->
+                assertThat(context).hasNotFailed()
+                assertSingleAdapter(context, NoOpPushNotificationAdapter::class.java)
+            }
+            logs.messages(Level.WARN)
         }
+
+        assertThat(warnings).hasSize(1)
     }
 
     @Test

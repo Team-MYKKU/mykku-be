@@ -1,5 +1,8 @@
 package com.example.mykku.config
 
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.spi.ILoggingEvent
+import com.example.mykku.util.LogCapture
 import com.google.firebase.FirebaseApp
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
@@ -45,21 +48,30 @@ class FirebaseConfigTest {
 
     @ParameterizedTest(name = "{0} 프로필에서는 FirebaseConfig가 올라오지 않는다")
     @ValueSource(strings = ["test", "local"])
-    @DisplayName("test·local 프로필에서는 FirebaseConfig가 올라오지 않는다")
+    @DisplayName("test·local 프로필에서는 FirebaseConfig가 올라오지 않아 초기화 WARN도 없다")
     fun skipsFirebaseConfigInTestAndLocalProfiles(profile: String) {
-        contextRunner.withPropertyValues("spring.profiles.active=$profile").run { context ->
-            assertThat(context).hasNotFailed()
-            assertThat(context).doesNotHaveBean(FirebaseConfig::class.java)
+        val warnings = warningsDuring {
+            contextRunner.withPropertyValues("spring.profiles.active=$profile").run { context ->
+                assertThat(context).hasNotFailed()
+                assertThat(context).doesNotHaveBean(FirebaseConfig::class.java)
+            }
         }
+
+        assertThat(warnings).isEmpty()
     }
 
     @Test
-    @DisplayName("dev 프로필에서 빈 키 경로면 FirebaseApp을 만들지 않고 기동한다")
+    @DisplayName("dev 프로필에서 빈 키 경로면 FirebaseApp을 만들지 않고 스택트레이스 없는 WARN 한 줄을 남긴 뒤 기동한다 (OPS-12)")
     fun skipsInitializationForBlankKeyPath() {
-        devContext().run { context ->
-            assertThat(context).hasNotFailed()
-            assertThat(FirebaseApp.getApps()).isEmpty()
+        val warnings = warningsDuring {
+            devContext().run { context ->
+                assertThat(context).hasNotFailed()
+                assertThat(FirebaseApp.getApps()).isEmpty()
+            }
         }
+
+        assertThat(warnings.map { it.formattedMessage }).containsExactly(BLANK_KEY_PATH_WARNING)
+        assertThat(warnings.single().throwableProxy).isNull()
     }
 
     @Test
@@ -89,10 +101,14 @@ class FirebaseConfigTest {
     fun initializesDefaultAppForServiceAccountKey() {
         val keyPath = FakeFirebaseCredentials.writeServiceAccountKey(tempDir)
 
-        devContext("firebase.service-account-key-path=$keyPath").run { context ->
-            assertThat(context).hasNotFailed()
-            assertThat(FirebaseApp.getApps().map { it.name }).containsExactly(FirebaseApp.DEFAULT_APP_NAME)
+        val warnings = warningsDuring {
+            devContext("firebase.service-account-key-path=$keyPath").run { context ->
+                assertThat(context).hasNotFailed()
+                assertThat(FirebaseApp.getApps().map { it.name }).containsExactly(FirebaseApp.DEFAULT_APP_NAME)
+            }
         }
+
+        assertThat(warnings).isEmpty()
     }
 
     @Test
@@ -106,10 +122,33 @@ class FirebaseConfigTest {
         }
     }
 
+    @Test
+    @DisplayName("FirebaseApp이 이미 있으면 빈 키 경로여도 WARN 없이 그 앱을 그대로 둔 채 기동한다")
+    fun keepsExistingAppWithoutWarningForBlankKeyPath() {
+        val existing = FakeFirebaseCredentials.initializeDefaultApp(tempDir)
+
+        val warnings = warningsDuring {
+            devContext().run { context ->
+                assertThat(context).hasNotFailed()
+                assertThat(FirebaseApp.getApps()).containsExactly(existing)
+            }
+        }
+
+        assertThat(warnings).isEmpty()
+    }
+
+    private fun warningsDuring(block: () -> Unit): List<ILoggingEvent> =
+        LogCapture(FirebaseConfig::class.java).use { logs ->
+            block()
+            logs.events(Level.WARN)
+        }
+
     private fun devContext(vararg properties: String): ApplicationContextRunner =
         contextRunner.withPropertyValues("spring.profiles.active=dev", *properties)
 
     private companion object {
         const val LEAK_GUIDE = "FirebaseApp은 JVM 전역이다. 남으면 같은 fork에서 뒤에 뜨는 컨텍스트의 배선이 달라진다"
+        const val BLANK_KEY_PATH_WARNING =
+            "firebase.service-account-key-path가 비어 있어 FCM 초기화를 건너뜁니다. FCM 푸시는 발송되지 않습니다"
     }
 }
