@@ -454,6 +454,22 @@ class S3ImageUploadServiceTest {
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(UpdateUpload::class)
+    @DisplayName("수정 업로드 실패 정리에서 deleteObject가 실패하면 남기는 URL마다 WARN을 남긴다")
+    fun `수정 업로드 정리 중 삭제 실패 - URL마다 WARN`(upload: UpdateUpload) {
+        failPutObjectAfter(2, SdkClientException.create("S3 업로드 실패"))
+        whenever(s3Client.deleteObject(any<Consumer<DeleteObjectRequest.Builder>>()))
+            .thenThrow(SdkClientException.create("S3 삭제 실패"))
+
+        val warnings = LogCapture(S3ImageUploadService::class.java).use { logs ->
+            runCatching { uploadForUpdate(upload, pngFile("a.png"), listOf(pngFile("b.png"), pngFile("c.png"))) }
+            logs.messages(Level.WARN)
+        }
+
+        assertThat(warnings).hasSize(2).allMatch { it.startsWith("수정 업로드 실패 정리에서 올린 이미지를 지우지 못해 남깁니다: ") }
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(UpdateUpload::class)
     @DisplayName("수정 업로드는 첫 파일이 IM103이면 올린 것이 없어 S3를 부르지 않는다")
     fun `수정 업로드 첫 파일 형식 오류 - S3 호출 없음`(upload: UpdateUpload) {
         val error = assertThrows<ImageException> {

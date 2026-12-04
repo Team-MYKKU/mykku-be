@@ -302,7 +302,7 @@ class S3ImageUploadService(
         return try {
             action()
         } catch (e: Exception) {
-            uploaded.forEach { url -> runCatching { delete(url) } }
+            uploaded.forEach { url -> runCatching { delete(url) }.onFailure { logUndeleted(url, it) } }
             throw e
         }
     }
@@ -357,6 +357,10 @@ class S3ImageUploadService(
             .bucket(s3Properties.bucketName)
             .delete(Delete.builder().objects(objects).quiet(true).build())
             .build()
+    }
+
+    private fun logUndeleted(url: String, failure: Throwable) {
+        log.warn("수정 업로드 실패 정리에서 올린 이미지를 지우지 못해 남깁니다: {}", url, failure)
     }
 
     private fun logDeleteError(error: S3Error) {
