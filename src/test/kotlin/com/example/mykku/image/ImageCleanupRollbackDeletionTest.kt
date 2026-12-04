@@ -79,7 +79,7 @@ class ImageCleanupRollbackDeletionTest {
         assertThat(thrown).isSameAs(commitFailure)
         assertThat(deletions).isEmpty()
         assertThat(warnings).containsExactly(
-            "Spring이 트랜잭션 결과를 알 수 없다고 알려 커밋됐을 수 있는 이미지 2개를 남깁니다: urls=[$URL_1, $URL_2]"
+            "Spring이 트랜잭션 결과를 알 수 없다고 알려(STATUS_UNKNOWN) 이미지 2개를 지우지 않고 남깁니다: urls=[$URL_1, $URL_2]"
         )
     }
 
