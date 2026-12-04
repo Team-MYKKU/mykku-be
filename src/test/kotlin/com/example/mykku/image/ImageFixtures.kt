@@ -3,7 +3,6 @@ package com.example.mykku.image
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
-import java.util.Base64
 import java.util.zip.CRC32
 import javax.imageio.ImageIO
 
@@ -12,7 +11,6 @@ object ImageFixtures {
     const val WIDTH = 10
     const val HEIGHT = 20
     val PNG_SIGNATURE: ByteArray = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
-    val LOSSLESS_WEBP_1X1: ByteArray = Base64.getDecoder().decode("UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==")
     private const val IEND_CHUNK_LENGTH = 12
     private const val TRUNCATED_JPEG_LENGTH = 20
 
