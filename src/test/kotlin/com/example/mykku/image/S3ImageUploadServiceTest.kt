@@ -30,6 +30,7 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
+import org.springframework.core.task.SyncTaskExecutor
 import org.springframework.mock.web.MockMultipartFile
 import org.springframework.web.multipart.MultipartFile
 import software.amazon.awssdk.core.exception.SdkClientException
@@ -53,7 +54,7 @@ class S3ImageUploadServiceTest {
         bucketName = BUCKET,
         cloudfrontDomain = "cdn.test.com"
     )
-    private val s3ImageUploadService = S3ImageUploadService(s3Client, s3Properties)
+    private val s3ImageUploadService = serviceWith(s3Properties)
 
     @Test
     @DisplayName("게시판 로고는 board-images 경로에 업로드된다")
@@ -479,8 +480,9 @@ class S3ImageUploadServiceTest {
     }
 
     @Test
-    @DisplayName("현재 동작: 생성 업로드(다건·엔티티·덕질노트)는 뒤 파일이 IM103이어도 앞서 올린 객체를 지우지 않는다")
-    fun `생성 업로드 뒤 파일 형식 오류 - 현재 동작 앞서 올린 객체 남김`() {
+    @DisplayName("생성 업로드(다건·엔티티·덕질노트)는 뒤 파일이 IM103이면 앞서 올린 키를 호출마다 DeleteObjects 한 번으로 지운 뒤 IM103을 던진다")
+    fun `생성 업로드 뒤 파일 형식 오류 - 앞서 올린 키 보상 삭제`() {
+        stubDeleteObjects(DeleteObjectsResponse.builder().build())
         val uploads: List<() -> Unit> = listOf(
             { s3ImageUploadService.uploadImages(listOf(pngFile("a.png"), bmpFile()), "feed-images") },
             { s3ImageUploadService.uploadEntityImages(pngFile("t.png"), listOf(bmpFile()), "event-images") },
@@ -491,6 +493,55 @@ class S3ImageUploadServiceTest {
 
         assertThat(errors.map { it.errorCode }).containsOnly(ImageErrorCode.IMAGE_INVALID_FORMAT)
         assertThat(capturedKeys()).hasSize(3)
+        assertThat(capturedDeleteRequests().map { request -> request.delete().objects().map { it.key() } })
+            .containsExactlyElementsOf(capturedKeys().map { listOf(it) })
+        verifyNothingDeleted()
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(CreateUpload::class)
+    @DisplayName("생성 업로드는 두 번째 putObject가 실패하면 첫 키만 보상 삭제하고 그 예외 객체를 그대로 던진다")
+    fun `생성 업로드 두 번째 putObject 실패 - 첫 키 보상 삭제와 같은 예외`(upload: CreateUpload) {
+        stubDeleteObjects(DeleteObjectsResponse.builder().build())
+        val failure = SdkClientException.create("S3 업로드 실패")
+        failPutObjectAfter(1, failure)
+
+        val thrown = assertThrows<SdkClientException> {
+            uploadForCreate(upload, pngFile("first.png"), pngFile("second.png"))
+        }
+
+        assertThat(thrown).isSameAs(failure)
+        assertThat(batchDeletedObjects()).containsExactly(BUCKET to capturedKeys().first())
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(CreateUpload::class)
+    @DisplayName("생성 업로드는 두 번째 파일을 읽다가 체크 예외 IOException이 나도 첫 키를 보상 삭제하고 그 예외 객체를 그대로 던진다")
+    fun `생성 업로드 두 번째 파일 읽기 실패 - 체크 예외도 첫 키 보상 삭제`(upload: CreateUpload) {
+        stubDeleteObjects(DeleteObjectsResponse.builder().build())
+        val failure = IOException("파일 읽기 실패")
+
+        val thrown = assertThrows<IOException> {
+            uploadForCreate(upload, pngFile("first.png"), unreadableFile("second.png", failure))
+        }
+
+        assertThat(thrown).isSameAs(failure)
+        assertThat(batchDeletedObjects()).containsExactly(BUCKET to capturedKeys().single())
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(CreateUpload::class)
+    @DisplayName("생성 업로드는 첫 파일이 실패하면 올린 것이 없어 지우지 않는다")
+    fun `생성 업로드 첫 파일 실패 - 삭제 없음`(upload: CreateUpload) {
+        val failure = SdkClientException.create("S3 업로드 실패")
+        failPutObjectAfter(0, failure)
+
+        val thrown = assertThrows<SdkClientException> {
+            uploadForCreate(upload, pngFile("first.png"), pngFile("second.png"))
+        }
+
+        assertThat(thrown).isSameAs(failure)
+        verify(s3Client, never()).deleteObjects(any<DeleteObjectsRequest>())
         verifyNothingDeleted()
     }
 
@@ -528,7 +579,7 @@ class S3ImageUploadServiceTest {
     @DisplayName("CloudFront 도메인이 비면 S3Utilities의 버킷 URL을 돌려주고 그 URL을 지우면 같은 키를 지운다")
     fun `CloudFront 도메인 없음 - S3 URL과 삭제 키`(cloudfrontDomain: String) {
         whenever(s3Client.utilities()).thenReturn(standardEndpointUtilities())
-        val service = S3ImageUploadService(s3Client, s3Properties.copy(cloudfrontDomain = cloudfrontDomain))
+        val service = serviceWith(s3Properties.copy(cloudfrontDomain = cloudfrontDomain))
 
         val result = service.uploadImage(pngFile("a.png"), "feed-images")
         service.delete(result.url)
@@ -577,7 +628,7 @@ class S3ImageUploadServiceTest {
     fun `CloudFront 도메인 없음 - S3 URL 일괄 삭제 키`(cloudfrontDomain: String) {
         whenever(s3Client.utilities()).thenReturn(standardEndpointUtilities())
         stubDeleteObjects(DeleteObjectsResponse.builder().build())
-        val service = S3ImageUploadService(s3Client, s3Properties.copy(cloudfrontDomain = cloudfrontDomain))
+        val service = serviceWith(s3Properties.copy(cloudfrontDomain = cloudfrontDomain))
 
         val result = service.uploadImage(pngFile("a.png"), "feed-images")
         service.deleteAll(listOf(result.url))
@@ -676,6 +727,16 @@ class S3ImageUploadServiceTest {
         assertThat(error.errorCode).isEqualTo(expected)
         verify(s3Client, never()).putObject(any<PutObjectRequest>(), any<RequestBody>())
     }
+
+    private fun uploadForCreate(upload: CreateUpload, first: MultipartFile, second: MultipartFile): Any =
+        when (upload) {
+            CreateUpload.MULTI -> s3ImageUploadService.uploadImages(listOf(first, second), "feed-images")
+            CreateUpload.ENTITY -> s3ImageUploadService.uploadEntityImages(first, listOf(second), "event-images")
+            CreateUpload.FAN_NOTE -> s3ImageUploadService.uploadFanNoteImages(first, listOf(second))
+        }
+
+    private fun serviceWith(properties: S3Properties): S3ImageUploadService =
+        S3ImageUploadService(s3Client, properties, ImageCompensator(SyncTaskExecutor()))
 
     private fun uploadForUpdate(upload: UpdateUpload, first: MultipartFile, rest: List<MultipartFile>): Any =
         when (upload) {
@@ -787,6 +848,14 @@ class S3ImageUploadServiceTest {
         val output = ByteArrayOutputStream()
         ImageIO.write(BufferedImage(10, 20, BufferedImage.TYPE_INT_RGB), format, output)
         return output.toByteArray()
+    }
+
+    enum class CreateUpload(private val label: String) {
+        MULTI("다건 업로드"),
+        ENTITY("엔티티 생성 업로드"),
+        FAN_NOTE("덕질노트 생성 업로드");
+
+        override fun toString(): String = label
     }
 
     enum class UpdateUpload(private val label: String) {

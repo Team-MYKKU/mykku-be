@@ -30,7 +30,8 @@ import javax.imageio.ImageIO
 @ConditionalOnProperty(name = ["aws.s3.enabled"], havingValue = "true")
 class S3ImageUploadService(
     private val s3Client: S3Client,
-    private val s3Properties: S3Properties
+    private val s3Properties: S3Properties,
+    private val imageCompensator: ImageCompensator
 ) : ImageUploadService {
     companion object {
         private val ALLOWED_EXTENSIONS = setOf("jpg", "jpeg", "png", "gif", "webp")
@@ -44,7 +45,10 @@ class S3ImageUploadService(
     }
 
     override fun uploadImages(images: List<MultipartFile>, pathPrefix: String): List<ImageUploadResult> {
-        return images.map { uploadImage(it, pathPrefix) }
+        val uploaded = mutableListOf<String>()
+        return compensateOnFailure(uploaded) {
+            images.map { image -> uploadImage(image, pathPrefix).also { uploaded += it.url } }
+        }
     }
 
     override fun uploadImage(image: MultipartFile, pathPrefix: String): ImageUploadResult {
@@ -130,16 +134,15 @@ class S3ImageUploadService(
         pageImages: List<MultipartFile>?
     ): FanNoteImagesUploadResult {
         val folderName = createFanNoteFolder()
-
-        val coverUrl = coverImage?.takeIf { !it.isEmpty }?.let {
-            uploadFanNoteImageToS3(it, folderName, 0)
+        val uploaded = mutableListOf<String>()
+        return compensateOnFailure(uploaded) {
+            val coverUrl = coverImage?.takeIf { !it.isEmpty }
+                ?.let { uploadFanNoteImageToS3(it, folderName, 0).also(uploaded::add) }
+            val pageUrls = pageImages?.filterNot { it.isEmpty }?.mapIndexed { index, file ->
+                uploadFanNoteImageToS3(file, folderName, index + 1).also(uploaded::add)
+            } ?: emptyList()
+            FanNoteImagesUploadResult(coverUrl, pageUrls)
         }
-
-        val pageUrls = pageImages?.filterNot { it.isEmpty }?.mapIndexed { index, file ->
-            uploadFanNoteImageToS3(file, folderName, index + 1)
-        } ?: emptyList()
-
-        return FanNoteImagesUploadResult(coverUrl, pageUrls)
     }
 
     private fun createFanNoteFolder(): String {
@@ -175,14 +178,14 @@ class S3ImageUploadService(
         pathPrefix: String
     ): EntityImagesUploadResult {
         val folderName = createEntityFolder()
-
-        val thumbnailUrl = uploadImageToS3(thumbnailImage, pathPrefix, folderName, "thumbnail")
-
-        val imageUrls = images?.filterNot { it.isEmpty }?.mapIndexed { index, file ->
-            uploadImageToS3(file, pathPrefix, folderName, "$index")
-        } ?: emptyList()
-
-        return EntityImagesUploadResult(thumbnailUrl, imageUrls)
+        val uploaded = mutableListOf<String>()
+        return compensateOnFailure(uploaded) {
+            val thumbnailUrl = uploadImageToS3(thumbnailImage, pathPrefix, folderName, "thumbnail").also(uploaded::add)
+            val imageUrls = images?.filterNot { it.isEmpty }?.mapIndexed { index, file ->
+                uploadImageToS3(file, pathPrefix, folderName, "$index").also(uploaded::add)
+            } ?: emptyList()
+            EntityImagesUploadResult(thumbnailUrl, imageUrls)
+        }
     }
 
     private fun createEntityFolder(): String {
@@ -247,6 +250,15 @@ class S3ImageUploadService(
                 uploadFanNoteImageToS3(file, folderName, index + 1).also(uploaded::add)
             }
             FanNoteImagesUploadResult(coverUrl, pageUrls)
+        }
+    }
+
+    private fun <T> compensateOnFailure(uploaded: List<String>, action: () -> T): T {
+        return try {
+            action()
+        } catch (e: Exception) {
+            imageCompensator.deleteLater(uploaded, ::deleteAll)
+            throw e
         }
     }
 
