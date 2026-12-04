@@ -32,7 +32,8 @@ class S3ImageUploadService(
     private val s3Client: S3Client,
     private val s3Properties: S3Properties,
     private val imageCompensator: ImageCompensator,
-    private val deleteHostCheck: ImageDeleteHostProperties = ImageDeleteHostProperties()
+    private val deleteHostCheck: ImageDeleteHostProperties = ImageDeleteHostProperties(),
+    private val ownImageHosts: OwnImageHosts = OwnImageHosts(s3Properties, deleteHostCheck)
 ) : ImageUploadService {
     companion object {
         private val ALLOWED_EXTENSIONS = setOf("jpg", "jpeg", "png", "gif", "webp")
@@ -42,7 +43,6 @@ class S3ImageUploadService(
         private val DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
         private val FILENAME_DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd")
         private const val DELETE_OBJECTS_MAX_KEYS = 1_000
-        private const val HOST_PROBE_KEY = "host-probe"
         private val FORMAT_CONTENT_TYPES = mapOf("png" to "image/png", "jpeg" to "image/jpeg", "gif" to "image/gif")
         private val NON_RASTER_MARKERS = listOf("svg", "xml")
         private const val OCTET_STREAM = "application/octet-stream"
@@ -50,10 +50,6 @@ class S3ImageUploadService(
         private val UNSAFE_HEADER_CHARS = setOf(',', '"', '\\')
         private val MEDIA_TYPE_ESSENCE = Regex("""[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+*-]+""")
         private val log = LoggerFactory.getLogger(S3ImageUploadService::class.java)
-    }
-
-    private val deletableHosts: Set<String> by lazy {
-        (ownImageHosts() + deleteHostCheck.extraHosts).map { it.lowercase() }.toSet()
     }
 
     init {
@@ -332,18 +328,10 @@ class S3ImageUploadService(
     }
 
     private fun isDeletableHost(uri: URI, url: String): Boolean {
-        if (!deleteHostCheck.enabled || uri.host?.lowercase() in deletableHosts) return true
+        if (!deleteHostCheck.enabled || ownImageHosts.contains(uri.host)) return true
         log.warn("자사 이미지 호스트가 아니라 S3에서 지우지 않고 건너뜁니다: host={}, url={}", uri.host, url)
         return false
     }
-
-    private fun ownImageHosts(): List<String> = listOfNotNull(
-        cloudfrontHost(),
-        s3Client.utilities().getUrl { it.bucket(s3Properties.bucketName).key(HOST_PROBE_KEY) }.host
-    )
-
-    private fun cloudfrontHost(): String? = s3Properties.cloudfrontDomain.takeIf { it.isNotBlank() }
-        ?.let { domain -> runCatching { URI("https://$domain/").host }.getOrNull() }
 
     private fun deleteObjects(keys: List<String>) {
         runCatching { s3Client.deleteObjects(deleteObjectsRequest(keys)) }

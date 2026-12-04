@@ -2,6 +2,8 @@ package com.example.mykku.member.adapter.output.observation
 
 import ch.qos.logback.classic.Level
 import com.example.mykku.config.S3Properties
+import com.example.mykku.image.ImageDeleteHostProperties
+import com.example.mykku.image.OwnImageHosts
 import com.example.mykku.util.LogCapture
 import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
@@ -20,7 +22,7 @@ class ProfileImageObservationAdapterTest {
 
     private val registry = SimpleMeterRegistry()
     private val classifier = ProfileImageHostClassifier(
-        S3Properties(region = "ap-northeast-2", bucketName = "mykku-bucket", cloudfrontDomain = "cdn.mykku.test")
+        ownHosts("cdn.mykku.test")
     )
     private val adapter = ProfileImageObservationAdapter(classifier, providerOf(registry))
 
@@ -99,6 +101,11 @@ class ProfileImageObservationAdapterTest {
 
     private fun providerOf(registry: MeterRegistry): ObjectProvider<MeterRegistry> =
         StaticListableBeanFactory(mapOf("meterRegistry" to registry)).getBeanProvider(MeterRegistry::class.java)
+
+    private fun ownHosts(cloudfrontDomain: String, vararg extraHosts: String) = OwnImageHosts(
+        S3Properties(region = "ap-northeast-2", bucketName = "mykku-bucket", cloudfrontDomain = cloudfrontDomain),
+        ImageDeleteHostProperties().apply { this.extraHosts = extraHosts.toList() }
+    )
 
     private companion object {
         const val SELF_URL = "https://cdn.mykku.test/profile-images/a.png"

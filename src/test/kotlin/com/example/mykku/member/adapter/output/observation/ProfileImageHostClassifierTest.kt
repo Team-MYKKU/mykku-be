@@ -1,6 +1,8 @@
 package com.example.mykku.member.adapter.output.observation
 
 import com.example.mykku.config.S3Properties
+import com.example.mykku.image.ImageDeleteHostProperties
+import com.example.mykku.image.OwnImageHosts
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -11,7 +13,7 @@ import org.junit.jupiter.params.provider.CsvSource
 class ProfileImageHostClassifierTest {
 
     private val classifier = ProfileImageHostClassifier(
-        S3Properties(region = "ap-northeast-2", bucketName = "mykku-bucket", cloudfrontDomain = "cdn.mykku.test")
+        ownHosts("cdn.mykku.test")
     )
 
     @ParameterizedTest(name = "{0} -> {1}")
@@ -41,7 +43,7 @@ class ProfileImageHostClassifierTest {
     @Test
     fun `CloudFront 도메인이 비어 있으면 버킷 URL만 자사로 본다`() {
         val withoutCdn = ProfileImageHostClassifier(
-            S3Properties(region = "ap-northeast-2", bucketName = "mykku-bucket", cloudfrontDomain = " ")
+            ownHosts(" ")
         )
 
         assertThat(withoutCdn.classify("https://mykku-bucket.s3.ap-northeast-2.amazonaws.com/a.png"))
@@ -50,7 +52,20 @@ class ProfileImageHostClassifierTest {
     }
 
     @Test
+    fun `삭제 검증에 넣은 추가 호스트(옛 CloudFront 도메인 등)도 자사로 센다`() {
+        val withExtra = ProfileImageHostClassifier(ownHosts("cdn.mykku.test", "old-cdn.mykku.test"))
+
+        assertThat(withExtra.classify("https://old-cdn.mykku.test/profile-images/a.png"))
+            .isEqualTo(ProfileImageHostCategory.SELF)
+    }
+
+    @Test
     fun `지표 태그는 고정 분류값 세 가지뿐이다`() {
         assertThat(ProfileImageHostCategory.entries.map { it.tag }).containsExactly("self", "social_cdn", "other")
     }
+
+    private fun ownHosts(cloudfrontDomain: String, vararg extraHosts: String) = OwnImageHosts(
+        S3Properties(region = "ap-northeast-2", bucketName = "mykku-bucket", cloudfrontDomain = cloudfrontDomain),
+        ImageDeleteHostProperties().apply { this.extraHosts = extraHosts.toList() }
+    )
 }
