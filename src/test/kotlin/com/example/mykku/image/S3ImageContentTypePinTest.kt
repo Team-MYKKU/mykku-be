@@ -26,7 +26,8 @@ class S3ImageContentTypePinTest {
     @ValueSource(
         strings = [
             "image/jpeg", "image/png", "image/gif", "image/webp", "application/octet-stream",
-            "image/jpg", "IMAGE/PNG", "image/png; charset=binary", "image/heic", "image/*"
+            "image/jpg", "IMAGE/PNG", "image/png; charset=binary", "image/heic", "image/*",
+            "binary/octet-stream", "multipart/form-data", "Multipart/Form-Data; boundary=abc"
         ]
     )
     fun `정상 이미지와 앱이 보내는 일반 값 헤더는 디코딩 업로드와 어드민 업로드 모두 그 값 그대로 저장한다`(header: String) {

@@ -46,6 +46,7 @@ class S3ImageUploadService(
         private val FORMAT_CONTENT_TYPES = mapOf("png" to "image/png", "jpeg" to "image/jpeg", "gif" to "image/gif")
         private val NON_RASTER_MARKERS = listOf("svg", "xml")
         private const val OCTET_STREAM = "application/octet-stream"
+        private val KEPT_NON_IMAGE_TYPES = setOf(OCTET_STREAM, "binary/octet-stream", "multipart/form-data")
         private val PRINTABLE_ASCII = 0x20..0x7E
         private val UNSAFE_HEADER_CHARS = setOf(',', '"', '\\')
         private val MEDIA_TYPE_ESSENCE = Regex("""[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+*-]+""")
@@ -243,7 +244,8 @@ class S3ImageUploadService(
         val essence = sentEssence.trim().lowercase()
         if (!MEDIA_TYPE_ESSENCE.matches(essence)) return false
         val subtype = essence.substringAfter('/')
-        return (essence.startsWith("image/") && NON_RASTER_MARKERS.none { it in subtype }) || essence == OCTET_STREAM
+        if (essence.startsWith("image/")) return NON_RASTER_MARKERS.none { it in subtype }
+        return essence in KEPT_NON_IMAGE_TYPES
     }
 
     private fun contentTypeOfExtension(extension: String): String = when (extension) {

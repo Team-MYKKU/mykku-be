@@ -32,7 +32,8 @@ class S3ImageContentTypeDecisionTest {
     @ValueSource(
         strings = [
             "text/html", "text/plain", "image/svg+xml", "IMAGE/SVG+XML", "application/xhtml+xml", "application/xml",
-            "text/xml", "application/pdf", "multipart/form-data", "", "not a mime type"
+            "text/xml", "application/pdf", "multipart/mixed", "", "not a mime type", "*/*", "image", "unknown/unknown",
+            "application/unknown"
         ]
     )
     fun `그 밖의 헤더면 디코딩 업로드는 첫 리더가 읽은 형식, 어드민 업로드는 확장자로 정한다`(header: String) {
