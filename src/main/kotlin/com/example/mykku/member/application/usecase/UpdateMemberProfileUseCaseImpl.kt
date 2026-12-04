@@ -6,6 +6,7 @@ import com.example.mykku.member.application.dto.MemberProfileResult
 import com.example.mykku.member.application.dto.UpdateProfileCommand
 import com.example.mykku.member.application.port.input.UpdateMemberProfileUseCase
 import com.example.mykku.member.application.port.output.MemberRepository
+import com.example.mykku.member.application.port.output.ProfileImageObservationPort
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.exception.MemberException
 import com.example.mykku.role.application.dto.RoleResult
@@ -20,14 +21,18 @@ class UpdateMemberProfileUseCaseImpl(
     private val memberRepository: MemberRepository,
     private val roleRepository: RoleRepository,
     private val imageUploadService: ImageUploadService,
-    private val imageCleanupPort: ImageCleanupPort
+    private val imageCleanupPort: ImageCleanupPort,
+    private val profileImageObservation: ProfileImageObservationPort
 ) : UpdateMemberProfileUseCase {
 
     override fun updateProfile(member: Member, command: UpdateProfileCommand): MemberProfileResult {
         validateNicknameNotDuplicated(member, command.nickname)
 
-        member.updateProfile(command.nickname, resolveProfileImageUrl(command))
+        val previousProfileImage = member.profileImage
+        val newProfileImage = resolveProfileImageUrl(command)
+        member.updateProfile(command.nickname, newProfileImage)
         val savedMember = memberRepository.save(member)
+        newProfileImage?.let { profileImageObservation.profileImageSaved(member.id.value, previousProfileImage, it) }
 
         return MemberProfileResult.from(savedMember, resolveRole(savedMember))
     }
