@@ -306,6 +306,12 @@ class GetFanNoteDetailUseCaseImpl(
 }
 ```
 
+### Enum 컬럼 상수 삭제 시 데이터 마이그레이션 필수
+- `@Enumerated(EnumType.STRING)`으로 저장하는 enum의 상수를 지우거나 이름을 바꾸는 PR은 그 값이 남은 행을 정리하는 데이터 마이그레이션을 함께 둔다
+  - 모르는 값이 한 행만 있어도 그 행을 읽는 조회 전체가 500 C402가 된다 (BUG-40: `notification_setting`의 옛 알림 타입, `report.reason`의 `OFF_TOPIC`)
+  - 배포 전에 운영 DB에서 그 컬럼의 값별 `GROUP BY` 개수를 읽기 전용으로 확인해 PR 본문에 적는다. 0건이면 마이그레이션 없이 그 결과만 적는다
+  - 남은 행을 정리하면 그 행이 있는 회원의 응답이 바뀌므로(500 → 200) 승인된 규약 변경으로 진행한다
+
 ---
 
 ## Directory Structure
