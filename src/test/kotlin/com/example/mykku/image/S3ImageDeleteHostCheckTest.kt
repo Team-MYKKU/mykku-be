@@ -1,0 +1,160 @@
+package com.example.mykku.image
+
+import ch.qos.logback.classic.Level
+import com.example.mykku.config.S3Properties
+import com.example.mykku.util.LogCapture
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+import org.springframework.boot.context.properties.EnableConfigurationProperties
+import org.springframework.boot.test.context.runner.ApplicationContextRunner
+import org.springframework.core.task.SyncTaskExecutor
+import software.amazon.awssdk.regions.Region
+import software.amazon.awssdk.services.s3.S3Client
+import software.amazon.awssdk.services.s3.S3Utilities
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest
+import software.amazon.awssdk.services.s3.model.DeleteObjectsRequest
+import software.amazon.awssdk.services.s3.model.DeleteObjectsResponse
+import java.net.URISyntaxException
+import java.util.function.Consumer
+
+@DisplayName("S3 이미지 삭제 호스트 검증 - 플래그를 켜면 CloudFront·버킷 URL·추가 호스트만 지운다 (BUG-30·SEC-19, 기본 off)")
+class S3ImageDeleteHostCheckTest {
+
+    private val s3Client: S3Client = mock<S3Client>().also {
+        whenever(it.utilities()).thenReturn(
+            S3Utilities.builder().region(Region.AP_NORTHEAST_2).fipsEnabled(false).dualstackEnabled(false).build()
+        )
+        whenever(it.deleteObjects(any<DeleteObjectsRequest>())).thenReturn(DeleteObjectsResponse.builder().build())
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(
+        strings = [
+            "https://cdn.test.com/feed-images/a.png",
+            "https://CDN.Test.com/feed-images/a.png",
+            "https://test-bucket.s3.ap-northeast-2.amazonaws.com/feed-images/a.png",
+            "https://old-cdn.test.com/feed-images/a.png"
+        ]
+    )
+    fun `켜면 CloudFront·버킷 URL·추가 호스트는 대소문자와 관계없이 지금처럼 경로를 키로 지운다`(url: String) {
+        val service = service(enabled = true)
+
+        service.delete(url)
+        service.deleteAll(listOf(url))
+
+        assertThat(deletedKeys()).containsExactly("feed-images/a.png")
+        assertThat(batchDeletedKeys()).containsExactly("feed-images/a.png")
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(
+        strings = [
+            "https://other.example.com/feed-images/a.png",
+            "https://s3.ap-northeast-2.amazonaws.com/test-bucket/feed-images/a.png",
+            "https:///feed-images/a.png",
+            "feed-images/a.png"
+        ]
+    )
+    fun `켜면 자사 호스트가 아닌 URL은 S3를 부르지 않고 호스트와 URL을 WARN으로 남긴다`(url: String) {
+        val service = service(enabled = true)
+
+        val warnings = LogCapture(S3ImageUploadService::class.java).use { logs ->
+            service.delete(url)
+            service.deleteAll(listOf(url))
+            logs.messages(Level.WARN)
+        }
+
+        verify(s3Client, never()).deleteObject(any<Consumer<DeleteObjectRequest.Builder>>())
+        verify(s3Client, never()).deleteObjects(any<DeleteObjectsRequest>())
+        assertThat(warnings).hasSize(2).allMatch { it.startsWith("자사 이미지 호스트가 아니라") && it.endsWith("url=$url") }
+    }
+
+    @Test
+    fun `켜도 일괄 삭제는 허용 호스트 키만 한 번에 지우고 잘못된 URL은 지금처럼 WARN 뒤 건너뛴다`() {
+        val service = service(enabled = true)
+
+        service.deleteAll(listOf(CDN_URL, OTHER_URL, "https://cdn.test.com/feed images/b.png", BUCKET_URL))
+
+        assertThat(batchDeletedKeys()).containsExactly("feed-images/a.png", "feed-images/c.png")
+    }
+
+    @Test
+    fun `켜도 단건 삭제의 잘못된 URL은 지금처럼 URISyntaxException을 낸다`() {
+        assertThrows<URISyntaxException> { service(enabled = true).delete("https://cdn.test.com/feed images/a.png") }
+    }
+
+    @Test
+    fun `기본값(꺼짐)이면 다른 호스트 URL도 지금처럼 경로를 키로 지운다`() {
+        val service = S3ImageUploadService(s3Client, PROPERTIES, ImageCompensator(SyncTaskExecutor()))
+
+        service.delete(OTHER_URL)
+
+        assertThat(deletedKeys()).containsExactly("profile-images/b.png")
+        verify(s3Client, never()).utilities()
+    }
+
+    @Test
+    fun `만들 때 검증 플래그와 추가 호스트를 INFO 한 줄로 남긴다`() {
+        val infos = LogCapture(S3ImageUploadService::class.java).use { logs ->
+            service(enabled = false)
+            logs.messages(Level.INFO)
+        }
+
+        assertThat(infos).containsExactly("S3 이미지 삭제 호스트 검증: enabled=false, extraHosts=[old-cdn.test.com]")
+    }
+
+    @Test
+    fun `설정 키 image delete-host-check를 바인딩하고 값이 비거나 잘못되면 기본값 꺼짐·추가 호스트 없음이다`() {
+        val runner = ApplicationContextRunner().withUserConfiguration(PropertiesConfig::class.java)
+
+        runner.run { assertThat(it.getBean(ImageDeleteHostProperties::class.java).enabled).isFalse() }
+        runner.withPropertyValues("image.delete-host-check.enabled=yes-please").run {
+            assertThat(it.getBean(ImageDeleteHostProperties::class.java).enabled).isFalse()
+        }
+        runner.withPropertyValues(
+            "image.delete-host-check.enabled=true",
+            "image.delete-host-check.extra-hosts=a.example.com,b.example.com"
+        ).run { assertThat(it.getBean(ImageDeleteHostProperties::class.java).extraHosts).hasSize(2) }
+    }
+
+    @EnableConfigurationProperties(ImageDeleteHostProperties::class)
+    class PropertiesConfig
+
+    private fun service(enabled: Boolean): S3ImageUploadService {
+        val hostCheck = ImageDeleteHostProperties().apply {
+            this.enabled = enabled
+            extraHosts = listOf("old-cdn.test.com")
+        }
+        return S3ImageUploadService(s3Client, PROPERTIES, ImageCompensator(SyncTaskExecutor()), hostCheck)
+    }
+
+    private fun deletedKeys(): List<String> {
+        val captor = argumentCaptor<Consumer<DeleteObjectRequest.Builder>>()
+        verify(s3Client).deleteObject(captor.capture())
+        return captor.allValues.map { DeleteObjectRequest.builder().applyMutation(it).build().key() }
+    }
+
+    private fun batchDeletedKeys(): List<String> {
+        val captor = argumentCaptor<DeleteObjectsRequest>()
+        verify(s3Client).deleteObjects(captor.capture())
+        return captor.allValues.flatMap { request -> request.delete().objects().map { it.key() } }
+    }
+
+    private companion object {
+        const val CDN_URL = "https://cdn.test.com/feed-images/a.png"
+        const val OTHER_URL = "https://other.example.com/profile-images/b.png"
+        const val BUCKET_URL = "https://test-bucket.s3.ap-northeast-2.amazonaws.com/feed-images/c.png"
+        val PROPERTIES =
+            S3Properties(region = "ap-northeast-2", bucketName = "test-bucket", cloudfrontDomain = "cdn.test.com")
+    }
+}

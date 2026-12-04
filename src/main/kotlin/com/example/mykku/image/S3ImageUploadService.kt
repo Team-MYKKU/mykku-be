@@ -31,7 +31,8 @@ import javax.imageio.ImageIO
 class S3ImageUploadService(
     private val s3Client: S3Client,
     private val s3Properties: S3Properties,
-    private val imageCompensator: ImageCompensator
+    private val imageCompensator: ImageCompensator,
+    private val deleteHostCheck: ImageDeleteHostProperties = ImageDeleteHostProperties()
 ) : ImageUploadService {
     companion object {
         private val ALLOWED_EXTENSIONS = setOf("jpg", "jpeg", "png", "gif", "webp")
@@ -41,7 +42,16 @@ class S3ImageUploadService(
         private val DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
         private val FILENAME_DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd")
         private const val DELETE_OBJECTS_MAX_KEYS = 1_000
+        private const val HOST_PROBE_KEY = "host-probe"
         private val log = LoggerFactory.getLogger(S3ImageUploadService::class.java)
+    }
+
+    private val deletableHosts: Set<String> by lazy {
+        (ownImageHosts() + deleteHostCheck.extraHosts).map { it.lowercase() }.toSet()
+    }
+
+    init {
+        log.info("S3 이미지 삭제 호스트 검증: enabled={}, extraHosts={}", deleteHostCheck.enabled, deleteHostCheck.extraHosts)
     }
 
     override fun uploadImages(images: List<MultipartFile>, pathPrefix: String): List<ImageUploadResult> {
@@ -272,26 +282,42 @@ class S3ImageUploadService(
     }
 
     override fun delete(url: String) {
-        val key = objectKeyOf(url)
-        if (key.isBlank()) return
+        val uri = URI(url)
+        val key = objectKeyOf(uri)
+        if (key.isBlank() || !isDeletableHost(uri, url)) return
         s3Client.deleteObject { it.bucket(s3Properties.bucketName).key(key) }
     }
 
     override fun deleteAll(urls: Collection<String>) {
         val keys = urls.filter { it.isNotBlank() }
-            .mapNotNull(::objectKeyOrNull)
+            .mapNotNull(::deletableKeyOrNull)
             .filter { it.isNotBlank() }
             .distinct()
         keys.chunked(DELETE_OBJECTS_MAX_KEYS).forEach(::deleteObjects)
     }
 
-    private fun objectKeyOf(url: String): String = URI(url).path.removePrefix("/")
+    private fun objectKeyOf(uri: URI): String = uri.path.removePrefix("/")
 
-    private fun objectKeyOrNull(url: String): String? {
-        return runCatching { objectKeyOf(url) }
+    private fun deletableKeyOrNull(url: String): String? {
+        val (uri, key) = runCatching { URI(url).let { it to objectKeyOf(it) } }
             .onFailure { log.warn("S3 객체 키로 바꿀 수 없는 이미지 URL이라 건너뜁니다: {}", url) }
-            .getOrNull()
+            .getOrNull() ?: return null
+        return key.takeIf { it.isBlank() || isDeletableHost(uri, url) }
     }
+
+    private fun isDeletableHost(uri: URI, url: String): Boolean {
+        if (!deleteHostCheck.enabled || uri.host?.lowercase() in deletableHosts) return true
+        log.warn("자사 이미지 호스트가 아니라 S3에서 지우지 않고 건너뜁니다: host={}, url={}", uri.host, url)
+        return false
+    }
+
+    private fun ownImageHosts(): List<String> = listOfNotNull(
+        cloudfrontHost(),
+        s3Client.utilities().getUrl { it.bucket(s3Properties.bucketName).key(HOST_PROBE_KEY) }.host
+    )
+
+    private fun cloudfrontHost(): String? = s3Properties.cloudfrontDomain.takeIf { it.isNotBlank() }
+        ?.let { domain -> runCatching { URI("https://$domain/").host }.getOrNull() }
 
     private fun deleteObjects(keys: List<String>) {
         runCatching { s3Client.deleteObjects(deleteObjectsRequest(keys)) }
