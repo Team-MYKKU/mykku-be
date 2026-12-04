@@ -16,6 +16,10 @@ import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.mock
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.support.StaticListableBeanFactory
+import org.springframework.transaction.TransactionDefinition
+import org.springframework.transaction.support.AbstractPlatformTransactionManager
+import org.springframework.transaction.support.DefaultTransactionStatus
+import org.springframework.transaction.support.TransactionTemplate
 
 @DisplayName("프로필 이미지 관측 - 저장 뒤 분류 지표·외부 호스트 WARN, 교체·탈퇴로 끊긴 자사 URL INFO, 예외는 삼킨다 (SEC-19·BUG-30)")
 class ProfileImageObservationAdapterTest {
@@ -92,12 +96,37 @@ class ProfileImageObservationAdapterTest {
     }
 
     @Test
+    fun `트랜잭션 안에서 부르면 커밋된 뒤에만 세고 남기며 롤백되면 아무것도 남기지 않는다`() {
+        val rolledBack = observedWithin(rollback = true)
+        val countedAfterRollback = savedCount()
+        val committed = observedWithin(rollback = false)
+
+        assertThat(rolledBack).isEmpty()
+        assertThat(countedAfterRollback).isZero()
+        assertThat(committed).hasSize(3)
+        assertThat(savedCount()).isEqualTo(1.0)
+    }
+
+    @Test
     fun `지표 저장소가 없으면 세지 않고 로그만 남긴다`() {
         val noRegistry = StaticListableBeanFactory().getBeanProvider(MeterRegistry::class.java)
         val withoutRegistry = ProfileImageObservationAdapter(classifier, noRegistry)
 
         assertDoesNotThrow { withoutRegistry.profileImageSaved(1, null, OTHER_URL) }
     }
+
+    private fun observedWithin(rollback: Boolean): List<String> =
+        LogCapture(ProfileImageObservationAdapter::class.java).use { logs ->
+            TransactionTemplate(NoOpTransactionManager()).executeWithoutResult { status ->
+                adapter.profileImageSaved(1, SELF_URL, OTHER_URL)
+                adapter.memberWithdrawn(2, SELF_URL)
+                if (rollback) status.setRollbackOnly()
+            }
+            logs.messages(Level.WARN) + logs.messages(Level.INFO)
+        }
+
+    private fun savedCount(): Double =
+        registry.find(ProfileImageObservationAdapter.SAVED_METRIC).counters().sumOf { it.count() }
 
     private fun providerOf(registry: MeterRegistry): ObjectProvider<MeterRegistry> =
         StaticListableBeanFactory(mapOf("meterRegistry" to registry)).getBeanProvider(MeterRegistry::class.java)
@@ -106,6 +135,16 @@ class ProfileImageObservationAdapterTest {
         S3Properties(region = "ap-northeast-2", bucketName = "mykku-bucket", cloudfrontDomain = cloudfrontDomain),
         ImageDeleteHostProperties().apply { this.extraHosts = extraHosts.toList() }
     )
+
+    private class NoOpTransactionManager : AbstractPlatformTransactionManager() {
+        override fun doGetTransaction(): Any = Any()
+
+        override fun doBegin(transaction: Any, definition: TransactionDefinition) {}
+
+        override fun doCommit(status: DefaultTransactionStatus) {}
+
+        override fun doRollback(status: DefaultTransactionStatus) {}
+    }
 
     private companion object {
         const val SELF_URL = "https://cdn.mykku.test/profile-images/a.png"
