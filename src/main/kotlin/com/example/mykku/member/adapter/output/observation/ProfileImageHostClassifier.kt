@@ -21,8 +21,16 @@ class ProfileImageHostClassifier(
 
     fun hostOf(url: String): String? = runCatching { URI(url).host }.getOrNull()
 
-    private companion object {
-        val SOCIAL_CDN_DOMAINS = listOf("googleusercontent.com", "kakaocdn.net", "pstatic.net")
+    fun loggableUrlOf(url: String): String {
+        val uri = runCatching { URI(url) }.getOrNull()
+        val scheme = uri?.scheme ?: return UNREADABLE_URL
+        val host = uri.host ?: return UNREADABLE_URL
+        return "$scheme://$host${uri.rawPath.orEmpty()}"
+    }
+
+    companion object {
+        const val UNREADABLE_URL = "(읽을 수 없는 URL)"
+        private val SOCIAL_CDN_DOMAINS = listOf("googleusercontent.com", "kakaocdn.net", "pstatic.net")
     }
 }
 

@@ -81,6 +81,22 @@ class ProfileImageHostClassifierTest {
     }
 
     @Test
+    fun `로그용 URL은 사용자 정보·포트·질의·프래그먼트를 빼고 인코딩된 경로를 그대로 둔 스킴·호스트·경로다`() {
+        val url = "https://user:pa55@CDN.mykku.test:8443/profile-images/a%0A%20b.png?X-Amz-Signature=s#frag"
+
+        assertThat(classifier.loggableUrlOf(url)).isEqualTo("https://CDN.mykku.test/profile-images/a%0A%20b.png")
+        assertThat(classifier.loggableUrlOf("https://cdn.mykku.test")).isEqualTo("https://cdn.mykku.test")
+    }
+
+    @Test
+    fun `로그용 URL은 URI로 읽지 못하거나 스킴·호스트가 없으면 고정 문자열이다`() {
+        val unreadable = listOf("http://a b", "//cdn.mykku.test/a.png", "https:///a.png", "not-a-url", "mailto:a@b")
+
+        assertThat(unreadable.map(classifier::loggableUrlOf))
+            .containsOnly(ProfileImageHostClassifier.UNREADABLE_URL)
+    }
+
+    @Test
     fun `지표 태그는 고정 분류값 세 가지뿐이다`() {
         assertThat(ProfileImageHostCategory.entries.map { it.tag }).containsExactly("self", "social_cdn", "other")
     }

@@ -81,6 +81,24 @@ class ProfileImageObservationAdapterTest {
     }
 
     @Test
+    fun `교체·탈퇴 INFO는 자사 URL에서 사용자 정보·서명 질의·프래그먼트를 빼고 스킴·호스트·경로만 남긴다`() {
+        val logs = LogCapture(ProfileImageObservationAdapter::class.java).use { capture ->
+            adapter.profileImageSaved(1, SECRET_SELF_URL, OTHER_URL)
+            adapter.memberWithdrawn(2, SECRET_SELF_URL)
+            adapter.profileImageSaved(3, null, "https://user:pa55@example.com/p.png?sig=x#f")
+            capture.messages(Level.INFO) + capture.messages(Level.WARN)
+        }
+
+        assertThat(logs).containsExactly(
+            "프로필 이미지 교체로 끊긴 업로드 이미지는 지우지 않습니다: memberPk=1, previous=$SELF_URL",
+            "탈퇴 회원의 업로드 프로필 이미지는 지우지 않습니다: memberPk=2, profileImage=$SELF_URL",
+            "자사 호스트가 아닌 프로필 이미지 URL을 저장했습니다: memberPk=1, category=OTHER, host=example.com",
+            "자사 호스트가 아닌 프로필 이미지 URL을 저장했습니다: memberPk=3, category=OTHER, host=example.com"
+        )
+        assertThat(logs.joinToString()).doesNotContain("pa55", "Signature", "Credential", "sig=", "#")
+    }
+
+    @Test
     fun `지표 등록이 실패해도 예외를 밖으로 내지 않고 WARN 한 줄로 건너뛴다`() {
         val failing = mock<MeterRegistry> {
             on { counter(any(), any<String>(), any<String>()) } doThrow IllegalStateException("지표 오류")
@@ -148,6 +166,8 @@ class ProfileImageObservationAdapterTest {
 
     private companion object {
         const val SELF_URL = "https://cdn.mykku.test/profile-images/a.png"
+        const val SECRET_SELF_URL =
+            "https://user:pa55@cdn.mykku.test/profile-images/a.png?X-Amz-Credential=k&X-Amz-Signature=s#frag"
         const val OTHER_URL = "https://example.com/profile.png"
     }
 }

@@ -36,7 +36,7 @@ class ProfileImageObservationAdapter(
     private fun observeSaved(memberPk: Long, previous: String?, saved: String) {
         if (saved.isNotBlank()) countSaved(memberPk, saved)
         if (previous.isNullOrBlank() || previous == saved) return
-        if (classifier.classify(previous) == ProfileImageHostCategory.SELF) log.info(REPLACED_KEPT, memberPk, previous)
+        if (isSelf(previous)) log.info(REPLACED_KEPT, memberPk, classifier.loggableUrlOf(previous))
     }
 
     private fun countSaved(memberPk: Long, saved: String) {
@@ -47,9 +47,11 @@ class ProfileImageObservationAdapter(
     }
 
     private fun observeWithdrawn(memberPk: Long, profileImage: String?) {
-        if (profileImage.isNullOrBlank() || classifier.classify(profileImage) != ProfileImageHostCategory.SELF) return
-        log.info(WITHDRAWN_KEPT, memberPk, profileImage)
+        if (profileImage.isNullOrBlank() || !isSelf(profileImage)) return
+        log.info(WITHDRAWN_KEPT, memberPk, classifier.loggableUrlOf(profileImage))
     }
+
+    private fun isSelf(url: String): Boolean = classifier.classify(url) == ProfileImageHostCategory.SELF
 
     companion object {
         private val log = LoggerFactory.getLogger(ProfileImageObservationAdapter::class.java)
