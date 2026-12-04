@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.core.task.TaskExecutor
 import java.util.concurrent.Executor
 
-@DisplayName("Boot applicationTaskExecutor 자동 구성 - 이 레포의 전용 실행기 설정을 모두 함께 올려도 물러나지 않는다 (ARCH-14)")
+@DisplayName("Boot applicationTaskExecutor 자동 구성 - 이 레포의 전용 실행기 설정을 모두 함께 올려도 물러나지 않는다 (ARCH-14·BUG-22)")
 class TaskExecutorBackOffTest {
 
     private val contextRunner = ApplicationContextRunner()
@@ -52,6 +52,7 @@ class TaskExecutorBackOffTest {
             ImageCleanupAsyncConfig::class.java,
             AuthObservationAsyncConfig::class.java,
             OauthAudienceAsyncConfig::class.java,
+            ImageCompensationAsyncConfig::class.java,
             NotificationAsyncConfig::class.java
         )
         val EXECUTOR_NAMES = listOf(
@@ -59,6 +60,7 @@ class TaskExecutorBackOffTest {
             ImageCleanupAsyncConfig.EXECUTOR_BEAN_NAME,
             AuthObservationAsyncConfig.EXECUTOR_BEAN_NAME,
             OauthAudienceAsyncConfig.EXECUTOR_BEAN_NAME,
+            ImageCompensationAsyncConfig.EXECUTOR_BEAN_NAME,
             NotificationAsyncConfig.EXECUTOR_BEAN_NAME
         )
     }
