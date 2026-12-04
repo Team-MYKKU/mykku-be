@@ -29,6 +29,8 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
@@ -117,6 +119,44 @@ class SendNotificationServiceTest {
 
         val saved = verifySavedThenSent(command)
         assertThat(result).isEqualTo(expectedResult(command, saved.createdAt, null, null))
+    }
+
+    @Test
+    @DisplayName("알림 생성 - 트랜잭션 안에서는 알림만 저장하고 푸시는 그 트랜잭션이 커밋된 뒤에 보낸다")
+    fun `createAndSendNotification - 트랜잭션 동기화 중이면 커밋 전에는 send를 부르지 않고 afterCommit에서 한 번 부른다`() {
+        val command = command(NotificationType.FEED_LIKE)
+        stubSettingAndSave(command.type, setting = null)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+
+        val synchronizations = inSynchronizedTransaction { sendNotificationService.createAndSendNotification(command) }
+
+        verify(notificationRepository).save(any())
+        verify(pushNotificationPort, never()).send(any())
+        synchronizations.forEach { it.afterCommit() }
+        verify(pushNotificationPort).send(PushMessage.from(command))
+    }
+
+    @Test
+    @DisplayName("알림 생성 - 알림 트랜잭션이 롤백되면 푸시를 보내지 않는다")
+    fun `createAndSendNotification - 커밋 없이 롤백으로 끝나면 send를 부르지 않는다`() {
+        val command = command(NotificationType.FEED_COMMENT)
+        stubSettingAndSave(command.type, setting = null)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+
+        val synchronizations = inSynchronizedTransaction { sendNotificationService.createAndSendNotification(command) }
+
+        synchronizations.forEach { it.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK) }
+        verify(pushNotificationPort, never()).send(any())
+    }
+
+    private fun inSynchronizedTransaction(block: () -> Unit): List<TransactionSynchronization> {
+        TransactionSynchronizationManager.initSynchronization()
+        try {
+            block()
+            return TransactionSynchronizationManager.getSynchronizations()
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization()
+        }
     }
 
     private fun stubSettingAndSave(type: NotificationType, setting: NotificationSetting?) {

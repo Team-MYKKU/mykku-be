@@ -11,7 +11,10 @@ import com.example.mykku.notification.application.port.output.NotificationSettin
 import com.example.mykku.notification.application.port.output.PushNotificationPort
 import com.example.mykku.notification.domain.entity.Notification
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 
 @Service
 class SendNotificationService(
@@ -21,7 +24,7 @@ class SendNotificationService(
     private val memberRepository: MemberRepository
 ) : SendNotificationUseCase {
 
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     override fun createAndSendNotification(command: CreateNotificationCommand): NotificationResult? {
         val setting = notificationSettingRepository.findByMemberIdAndNotificationType(
             command.receiverId,
@@ -33,7 +36,8 @@ class SendNotificationService(
 
         val savedNotification = notificationRepository.save(newNotification(command))
 
-        pushNotificationPort.send(PushMessage.from(command))
+        val pushMessage = PushMessage.from(command)
+        afterCommit { pushNotificationPort.send(pushMessage) }
 
         val sender = command.senderId?.let { memberRepository.findById(MemberPk.of(it)) }
         return NotificationResult.from(savedNotification, sender?.nickname, sender?.profileImage)
@@ -48,4 +52,11 @@ class SendNotificationService(
             relatedResourceId = command.relatedResourceId,
             relatedResourceType = command.relatedResourceType
         )
+
+    private fun afterCommit(action: () -> Unit) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) return action()
+        TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
+            override fun afterCommit() = action()
+        })
+    }
 }

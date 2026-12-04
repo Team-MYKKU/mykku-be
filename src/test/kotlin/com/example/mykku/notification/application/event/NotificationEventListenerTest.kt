@@ -1,18 +1,24 @@
 package com.example.mykku.notification.application.event
 
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.spi.ILoggingEvent
 import com.example.mykku.notification.application.dto.CreateNotificationCommand
 import com.example.mykku.notification.application.port.input.SendNotificationUseCase
 import com.example.mykku.notification.domain.vo.NotificationType
+import com.example.mykku.util.LogCapture
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
+import org.mockito.kotlin.whenever
 
 @ExtendWith(MockitoExtension::class)
 @DisplayName("알림 이벤트 리스너 단위 테스트")
@@ -88,6 +94,39 @@ class NotificationEventListenerTest {
         assertThat(command.content).isEqualTo(prefix + "가".repeat(MAX_CONTENT_LENGTH - prefix.length - 3) + "...")
         assertThat(command.content).hasSize(MAX_CONTENT_LENGTH)
     }
+
+    @Test
+    @DisplayName("피드 좋아요 - 알림 생성·발송이 예외를 던져도 밖으로 던지지 않고 피드·발신자·수신자와 스택트레이스로 ERROR를 남긴다")
+    fun `handleFeedLikedEvent - createAndSendNotification이 던지면 예외를 삼키고 ERROR 한 줄을 남긴다`() {
+        whenever(sendNotificationUseCase.createAndSendNotification(any())).thenThrow(IllegalStateException("저장 실패"))
+
+        val errors = errorsWhile { notificationEventListener.handleFeedLikedEvent(likedEvent(ACTOR_ID)) }
+
+        assertThat(errors.map { it.formattedMessage }).containsExactly(failureLog(ACTOR_ID))
+        assertThat(errors.single().throwableProxy.className).isEqualTo(IllegalStateException::class.java.name)
+    }
+
+    @Test
+    @DisplayName("피드 댓글 - 알림 생성·발송이 예외를 던져도 밖으로 던지지 않고 피드·발신자·수신자와 스택트레이스로 ERROR를 남긴다")
+    fun `handleFeedCommentedEvent - createAndSendNotification이 던지면 예외를 삼키고 ERROR 한 줄을 남긴다`() {
+        whenever(sendNotificationUseCase.createAndSendNotification(any())).thenThrow(IllegalStateException("저장 실패"))
+
+        val errors = errorsWhile { notificationEventListener.handleFeedCommentedEvent(commentedEvent(ACTOR_ID, "댓글")) }
+
+        assertThat(errors.map { it.formattedMessage }).containsExactly(failureLog(ACTOR_ID))
+        assertThat(errors.single().throwableProxy.className).isEqualTo(IllegalStateException::class.java.name)
+    }
+
+    private fun errorsWhile(handle: () -> Unit): List<ILoggingEvent> =
+        LogCapture(NotificationEventListener::class.java).use { logs ->
+            assertDoesNotThrow(handle)
+            logs.events(Level.ERROR)
+        }
+
+    private fun failureLog(senderId: Long): String =
+        "알림 생성·발송 실패, 이벤트를 발행한 요청과 무관하게 버립니다: feedId=$FEED_ID, senderId=$senderId, receiverId=$AUTHOR_ID"
+
+    private fun likedEvent(likerId: Long): FeedLikedEvent = FeedLikedEvent(FEED_ID, AUTHOR_ID, likerId, "좋아요덕후")
 
     private fun commentedEvent(commenterId: Long, comment: String): FeedCommentedEvent =
         FeedCommentedEvent(
