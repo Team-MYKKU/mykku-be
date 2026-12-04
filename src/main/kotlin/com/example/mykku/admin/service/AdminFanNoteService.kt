@@ -34,13 +34,12 @@ class AdminFanNoteService(
     private val uploadedImageRollback: UploadedImageRollback
 ) {
 
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @Transactional
     fun create(request: FanNoteCreateRequest): FanNoteDetailResponse {
         val uploadResult = s3ImageUploadService.uploadFanNoteImages(request.coverImage, request.pageImages)
-        val command = toCreateCommand(request, uploadResult)
-        val result = uploadedImageRollback.runOrDeleteOnRollback(uploadResult.allUrls) {
-            createFanNoteUseCase.execute(command)
-        }
+        imageCleanupPort.deleteOnRollback(uploadResult.allUrls)
+
+        val result = createFanNoteUseCase.execute(toCreateCommand(request, uploadResult))
         return FanNoteDetailResponse.from(result)
     }
 

@@ -17,6 +17,7 @@ import com.example.mykku.event.domain.vo.EventSortType
 import com.example.mykku.event.domain.vo.EventType
 import com.example.mykku.event.domain.vo.GoogleFormUrl
 import com.example.mykku.event.exception.EventException
+import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.dto.EntityImagesUpdateUploadResult
 import com.example.mykku.image.dto.EntityImagesUploadResult
@@ -31,21 +32,24 @@ class AdminEventService(
     private val listEventsUseCase: ListEventsUseCase,
     private val updateEventUseCase: UpdateEventUseCase,
     private val imageUploadService: ImageUploadService,
-    private val uploadedImageRollback: UploadedImageRollback
+    private val uploadedImageRollback: UploadedImageRollback,
+    private val imageCleanupPort: ImageCleanupPort
 ) {
 
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @Transactional
     fun create(request: EventCreateRequest): CreateEventResponse {
         val googleFormUrl = validateAndNormalizeGoogleFormUrl(request.type, request.googleFormUrl)
         Event.validatePeriod(request.startedAt, request.expiredAt)
         validateImageCount(request.images?.size ?: 0)
 
-        val uploadResult =
-            imageUploadService.uploadEntityImages(request.thumbnailImage, request.images, EVENT_IMAGE_PATH)
-        val command = toCreateCommand(request, uploadResult, googleFormUrl)
-        val result = uploadedImageRollback.runOrDeleteOnRollback(uploadResult.allUrls) {
-            createEventUseCase.execute(command)
-        }
+        val uploadResult = imageUploadService.uploadEntityImages(
+            request.thumbnailImage,
+            request.images,
+            EVENT_IMAGE_PATH
+        )
+        imageCleanupPort.deleteOnRollback(uploadResult.allUrls)
+
+        val result = createEventUseCase.execute(toCreateCommand(request, uploadResult, googleFormUrl))
         return CreateEventResponse.from(result)
     }
 

@@ -49,7 +49,7 @@ class AdminBoardServiceTest {
         moveFeedsToBoardUseCase,
         deleteFeedsByBoardUseCase,
         imageUploadService,
-        UploadedImageRollback(imageUploadService, mock())
+        UploadedImageRollback(imageUploadService)
     )
 
     @Test
