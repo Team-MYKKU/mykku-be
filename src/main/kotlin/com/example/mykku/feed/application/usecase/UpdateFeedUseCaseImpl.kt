@@ -4,6 +4,7 @@ import com.example.mykku.block.application.port.input.BlockFilterUseCase
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.board.exception.BoardException
+import com.example.mykku.common.util.AfterCommit
 import com.example.mykku.contest.application.port.output.ContestTagRepository
 import com.example.mykku.feed.application.dto.AuthorResult
 import com.example.mykku.feed.application.dto.FeedDetailResult
@@ -121,7 +122,8 @@ class UpdateFeedUseCaseImpl(
             throw FeedException.feedImageNotFound()
         }
         feedImageRepository.deleteAllByIds(deleteImageIds)
-        log.info(REMOVED_IMAGES_KEPT, imagesToDelete.size, feedId.value, imagesToDelete.map { it.url })
+        val removedUrls = imagesToDelete.map { it.url }
+        AfterCommit.run { log.info(REMOVED_IMAGES_KEPT, removedUrls.size, feedId.value, removedUrls) }
     }
 
     private fun uploadImages(images: List<org.springframework.web.multipart.MultipartFile>): List<ImageUploadResult> {

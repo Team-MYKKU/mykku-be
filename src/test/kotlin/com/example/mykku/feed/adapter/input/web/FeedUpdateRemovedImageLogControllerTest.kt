@@ -62,6 +62,24 @@ class FeedUpdateRemovedImageLogControllerTest : BaseControllerTest() {
         assertThat(infos).isEmpty()
     }
 
+    @Test
+    fun `같은 요청이 뒤에서 태그 오류로 롤백되면 빠진 이미지 로그를 남기지 않고 이미지 행이 그대로다`() {
+        val member = createAndSaveMember()
+        val feed = feedJpaRepository.save(
+            FeedJpaEntity(title = "제목", content = "내용", board = createAndSaveBoard(), member = member)
+        )
+        val (removed) = createAndSaveFeedImages(feed, "removed.jpg")
+
+        val infos = LogCapture(UpdateFeedUseCaseImpl::class.java).use { logs ->
+            val request = UpdateFeedRequestDto(null, null, null, listOf("ㅋㅋ"), listOf(imageIdOf(removed)))
+            patch(member.id, feed.id!!, request).then().statusCode(400)
+            logs.messages(Level.INFO)
+        }
+
+        assertThat(infos).isEmpty()
+        assertThat(jdbcTemplate.queryForList(SELECT_URLS, String::class.java, feed.id)).containsExactly(removed)
+    }
+
     private fun patchDeletingImage(memberPk: Long, feedId: Long, imageId: Long) =
         patch(memberPk, feedId, UpdateFeedRequestDto(null, null, null, null, listOf(imageId)))
 

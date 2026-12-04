@@ -58,6 +58,21 @@ class MemberProfileImageObservationControllerTest : BaseControllerTest() {
         assertThat(awaitDeletedImageUrls()).isEmpty()
     }
 
+    @Test
+    fun `같은 요청이 닉네임 형식 오류로 롤백되면 저장되지 않은 값이라 관측 로그를 남기지 않는다`() {
+        val member = createAndSaveMember(profileImage = OWN_PROFILE_IMAGE)
+
+        val logs = listOf(Level.WARN, Level.INFO).map { level ->
+            captured(level) {
+                patchJson(member.id, """{"nickname":"닉!","profileImage":"https://example.com/new.png"}""")
+                    .then().statusCode(400)
+            }
+        }
+
+        assertThat(logs).containsOnly(emptyList())
+        assertThat(memberJpaRepository.findById(member.id).orElseThrow().profileImage).isEqualTo(OWN_PROFILE_IMAGE)
+    }
+
     private fun captured(level: Level, request: () -> Unit): List<String> =
         LogCapture(ProfileImageObservationAdapter::class.java).use { logs ->
             request()

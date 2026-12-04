@@ -1,5 +1,6 @@
 package com.example.mykku.member.adapter.output.observation
 
+import com.example.mykku.common.util.AfterCommit
 import com.example.mykku.member.application.port.output.ProfileImageObservationPort
 import io.micrometer.core.instrument.MeterRegistry
 import org.slf4j.LoggerFactory
@@ -13,13 +14,23 @@ class ProfileImageObservationAdapter(
 ) : ProfileImageObservationPort {
 
     override fun profileImageSaved(memberPk: Long, previous: String?, saved: String) {
-        runCatching { observeSaved(memberPk, previous, saved) }
-            .onFailure { log.warn(OBSERVATION_FAILED, memberPk, it.javaClass.name) }
+        afterCommitQuietly(memberPk) { observeSaved(memberPk, previous, saved) }
     }
 
     override fun memberWithdrawn(memberPk: Long, profileImage: String?) {
-        runCatching { observeWithdrawn(memberPk, profileImage) }
-            .onFailure { log.warn(OBSERVATION_FAILED, memberPk, it.javaClass.name) }
+        afterCommitQuietly(memberPk) { observeWithdrawn(memberPk, profileImage) }
+    }
+
+    private fun afterCommitQuietly(memberPk: Long, observation: () -> Unit) {
+        runCatching { AfterCommit.run { quietly(memberPk, observation) } }.onFailure { warnSkipped(memberPk, it) }
+    }
+
+    private fun quietly(memberPk: Long, observation: () -> Unit) {
+        runCatching(observation).onFailure { warnSkipped(memberPk, it) }
+    }
+
+    private fun warnSkipped(memberPk: Long, failure: Throwable) {
+        log.warn(OBSERVATION_FAILED, memberPk, failure.javaClass.name)
     }
 
     private fun observeSaved(memberPk: Long, previous: String?, saved: String) {
