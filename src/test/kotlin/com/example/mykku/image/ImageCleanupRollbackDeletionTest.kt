@@ -53,24 +53,34 @@ class ImageCleanupRollbackDeletionTest {
     }
 
     @Test
-    fun `커밋되면 지우지 않는다`() {
-        inTransaction(FakeTransactionManager()) { service.deleteOnRollback(listOf(URL_1)) }
+    fun `커밋되면 지우지 않고 WARN도 남기지 않는다`() {
+        val warnings = LogCapture(ImageCleanupService::class.java).use { logs ->
+            inTransaction(FakeTransactionManager()) { service.deleteOnRollback(listOf(URL_1)) }
+            logs.messages(Level.WARN)
+        }
         service.destroy()
 
         assertThat(deletions).isEmpty()
+        assertThat(warnings).isEmpty()
     }
 
     @Test
-    fun `커밋 예외가 TransactionException이라 STATUS_UNKNOWN이면 지우지 않고 커밋 예외를 그대로 낸다`() {
+    fun `커밋 예외가 TransactionException이라 STATUS_UNKNOWN이면 지우지 않고 남긴 이미지 수와 URL을 WARN으로 남기며 커밋 예외를 그대로 낸다`() {
         val commitFailure = TransactionSystemException("커밋 결과 모름")
 
-        val thrown = assertThrows<TransactionSystemException> {
-            inTransaction(FakeTransactionManager(commitFailure)) { service.deleteOnRollback(listOf(URL_1)) }
+        val (thrown, warnings) = LogCapture(ImageCleanupService::class.java).use { logs ->
+            val thrown = assertThrows<TransactionSystemException> {
+                inTransaction(FakeTransactionManager(commitFailure)) { service.deleteOnRollback(listOf(URL_1, URL_2)) }
+            }
+            thrown to logs.messages(Level.WARN)
         }
         service.destroy()
 
         assertThat(thrown).isSameAs(commitFailure)
         assertThat(deletions).isEmpty()
+        assertThat(warnings).containsExactly(
+            "Spring이 트랜잭션 결과를 알 수 없다고 알려 커밋됐을 수 있는 이미지 2개를 남깁니다: urls=[$URL_1, $URL_2]"
+        )
     }
 
     @Test
