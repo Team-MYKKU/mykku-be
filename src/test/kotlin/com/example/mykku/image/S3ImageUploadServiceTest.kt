@@ -465,7 +465,9 @@ class S3ImageUploadServiceTest {
             logs.messages(Level.WARN)
         }
 
-        assertThat(warnings).hasSize(2).allMatch { it.startsWith("수정 업로드 실패 정리에서 올린 이미지를 지우지 못해 남깁니다: ") }
+        assertThat(warnings).containsExactlyElementsOf(
+            capturedKeys().take(2).map { "수정 업로드 실패 정리에서 올린 이미지를 지우지 못해 남깁니다: https://cdn.test.com/$it" }
+        )
     }
 
     @ParameterizedTest(name = "{displayName} [{0}]")

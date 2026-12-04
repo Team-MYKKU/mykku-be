@@ -36,6 +36,7 @@ class S3ImageUploadBoundaryPinTest {
         assertThat(outcome.getOrNull()?.let { it.width to it.height }).isEqualTo(fixture.size())
         assertThat(puts.map { it.key() }).allMatch { it.matches(KEY_PATTERN.toRegex()) }
         assertThat(puts).hasSize(if (fixture.error == null) 1 else 0)
+        assertThat(outcome.getOrNull()?.url).isEqualTo(puts.singleOrNull()?.let { "https://cdn.test.com/${it.key()}" })
     }
 
     @ParameterizedTest(name = "{displayName} [{0}]")

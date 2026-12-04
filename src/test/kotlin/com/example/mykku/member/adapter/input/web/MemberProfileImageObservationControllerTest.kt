@@ -59,7 +59,7 @@ class MemberProfileImageObservationControllerTest : BaseControllerTest() {
     }
 
     @Test
-    fun `같은 요청이 닉네임 형식 오류로 롤백되면 저장되지 않은 값이라 관측 로그를 남기지 않는다`() {
+    fun `관측 호출 전에 닉네임 형식 오류(MB102)로 끝나면 관측 로그를 남기지 않고 프로필 이미지가 그대로다`() {
         val member = createAndSaveMember(profileImage = OWN_PROFILE_IMAGE)
 
         val logs = listOf(Level.WARN, Level.INFO).map { level ->
