@@ -55,6 +55,35 @@ class S3ImageContentTypeDecisionTest {
         assertThat(storedContentTypes()).containsExactly("image/gif")
     }
 
+    @ParameterizedTest(name = "[{0}]")
+    @ValueSource(
+        strings = [
+            "image/png;a=b,text/html", "image/png; x=\"a\"", "image/png; x=a\\b", "image/png;\nx=1",
+            "image/png;\rx=1", "image/png;a=\u0000", "image/png;a=\u007f", "image/png;a=\u0085"
+        ]
+    )
+    fun `형식 부분이 정상이어도 매개변수에 쉼표·따옴표·역슬래시·탭이 아닌 제어 문자가 있으면 그대로 저장하지 않는다`(header: String) {
+        service.uploadImage(file("a.png", ImageFixtures.encoded("gif"), header), "feed-images")
+
+        assertThat(storedContentTypes()).containsExactly("image/gif")
+    }
+
+    @ParameterizedTest(name = "[{0}]")
+    @ValueSource(strings = ["image/pn\u212a", "image/png\u00a0", "\u00a0image/png"])
+    fun `형식 부분의 비ASCII는 소문자 변환·공백 제거 뒤 정상처럼 보여도 그대로 저장하지 않는다`(header: String) {
+        service.uploadImage(file("a.png", ImageFixtures.encoded("gif"), header), "feed-images")
+
+        assertThat(storedContentTypes()).containsExactly("image/gif")
+    }
+
+    @ParameterizedTest(name = "[{0}]")
+    @ValueSource(strings = ["image/svg", "image/x+xml", "image/xml"])
+    fun `image 타입이어도 subtype에 svg나 xml이 들면 래스터가 아니라고 보고 그대로 저장하지 않는다`(header: String) {
+        service.uploadImage(file("a.png", ImageFixtures.encoded("gif"), header), "feed-images")
+
+        assertThat(storedContentTypes()).containsExactly("image/gif")
+    }
+
     @ParameterizedTest(name = "{0} 내용 -> {2}")
     @CsvSource("png, a.jpg, image/png", "jpeg, a.gif, image/jpeg", "gif, a.png, image/gif")
     fun `디코딩 업로드는 파일 이름이 아니라 내용의 형식으로 정한다`(format: String, fileName: String, expected: String) {

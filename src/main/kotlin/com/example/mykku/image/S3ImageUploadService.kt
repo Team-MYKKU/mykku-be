@@ -237,8 +237,10 @@ class S3ImageUploadService(
     }
 
     private fun isStorableAsSent(header: String): Boolean {
-        if (header.any { it.code !in PRINTABLE_ASCII || it in UNSAFE_HEADER_CHARS }) return false
-        val essence = header.substringBefore(';').trim().lowercase()
+        if (header.any { it in UNSAFE_HEADER_CHARS || (it.isISOControl() && it != '\t') }) return false
+        val sentEssence = header.substringBefore(';')
+        if (sentEssence.any { it.code !in PRINTABLE_ASCII }) return false
+        val essence = sentEssence.trim().lowercase()
         if (!MEDIA_TYPE_ESSENCE.matches(essence)) return false
         val subtype = essence.substringAfter('/')
         return (essence.startsWith("image/") && NON_RASTER_MARKERS.none { it in subtype }) || essence == OCTET_STREAM

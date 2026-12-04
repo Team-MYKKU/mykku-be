@@ -36,6 +36,15 @@ class S3ImageContentTypePinTest {
         assertThat(storedContentTypes()).containsExactly(header, header)
     }
 
+    @ParameterizedTest(name = "[{0}]")
+    @ValueSource(strings = ["image/png; x=\u00e9", "image/jpeg; name=\uc0ac\uc9c4.jpg", "image/png;\tx=1"])
+    fun `형식 부분이 정상 이미지 타입이면 매개변수의 비ASCII 문자와 탭은 그 값 그대로 S3 요청에 넣는다`(header: String) {
+        service.uploadImage(file("a.png", header), "feed-images")
+        service.uploadEntityImages(file("t.png", header), null, "event-images")
+
+        assertThat(storedContentTypes()).containsExactly(header, header)
+    }
+
     private fun file(name: String, contentType: String) =
         MockMultipartFile("image", name, contentType, ImageFixtures.encoded("png"))
 
