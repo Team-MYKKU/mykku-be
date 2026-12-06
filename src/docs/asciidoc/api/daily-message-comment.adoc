@@ -146,7 +146,7 @@ include::{snippets}/daily-message-comment/update/DAILY_MESSAGE_COMMENT_CONTENT_T
 
 * *인증 필요*: 토큰이 없거나 유효하지 않으면(만료 포함) 401 `AU201` (<<overview-error-response,공통 에러>> 참고)
 * 작성자 본인만 삭제할 수 있습니다. 다른 회원이 작성한 댓글·답글이면 403 `DM201` 이며, 작성자가 탈퇴한 댓글·답글은 누구도 삭제할 수 없습니다(403 `DM201`).
-* *답글이 달린 댓글*: 답글은 부모 댓글과 함께 삭제되지 않습니다. 답글이 하나라도 남아 있는 최상위 댓글을 삭제하면 409 `C302` 가 반환되고 댓글은 그대로 남습니다. 답글은 각 답글 작성자만 삭제할 수 있으므로, 다른 회원의 답글이 달린 댓글은 그 답글이 삭제되기 전까지 삭제할 수 없습니다. 답글은 부모 댓글과 관계없이 삭제할 수 있습니다.
+* *답글이 달린 댓글*: 답글은 부모 댓글과 함께 삭제되지 않습니다. 답글이 하나라도 남아 있는 최상위 댓글을 삭제하면 409 `C302` 가 반환되고 댓글은 그대로 남습니다. 답글은 각 답글 작성자만 삭제할 수 있으므로, 다른 회원의 답글이 달린 댓글은 그 답글이 삭제되기 전까지 삭제할 수 없습니다. 답글 작성자가 탈퇴했으면 그 답글은 누구도 삭제할 수 없으므로(403 `DM201`) 부모 댓글도 삭제할 수 없습니다. 답글은 부모 댓글과 관계없이 삭제할 수 있습니다. 다만 답글 깊이 제한(`DM103`)이 생기기 전에 저장된 답글에는 그 답글을 부모로 둔 답글이 남아 있을 수 있고, 이런 답글을 삭제하면 409 `C302` 가 반환되고 그대로 남습니다.
 * 삭제한 댓글·답글의 좋아요도 함께 삭제됩니다.
 * 응답의 `data` 는 항상 빈 객체(`{}`)입니다.
 
@@ -167,7 +167,7 @@ include::{snippets}/daily-message-comment/delete/DAILY_MESSAGE_COMMENT_NOT_FOUND
 include::{snippets}/daily-message-comment/delete/COMMENT_FORBIDDEN_ACCESS/http-response.adoc[]
 ====
 
-.`DATA_INTEGRITY_VIOLATION` · 409 · C302 — 답글이 남아 있는 최상위 댓글을 삭제하려 함
+.`DATA_INTEGRITY_VIOLATION` · 409 · C302 — 답글이 남아 있는 댓글을 삭제하려 함(최상위 댓글, 또는 답글 깊이 제한 전에 저장된 답글의 답글이 남은 답글)
 [%collapsible]
 ====
 include::{snippets}/daily-message-comment/delete/DATA_INTEGRITY_VIOLATION/http-response.adoc[]
