@@ -124,7 +124,6 @@ class UpdateFeedUseCaseImplTest {
         memberId = memberPk,
         title = "새 제목",
         content = "새 내용",
-        boardId = null,
         tags = tags,
         deleteImageIds = deleteImageIds,
         newImages = newImages

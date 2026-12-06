@@ -169,7 +169,6 @@ class FeedController(
             memberId = member.id.value,
             title = request.title,
             content = request.content,
-            boardId = request.boardId,
             tags = request.tags,
             deleteImageIds = request.deleteImageIds,
             newImages = request.newImages

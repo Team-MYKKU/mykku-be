@@ -54,8 +54,7 @@ class UpdateFeedUseCaseImpl(
         validateFeedOwner(feed, member)
         validateFinalImageCount(feed, command)
 
-        val newBoardId = command.boardId
-        val updatedFeed = feed.update(command.title, command.content, newBoardId)
+        val updatedFeed = feed.update(command.title, command.content)
 
         deleteImages(command.deleteImageIds, feed.id!!)
         val newImageResults = uploadImages(command.newImages)
