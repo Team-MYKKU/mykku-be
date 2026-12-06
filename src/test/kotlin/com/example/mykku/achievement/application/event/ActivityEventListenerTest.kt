@@ -76,7 +76,7 @@ class ActivityEventListenerTest {
             }
 
             assertThat(errors.map { it.formattedMessage }).containsExactly(FAILURE_LOG)
-            assertThat(errors.single().throwableProxy.message).isEqualTo(FAILURE_MESSAGE)
+            assertThat(errors.single().throwableProxy.className).isEqualTo(InjectedAwardFailure::class.java.name)
             assertThat(awards.handled.map { it.event }).containsExactly(SECOND)
         }
     }
@@ -205,13 +205,15 @@ class ActivityEventListenerTest {
 
         override fun handleActivity(memberId: Long, activityType: ActivityType) {
             blocked[memberId]?.let { release -> runCatching { release.await(BLOCK_SECONDS, TimeUnit.SECONDS) } }
-            check(memberId !in failing) { FAILURE_MESSAGE }
+            if (memberId in failing) throw InjectedAwardFailure()
             if (memberId in erroring) throw InjectedAwardError()
             val mdc = MDC.getCopyOfContextMap().orEmpty()
             handled.add(Handled(ActivityEvent(memberId, activityType), Thread.currentThread().name, mdc))
             expected.countDown()
         }
     }
+
+    private class InjectedAwardFailure : RuntimeException()
 
     private class InjectedAwardError : Error()
 
@@ -239,7 +241,6 @@ class ActivityEventListenerTest {
         const val QUEUED = 500
         const val BLOCK_SECONDS = 10L
         const val REQUEST_ID = "req-award-1"
-        const val FAILURE_MESSAGE = "칭호 처리 실패 주입"
         const val FAILURE_LOG = "칭호 부여 처리 실패: memberId=1, activityType=FEED_UPLOAD"
         const val SATURATED_PREFIX = "칭호 부여 작업 큐가 포화되어 작업을 폐기했습니다: queueCapacity=500"
         val TIMEOUT: Duration = Duration.ofSeconds(30)
