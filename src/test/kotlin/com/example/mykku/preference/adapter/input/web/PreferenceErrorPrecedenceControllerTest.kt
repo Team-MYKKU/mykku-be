@@ -34,7 +34,7 @@ class PreferenceErrorPrecedenceControllerTest : BaseControllerTest() {
 
     @ParameterizedTest(name = "{displayName} [{0} · {1} · {2}]")
     @MethodSource("kindsInvalidTokensAndMalformedBodies")
-    @DisplayName("현재 동작 - 무효한 토큰으로 정의되지 않은 값이나 깨진 JSON을 보내면 401이 아니라 400 C101이고 저장값은 그대로다(MAINT-53)")
+    @DisplayName("현재 동작 - 무효한 토큰으로 정의되지 않은 값·깨진 JSON·필드 누락·null·빈 본문을 보내면 401이 아니라 400 C101이고 저장값은 그대로다(MAINT-53)")
     fun `현재 동작 - 무효한 토큰의 잘못된 본문은 AU201보다 C101이 먼저다`(
         kind: PreferenceKind,
         token: RejectedAuthorization,
@@ -76,7 +76,10 @@ class PreferenceErrorPrecedenceControllerTest : BaseControllerTest() {
 
     enum class MalformedBody(val of: (PreferenceKind) -> String) {
         UNDEFINED_VALUE({ """{"${it.bodyField}":["${it.first.lowercase()}"]}""" }),
-        BROKEN_JSON({ "{" })
+        BROKEN_JSON({ "{" }),
+        MISSING_FIELD({ "{}" }),
+        NULL_FIELD({ """{"${it.bodyField}":null}""" }),
+        EMPTY_BODY({ "" })
     }
 
     companion object {

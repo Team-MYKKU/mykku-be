@@ -34,9 +34,9 @@ class PreferenceNullElementControllerTest : BaseControllerTest() {
     }
 
     @ParameterizedTest(name = "{displayName} [{0} · {1} · {2}]")
-    @MethodSource("kindsInvalidTokensAndNullElementBodies")
-    @DisplayName("현재 동작 - 무효한 토큰으로 [null]이나 [A, null]을 보내면 401 AU201이고 저장값은 그대로다(BUG-35)")
-    fun `현재 동작 - 무효한 토큰의 null 원소 저장 요청은 AU201이고 저장값이 그대로다`(
+    @MethodSource("kindsRejectedTokensAndNullElementBodies")
+    @DisplayName("현재 동작 - 토큰 없이 또는 무효한 토큰으로 [null]이나 [A, null]을 보내면 401 AU201 바이트이고 저장값은 그대로다(BUG-35)")
+    fun `현재 동작 - 토큰이 없거나 무효한 null 원소 저장 요청은 AU201이고 저장값이 그대로다`(
         kind: PreferenceKind,
         token: RejectedAuthorization,
         body: NullElementBody
@@ -112,8 +112,8 @@ class PreferenceNullElementControllerTest : BaseControllerTest() {
 
     companion object {
         @JvmStatic
-        fun kindsInvalidTokensAndNullElementBodies(): List<Arguments> =
-            ArgumentGrid.of(PreferenceKind.entries, RejectedAuthorization.INVALID_TOKENS, NullElementBody.entries)
+        fun kindsRejectedTokensAndNullElementBodies(): List<Arguments> =
+            ArgumentGrid.of(PreferenceKind.entries, RejectedAuthorization.entries, NullElementBody.entries)
 
         @JvmStatic
         fun kindsSendersAndNullWithUndefinedBodies(): List<Arguments> =
