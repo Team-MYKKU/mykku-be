@@ -1,5 +1,6 @@
 package com.example.mykku.admin.dto.event
 
+import com.example.mykku.common.util.blankToNull
 import com.example.mykku.event.domain.vo.EventContent
 import com.example.mykku.event.domain.vo.GoogleFormUrl
 import jakarta.validation.constraints.NotBlank
@@ -42,8 +43,8 @@ data class EventUpdateRequest(
     fun toContent(): EventContent {
         return EventContent(
             title = title,
-            subTitle = subTitle?.takeIf { it.isNotBlank() },
-            description = description?.takeIf { it.isNotBlank() },
+            subTitle = subTitle.blankToNull(),
+            description = description.blankToNull(),
             startedAt = startedAt,
             expiredAt = expiredAt,
             googleFormUrl = GoogleFormUrl.normalize(googleFormUrl)

@@ -1,5 +1,6 @@
 package com.example.mykku.admin.dto.contest
 
+import com.example.mykku.common.util.blankToNull
 import com.example.mykku.contest.domain.vo.ContestContent
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
@@ -41,8 +42,8 @@ data class ContestUpdateRequest(
     fun toContent(): ContestContent {
         return ContestContent(
             title = title,
-            subTitle = subTitle?.takeIf { it.isNotBlank() },
-            description = description?.takeIf { it.isNotBlank() },
+            subTitle = subTitle.blankToNull(),
+            description = description.blankToNull(),
             startedAt = startedAt,
             expiredAt = expiredAt
         )

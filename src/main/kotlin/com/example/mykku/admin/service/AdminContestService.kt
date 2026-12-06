@@ -2,6 +2,7 @@ package com.example.mykku.admin.service
 
 import com.example.mykku.admin.dto.contest.ContestCreateRequest
 import com.example.mykku.admin.dto.contest.ContestUpdateRequest
+import com.example.mykku.common.util.blankToNull
 import com.example.mykku.contest.adapter.input.web.CreateContestResponse
 import com.example.mykku.contest.application.dto.ContestImageCommand
 import com.example.mykku.contest.application.dto.ContestListQuery
@@ -59,7 +60,7 @@ class AdminContestService(
     ): CreateContestCommand {
         return CreateContestCommand(
             title = request.title,
-            subTitle = request.subTitle?.takeIf { it.isNotBlank() },
+            subTitle = request.subTitle.blankToNull(),
             description = request.description,
             startedAt = request.startedAt,
             expiredAt = request.expiredAt,
