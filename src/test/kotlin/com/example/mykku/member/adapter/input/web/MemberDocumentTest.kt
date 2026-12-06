@@ -214,6 +214,8 @@ class MemberDocumentTest : BaseDocumentTest() {
                 fieldWithPath("nickname").type(JsonFieldType.STRING)
                     .description(
                         "새 닉네임 (최대 10자, 한글 완성형·영문·숫자·공백만 허용). 생략하거나 null이면 변경하지 않음. " +
+                            "공백만으로 된 닉네임도 그대로 저장됨. 허용 공백은 스페이스·탭·LF·CR·수직 탭·폼 피드이며 " +
+                            "전각 공백·NBSP는 허용 외 문자. " +
                             "10자 초과는 400 C101, 허용 외 문자·빈 문자열은 MB102, 다른 회원이 사용 중이면 MB301"
                     ).optional(),
                 fieldWithPath("profileImage").type(JsonFieldType.STRING)
@@ -352,7 +354,9 @@ class MemberDocumentTest : BaseDocumentTest() {
                 "request" to listOf(
                     fieldWithPath("nickname").type(JsonFieldType.STRING)
                         .description(
-                            "새 닉네임 (최대 10자, 한글 완성형·영문·숫자·공백만 허용). 생략하거나 null이면 변경하지 않음"
+                            "새 닉네임 (최대 10자, 한글 완성형·영문·숫자·공백만 허용). 생략하거나 null이면 변경하지 않음. " +
+                                "공백만으로 된 닉네임도 그대로 저장됨. 허용 공백은 스페이스·탭·LF·CR·수직 탭·폼 피드이며 " +
+                                "전각 공백·NBSP는 허용 외 문자"
                         ).optional(),
                     fieldWithPath("profileImage").type(JsonFieldType.STRING)
                         .description(
@@ -495,6 +499,7 @@ class MemberDocumentTest : BaseDocumentTest() {
                 fieldWithPath("nickname").type(JsonFieldType.STRING)
                     .description(
                         "닉네임 (한글 완성형·영문·숫자·공백만, 최대 10자, 빈 값·공백만 불가). " +
+                            "허용 공백은 스페이스·탭·LF·CR·수직 탭·폼 피드이며 전각 공백·NBSP는 허용 외 문자. " +
                             "형식 오류는 400 C101. 다른 회원과 중복 검사하지 않음"
                     )
             ),
