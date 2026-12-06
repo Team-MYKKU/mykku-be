@@ -9,6 +9,7 @@ import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import io.restassured.response.ValidatableResponse
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -78,6 +79,26 @@ class KeywordNormalizationControllerTest : BaseControllerTest() {
         assertThat(storedKeywords()).isEmpty()
     }
 
+    @Test
+    @DisplayName(
+        "현재 동작 - 정규화는 trim·lowercase뿐이고 NFC·NFKC를 하지 않아 분해형 café(e + U+0301)는 5자 그대로, " +
+            "전각 대문자 ＡＢＣ는 전각 소문자 ａｂｃ로만 바뀌어 저장되고 목록에 그 값으로 나온다"
+    )
+    fun `blockKeyword - 현재 동작 - 분해형과 전각 문자를 NFC·NFKC로 바꾸지 않는다`() {
+        register(DECOMPOSED_CAFE).statusCode(201).body("data.keyword", equalTo(DECOMPOSED_CAFE))
+        register(FULL_WIDTH_UPPER).statusCode(201).body("data.keyword", equalTo(FULL_WIDTH_LOWER))
+
+        RestAssured.given()
+            .headers(createAuthHeaders(viewer.id))
+            .`when`()
+            .get("/api/v1/blocks/keywords")
+            .then()
+            .statusCode(200)
+            .body("data.blocks.keyword", containsInAnyOrder(DECOMPOSED_CAFE, FULL_WIDTH_LOWER))
+        assertThat(storedKeywords()).containsExactlyInAnyOrder(DECOMPOSED_CAFE, FULL_WIDTH_LOWER)
+        assertThat(DECOMPOSED_CAFE).hasSize(5)
+    }
+
     private fun register(keyword: String): ValidatableResponse =
         RestAssured.given()
             .headers(createAuthHeaders(viewer.id))
@@ -101,6 +122,10 @@ class KeywordNormalizationControllerTest : BaseControllerTest() {
     private fun storedKeywords(): List<String> = keywordBlockJpaRepository.findKeywordsByMemberId(viewer.id)
 
     private companion object {
+        const val DECOMPOSED_CAFE = "cafe\u0301"
+        const val FULL_WIDTH_UPPER = "\uFF21\uFF22\uFF23"
+        const val FULL_WIDTH_LOWER = "\uFF41\uFF42\uFF43"
+
         @JvmStatic
         fun invalidKeywords(): List<String> = listOf("   ", "\u00A0\u3000", " " + "k".repeat(51) + " ")
     }
