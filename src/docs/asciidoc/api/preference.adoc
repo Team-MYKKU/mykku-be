@@ -10,6 +10,7 @@
 * 빈 배열(`[]`)을 보내면 에러 없이 저장된 장르 취향이 모두 삭제됩니다.
 * 굿즈·분위기 취향에는 영향을 주지 않습니다.
 * 값은 대소문자를 구분하는 enum 이름(예: `KPOP`)입니다. 정의되지 않은 값이 있거나 `genreTypes` 가 없거나 `null` 이면 400 `C101` (<<overview-error-response,공통 에러>> 참고). <<error-code-api,에러 코드 목록>>에 있는 `PR101`, `PR102`, `PR103`, `PR104` 는 이 API에서 반환되지 않습니다.
+* *배열의 `null` 원소*: 유효한 토큰으로 보낸 요청의 `genreTypes` 배열에 `null` 원소가 있으면(나머지 원소는 모두 정의된 값) 400이 아니라 500 `C402` 가 반환되고 저장된 장르 취향은 바뀌지 않습니다. 토큰이 없거나 유효하지 않으면 401 `AU201`, 정의되지 않은 값이 함께 있으면 400 `C101` 이 먼저 반환됩니다.
 * 응답 `data` 는 항상 빈 객체(`{}`)입니다. 저장 결과는 <<preference-genre-get,장르 취향 조회>> 로 확인합니다.
 
 operation::preference/genre-update/200[snippets='http-request,request-headers,request-fields,http-response,response-fields']
@@ -46,6 +47,7 @@ operation::preference/genre-get/200[snippets='http-request,request-headers,http-
 * 빈 배열(`[]`)을 보내면 에러 없이 저장된 굿즈 취향이 모두 삭제됩니다.
 * 장르·분위기 취향에는 영향을 주지 않습니다.
 * 값은 대소문자를 구분하는 enum 이름(예: `ITABAG`)입니다. 정의되지 않은 값이 있거나 `goodsTypes` 가 없거나 `null` 이면 400 `C101` (<<overview-error-response,공통 에러>> 참고). <<error-code-api,에러 코드 목록>>에 있는 `PR101`, `PR102`, `PR103`, `PR104` 는 이 API에서 반환되지 않습니다.
+* *배열의 `null` 원소*: 유효한 토큰으로 보낸 요청의 `goodsTypes` 배열에 `null` 원소가 있으면(나머지 원소는 모두 정의된 값) 400이 아니라 500 `C402` 가 반환되고 저장된 굿즈 취향은 바뀌지 않습니다. 토큰이 없거나 유효하지 않으면 401 `AU201`, 정의되지 않은 값이 함께 있으면 400 `C101` 이 먼저 반환됩니다.
 * 응답 `data` 는 항상 빈 객체(`{}`)입니다. 저장 결과는 <<preference-goods-get,굿즈 취향 조회>> 로 확인합니다.
 
 operation::preference/goods-update/200[snippets='http-request,request-headers,request-fields,http-response,response-fields']
@@ -82,6 +84,7 @@ operation::preference/goods-get/200[snippets='http-request,request-headers,http-
 * 빈 배열(`[]`)을 보내면 에러 없이 저장된 분위기 취향이 모두 삭제됩니다.
 * 장르·굿즈 취향에는 영향을 주지 않습니다.
 * 값은 대소문자를 구분하는 enum 이름(예: `COZY`)입니다. 정의되지 않은 값이 있거나 `moodTypes` 가 없거나 `null` 이면 400 `C101` (<<overview-error-response,공통 에러>> 참고). <<error-code-api,에러 코드 목록>>에 있는 `PR101`, `PR102`, `PR103`, `PR104` 는 이 API에서 반환되지 않습니다.
+* *배열의 `null` 원소*: 유효한 토큰으로 보낸 요청의 `moodTypes` 배열에 `null` 원소가 있으면(나머지 원소는 모두 정의된 값) 400이 아니라 500 `C402` 가 반환되고 저장된 분위기 취향은 바뀌지 않습니다. 토큰이 없거나 유효하지 않으면 401 `AU201`, 정의되지 않은 값이 함께 있으면 400 `C101` 이 먼저 반환됩니다.
 * 응답 `data` 는 항상 빈 객체(`{}`)입니다. 저장 결과는 <<preference-mood-get,분위기 취향 조회>> 로 확인합니다.
 
 operation::preference/mood-update/200[snippets='http-request,request-headers,request-fields,http-response,response-fields']
