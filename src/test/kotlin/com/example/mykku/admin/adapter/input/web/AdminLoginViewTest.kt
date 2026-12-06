@@ -3,13 +3,28 @@ package com.example.mykku.admin.adapter.input.web
 import com.example.mykku.BaseControllerTest
 import io.restassured.RestAssured
 import io.restassured.response.ValidatableResponse
+import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpHeaders
+import org.springframework.mock.web.MockHttpServletRequest
+import org.springframework.mock.web.MockHttpServletResponse
+import org.springframework.mock.web.MockServletContext
+import org.thymeleaf.TemplateEngine
+import org.thymeleaf.context.WebContext
+import org.thymeleaf.web.servlet.JakartaServletWebApplication
+import java.util.Locale
 
 @DisplayName("어드민 로그인 화면 통합 테스트")
 class AdminLoginViewTest : BaseControllerTest() {
+
+    @Autowired
+    private lateinit var templateEngine: TemplateEngine
 
     @Test
     @DisplayName("세션 없이 로그인 화면을 열면 200 HTML로 관리자 토큰 입력 폼을 그리고 오류 안내는 없다")
@@ -33,6 +48,19 @@ class AdminLoginViewTest : BaseControllerTest() {
             .body(containsString(ERROR_ALERT))
     }
 
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = ["/admin/login", "/admin/login?error"])
+    @DisplayName("로그인 화면 HTML은 지금 컨트롤러 모델 없이 login 템플릿만 그린 결과와 바이트가 같다 (MAINT-06)")
+    fun `loginPage - 지금 HTML은 모델 없이 그린 login 템플릿과 바이트가 같다`(path: String) {
+        val response = RestAssured.given().redirects().follow(false).`when`().get(path)
+
+        assertThat(response.statusCode).isEqualTo(200)
+        assertThat(response.header(HttpHeaders.CONTENT_TYPE)).isEqualTo(HTML_UTF8)
+        assertThat(String(response.asByteArray(), Charsets.UTF_8))
+            .startsWith("<!DOCTYPE html>")
+            .isEqualTo(renderWithoutModel(path))
+    }
+
     private fun getLoginPage(path: String): ValidatableResponse {
         return RestAssured.given()
             .redirects().follow(false)
@@ -41,7 +69,17 @@ class AdminLoginViewTest : BaseControllerTest() {
             .then()
     }
 
+    private fun renderWithoutModel(path: String): String {
+        val request = MockHttpServletRequest("GET", path.substringBefore('?'))
+        path.substringAfter('?', "").takeIf { it.isNotEmpty() }?.let { request.addParameter(it, "") }
+        val exchange = JakartaServletWebApplication.buildApplication(MockServletContext())
+            .buildExchange(request, MockHttpServletResponse())
+        return templateEngine.process(LOGIN_TEMPLATE, WebContext(exchange, Locale.getDefault()))
+    }
+
     companion object {
         private const val ERROR_ALERT = "class=\"alert alert-danger mt-3\" role=\"alert\""
+        private const val HTML_UTF8 = "text/html;charset=UTF-8"
+        private const val LOGIN_TEMPLATE = "admin/login"
     }
 }

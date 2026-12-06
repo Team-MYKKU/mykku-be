@@ -2,13 +2,18 @@ package com.example.mykku.admin.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.achievement.domain.TitleThreshold
+import com.example.mykku.common.exception.CommonErrorCode
+import com.example.mykku.common.exception.DomainErrorCode
 import com.example.mykku.role.adapter.input.web.CreateRoleRequest
 import com.example.mykku.role.adapter.input.web.UpdateRoleRequest
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import com.example.mykku.role.application.port.output.MemberRoleRepository
+import com.example.mykku.role.domain.vo.RoleId
 import com.example.mykku.role.exception.RoleErrorCode
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
+import io.restassured.response.Response
+import io.restassured.specification.RequestSpecification
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.greaterThanOrEqualTo
@@ -17,6 +22,9 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
 
 @DisplayName("AdminRoleApiController 통합 테스트")
 class AdminRoleApiControllerTest : BaseControllerTest() {
@@ -213,6 +221,69 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("이미 있는 칭호 이름으로 생성하면 지금은 RL101이 아니라 409 C302이고 칭호 행 수·이름은 그대로다 (BUG-41)")
+    fun `createRole - 지금은 이미 있는 이름이면 409 C302이고 칭호 행은 그대로다`() {
+        val request = CreateRoleRequest(name = role1.name, description = "다른 설명")
+
+        val response = adminJson().body(request).post(ROLES_PATH)
+
+        assertDataIntegrityViolation(response)
+        assertThat(storedRoles()).containsExactlyInAnyOrder("칭호1" to "설명1", "칭호2" to "설명2")
+    }
+
+    @Test
+    @DisplayName("자동 획득 조건이 아닌 칭호를 다른 칭호의 이름으로 바꾸면 지금은 409 C302이고 두 칭호의 이름·설명은 그대로다 (BUG-41)")
+    fun `updateRole - 지금은 다른 칭호의 이름으로 바꾸면 409 C302이고 칭호 행은 그대로다`() {
+        val request = UpdateRoleRequest(name = role1.name, description = "바뀐 설명")
+
+        val response = adminJson().body(request).put(ROLE_PATH, role2.id)
+
+        assertDataIntegrityViolation(response)
+        assertThat(storedRoles()).containsExactlyInAnyOrder("칭호1" to "설명1", "칭호2" to "설명2")
+    }
+
+    @Test
+    @DisplayName("칭호 부여 응답은 지금 201이고 본문은 data의 id·role(id·name·description)·isRepresentative·earnedAt 순서다 (MAINT-05)")
+    fun `assignRoleToMember - 지금 응답 바이트`() {
+        val member = createAndSaveMember(nickname = "테스터", role = role1)
+
+        val response = adminJson().post(ASSIGN_PATH, role2.id, member.id)
+
+        val memberRoleId = memberRoleRepository.findByMemberIdAndRoleId(member.id, RoleId.of(role2.id!!))!!.id.value
+        val earnedAt = response.path<String>("data.earnedAt")
+        assertThat(earnedAt).matches(LOCAL_DATE_TIME)
+        assertJsonBody(
+            response,
+            HttpStatus.CREATED,
+            """{"message":"칭호 부여 성공","data":{"id":$memberRoleId,"role":{"id":${role2.id},""" +
+                """"name":"칭호2","description":"설명2"},"isRepresentative":false,"earnedAt":"$earnedAt"}}"""
+        )
+    }
+
+    @Test
+    @DisplayName("칭호 부여 경로의 {memberId}는 지금 회원 PK라, 그 숫자를 String memberId로 가진 다른 회원이 아니라 그 PK의 회원에게 부여한다 (MAINT-05)")
+    fun `assignRoleToMember - 지금 경로 값은 String memberId가 아니라 회원 PK다`() {
+        val target = createAndSaveMember(memberId = "pkTarget", email = "target@example.com", socialId = "target")
+        val lookalike = createAndSaveMember(memberId = "${target.id}", email = "look@example.com", socialId = "look")
+
+        adminJson().post(ASSIGN_PATH, role2.id, target.id).then().statusCode(201)
+
+        assertThat(memberRoleRepository.findByMemberId(target.id).map { it.roleId.value }).containsExactly(role2.id!!)
+        assertThat(memberRoleRepository.findByMemberId(lookalike.id)).isEmpty()
+    }
+
+    @Test
+    @DisplayName("칭호 부여 경로의 {memberId}에 숫자가 아닌 String memberId를 넣으면 지금은 400 C106이고 보유 칭호를 만들지 않는다 (MAINT-05)")
+    fun `assignRoleToMember - 지금 숫자가 아닌 경로 값은 400 C106`() {
+        val member = createAndSaveMember(memberId = "memberA")
+
+        val response = adminJson().post(ASSIGN_PATH, role2.id, member.memberId)
+
+        assertErrorBody(response, HttpStatus.BAD_REQUEST, CommonErrorCode.INVALID_PARAMETER_TYPE)
+        assertThat(memberRoleRepository.findByMemberId(member.id)).isEmpty()
+    }
+
+    @Test
     @DisplayName("대표 칭호가 없는 회원에게 부여하면 대표 칭호로 지정된다")
     fun `assignRoleToMember - 대표 칭호가 없으면 대표로 지정한다`() {
         // given
@@ -230,5 +301,35 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
             .body("data.isRepresentative", equalTo(true))
 
         assertThat(memberJpaRepository.findById(member.id).get().role?.id).isEqualTo(role1.id)
+    }
+
+    private fun adminJson(): RequestSpecification {
+        return RestAssured.given().sessionId(adminSessionId).contentType(ContentType.JSON)
+    }
+
+    private fun assertDataIntegrityViolation(response: Response) {
+        assertErrorBody(response, HttpStatus.CONFLICT, CommonErrorCode.DATA_INTEGRITY_VIOLATION)
+        assertThat(response.path<String>("code")).isEqualTo(CommonErrorCode.DATA_INTEGRITY_VIOLATION.code)
+    }
+
+    private fun assertErrorBody(response: Response, status: HttpStatus, errorCode: DomainErrorCode) {
+        assertJsonBody(response, status, """{"code":"${errorCode.code}","message":"${errorCode.message}"}""")
+    }
+
+    private fun assertJsonBody(response: Response, status: HttpStatus, expected: String) {
+        assertThat(response.statusCode).isEqualTo(status.value())
+        assertThat(response.header(HttpHeaders.CONTENT_TYPE)).isEqualTo(MediaType.APPLICATION_JSON_VALUE)
+        assertThat(String(response.asByteArray(), Charsets.UTF_8)).isEqualTo(expected)
+    }
+
+    private fun storedRoles(): List<Pair<String, String?>> {
+        return roleJpaRepository.findAll().map { it.name to it.description }
+    }
+
+    companion object {
+        private const val ROLES_PATH = "/admin/api/v1/roles"
+        private const val ROLE_PATH = "/admin/api/v1/roles/{roleId}"
+        private const val ASSIGN_PATH = "/admin/api/v1/roles/{roleId}/members/{memberId}"
+        private const val LOCAL_DATE_TIME = """\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?"""
     }
 }
