@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.core.Ordered
 import org.springframework.core.annotation.Order
 import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.dao.PessimisticLockingFailureException
 import org.springframework.dao.QueryTimeoutException
 import org.springframework.http.HttpStatus
@@ -126,6 +127,15 @@ class BaseExceptionHandler {
     @ExceptionHandler(PessimisticLockingFailureException::class, QueryTimeoutException::class)
     fun handleLockConflictException(exception: Exception): ResponseEntity<ErrorResponse> {
         return handle(exception, CommonErrorCode.RESOURCE_LOCK_CONFLICT)
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException::class)
+    fun handleOptimisticLockingFailureException(
+        exception: OptimisticLockingFailureException
+    ): ResponseEntity<ErrorResponse> {
+        ExceptionLoggingSupport.logOptimisticLockingFailure(logger, exception)
+
+        return errorResponseOf(CommonErrorCode.INTERNAL_SERVER_ERROR)
     }
 
     @ExceptionHandler(RedisException::class)
