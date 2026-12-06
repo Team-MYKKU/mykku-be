@@ -159,19 +159,21 @@ class AwardTitlesServiceTest : BaseControllerTest() {
 
     @Test
     @DisplayName(
-        "세 칭호를 다 가진 회원의 활동은 SQL 4개(집계 upsert·조회, 칭호 이름 IN 조회, 보유 칭호 조회) 이하로 끝나고 " +
-            "보유 칭호 행을 다시 쓰지 않는다 (OPS-10)"
+        "세 칭호와 다른 활동 칭호('첫 만남', 지연 프록시로 남는 role)를 가진 회원의 활동은 SQL 4개(집계 upsert·조회, " +
+            "칭호 이름 IN 조회, 보유 칭호 조회) 이하로 끝나고 보유 칭호 행을 다시 쓰지 않는다 (OPS-10)"
     )
     fun activityWithAllTitlesHeldDoesNotRewriteHeldTitles() {
         TitleThreshold.forActivity(ActivityType.FANNOTE_VIEW).forEach { seedRole(it.roleName) }
+        seedRole(TitleThreshold.FIRST_MEETING.roleName)
         val member = createAndSaveMember(email = "award_held@test.com", socialId = "award_held")
+        awardTitlesUseCase.handleActivity(member.id, ActivityType.FIRST_LOGIN)
         repeat(30) { awardTitlesUseCase.handleActivity(member.id, ActivityType.FANNOTE_VIEW) }
         val heldBefore = memberRoleRows(member.id)
 
         val statements = countStatements { awardTitlesUseCase.handleActivity(member.id, ActivityType.FANNOTE_VIEW) }
 
         assertThat(statements).isLessThanOrEqualTo(4L)
-        assertThat(memberRoleRows(member.id)).hasSize(3).isEqualTo(heldBefore)
+        assertThat(memberRoleRows(member.id)).hasSize(4).isEqualTo(heldBefore)
         assertThat(activityCount(member.id, ActivityType.FANNOTE_VIEW)).isEqualTo(31L)
     }
 
