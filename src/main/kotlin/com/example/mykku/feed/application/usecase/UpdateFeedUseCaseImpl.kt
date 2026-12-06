@@ -4,6 +4,7 @@ import com.example.mykku.block.application.port.input.BlockFilterUseCase
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.board.exception.BoardException
+import com.example.mykku.common.util.AfterCommit
 import com.example.mykku.contest.application.port.output.ContestTagRepository
 import com.example.mykku.feed.application.dto.AuthorResult
 import com.example.mykku.feed.application.dto.FeedDetailResult
@@ -21,12 +22,14 @@ import com.example.mykku.feed.domain.entity.FeedImage
 import com.example.mykku.feed.domain.entity.FeedTag
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.exception.FeedException
+import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.dto.ImageUploadResult
 import com.example.mykku.like.application.port.output.LikeFeedPort
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.role.application.port.output.RoleRepository
 import com.example.mykku.role.domain.vo.RoleId
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -42,7 +45,8 @@ class UpdateFeedUseCaseImpl(
     private val contestTagRepository: ContestTagRepository,
     private val imageUploadService: ImageUploadService,
     private val likeFeedPort: LikeFeedPort,
-    private val blockFilterUseCase: BlockFilterUseCase
+    private val blockFilterUseCase: BlockFilterUseCase,
+    private val imageCleanupPort: ImageCleanupPort
 ) : UpdateFeedUseCase {
 
     override fun execute(command: UpdateFeedCommand, member: Member): FeedDetailResult {
@@ -55,6 +59,7 @@ class UpdateFeedUseCaseImpl(
 
         deleteImages(command.deleteImageIds, feed.id!!)
         val newImageResults = uploadImages(command.newImages)
+        imageCleanupPort.deleteOnRollback(newImageResults.map { it.url })
         addNewImages(newImageResults, feed.id!!)
         val updatedTags = updateTags(command.tags, feed.id!!)
 
@@ -117,6 +122,8 @@ class UpdateFeedUseCaseImpl(
             throw FeedException.feedImageNotFound()
         }
         feedImageRepository.deleteAllByIds(deleteImageIds)
+        val removedUrls = imagesToDelete.map { it.url }
+        AfterCommit.run { log.info(REMOVED_IMAGES_KEPT, removedUrls.size, feedId.value, removedUrls) }
     }
 
     private fun uploadImages(images: List<org.springframework.web.multipart.MultipartFile>): List<ImageUploadResult> {
@@ -168,4 +175,9 @@ class UpdateFeedUseCaseImpl(
 
     private fun countVisibleComments(feedId: FeedId, viewerId: Long?): Int =
         feedCommentRepository.countByFeedId(feedId, blockFilterUseCase.getHiddenMemberIds(viewerId)).toInt()
+
+    companion object {
+        private val log = LoggerFactory.getLogger(UpdateFeedUseCaseImpl::class.java)
+        const val REMOVED_IMAGES_KEPT = "피드 수정으로 빠진 이미지 {}개는 S3에서 지우지 않습니다: feedId={}, urls={}"
+    }
 }

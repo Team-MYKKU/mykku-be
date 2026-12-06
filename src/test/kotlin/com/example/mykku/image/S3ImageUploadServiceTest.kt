@@ -30,6 +30,7 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
+import org.springframework.core.task.SyncTaskExecutor
 import org.springframework.mock.web.MockMultipartFile
 import org.springframework.web.multipart.MultipartFile
 import software.amazon.awssdk.core.exception.SdkClientException
@@ -53,7 +54,7 @@ class S3ImageUploadServiceTest {
         bucketName = BUCKET,
         cloudfrontDomain = "cdn.test.com"
     )
-    private val s3ImageUploadService = S3ImageUploadService(s3Client, s3Properties)
+    private val s3ImageUploadService = serviceWith(s3Properties)
 
     @Test
     @DisplayName("게시판 로고는 board-images 경로에 업로드된다")
@@ -154,6 +155,7 @@ class S3ImageUploadServiceTest {
         assertThat(unreadable.errorCode).isEqualTo(ImageErrorCode.IMAGE_UNREADABLE)
         assertThat(broken.errorCode).isEqualTo(ImageErrorCode.IMAGE_SIZE_EXTRACTION_FAILED)
         verify(s3Client, never()).putObject(any<PutObjectRequest>(), any<RequestBody>())
+        verify(s3Client, never()).deleteObjects(any<DeleteObjectsRequest>())
     }
 
     @Test
@@ -273,11 +275,11 @@ class S3ImageUploadServiceTest {
 
     @ParameterizedTest(name = "{displayName} [헤더 \"{0}\"]")
     @ValueSource(strings = ["text/html", ""])
-    @DisplayName("현재 동작: 파트 헤더가 text/html이거나 빈 문자열이어도 확장자로 바꾸지 않고 그대로 저장한다")
-    fun `contentType 문서형과 빈 헤더 - 현재 동작 그대로 저장`(header: String) {
+    @DisplayName("파트 헤더가 text/html이거나 빈 문자열이면 그대로 저장하지 않고 서버가 읽은 형식(image/png)으로 저장한다")
+    fun `contentType 문서형과 빈 헤더 - 서버가 읽은 형식으로 저장`(header: String) {
         s3ImageUploadService.uploadImage(fileOf("a.png", pngBytes(), header), "profile-images")
 
-        assertThat(capturedRequests().single().contentType()).isEqualTo(header)
+        assertThat(capturedRequests().single().contentType()).isEqualTo("image/png")
     }
 
     @ParameterizedTest(name = "{displayName} [{0} -> {1}]")
@@ -453,6 +455,24 @@ class S3ImageUploadServiceTest {
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(UpdateUpload::class)
+    @DisplayName("수정 업로드 실패 정리에서 deleteObject가 실패하면 남기는 URL마다 WARN을 남긴다")
+    fun `수정 업로드 정리 중 삭제 실패 - URL마다 WARN`(upload: UpdateUpload) {
+        failPutObjectAfter(2, SdkClientException.create("S3 업로드 실패"))
+        whenever(s3Client.deleteObject(any<Consumer<DeleteObjectRequest.Builder>>()))
+            .thenThrow(SdkClientException.create("S3 삭제 실패"))
+
+        val warnings = LogCapture(S3ImageUploadService::class.java).use { logs ->
+            runCatching { uploadForUpdate(upload, pngFile("a.png"), listOf(pngFile("b.png"), pngFile("c.png"))) }
+            logs.messages(Level.WARN)
+        }
+
+        assertThat(warnings).containsExactlyElementsOf(
+            capturedKeys().take(2).map { "수정 업로드 실패 정리에서 올린 이미지를 지우지 못해 남깁니다: https://cdn.test.com/$it" }
+        )
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(UpdateUpload::class)
     @DisplayName("수정 업로드는 첫 파일이 IM103이면 올린 것이 없어 S3를 부르지 않는다")
     fun `수정 업로드 첫 파일 형식 오류 - S3 호출 없음`(upload: UpdateUpload) {
         val error = assertThrows<ImageException> {
@@ -479,8 +499,9 @@ class S3ImageUploadServiceTest {
     }
 
     @Test
-    @DisplayName("현재 동작: 생성 업로드(다건·엔티티·덕질노트)는 뒤 파일이 IM103이어도 앞서 올린 객체를 지우지 않는다")
-    fun `생성 업로드 뒤 파일 형식 오류 - 현재 동작 앞서 올린 객체 남김`() {
+    @DisplayName("생성 업로드(다건·엔티티·덕질노트)는 뒤 파일이 IM103이면 앞서 올린 키를 호출마다 DeleteObjects 한 번으로 지운 뒤 IM103을 던진다")
+    fun `생성 업로드 뒤 파일 형식 오류 - 앞서 올린 키 보상 삭제`() {
+        stubDeleteObjects(DeleteObjectsResponse.builder().build())
         val uploads: List<() -> Unit> = listOf(
             { s3ImageUploadService.uploadImages(listOf(pngFile("a.png"), bmpFile()), "feed-images") },
             { s3ImageUploadService.uploadEntityImages(pngFile("t.png"), listOf(bmpFile()), "event-images") },
@@ -491,6 +512,102 @@ class S3ImageUploadServiceTest {
 
         assertThat(errors.map { it.errorCode }).containsOnly(ImageErrorCode.IMAGE_INVALID_FORMAT)
         assertThat(capturedKeys()).hasSize(3)
+        assertThat(capturedDeleteRequests().map { request -> request.delete().objects().map { it.key() } })
+            .containsExactlyElementsOf(capturedKeys().map { listOf(it) })
+        verifyNothingDeleted()
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(CreateUpload::class)
+    @DisplayName("생성 업로드는 두 번째 putObject가 실패하면 저장됐는지 모르는 그 키도 첫 키와 함께 보상 삭제하고 그 예외 객체를 그대로 던진다")
+    fun `생성 업로드 두 번째 putObject 실패 - 결과 모르는 키까지 보상 삭제와 같은 예외`(upload: CreateUpload) {
+        stubDeleteObjects(DeleteObjectsResponse.builder().build())
+        val failure = SdkClientException.create("S3 업로드 실패")
+        failPutObjectAfter(1, failure)
+
+        val thrown = assertThrows<SdkClientException> {
+            uploadForCreate(upload, pngFile("first.png"), pngFile("second.png"))
+        }
+
+        assertThat(thrown).isSameAs(failure)
+        assertThat(capturedKeys()).hasSize(2)
+        assertThat(batchDeletedObjects()).containsExactlyElementsOf(capturedKeys().map { BUCKET to it })
+    }
+
+    @Test
+    @DisplayName("다건 업로드는 뒤 파일이 PUT 전 검사(IM101·IM102·IM103·IM104·IM401)에서 거부되면 그 파일 없이 앞서 올린 키만 보상 삭제한다")
+    fun `다건 업로드 뒤 파일 PUT 전 거부 - 앞서 올린 키만 보상 삭제`() {
+        stubDeleteObjects(DeleteObjectsResponse.builder().build())
+        val rejected = listOf(
+            emptyFile("e.png"), fileOf("big.png", pngPaddedTo(MAX_FILE_SIZE + 1)), bmpFile(),
+            fileOf("f.png", "fake-image".toByteArray()), fileOf("t.png", truncatedPng())
+        )
+
+        val errors = rejected.map { file ->
+            assertThrows<ImageException> { s3ImageUploadService.uploadImages(listOf(pngFile("a.png"), file), FEED) }
+        }
+
+        assertThat(errors.map { it.errorCode }).containsExactlyElementsOf(PUT_BEFORE_REJECTIONS)
+        assertThat(capturedDeleteRequests().map { request -> request.delete().objects().map { it.key() } })
+            .containsExactlyElementsOf(capturedKeys().map { listOf(it) })
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(CreateUpload::class)
+    @DisplayName("생성 업로드는 뒤 파일이 크기 검사(IM102)에서 거부되면 그 파일 없이 앞서 올린 키만 보상 삭제한다")
+    fun `생성 업로드 뒤 파일 크기 초과 - 앞서 올린 키만 보상 삭제`(upload: CreateUpload) {
+        stubDeleteObjects(DeleteObjectsResponse.builder().build())
+        val tooLarge = fileOf("big.png", pngPaddedTo(MAX_FILE_SIZE + 1))
+
+        val error = assertThrows<ImageException> { uploadForCreate(upload, pngFile("first.png"), tooLarge) }
+
+        assertThat(error.errorCode).isEqualTo(ImageErrorCode.IMAGE_FILE_TOO_LARGE)
+        assertThat(batchDeletedObjects()).containsExactly(BUCKET to capturedKeys().single())
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(CreateUpload::class)
+    @DisplayName("생성 업로드는 두 번째 파일을 읽다가 체크 예외 IOException이 나도 첫 키를 보상 삭제하고 그 예외 객체를 그대로 던진다")
+    fun `생성 업로드 두 번째 파일 읽기 실패 - 체크 예외도 첫 키 보상 삭제`(upload: CreateUpload) {
+        stubDeleteObjects(DeleteObjectsResponse.builder().build())
+        val failure = IOException("파일 읽기 실패")
+
+        val thrown = assertThrows<IOException> {
+            uploadForCreate(upload, pngFile("first.png"), unreadableFile("second.png", failure))
+        }
+
+        assertThat(thrown).isSameAs(failure)
+        assertThat(batchDeletedObjects()).containsExactly(BUCKET to capturedKeys().single())
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(CreateUpload::class)
+    @DisplayName("생성 업로드는 첫 putObject가 실패해도 저장됐는지 모르는 그 키를 보상 삭제하고 그 예외 객체를 그대로 던진다")
+    fun `생성 업로드 첫 putObject 실패 - 결과 모르는 키 보상 삭제와 같은 예외`(upload: CreateUpload) {
+        stubDeleteObjects(DeleteObjectsResponse.builder().build())
+        val failure = SdkClientException.create("S3 업로드 실패")
+        failPutObjectAfter(0, failure)
+
+        val thrown = assertThrows<SdkClientException> {
+            uploadForCreate(upload, pngFile("first.png"), pngFile("second.png"))
+        }
+
+        assertThat(thrown).isSameAs(failure)
+        assertThat(batchDeletedObjects()).containsExactly(BUCKET to capturedKeys().single())
+        verifyNothingDeleted()
+    }
+
+    @Test
+    @DisplayName("단건 업로드는 putObject가 실패하면 저장됐는지 모르는 그 키를 보상 삭제하고 그 예외 객체를 그대로 던진다")
+    fun `단건 업로드 putObject 실패 - 결과 모르는 키 보상 삭제와 같은 예외`() {
+        stubDeleteObjects(DeleteObjectsResponse.builder().build())
+        val failure = SdkClientException.create("S3 업로드 실패")
+        failPutObjectAfter(0, failure)
+
+        val thrown = assertThrows<SdkClientException> { s3ImageUploadService.uploadImage(pngFile("a.png"), FEED) }
+
+        assertThat(thrown).isSameAs(failure)
+        assertThat(batchDeletedObjects()).containsExactly(BUCKET to capturedKeys().single())
         verifyNothingDeleted()
     }
 
@@ -528,7 +645,7 @@ class S3ImageUploadServiceTest {
     @DisplayName("CloudFront 도메인이 비면 S3Utilities의 버킷 URL을 돌려주고 그 URL을 지우면 같은 키를 지운다")
     fun `CloudFront 도메인 없음 - S3 URL과 삭제 키`(cloudfrontDomain: String) {
         whenever(s3Client.utilities()).thenReturn(standardEndpointUtilities())
-        val service = S3ImageUploadService(s3Client, s3Properties.copy(cloudfrontDomain = cloudfrontDomain))
+        val service = serviceWith(s3Properties.copy(cloudfrontDomain = cloudfrontDomain))
 
         val result = service.uploadImage(pngFile("a.png"), "feed-images")
         service.delete(result.url)
@@ -577,7 +694,7 @@ class S3ImageUploadServiceTest {
     fun `CloudFront 도메인 없음 - S3 URL 일괄 삭제 키`(cloudfrontDomain: String) {
         whenever(s3Client.utilities()).thenReturn(standardEndpointUtilities())
         stubDeleteObjects(DeleteObjectsResponse.builder().build())
-        val service = S3ImageUploadService(s3Client, s3Properties.copy(cloudfrontDomain = cloudfrontDomain))
+        val service = serviceWith(s3Properties.copy(cloudfrontDomain = cloudfrontDomain))
 
         val result = service.uploadImage(pngFile("a.png"), "feed-images")
         service.deleteAll(listOf(result.url))
@@ -675,7 +792,18 @@ class S3ImageUploadServiceTest {
 
         assertThat(error.errorCode).isEqualTo(expected)
         verify(s3Client, never()).putObject(any<PutObjectRequest>(), any<RequestBody>())
+        verify(s3Client, never()).deleteObjects(any<DeleteObjectsRequest>())
     }
+
+    private fun uploadForCreate(upload: CreateUpload, first: MultipartFile, second: MultipartFile): Any =
+        when (upload) {
+            CreateUpload.MULTI -> s3ImageUploadService.uploadImages(listOf(first, second), "feed-images")
+            CreateUpload.ENTITY -> s3ImageUploadService.uploadEntityImages(first, listOf(second), "event-images")
+            CreateUpload.FAN_NOTE -> s3ImageUploadService.uploadFanNoteImages(first, listOf(second))
+        }
+
+    private fun serviceWith(properties: S3Properties): S3ImageUploadService =
+        S3ImageUploadService(s3Client, properties, ImageCompensator(SyncTaskExecutor()))
 
     private fun uploadForUpdate(upload: UpdateUpload, first: MultipartFile, rest: List<MultipartFile>): Any =
         when (upload) {
@@ -789,6 +917,14 @@ class S3ImageUploadServiceTest {
         return output.toByteArray()
     }
 
+    enum class CreateUpload(private val label: String) {
+        MULTI("다건 업로드"),
+        ENTITY("엔티티 생성 업로드"),
+        FAN_NOTE("덕질노트 생성 업로드");
+
+        override fun toString(): String = label
+    }
+
     enum class UpdateUpload(private val label: String) {
         ENTITY("엔티티 수정 업로드"),
         FAN_NOTE("덕질노트 수정 업로드");
@@ -799,6 +935,14 @@ class S3ImageUploadServiceTest {
     companion object {
         private const val BUCKET = "test-bucket"
         private const val MAX_FILE_SIZE = 10 * 1024 * 1024
+        private const val FEED = "feed-images"
+        private val PUT_BEFORE_REJECTIONS = listOf(
+            ImageErrorCode.IMAGE_FILE_EMPTY,
+            ImageErrorCode.IMAGE_FILE_TOO_LARGE,
+            ImageErrorCode.IMAGE_INVALID_FORMAT,
+            ImageErrorCode.IMAGE_UNREADABLE,
+            ImageErrorCode.IMAGE_SIZE_EXTRACTION_FAILED
+        )
         private const val SINGLE_FILE_NAME = """\d{14}_[0-9a-f]{32}"""
         private const val DATE_FOLDER = """\d{4}-\d{2}-\d{2}-[0-9a-f]{8}"""
         private val NOT_AN_IMAGE: ByteArray = "not-an-image".toByteArray()

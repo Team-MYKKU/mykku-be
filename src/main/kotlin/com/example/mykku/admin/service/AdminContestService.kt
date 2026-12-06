@@ -16,6 +16,7 @@ import com.example.mykku.contest.domain.entity.ContestTag
 import com.example.mykku.contest.domain.vo.ContestListFilter
 import com.example.mykku.contest.domain.vo.ContestSortType
 import com.example.mykku.contest.exception.ContestException
+import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.dto.EntityImagesUpdateUploadResult
 import com.example.mykku.image.dto.EntityImagesUploadResult
@@ -30,7 +31,8 @@ class AdminContestService(
     private val listContestsUseCase: ListContestsUseCase,
     private val updateContestUseCase: UpdateContestUseCase,
     private val imageUploadService: ImageUploadService,
-    private val uploadedImageRollback: UploadedImageRollback
+    private val uploadedImageRollback: UploadedImageRollback,
+    private val imageCleanupPort: ImageCleanupPort
 ) {
 
     @Transactional
@@ -44,6 +46,7 @@ class AdminContestService(
             request.images,
             CONTEST_IMAGE_PATH
         )
+        imageCleanupPort.deleteOnRollback(uploadResult.allUrls)
 
         val result = createContestUseCase.execute(toCommand(request, uploadResult, tags))
         return CreateContestResponse.from(result)

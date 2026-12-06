@@ -75,6 +75,7 @@ class FeedUpdateRaceControllerTest : BaseControllerTest() {
         assertThat(early.path<List<String>>("data.images.url")).isEqualTo(feed.imageUrls)
         assertThat(rowsOf(feed.id)).isEqualTo(FeedRows(ORIGINAL_TITLE, listOf(EARLY_TAG), feed.imageUrls))
         assertThat(rowsOf(decoy.id)).isEqualTo(decoy.rows)
+        assertThat(testImageUploadService.deletedUrls).hasSize(1).isEqualTo(testImageUploadService.uploadedUrls)
     }
 
     @Test
@@ -97,6 +98,13 @@ class FeedUpdateRaceControllerTest : BaseControllerTest() {
         assertThat(winnerUrls).hasSize(2).startsWith(feed.imageUrls.single())
         assertThat(rowsOf(feed.id)).isEqualTo(FeedRows(winnerTitle, listOf(tagOf(winnerTitle)), winnerUrls))
         assertThat(rowsOf(decoy.id)).isEqualTo(decoy.rows)
+        assertOnlyLoserUploadDeleted(winnerUrls)
+    }
+
+    private fun assertOnlyLoserUploadDeleted(winnerUrls: List<String>) {
+        val loserUploads = testImageUploadService.uploadedUrls - winnerUrls.toSet()
+        assertThat(testImageUploadService.uploadedUrls).hasSize(RACERS)
+        assertThat(testImageUploadService.deletedUrls).hasSize(1).isEqualTo(loserUploads)
     }
 
     private fun raceStaleTagDelete(feedId: Long): Pair<ExtractableResponse<Response>, ExtractableResponse<Response>> {

@@ -33,4 +33,6 @@ interface ImageUploadService {
     fun delete(url: String)
 
     fun deleteAll(urls: Collection<String>)
+
+    fun deleteUploaded(urls: Collection<String>) = deleteAll(urls)
 }

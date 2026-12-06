@@ -36,22 +36,25 @@ class AdminFanNoteService(
 
     @Transactional
     fun create(request: FanNoteCreateRequest): FanNoteDetailResponse {
-        val uploadResult = s3ImageUploadService.uploadFanNoteImages(
-            request.coverImage,
-            request.pageImages
-        )
+        val uploadResult = s3ImageUploadService.uploadFanNoteImages(request.coverImage, request.pageImages)
+        imageCleanupPort.deleteOnRollback(uploadResult.allUrls)
 
-        val command = CreateFanNoteCommand(
+        val result = createFanNoteUseCase.execute(toCreateCommand(request, uploadResult))
+        return FanNoteDetailResponse.from(result)
+    }
+
+    private fun toCreateCommand(
+        request: FanNoteCreateRequest,
+        upload: FanNoteImagesUploadResult
+    ): CreateFanNoteCommand {
+        return CreateFanNoteCommand(
             title = request.title,
             subtitle = request.subtitle,
             content = request.content,
             productionDate = request.productionDate,
-            coverImageUrl = uploadResult.coverImageUrl,
-            pageImageUrls = uploadResult.pageImageUrls
+            coverImageUrl = upload.coverImageUrl,
+            pageImageUrls = upload.pageImageUrls
         )
-
-        val result = createFanNoteUseCase.execute(command)
-        return FanNoteDetailResponse.from(result)
     }
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)

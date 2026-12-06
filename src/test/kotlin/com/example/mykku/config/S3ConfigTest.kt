@@ -1,5 +1,6 @@
 package com.example.mykku.config
 
+import com.example.mykku.image.ImageCompensator
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.NoOpImageUploadService
 import com.example.mykku.image.S3ImageUploadService
@@ -32,7 +33,9 @@ class S3ConfigTest {
         .withUserConfiguration(
             S3Config::class.java,
             S3ImageUploadService::class.java,
-            NoOpImageUploadService::class.java
+            NoOpImageUploadService::class.java,
+            ImageCompensationAsyncConfig::class.java,
+            ImageCompensator::class.java
         )
         .withSystemProperties(*ABSENT_AWS_SHARED_FILES)
         .withPropertyValues(*DUMMY_S3_PROPERTIES)

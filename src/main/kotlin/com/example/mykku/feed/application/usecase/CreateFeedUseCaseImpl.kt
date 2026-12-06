@@ -24,6 +24,7 @@ import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.entity.FeedImage
 import com.example.mykku.feed.domain.entity.FeedTag
 import com.example.mykku.feed.exception.FeedException
+import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.dto.ImageUploadResult
 import com.example.mykku.member.domain.entity.Member
@@ -42,7 +43,8 @@ class CreateFeedUseCaseImpl(
     private val contestRepository: ContestRepository,
     private val contestTagRepository: ContestTagRepository,
     private val contestParticipationRepository: ContestParticipationRepository,
-    private val activityEventPublisher: ActivityEventPublisher
+    private val activityEventPublisher: ActivityEventPublisher,
+    private val imageCleanupPort: ImageCleanupPort
 ) : CreateFeedUseCase {
 
     override fun execute(command: CreateFeedCommand, member: Member): CreateFeedResult {
@@ -52,6 +54,7 @@ class CreateFeedUseCaseImpl(
             ?: throw BoardException.boardNotFound()
 
         val imageResults = uploadImages(command.images)
+        imageCleanupPort.deleteOnRollback(imageResults.map { it.url })
         validateImageCount(imageResults.size)
 
         val normalizedTags = normalizeTags(command.tags)
