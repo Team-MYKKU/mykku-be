@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 class TemporaryPasswordGeneratorTest {
 
     @Test
-    fun `임시 비밀번호는 10자이고 대문자 2·소문자 4·숫자 2·특수문자 2개이며 모든 문자가 기존 생성 문자 집합 안이다`() {
+    fun `현재 동작 - 임시 비밀번호는 10자이고 대문자 2·소문자 4·숫자 2·특수문자 2개이며 모든 문자가 기존 생성 문자 집합 안이다`() {
         repeat(SAMPLES) {
             val password = TemporaryPasswordGenerator.generate()
 
