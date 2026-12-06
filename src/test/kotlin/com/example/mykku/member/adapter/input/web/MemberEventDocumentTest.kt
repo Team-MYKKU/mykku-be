@@ -107,8 +107,8 @@ class MemberEventDocumentTest : BaseDocumentTest() {
                                     "당첨 상태 (WON: 본인이 당첨자로 선정됨, " +
                                         "LOST: 당첨자 선정이 끝났지만 본인은 미당첨, " +
                                         "PENDING: 아직 당첨자가 선정되지 않음). " +
-                                        "status가 WINNER_SELECTED일 때만 WON 또는 LOST이며 " +
-                                        "ACTIVE·EXPIRED이면 항상 PENDING. 당첨자 발표 공지글 게시 여부와는 무관. " +
+                                        "본인 당첨 기록이 있으면 status와 관계없이 WON, 없으면 status가 WINNER_SELECTED일 때 " +
+                                        "LOST, 그 밖이면 PENDING. 당첨자 발표 공지글 게시 여부와는 무관. " +
                                         "지금 API로 만들어지는 참여 기록은 항상 WON이며, 당첨자를 다시 지정할 때 빠지면 " +
                                         "LOST로 바뀌지 않고 항목이 목록에서 사라짐. " +
                                         "LOST·PENDING은 당첨 기록 없이 참여 기록만 있을 때의 값으로, " +
