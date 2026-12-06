@@ -88,6 +88,23 @@ class KeywordUnblockPathControllerTest : BaseControllerTest() {
         assertThat(storedKeywords(viewer)).isEmpty()
     }
 
+    @ParameterizedTest(name = "{displayName} [{1}]")
+    @MethodSource("collationEquivalentTargets")
+    @DisplayName(
+        "현재 동작 - '/'·'\\'·'.'·'..' 키워드는 DB 콜레이션(CI 기본 utf8mb4_0900_ai_ci)이 같은 글자로 보는 " +
+            "전각 '／'·'＼'·'．'로 바꿔 보내면 200으로 해제되고 키워드가 지워진다"
+    )
+    fun `unblockKeyword - 현재 동작 - 콜레이션이 같게 보는 전각 표기로 보내면 해제한다`(keyword: String, target: String) {
+        val viewer = memberWith(keyword)
+
+        val response = rawDelete(viewer, target)
+
+        assertThat(response.status).isEqualTo(200)
+        assertThat(response.contentType).isEqualTo("application/json")
+        assertThat(response.body).isEqualTo(UNBLOCKED_BODY)
+        assertThat(storedKeywords(viewer)).isEmpty()
+    }
+
     private fun member(): MemberJpaEntity =
         createAndSaveMember(memberId = "viewer", email = "viewer@example.com", socialId = "viewer-social")
 
@@ -104,6 +121,7 @@ class KeywordUnblockPathControllerTest : BaseControllerTest() {
         val request = "DELETE $target HTTP/1.0\r\nHost: localhost\r\n" +
             "Authorization: ${getBearerToken(viewer.id)}\r\n\r\n"
         Socket("localhost", port).use { socket ->
+            socket.soTimeout = READ_TIMEOUT_MILLIS
             socket.getOutputStream().write(request.toByteArray(StandardCharsets.ISO_8859_1))
             return RawResponse.parse(String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8))
         }
@@ -130,6 +148,10 @@ class KeywordUnblockPathControllerTest : BaseControllerTest() {
         const val KEYWORDS = "/api/v1/blocks/keywords"
         const val TOMCAT_ERROR_CONTENT_TYPE = "text/html;charset=utf-8"
         const val UNBLOCKED_BODY = """{"message":"키워드 차단을 해제했습니다.","data":{}}"""
+        const val READ_TIMEOUT_MILLIS = 10_000
+        const val FULL_WIDTH_SLASH = "%EF%BC%8F"
+        const val FULL_WIDTH_BACKSLASH = "%EF%BC%BC"
+        const val FULL_WIDTH_DOT = "%EF%BC%8E"
 
         @JvmStatic
         fun endpointNotFoundTargets(): List<Arguments> = listOf(
@@ -145,6 +167,14 @@ class KeywordUnblockPathControllerTest : BaseControllerTest() {
             Arguments.of("a\\s", "$KEYWORDS/a%5Cs"),
             Arguments.of("a\\s", "$KEYWORDS/a%5cs"),
             Arguments.of("a\\s", "$KEYWORDS/a\\s")
+        )
+
+        @JvmStatic
+        fun collationEquivalentTargets(): List<Arguments> = listOf(
+            Arguments.of("a/s", "$KEYWORDS/a${FULL_WIDTH_SLASH}s"),
+            Arguments.of("a\\s", "$KEYWORDS/a${FULL_WIDTH_BACKSLASH}s"),
+            Arguments.of(".", "$KEYWORDS/$FULL_WIDTH_DOT"),
+            Arguments.of("..", "$KEYWORDS/$FULL_WIDTH_DOT$FULL_WIDTH_DOT")
         )
 
         @JvmStatic
