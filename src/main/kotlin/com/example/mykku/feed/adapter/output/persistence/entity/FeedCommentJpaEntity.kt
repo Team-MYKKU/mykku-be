@@ -67,4 +67,8 @@ class FeedCommentJpaEntity(
         createdAt = createdAt,
         updatedAt = updatedAt
     )
+
+    fun updateContent(newContent: String) {
+        this.content = newContent
+    }
 }
