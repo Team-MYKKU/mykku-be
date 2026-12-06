@@ -18,6 +18,14 @@ object ExecutorDrain {
         }
     }
 
+    fun releaseAndShutdown(executor: ThreadPoolTaskExecutor, release: CountDownLatch, timeout: Duration) {
+        release.countDown()
+        executor.initiateShutdown()
+        check(executor.threadPoolExecutor.awaitTermination(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
+            "실행기(${executor.threadNamePrefix})가 풀어 준 작업을 ${timeout.toMillis()}ms 안에 끝내고 닫히지 않았습니다"
+        }
+    }
+
     private fun holdEveryThread(executor: ThreadPoolTaskExecutor, timeout: Duration): List<Future<Boolean>> {
         val everyThreadHeld = CountDownLatch(executor.maxPoolSize)
         return List(executor.maxPoolSize) {

@@ -19,6 +19,7 @@ import com.example.mykku.email.exception.EmailAuthErrorCode.INVALID_VERIFICATION
 import com.example.mykku.email.exception.EmailAuthErrorCode.VERIFICATION_CODE_EXPIRED
 import com.example.mykku.email.signup.SignupMarkerProperties
 import com.example.mykku.email.signup.SignupVerificationMarker
+import com.example.mykku.util.ExecutorDrain
 import com.example.mykku.util.LogCapture
 import com.example.mykku.util.SilentTcpServer
 import com.example.mykku.util.UnavailableRedis
@@ -240,8 +241,7 @@ class SignupVerificationMarkerControllerTest : AuthObservationTestSupport() {
             assertThat(discards).singleElement().asString().contains("버립니다", "queueCapacity=1")
             assertThat(spring).isEmpty()
         } finally {
-            release.countDown()
-            saturated.shutdown()
+            ExecutorDrain.releaseAndShutdown(saturated, release, Duration.ofSeconds(GATE_SECONDS))
         }
     }
 
