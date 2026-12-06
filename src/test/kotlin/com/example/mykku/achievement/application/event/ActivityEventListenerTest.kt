@@ -1,6 +1,8 @@
 package com.example.mykku.achievement.application.event
 
 import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import com.example.mykku.achievement.application.port.input.AwardTitlesUseCase
 import com.example.mykku.achievement.domain.vo.ActivityType
 import com.example.mykku.common.logging.RequestLogContext.REQUEST_ID_KEY
@@ -13,7 +15,9 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
+import org.slf4j.LoggerFactory
 import org.slf4j.MDC
+import org.springframework.aop.interceptor.SimpleAsyncUncaughtExceptionHandler
 import org.springframework.boot.autoconfigure.AutoConfigurations
 import org.springframework.boot.autoconfigure.task.TaskExecutionAutoConfiguration
 import org.springframework.boot.test.context.assertj.AssertableApplicationContext
@@ -25,6 +29,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.function.Supplier
+import ch.qos.logback.classic.Logger as LogbackLogger
 
 @DisplayName("칭호 활동 리스너 - 운영 실행기 배선(AsyncConfig·TitleAwardAsyncConfig)으로 띄운 제출 경로의 현재 동작 (BUG-05 고정)")
 class ActivityEventListenerTest {
@@ -73,6 +78,28 @@ class ActivityEventListenerTest {
             assertThat(errors.map { it.formattedMessage }).containsExactly(FAILURE_LOG)
             assertThat(errors.single().throwableProxy.message).isEqualTo(FAILURE_MESSAGE)
             assertThat(awards.handled.map { it.event }).containsExactly(SECOND)
+        }
+    }
+
+    @Test
+    @DisplayName(
+        "현재 동작: 칭호 처리 중 Exception이 아닌 Error가 나도 @Async 예외 처리기 문구의 ERROR 한 줄(그 Error 포함)이 " +
+            "logback에 남고 같은 실행기 스레드가 다음 활동을 계속 처리한다"
+    )
+    fun errorDuringAwardIsLoggedAndSameThreadKeepsProcessing() {
+        contextRunner.run { context ->
+            awards.errorOn(FIRST.memberId)
+
+            val errors = RootErrorLog().use { logs ->
+                listOf(FIRST, SECOND).forEach { listener(context).handleActivityEvent(it) }
+                ExecutorDrain.await(titleAwardExecutor(context), TIMEOUT)
+                logs.carrying(InjectedAwardError::class.java)
+            }
+
+            assertThat(errors.map { it.loggerName to it.formattedMessage })
+                .containsExactly(ASYNC_HANDLER_LOGGER to ASYNC_ERROR_LOG)
+            assertThat(awards.handled.map { it.event }).containsExactly(SECOND)
+            assertThat(awards.handled.single().thread).isEqualTo("${THREAD_PREFIX}1")
         }
     }
 
@@ -157,6 +184,7 @@ class ActivityEventListenerTest {
         val handled = CopyOnWriteArrayList<Handled>()
         private val blocked = ConcurrentHashMap<Long, CountDownLatch>()
         private val failing = ConcurrentHashMap.newKeySet<Long>()
+        private val erroring = ConcurrentHashMap.newKeySet<Long>()
 
         @Volatile
         private var expected = CountDownLatch(0)
@@ -169,14 +197,39 @@ class ActivityEventListenerTest {
             failing.add(memberId)
         }
 
+        fun errorOn(memberId: Long) {
+            erroring.add(memberId)
+        }
+
         fun expect(count: Int): CountDownLatch = CountDownLatch(count).also { expected = it }
 
         override fun handleActivity(memberId: Long, activityType: ActivityType) {
             blocked[memberId]?.let { release -> runCatching { release.await(BLOCK_SECONDS, TimeUnit.SECONDS) } }
             check(memberId !in failing) { FAILURE_MESSAGE }
+            if (memberId in erroring) throw InjectedAwardError()
             val mdc = MDC.getCopyOfContextMap().orEmpty()
             handled.add(Handled(ActivityEvent(memberId, activityType), Thread.currentThread().name, mdc))
             expected.countDown()
+        }
+    }
+
+    private class InjectedAwardError : Error()
+
+    private class RootErrorLog : AutoCloseable {
+
+        private val root = LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME) as LogbackLogger
+        private val appender = ListAppender<ILoggingEvent>().apply { start() }
+
+        init {
+            root.addAppender(appender)
+        }
+
+        fun carrying(type: Class<out Throwable>): List<ILoggingEvent> = synchronized(appender) {
+            appender.list.filter { it.level == Level.ERROR && it.throwableProxy?.className == type.name }
+        }
+
+        override fun close() {
+            root.detachAppender(appender)
         }
     }
 
@@ -194,5 +247,8 @@ class ActivityEventListenerTest {
         val SECOND = ActivityEvent(2L, ActivityType.COMMENT_CREATE)
         val BLOCKER = ActivityEvent(1000L, ActivityType.FEED_UPLOAD)
         val DISCARDED = ActivityEvent(502L, ActivityType.FANNOTE_VIEW)
+        val ASYNC_HANDLER_LOGGER: String = SimpleAsyncUncaughtExceptionHandler::class.java.name
+        val ASYNC_ERROR_LOG = "Unexpected exception occurred invoking async method: " +
+            ActivityEventListener::class.java.getMethod("handleActivityEvent", ActivityEvent::class.java)
     }
 }
