@@ -18,6 +18,7 @@ import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.util.HibernateStatisticsDelta
 import com.example.mykku.util.Jackson2Mappers
 import io.restassured.RestAssured
 import io.restassured.builder.MultiPartSpecBuilder
@@ -26,7 +27,6 @@ import io.restassured.response.Response
 import io.restassured.specification.RequestSpecification
 import jakarta.persistence.EntityManagerFactory
 import org.assertj.core.api.Assertions.assertThat
-import org.hibernate.SessionFactory
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -148,18 +148,12 @@ class BlockFilterQueryCountControllerTest : BaseControllerTest() {
         assertThat(actual).containsExactlyEntriesOf(cases.associate { it.name to it.expected })
     }
 
-    private fun blockQueries(request: () -> Response): Long {
-        val statistics = entityManagerFactory.unwrap(SessionFactory::class.java).statistics
-        statistics.clear()
-        statistics.isStatisticsEnabled = true
-        try {
+    private fun blockQueries(request: () -> Response): Long =
+        HibernateStatisticsDelta(entityManagerFactory).queryExecutions({ query -> isBlockQuery(query) }) {
             assertThat(request().statusCode).isEqualTo(200)
-        } finally {
-            statistics.isStatisticsEnabled = false
         }
-        return statistics.queries.filter { query -> BLOCK_QUERY_MARKERS.any { query.contains(it) } }
-            .sumOf { statistics.getQueryStatistics(it).executionCount }
-    }
+
+    private fun isBlockQuery(query: String): Boolean = BLOCK_QUERY_MARKERS.any { query.contains(it) }
 
     private fun patchFeed(): Response {
         val request = Jackson2Mappers.PLAIN.writeValueAsString(UpdateFeedRequestDto("수정", null, null, null, null))

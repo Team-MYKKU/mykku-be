@@ -12,10 +12,9 @@ import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import com.example.mykku.role.application.dto.AcquireRoleCommand
 import com.example.mykku.role.application.port.input.AcquireRoleUseCase
 import com.example.mykku.role.application.port.output.MemberRoleRepository
+import com.example.mykku.util.HibernateStatisticsDelta
 import jakarta.persistence.EntityManagerFactory
 import org.assertj.core.api.Assertions.assertThat
-import org.hibernate.SessionFactory
-import org.hibernate.stat.Statistics
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -226,56 +225,19 @@ class AwardTitlesServiceTest : BaseControllerTest() {
         return member
     }
 
-    private fun measure(action: () -> Unit): QueryWork {
-        val statistics = entityManagerFactory.unwrap(SessionFactory::class.java).statistics
-        val wasEnabled = statistics.isStatisticsEnabled
-        statistics.isStatisticsEnabled = true
-        val before = QueryWork.of(statistics)
-        try {
-            action()
-        } finally {
-            statistics.isStatisticsEnabled = wasEnabled
-        }
-        return QueryWork.of(statistics) - before
-    }
-
     private fun memberRoleRows(memberId: Long): List<MemberRoleRow> = jdbcTemplate.query(
         "SELECT id, role_id, updated_at FROM member_role WHERE member_id = ? ORDER BY id",
         { rs, _ -> MemberRoleRow(rs.getLong("id"), rs.getLong("role_id"), rs.getObject(UPDATED_AT, TIME)) },
         memberId
     )
 
-    private fun countStatements(action: () -> Unit): Long {
-        val statistics = entityManagerFactory.unwrap(SessionFactory::class.java).statistics
-        statistics.clear()
-        statistics.isStatisticsEnabled = true
-        try {
-            action()
-        } finally {
-            statistics.isStatisticsEnabled = false
-        }
-        return statistics.prepareStatementCount
-    }
+    private fun countStatements(action: () -> Unit): Long =
+        HibernateStatisticsDelta(entityManagerFactory).statements(action)
+
+    private fun measure(action: () -> Unit): HibernateStatisticsDelta.Work =
+        HibernateStatisticsDelta(entityManagerFactory).work(action)
 
     private data class MemberRoleRow(val id: Long, val roleId: Long, val updatedAt: LocalDateTime)
-
-    private data class QueryWork(val statements: Long, val entityLoads: Long, val rowsReturned: Long) {
-
-        operator fun minus(before: QueryWork): QueryWork =
-            QueryWork(
-                statements - before.statements,
-                entityLoads - before.entityLoads,
-                rowsReturned - before.rowsReturned
-            )
-
-        companion object {
-            fun of(statistics: Statistics): QueryWork = QueryWork(
-                statements = statistics.prepareStatementCount,
-                entityLoads = statistics.entityLoadCount,
-                rowsReturned = statistics.queries.sumOf { statistics.getQueryStatistics(it).executionRowCount }
-            )
-        }
-    }
 
     private companion object {
         const val UPDATED_AT = "updated_at"

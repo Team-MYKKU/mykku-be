@@ -8,10 +8,10 @@ import com.example.mykku.feed.domain.entity.FeedComment
 import com.example.mykku.feed.domain.vo.FeedCommentId
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.util.HibernateStatisticsDelta
 import jakarta.persistence.EntityManagerFactory
 import org.assertj.core.api.Assertions.assertThat
 import org.hibernate.Hibernate
-import org.hibernate.SessionFactory
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -96,18 +96,8 @@ class FeedCommentSaveStatementTest : BaseRepositoryTest() {
         feedCommentRepository.save(reply, feedId, member.id)
     }
 
-    private fun countStatements(action: () -> Unit): Long {
-        val statistics = entityManagerFactory.unwrap(SessionFactory::class.java).statistics
-        val wasEnabled = statistics.isStatisticsEnabled
-        statistics.isStatisticsEnabled = true
-        val before = statistics.prepareStatementCount
-        try {
-            action()
-        } finally {
-            statistics.isStatisticsEnabled = wasEnabled
-        }
-        return statistics.prepareStatementCount - before
-    }
+    private fun countStatements(action: () -> Unit): Long =
+        HibernateStatisticsDelta(entityManagerFactory).statements(action)
 
     companion object {
         private const val MISSING_COMMENT_ID = 999_999L

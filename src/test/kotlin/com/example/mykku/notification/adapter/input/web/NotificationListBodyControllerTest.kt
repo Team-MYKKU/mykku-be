@@ -2,12 +2,12 @@ package com.example.mykku.notification.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.util.HibernateStatisticsDelta
 import com.example.mykku.util.Jackson2Mappers
 import io.restassured.RestAssured
 import io.restassured.response.Response
 import jakarta.persistence.EntityManagerFactory
 import org.assertj.core.api.Assertions.assertThat
-import org.hibernate.SessionFactory
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -72,17 +72,8 @@ class NotificationListBodyControllerTest : BaseControllerTest() {
         assertThat(many).isEqualTo(few)
     }
 
-    private fun countStatements(request: () -> Response): Long {
-        val statistics = entityManagerFactory.unwrap(SessionFactory::class.java).statistics
-        statistics.clear()
-        statistics.isStatisticsEnabled = true
-        try {
-            assertThat(request().statusCode).isEqualTo(200)
-        } finally {
-            statistics.isStatisticsEnabled = false
-        }
-        return statistics.prepareStatementCount
-    }
+    private fun countStatements(request: () -> Response): Long =
+        HibernateStatisticsDelta(entityManagerFactory).statements { assertThat(request().statusCode).isEqualTo(200) }
 
     private fun saveNotifications(): List<Long> {
         val profiled = sender("profiled", "프로필발신자", "https://cdn.example.com/profiled.png")
