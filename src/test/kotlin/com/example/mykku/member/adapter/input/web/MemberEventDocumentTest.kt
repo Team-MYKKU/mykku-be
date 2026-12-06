@@ -77,7 +77,7 @@ class MemberEventDocumentTest : BaseDocumentTest() {
                             fieldWithPath("data").type(JsonFieldType.OBJECT).description("응답 데이터"),
                             fieldWithPath("data.content[]").type(JsonFieldType.ARRAY)
                                 .description(
-                                    "이벤트 목록 (참여 기록은 관리자가 당첨자로 지정할 때만 생김, " +
+                                    "이벤트 목록 (지금은 관리자가 당첨자로 지정할 때만 참여 기록이 생김, " +
                                         "참여 기록 생성 시각 최신순)"
                                 ),
                             fieldWithPath("data.content[].id").type(JsonFieldType.NUMBER).description("이벤트 ID"),
@@ -97,8 +97,8 @@ class MemberEventDocumentTest : BaseDocumentTest() {
                                         "WINNER_SELECTED: 당첨자 선정 완료). " +
                                         "이 API에서는 WINNER_SELECTING, ALL은 반환되지 않음. " +
                                         "지금 API로 만들어지는 참여 기록(관리자의 당첨자 지정)은 항상 WINNER_SELECTED이며, " +
-                                        "ACTIVE·EXPIRED는 당첨자 지정을 거치지 않은 참여 기록(이벤트가 아직 WINNER_SELECTED가 아님)에서만 " +
-                                        "나오는 값"
+                                        "ACTIVE·EXPIRED는 당첨자 지정을 거치지 않은 참여 기록(이벤트가 아직 WINNER_SELECTED가 아님)의 " +
+                                        "값으로, 예전에 앱 밖에서 직접 넣은 참여 기록이 남은 회원에게 나올 수 있음"
                                 ),
                             fieldWithPath("data.content[].thumbnailUrl").type(JsonFieldType.STRING)
                                 .description("이벤트 썸네일 이미지 URL (항상 존재)"),
@@ -111,7 +111,8 @@ class MemberEventDocumentTest : BaseDocumentTest() {
                                         "ACTIVE·EXPIRED이면 항상 PENDING. 당첨자 발표 공지글 게시 여부와는 무관. " +
                                         "지금 API로 만들어지는 참여 기록은 항상 WON이며, 당첨자를 다시 지정할 때 빠지면 " +
                                         "LOST로 바뀌지 않고 항목이 목록에서 사라짐. " +
-                                        "LOST·PENDING은 당첨 기록 없이 참여 기록만 있을 때의 값"
+                                        "LOST·PENDING은 당첨 기록 없이 참여 기록만 있을 때의 값으로, " +
+                                        "예전에 앱 밖에서 직접 넣은 참여 기록이 남은 회원에게 나올 수 있음"
                                 ),
                             fieldWithPath("data.page").type(JsonFieldType.NUMBER).description("현재 페이지 번호"),
                             fieldWithPath("data.size").type(JsonFieldType.NUMBER).description("페이지 크기"),
