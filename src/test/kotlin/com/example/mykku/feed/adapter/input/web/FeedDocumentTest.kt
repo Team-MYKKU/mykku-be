@@ -783,7 +783,10 @@ class FeedDocumentTest : BaseDocumentTest() {
                             fieldWithPath("data.createdAt").type(JsonFieldType.STRING)
                                 .description("작성 일시 (KST, ISO-8601)"),
                             fieldWithPath("data.updatedAt").type(JsonFieldType.STRING)
-                                .description("수정 일시 (KST, ISO-8601)")
+                                .description(
+                                    "수정 일시 (KST, ISO-8601). 제목·내용이 바뀐 경우 이번 수정이 반영되기 전 값이며 " +
+                                        "(첫 수정이면 createdAt과 같음), 저장된 수정 시각은 피드 상세 조회로 확인"
+                                )
                         )
                 )
                 .build()
