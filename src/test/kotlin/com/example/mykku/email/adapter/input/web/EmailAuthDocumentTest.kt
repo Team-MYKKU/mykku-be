@@ -261,7 +261,9 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 fieldWithPath("password").type(JsonFieldType.STRING)
                     .description(
                         "비밀번호 (최소 8자, 영문·숫자·특수문자를 각각 1자 이상 포함. " +
-                            "특수문자는 @ \$ ! % * # ? & 만 허용되며 공백 등 그 외 문자는 사용 불가)"
+                            "특수문자는 @ \$ ! % * # ? & 만 허용되며 공백 등 그 외 문자는 사용 불가). " +
+                            "길이 상한 검증은 없으며 72자를 넘으면 400이 아닌 500 C402가 반환됨 " +
+                            "(같은 이메일로 가입된 회원이 있으면 길이와 관계없이 EM301이 먼저)"
                     )
             )
         )
@@ -501,7 +503,9 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 fieldWithPath("newPassword").type(JsonFieldType.STRING)
                     .description(
                         "새로운 비밀번호 (최소 8자, 영문·숫자·특수문자를 각각 1자 이상 포함. " +
-                            "특수문자는 @ \$ ! % * # ? & 만 허용되며 공백 등 그 외 문자는 사용 불가)"
+                            "특수문자는 @ \$ ! % * # ? & 만 허용되며 공백 등 그 외 문자는 사용 불가). " +
+                            "길이 상한 검증은 없으며 72자를 넘으면 400이 아닌 500 C402가 반환되고 이때도 코드는 폐기됨 " +
+                            "(코드 없음 EM101·코드 불일치 EM102·미가입 이메일 EM201이 길이보다 먼저)"
                     )
             )
         )
