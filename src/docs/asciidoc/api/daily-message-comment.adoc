@@ -11,7 +11,8 @@
 * *차단 필터*: 로그인 요청이면 내가 차단했거나 나를 차단한 회원의 최상위 댓글과 답글이 제외됩니다. 제외된 최상위 댓글에 달린 답글은 내가 쓴 답글을 포함해 작성자와 관계없이 함께 빠지며, 이런 답글은 차단 관계가 풀리기 전까지 목록에서 찾아 수정·삭제할 수 없습니다. 차단 키워드는 적용되지 않으며, 비로그인 요청에는 차단 필터가 적용되지 않습니다.
 * *차단 필터와 페이징*: 차단 필터는 페이지를 자르기 전에 적용됩니다. 그래서 `comments` 는 마지막 페이지가 아니면 항상 `size` 개이고, `totalElements` · `totalPages` · `hasNext` 는 제외된 최상위 댓글을 뺀 값입니다.
 * *프로필 미설정 작성자*: 아이디·닉네임을 설정하지 않은 회원이 작성한 과거 댓글은 `author.memberId` 가 `null`, `author.nickname` 이 빈 문자열일 수 있습니다(현재는 프로필을 설정해야 작성할 수 있음).
-* *입력 오류*(모두 400, <<overview-error-response,공통 에러>> 참고): `page` 가 0 미만이면 `C103`, `size` 가 1~1000 범위 밖이면 `C104`, `dailyMessageId` / `page` / `size` 가 숫자가 아니면 `C106`. 마지막 페이지를 넘는 `page` 는 에러 없이 `comments` 가 빈 배열로 반환됩니다. 단, `page` × `size` 가 2,147,483,647을 넘으면 빈 배열이 아니라 500 `C402` 가 반환되며, 이때도 없는 `dailyMessageId` 면 404 `DAILY_MESSAGE_NOT_FOUND` (DM001)가 먼저 반환됩니다(<<overview-pagination,페이지네이션>> 참고).
+* *입력 오류*(모두 400, <<overview-error-response,공통 에러>> 참고): `page` 가 0 미만이면 `C103`, `size` 가 1~1000 범위 밖이면 `C104`, `dailyMessageId` / `page` / `size` 가 숫자가 아니면 `C106`.
+* *큰 `page`*: 마지막 페이지를 넘는 `page` 는 에러 없이 `comments` 가 빈 배열로 반환됩니다. 단, `page` × `size` 가 2,147,483,647을 넘으면 빈 배열이 아니라 500 `C402` 가 반환되며, 이때도 없는 `dailyMessageId` 면 404 `DAILY_MESSAGE_NOT_FOUND` (DM001)가 먼저 반환됩니다(<<overview-pagination,페이지네이션>> 참고).
 * 댓글·답글 좋아요는 <<like-daily-message-comment-create,하루 덕담 댓글 좋아요>> API를 사용합니다.
 
 operation::daily-message-comment/list/200[snippets='http-request,request-headers,path-parameters,query-parameters,http-response,response-fields']
