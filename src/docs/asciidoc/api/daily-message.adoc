@@ -7,7 +7,7 @@
 * *정렬*: 덕담 날짜(`date`) 내림차순(최신 날짜 먼저)으로 고정되며, 정렬 파라미터는 없습니다. 날짜마다 덕담은 최대 1개입니다.
 * *기준 날짜*: 서버는 `date` 를 오늘로 제한하지 않습니다. 미래 날짜를 보내면 그 날짜까지 미리 등록된 덕담도 포함되므로, 오늘까지의 덕담만 보여주려면 오늘 날짜(KST)를 보냅니다.
 * *페이징*: `data.number`(현재 페이지, 0부터 시작), `data.size`(요청한 페이지 크기), `data.totalElements`, `data.totalPages`, `data.last`(true이면 다음 페이지 없음)를 사용하세요. `data.pageable`, `data.sort` 객체는 같은 값을 중복해 담은 Spring 메타 정보입니다.
-* 마지막 페이지를 넘는 `page` 를 요청하면 에러 없이 `data.content` 가 빈 배열로 반환됩니다.
+* 마지막 페이지를 넘는 `page` 를 요청하면 에러 없이 `data.content` 가 빈 배열로 반환됩니다. 단, `page` × `size` 가 2,147,483,647을 넘으면 빈 배열이 아니라 500 `C402` 가 반환됩니다(<<overview-pagination,페이지네이션>> 참고).
 * *입력 오류*(모두 400, <<overview-error-response,공통 에러>> 참고): `date` 누락 시 `C105`, `date` 가 `yyyy-MM-dd` 형식이 아니거나 `page` / `size` 가 숫자가 아니면 `C106`, `page` 가 0 미만이면 `C103`, `size` 가 1~1000 범위 밖이면 `C104`.
 
 operation::daily-message/list/200[snippets='http-request,query-parameters,http-response,response-fields']
