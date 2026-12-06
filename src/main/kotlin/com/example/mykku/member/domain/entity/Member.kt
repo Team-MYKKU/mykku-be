@@ -35,7 +35,8 @@ class Member private constructor(
         const val NICKNAME_MAX_LENGTH = 10
 
         fun isProfileComplete(memberId: String?, nickname: String?): Boolean = memberId != null && nickname != null
-        val VALID_NICKNAME_PATTERN = Regex("^[가-힣a-zA-Z0-9\\s]+$")
+        const val VALID_NICKNAME_REGEX = "^[가-힣a-zA-Z0-9\\s]+$"
+        val VALID_NICKNAME_PATTERN = Regex(VALID_NICKNAME_REGEX)
 
         const val MEMBER_ID_MAX_LENGTH = 16
         val VALID_MEMBER_ID_PATTERN = Regex("^[a-zA-Z0-9]+$")

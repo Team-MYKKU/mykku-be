@@ -5,6 +5,7 @@ import com.example.mykku.member.application.dto.ChangeMemberIdCommand
 import com.example.mykku.member.application.dto.ChangePasswordCommand
 import com.example.mykku.member.application.dto.SetupProfileCommand
 import com.example.mykku.member.application.dto.UpdateProfileCommand
+import com.example.mykku.member.domain.entity.Member
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
@@ -80,7 +81,7 @@ data class SetupProfileRequest(
     @field:NotBlank(message = "닉네임은 필수입니다")
     @field:Size(max = 10, message = "닉네임은 최대 10자까지 가능합니다")
     @field:Pattern(
-        regexp = "^[가-힣a-zA-Z0-9\\s]+$",
+        regexp = Member.VALID_NICKNAME_REGEX,
         message = "닉네임은 한글, 영문, 숫자만 사용 가능합니다"
     )
     val nickname: String
