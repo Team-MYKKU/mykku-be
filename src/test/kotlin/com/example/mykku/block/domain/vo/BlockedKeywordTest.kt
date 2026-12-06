@@ -80,6 +80,21 @@ class BlockedKeywordTest {
 
             assertThat(exception.errorCode).isEqualTo(BlockErrorCode.KEYWORD_EMPTY)
         }
+
+        @Test
+        @DisplayName("NFC·NFKC 정규화를 하지 않아 분해형 café(e + U+0301)는 5자 그대로, 전각 대문자는 전각 소문자로만 바뀐다")
+        fun `키워드 생성 - NFC·NFKC로 바꾸지 않는다`() {
+            assertThat(BlockedKeyword.of(DECOMPOSED_CAFE).value).isEqualTo(DECOMPOSED_CAFE).hasSize(5)
+            assertThat(BlockedKeyword.of(FULL_WIDTH_SPOILER_UPPER).value).isEqualTo(FULL_WIDTH_SPOILER_LOWER)
+        }
+
+        @Test
+        @DisplayName("분해형 é 26개는 NFC면 26자지만 NFC를 하지 않아 52자로 보고 KEYWORD_TOO_LONG이다")
+        fun `키워드 생성 - 분해형 문자는 분해된 길이로 검사`() {
+            val exception = assertThrows<BlockException> { BlockedKeyword.of(DECOMPOSED_E.repeat(26)) }
+
+            assertThat(exception.errorCode).isEqualTo(BlockErrorCode.KEYWORD_TOO_LONG)
+        }
     }
 
     @Nested
@@ -93,5 +108,19 @@ class BlockedKeywordTest {
             assertThat(BlockedKeyword.normalize("   ")).isEmpty()
             assertThat(BlockedKeyword.normalize("K".repeat(51))).isEqualTo("k".repeat(51))
         }
+
+        @Test
+        @DisplayName("normalize도 NFC·NFKC로 바꾸지 않아 해제 비교에 분해형·전각 문자가 그대로 들어간다")
+        fun `정규화 - NFC·NFKC로 바꾸지 않는다`() {
+            assertThat(BlockedKeyword.normalize(DECOMPOSED_CAFE)).isEqualTo(DECOMPOSED_CAFE)
+            assertThat(BlockedKeyword.normalize(FULL_WIDTH_SPOILER_UPPER)).isEqualTo(FULL_WIDTH_SPOILER_LOWER)
+        }
+    }
+
+    private companion object {
+        const val DECOMPOSED_E = "e\u0301"
+        const val DECOMPOSED_CAFE = "caf$DECOMPOSED_E"
+        const val FULL_WIDTH_SPOILER_UPPER = "\uFF33\uFF30\uFF2F\uFF29\uFF2C\uFF25\uFF32"
+        const val FULL_WIDTH_SPOILER_LOWER = "\uFF53\uFF50\uFF4F\uFF49\uFF4C\uFF45\uFF52"
     }
 }
