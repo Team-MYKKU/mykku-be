@@ -98,14 +98,15 @@ class FeedCommentSaveStatementTest : BaseRepositoryTest() {
 
     private fun countStatements(action: () -> Unit): Long {
         val statistics = entityManagerFactory.unwrap(SessionFactory::class.java).statistics
-        statistics.clear()
+        val wasEnabled = statistics.isStatisticsEnabled
         statistics.isStatisticsEnabled = true
+        val before = statistics.prepareStatementCount
         try {
             action()
         } finally {
-            statistics.isStatisticsEnabled = false
+            statistics.isStatisticsEnabled = wasEnabled
         }
-        return statistics.prepareStatementCount
+        return statistics.prepareStatementCount - before
     }
 
     companion object {
