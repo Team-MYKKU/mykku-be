@@ -6,7 +6,9 @@ import com.example.mykku.block.adapter.output.persistence.repository.MemberBlock
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import io.restassured.RestAssured
 import io.restassured.response.Response
+import jakarta.persistence.EntityManagerFactory
 import org.assertj.core.api.Assertions.assertThat
+import org.hibernate.SessionFactory
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -25,6 +27,9 @@ class MemberBlockListBodyControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
+
+    @Autowired
+    private lateinit var entityManagerFactory: EntityManagerFactory
 
     private lateinit var viewer: MemberJpaEntity
     private lateinit var blocks: SavedBlocks
@@ -63,6 +68,31 @@ class MemberBlockListBodyControllerTest : BaseControllerTest() {
                 "${profiledItem()},${noNicknameItem()}" +
                 """],"totalCount":3,"hasNext":true}}"""
         )
+    }
+
+    @Test
+    @DisplayName("차단 목록 조회의 SQL 문장 수는 차단한 회원 수와 관계없이 같다(회원은 findByIds 한 번)")
+    fun `getMemberBlocks - SQL 문장 수는 차단한 회원 수와 관계없이 같다`() {
+        val few = countStatements { list(size = 20) }
+        repeat(4) { index ->
+            val more = createAndSaveMember(memberId = "more$index", email = "m$index@example.com", socialId = "m$index")
+            saveBlock(more, NEWEST.minusDays(1))
+        }
+        val many = countStatements { list(size = 20) }
+
+        assertThat(many).isEqualTo(few)
+    }
+
+    private fun countStatements(request: () -> Response): Long {
+        val statistics = entityManagerFactory.unwrap(SessionFactory::class.java).statistics
+        statistics.clear()
+        statistics.isStatisticsEnabled = true
+        try {
+            assertThat(request().statusCode).isEqualTo(200)
+        } finally {
+            statistics.isStatisticsEnabled = false
+        }
+        return statistics.prepareStatementCount
     }
 
     private fun saveBlocks(): SavedBlocks {

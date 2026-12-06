@@ -5,7 +5,9 @@ import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntit
 import com.example.mykku.util.Jackson2Mappers
 import io.restassured.RestAssured
 import io.restassured.response.Response
+import jakarta.persistence.EntityManagerFactory
 import org.assertj.core.api.Assertions.assertThat
+import org.hibernate.SessionFactory
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -20,6 +22,9 @@ class NotificationListBodyControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
+
+    @Autowired
+    private lateinit var entityManagerFactory: EntityManagerFactory
 
     private lateinit var receiver: MemberJpaEntity
     private lateinit var ids: List<Long>
@@ -55,6 +60,28 @@ class NotificationListBodyControllerTest : BaseControllerTest() {
                 "${item(ids[2], NO_NICKNAME)},${item(ids[0], PROFILED)}]"
         )
         assertPageMeta(data, elements = 5)
+    }
+
+    @Test
+    @DisplayName("알림 목록·읽지 않은 알림 목록 조회의 SQL 문장 수는 발신자 수와 관계없이 같다(발신자는 findByIds 한 번)")
+    fun `getNotifications - SQL 문장 수는 발신자 수와 관계없이 같다`() {
+        val few = listOf(countStatements { get(LIST) }, countStatements { get(UNREAD) })
+        repeat(4) { index -> insert(sender("more$index", "추가$index", "").id, read = false, minute = 10 + index) }
+        val many = listOf(countStatements { get(LIST) }, countStatements { get(UNREAD) })
+
+        assertThat(many).isEqualTo(few)
+    }
+
+    private fun countStatements(request: () -> Response): Long {
+        val statistics = entityManagerFactory.unwrap(SessionFactory::class.java).statistics
+        statistics.clear()
+        statistics.isStatisticsEnabled = true
+        try {
+            assertThat(request().statusCode).isEqualTo(200)
+        } finally {
+            statistics.isStatisticsEnabled = false
+        }
+        return statistics.prepareStatementCount
     }
 
     private fun saveNotifications(): List<Long> {
@@ -134,6 +161,8 @@ class NotificationListBodyControllerTest : BaseControllerTest() {
     private data class SenderView(val nickname: String, val profileImage: String)
 
     private companion object {
+        const val LIST = "/api/v1/notifications"
+        const val UNREAD = "/api/v1/notifications/unread"
         val PROFILED = SenderView("\"프로필발신자\"", "\"https://cdn.example.com/profiled.png\"")
         val NO_NICKNAME = SenderView("null", "\"\"")
         val WITHDRAWN = SenderView("null", "null")
