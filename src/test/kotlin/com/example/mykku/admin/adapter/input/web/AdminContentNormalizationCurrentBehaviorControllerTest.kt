@@ -89,6 +89,18 @@ class AdminContentNormalizationCurrentBehaviorControllerTest : BaseControllerTes
         assertMemberContestValues(null, BLANK)
     }
 
+    @Test
+    fun `현재 동작 - 콘테스트 생성은 빈 부제목을 null로 바꾸고 빈 설명은 빈 문자열 그대로 저장하며 앱 목록·상세·참여 목록도 그 값이다`() {
+        val parts = periodParts("콘테스트") + contestTag() + Kind.CONTEST.parts("", "") + image("thumbnailImage")
+
+        send("POST", CONTESTS, parts).then().statusCode(200)
+
+        val contestId = singleId(Kind.CONTEST)
+        participate(contestId)
+        assertValues(Kind.CONTEST, contestId, null, "")
+        assertMemberContestValues(null, "")
+    }
+
     @ParameterizedTest(name = "[{0}]")
     @ValueSource(strings = ["", "   ", "\t"])
     fun `현재 동작 - 덕질노트 수정은 빈 값과 공백만 있는 부제목·본문을 null로 저장하고 앱 목록·상세도 null이다`(blank: String) {
