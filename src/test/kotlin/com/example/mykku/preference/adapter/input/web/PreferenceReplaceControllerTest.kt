@@ -86,6 +86,18 @@ class PreferenceReplaceControllerTest : BaseControllerTest() {
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(PreferenceKind::class)
+    @DisplayName("현재 규약 - [A]가 저장된 회원이 빈 배열을 보낸 뒤 [A, B]를 보내면(문서의 2단계 흐름) 둘 다 200이고 조회 결과는 A·B다(BUG-04)")
+    fun `현재 규약 - 빈 배열로 먼저 비우면 저장값을 포함한 최종 목록으로 바꿀 수 있다`(kind: PreferenceKind) {
+        saveExisting(kind, kind.first)
+
+        post(kind, kind.body()).statusCode(200).body("message", equalTo(kind.saveMessage))
+        post(kind, kind.body(kind.first, kind.second)).statusCode(200).body("message", equalTo(kind.saveMessage))
+        get(kind).body(kind.responsePath, containsInAnyOrder(kind.first, kind.second))
+        assertThat(storedValues(kind)).containsExactlyInAnyOrder(kind.first, kind.second)
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(PreferenceKind::class)
     @DisplayName("한 카테고리를 교체해도 나머지 두 카테고리의 저장값은 바뀌지 않는다")
     fun `카테고리마다 따로 교체된다`(kind: PreferenceKind) {
         PreferenceKind.entries.forEach { saveExisting(it, it.first) }
