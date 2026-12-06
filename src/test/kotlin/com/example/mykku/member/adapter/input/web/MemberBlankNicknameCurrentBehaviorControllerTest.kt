@@ -71,6 +71,31 @@ class MemberBlankNicknameCurrentBehaviorControllerTest : BaseControllerTest() {
         assertThat(storedNickname(member)).isEqualTo(ORIGINAL_NICKNAME)
     }
 
+    @ParameterizedTest(name = "{0} U+{1}")
+    @MethodSource("spaceLookalikeUpdates")
+    fun `현재 동작 - 다른 회원이 일반 공백 닉네임을 쓰면 그 공백을 전각 공백·NBSP로 바꾼 닉네임은 형식 검사 전에 409 MB301이다`(
+        format: String,
+        hex: String
+    ) {
+        val other = saveSpacedMember("spaceowner")
+        val member = saveMember()
+
+        assertError(updateNickname(format, member, spacedWith(hex)), MemberErrorCode.NICKNAME_ALREADY_EXISTS)
+
+        assertThat(storedNickname(member)).isEqualTo(ORIGINAL_NICKNAME)
+        assertThat(storedNickname(other)).isEqualTo(SPACED_NICKNAME)
+    }
+
+    @ParameterizedTest(name = "U+{0}")
+    @ValueSource(strings = ["3000", "00A0"])
+    fun `현재 동작 - 본인 닉네임의 일반 공백을 전각 공백·NBSP로 바꾼 닉네임도 본인 행과 겹쳐 409 MB301이고 닉네임이 그대로다`(hex: String) {
+        val member = saveSpacedMember("spaceself")
+
+        assertError(updateNickname(JSON, member, spacedWith(hex)), MemberErrorCode.NICKNAME_ALREADY_EXISTS)
+
+        assertThat(storedNickname(member)).isEqualTo(SPACED_NICKNAME)
+    }
+
     @Test
     fun `현재 동작 - 프로필 설정에 공백만 있는 닉네임을 보내면 400 C101이고 message는 닉네임 필수 문구 하나뿐이다`() {
         val member = createAndSaveEmailMember("setup-blank@example.com", "encoded-password")
@@ -113,6 +138,15 @@ class MemberBlankNicknameCurrentBehaviorControllerTest : BaseControllerTest() {
         socialId = "blanknick-social"
     )
 
+    private fun saveSpacedMember(memberId: String): MemberJpaEntity = createAndSaveMember(
+        memberId = memberId,
+        nickname = SPACED_NICKNAME,
+        email = "$memberId@example.com",
+        socialId = "$memberId-social"
+    )
+
+    private fun spacedWith(hex: String): String = SPACED_NICKNAME.replace(" ", charOf(hex))
+
     private fun updateNickname(format: String, member: MemberJpaEntity, nickname: String): Response {
         val body = objectMapper.writeValueAsString(mapOf("nickname" to nickname))
         val spec = RestAssured.given().header("Authorization", getBearerToken(member.id))
@@ -152,10 +186,16 @@ class MemberBlankNicknameCurrentBehaviorControllerTest : BaseControllerTest() {
         private const val ORIGINAL_NICKNAME = "원래닉네임"
         private const val NICKNAME_REQUIRED = "닉네임은 필수입니다"
         private const val NEWLINE_NICKNAME = "가\n나"
+        private const val SPACED_NICKNAME = "가 나"
 
         @JvmStatic
         fun blankNicknameUpdates(): List<Arguments> = listOf(JSON, MULTIPART).flatMap { format ->
             listOf(Arguments.of(format, "   "), Arguments.of(format, "\t"))
+        }
+
+        @JvmStatic
+        fun spaceLookalikeUpdates(): List<Arguments> = listOf(JSON, MULTIPART).flatMap { format ->
+            listOf(Arguments.of(format, "3000"), Arguments.of(format, "00A0"))
         }
     }
 }
