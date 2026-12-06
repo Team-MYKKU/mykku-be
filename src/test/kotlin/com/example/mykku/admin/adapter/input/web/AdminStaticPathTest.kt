@@ -23,7 +23,7 @@ class AdminStaticPathTest : BaseControllerTest() {
     private lateinit var handlerMapping: RequestMappingHandlerMapping
 
     @Test
-    @DisplayName("세션 없이 GET /admin/static/x를 부르면 지금은 세션 검사 없이 404 C201이고, 정적 경로 밖의 없는 어드민 화면 경로는 로그인으로 302다")
+    @DisplayName("세션 없이 GET /admin/static/x를 부르면 지금은 세션 검사 없이 404 C201이고, 정적 경로 밖의 없는 어드민 화면 경로는 302다")
     fun `지금 미인증 정적 경로 요청은 404 C201이다`() {
         val response = anonymousGet(STATIC_PATH)
 

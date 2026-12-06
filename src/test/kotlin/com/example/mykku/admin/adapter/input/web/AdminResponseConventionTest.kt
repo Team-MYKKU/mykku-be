@@ -34,7 +34,7 @@ class AdminResponseConventionTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("생성 응답 상태 - 지금은 칭호 생성·칭호 부여만 201이고 게시판·데일리 메시지·공모전·이벤트·덕질노트 생성은 200이다")
+    @DisplayName("생성 응답 상태 - 지금은 칭호 생성·칭호 부여만 201이고 게시판·데일리 메시지·콘테스트·이벤트·덕질노트 생성은 200이다")
     fun `지금 생성 응답 상태는 칭호 생성·부여만 201이고 나머지 생성은 200이다`() {
         val role = roleJpaRepository.save(RoleJpaEntity(name = "부여칭호", description = "설명"))
         val member = createAndSaveMember()
@@ -60,8 +60,8 @@ class AdminResponseConventionTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("삭제 응답 본문 - 지금은 공모전·이벤트·덕질노트 삭제도 data가 null이다")
-    fun `지금 공모전·이벤트·덕질노트 삭제는 data가 null이다`() {
+    @DisplayName("삭제 응답 본문 - 지금은 콘테스트·이벤트·덕질노트 삭제도 data가 null이다")
+    fun `지금 콘테스트·이벤트·덕질노트 삭제는 data가 null이다`() {
         val contestId = createdId(multipart(CONTESTS, CONTEST_PARTS, CONTEST_FILES))
         val eventId = createdId(multipart(EVENTS, EVENT_PARTS, EVENT_FILES))
         val fanNoteId = createdId(multipart(FAN_NOTES, FAN_NOTE_PARTS, FAN_NOTE_FILES))
@@ -72,8 +72,8 @@ class AdminResponseConventionTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("수상자 지정 메서드 - 지금 콘테스트는 POST /winners만, 이벤트는 PUT /winners만 받고 반대 메서드는 405 C202다")
-    fun `지금 콘테스트 수상자 지정은 POST, 이벤트 당첨자 지정은 PUT만 받는다`() {
+    @DisplayName("수상자 지정 메서드 - 지금 콘테스트 /winners에 PUT, 이벤트 /winners에 POST를 보내면 405 C202다")
+    fun `지금 콘테스트 수상자 지정에 PUT, 이벤트 당첨자 지정에 POST를 쓰면 405 C202다`() {
         assertMethodNotAllowed(json().put("$CONTESTS/$ANY_ID/winners"))
         assertMethodNotAllowed(json().post("$EVENTS/$ANY_ID/winners"))
     }
