@@ -1,7 +1,7 @@
 package com.example.mykku.admin.service
 
+import com.example.mykku.admin.dto.dailymessage.AdminDailyMessageResponse
 import com.example.mykku.admin.dto.dailymessage.DailyMessageCreateRequest
-import com.example.mykku.admin.dto.dailymessage.DailyMessageListResponse
 import com.example.mykku.admin.dto.dailymessage.DailyMessageUpdateRequest
 import com.example.mykku.dailymessage.application.dto.CreateDailyMessageCommand
 import com.example.mykku.dailymessage.application.dto.DailyMessageResult
@@ -26,7 +26,7 @@ class AdminDailyMessageService(
 ) {
 
     @Transactional
-    fun create(request: DailyMessageCreateRequest): DailyMessageListResponse {
+    fun create(request: DailyMessageCreateRequest): AdminDailyMessageResponse {
         val command = CreateDailyMessageCommand(
             title = request.title,
             content = request.content,
@@ -34,7 +34,7 @@ class AdminDailyMessageService(
         )
 
         val result = createDailyMessageUseCase.execute(command)
-        return DailyMessageListResponse(
+        return AdminDailyMessageResponse(
             id = result.id,
             title = result.title,
             content = result.content,
@@ -43,10 +43,10 @@ class AdminDailyMessageService(
         )
     }
 
-    fun findAll(pageable: Pageable): Page<DailyMessageListResponse> {
+    fun findAll(pageable: Pageable): Page<AdminDailyMessageResponse> {
         return getAllDailyMessagesUseCase.execute(pageable)
             .map { result ->
-                DailyMessageListResponse(
+                AdminDailyMessageResponse(
                     id = result.id,
                     title = result.title,
                     content = result.content,
