@@ -3,15 +3,15 @@ package com.example.mykku.achievement.application.event
 import com.example.mykku.achievement.application.port.input.AwardTitlesUseCase
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Qualifier
-import org.springframework.core.task.TaskExecutor
 import org.springframework.stereotype.Component
 import org.springframework.transaction.event.TransactionPhase
 import org.springframework.transaction.event.TransactionalEventListener
+import java.util.concurrent.Executor
 
 @Component
 class ActivityEventListener(
     private val awardTitlesUseCase: AwardTitlesUseCase,
-    @param:Qualifier("titleAwardExecutor") private val titleAwardExecutor: TaskExecutor
+    @param:Qualifier("titleAwardExecutor") private val titleAwardExecutor: Executor
 ) {
 
     private val log = LoggerFactory.getLogger(javaClass)

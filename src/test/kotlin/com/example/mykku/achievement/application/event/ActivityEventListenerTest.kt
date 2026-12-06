@@ -27,6 +27,8 @@ import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.function.Supplier
 import ch.qos.logback.classic.Logger as LogbackLogger
@@ -163,6 +165,36 @@ class ActivityEventListenerTest {
         }
     }
 
+    @Test
+    @DisplayName(
+        "titleAwardExecutor를 Spring TaskExecutor가 아닌 ExecutorService로 덮어써도 컨텍스트가 뜨고 " +
+            "리스너는 그 실행기 스레드에 활동을 넘긴다 (교차 리뷰 1)"
+    )
+    fun handsActivityToPlainExecutorServiceOverride() {
+        val override = Executors.newSingleThreadExecutor { Thread(it, OVERRIDE_THREAD) }
+        try {
+            overriddenContextRunner(override).run { context ->
+                val accepted = awards.expect(1)
+                listener(context).handleActivityEvent(FIRST)
+
+                assertThat(accepted.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)).isTrue()
+                assertThat(context.getBean(TITLE_AWARD_EXECUTOR)).isSameAs(override)
+                assertThat(awards.handled.map { it.event to it.thread }).containsExactly(FIRST to OVERRIDE_THREAD)
+            }
+        } finally {
+            override.shutdown()
+            check(override.awaitTermination(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS))
+        }
+    }
+
+    private fun overriddenContextRunner(override: ExecutorService): ApplicationContextRunner =
+        ApplicationContextRunner()
+            .withBean(TITLE_AWARD_EXECUTOR, ExecutorService::class.java, Supplier { override })
+            .withUserConfiguration(AsyncConfig::class.java, TitleAwardAsyncConfig::class.java)
+            .withConfiguration(AutoConfigurations.of(TaskExecutionAutoConfiguration::class.java))
+            .withBean(AwardTitlesUseCase::class.java, Supplier<AwardTitlesUseCase> { awards })
+            .withBean(ActivityEventListener::class.java)
+
     private fun <T> whileSaturated(listener: ActivityEventListener, action: () -> T): T =
         whileBlocked(BLOCKER.memberId) {
             listener.handleActivityEvent(BLOCKER)
@@ -253,6 +285,7 @@ class ActivityEventListenerTest {
     private companion object {
         const val TITLE_AWARD_EXECUTOR = "titleAwardExecutor"
         const val THREAD_PREFIX = "title-award-"
+        const val OVERRIDE_THREAD = "override-award-1"
         const val QUEUED = 500
         const val BLOCK_SECONDS = 10L
         const val REQUEST_ID = "req-award-1"
