@@ -18,6 +18,8 @@ import org.junit.jupiter.api.assertDoesNotThrow
 import org.slf4j.LoggerFactory
 import org.slf4j.MDC
 import org.springframework.aop.interceptor.SimpleAsyncUncaughtExceptionHandler
+import org.springframework.beans.factory.config.BeanDefinitionCustomizer
+import org.springframework.beans.factory.support.AbstractBeanDefinition
 import org.springframework.boot.autoconfigure.AutoConfigurations
 import org.springframework.boot.autoconfigure.task.TaskExecutionAutoConfiguration
 import org.springframework.boot.test.context.assertj.AssertableApplicationContext
@@ -167,8 +169,8 @@ class ActivityEventListenerTest {
 
     @Test
     @DisplayName(
-        "titleAwardExecutor를 Spring TaskExecutor가 아닌 ExecutorService로 덮어써도 컨텍스트가 뜨고 " +
-            "리스너는 그 실행기 스레드에 활동을 넘긴다 (교차 리뷰 1)"
+        "titleAwardExecutor를 Spring TaskExecutor가 아닌 ExecutorService(운영 실행기처럼 기본 후보 아님)로 덮어써도 " +
+            "applicationTaskExecutor와 함께 컨텍스트가 뜨고, 리스너는 한정자로 그 실행기를 골라 그 스레드에 활동을 넘긴다 (교차 리뷰 1)"
     )
     fun handsActivityToPlainExecutorServiceOverride() {
         val override = Executors.newSingleThreadExecutor { Thread(it, OVERRIDE_THREAD) }
@@ -178,6 +180,7 @@ class ActivityEventListenerTest {
                 listener(context).handleActivityEvent(FIRST)
 
                 assertThat(accepted.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)).isTrue()
+                assertThat(context).hasBean(APPLICATION_TASK_EXECUTOR)
                 assertThat(context.getBean(TITLE_AWARD_EXECUTOR)).isSameAs(override)
                 assertThat(awards.handled.map { it.event to it.thread }).containsExactly(FIRST to OVERRIDE_THREAD)
             }
@@ -188,12 +191,7 @@ class ActivityEventListenerTest {
     }
 
     private fun overriddenContextRunner(override: ExecutorService): ApplicationContextRunner =
-        ApplicationContextRunner()
-            .withBean(TITLE_AWARD_EXECUTOR, ExecutorService::class.java, Supplier { override })
-            .withUserConfiguration(AsyncConfig::class.java, TitleAwardAsyncConfig::class.java)
-            .withConfiguration(AutoConfigurations.of(TaskExecutionAutoConfiguration::class.java))
-            .withBean(AwardTitlesUseCase::class.java, Supplier<AwardTitlesUseCase> { awards })
-            .withBean(ActivityEventListener::class.java)
+        contextRunner.withBean(TITLE_AWARD_EXECUTOR, ExecutorService::class.java, Supplier { override }, NOT_DEFAULT)
 
     private fun <T> whileSaturated(listener: ActivityEventListener, action: () -> T): T =
         whileBlocked(BLOCKER.memberId) {
@@ -286,12 +284,14 @@ class ActivityEventListenerTest {
         const val TITLE_AWARD_EXECUTOR = "titleAwardExecutor"
         const val THREAD_PREFIX = "title-award-"
         const val OVERRIDE_THREAD = "override-award-1"
+        const val APPLICATION_TASK_EXECUTOR = "applicationTaskExecutor"
         const val QUEUED = 500
         const val BLOCK_SECONDS = 10L
         const val REQUEST_ID = "req-award-1"
         const val FAILURE_LOG = "칭호 부여 처리 실패: memberId=1, activityType=FEED_UPLOAD"
         const val SATURATED_PREFIX = "칭호 부여 작업 큐가 포화되어 작업을 폐기했습니다: queueCapacity=500"
         val TIMEOUT: Duration = Duration.ofSeconds(30)
+        val NOT_DEFAULT = BeanDefinitionCustomizer { (it as AbstractBeanDefinition).isDefaultCandidate = false }
         val FIRST = ActivityEvent(1L, ActivityType.FEED_UPLOAD)
         val SECOND = ActivityEvent(2L, ActivityType.COMMENT_CREATE)
         val BLOCKER = ActivityEvent(1000L, ActivityType.FEED_UPLOAD)
