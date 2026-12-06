@@ -85,7 +85,9 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                             fieldWithPath("data.winners[].winnerId").type(JsonFieldType.NUMBER)
                                 .description(
                                     "당첨 기록 ID (회원 ID 아님). 내 당첨 여부 조회의 `winnerId` 와 같은 값. " +
-                                        "관리자가 당첨자를 다시 지정하면 새 값이 발급됨"
+                                        "관리자가 당첨자를 다시 지정해도 계속 당첨자인 회원은 같은 값이 유지되고, " +
+                                        "빠졌다가 다시 지정된 회원은 새 값이 발급됨. " +
+                                        "탈퇴한 당첨자의 기록은 재지정과 무관하게 유지됨"
                                 ),
                             fieldWithPath("data.winners[].memberId").type(JsonFieldType.STRING)
                                 .description(
