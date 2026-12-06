@@ -150,6 +150,22 @@ class RoleAutoAwardScenarioControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("현재 동작: 칭호 이름과 콜레이션으로만 같은(공백이 전각) role이 있으면 WARN 없이 그 role로 부여되어 대표가 된다")
+    fun collationEqualRoleNameIsAwarded() {
+        val variant = roleJpaRepository.save(RoleJpaEntity(name = FULL_WIDTH_SPACE_FIRST_TITLE, description = "변형 이름"))
+
+        val warnings = LogCapture(AwardTitlesService::class.java).use { logs ->
+            view(1)
+            logs.messages(Level.WARN)
+        }
+
+        assertThat(warnings).isEmpty()
+        assertThat(rows()).containsExactly(Row(variant.id!!, unchecked = true))
+        assertThat(representativeRoleId()).isEqualTo(variant.id)
+        assertThat(normalized(newRoles())).isEqualTo(fresh(item(0, variant, true)))
+    }
+
+    @Test
     @DisplayName("현재 동작: /roles/me가 낸 member_role id로 대표 칭호를 바꾸면 200이고 그 칭호가 대표가 된다")
     fun changesRepresentativeWithIdFromMyRoles() {
         val (first, second, third) = seedFanNoteTitles()
@@ -271,6 +287,7 @@ class RoleAutoAwardScenarioControllerTest : BaseControllerTest() {
     private data class Row(val roleId: Long, val unchecked: Boolean)
 
     private companion object {
+        val FULL_WIDTH_SPACE_FIRST_TITLE = TitleThreshold.FANNOTE_FIRST.roleName.replace(" ", "\u3000")
         val EARNED_AT = Regex(""""earnedAt":"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?"""")
     }
 }
