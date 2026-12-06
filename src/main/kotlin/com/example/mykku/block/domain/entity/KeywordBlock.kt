@@ -1,5 +1,6 @@
 package com.example.mykku.block.domain.entity
 
+import com.example.mykku.block.domain.vo.BlockedKeyword
 import com.example.mykku.block.domain.vo.KeywordBlockId
 import java.time.LocalDateTime
 
@@ -12,22 +13,19 @@ class KeywordBlock private constructor(
 ) {
 
     companion object {
-        const val KEYWORD_MAX_LENGTH = 50
+        const val KEYWORD_MAX_LENGTH = BlockedKeyword.MAX_LENGTH
         const val MAX_KEYWORD_COUNT = 100
 
         fun create(
             memberId: Long,
             keyword: String
         ): KeywordBlock {
-            require(keyword.length <= KEYWORD_MAX_LENGTH) {
-                "Keyword exceeds maximum length of $KEYWORD_MAX_LENGTH characters"
-            }
-
+            val blockedKeyword = BlockedKeyword.of(keyword)
             val now = LocalDateTime.now()
             return KeywordBlock(
                 id = null,
                 memberId = memberId,
-                keyword = keyword,
+                keyword = blockedKeyword.value,
                 createdAt = now,
                 updatedAt = now
             )

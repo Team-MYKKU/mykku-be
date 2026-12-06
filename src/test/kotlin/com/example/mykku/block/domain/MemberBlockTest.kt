@@ -2,11 +2,14 @@ package com.example.mykku.block.domain
 
 import com.example.mykku.block.domain.entity.MemberBlock
 import com.example.mykku.block.domain.vo.MemberBlockId
+import com.example.mykku.block.exception.BlockErrorCode
+import com.example.mykku.block.exception.BlockException
 import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 @DisplayName("MemberBlock 도메인 엔티티 테스트")
 class MemberBlockTest {
@@ -39,6 +42,16 @@ class MemberBlockTest {
             )
 
             assertThat(memberBlock.id).isNull()
+        }
+
+        @Test
+        @DisplayName("차단하는 회원과 차단당하는 회원의 PK가 같으면 BlockException(CANNOT_BLOCK_SELF)으로 만들 수 없다")
+        fun `회원 차단 생성 - 자기 자신 차단 실패`() {
+            val exception = assertThrows<BlockException> {
+                MemberBlock.create(blockerId = 1L, blockedId = 1L)
+            }
+
+            assertThat(exception.errorCode).isEqualTo(BlockErrorCode.CANNOT_BLOCK_SELF)
         }
     }
 

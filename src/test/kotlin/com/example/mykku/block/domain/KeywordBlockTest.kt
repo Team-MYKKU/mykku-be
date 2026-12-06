@@ -2,6 +2,8 @@ package com.example.mykku.block.domain
 
 import com.example.mykku.block.domain.entity.KeywordBlock
 import com.example.mykku.block.domain.vo.KeywordBlockId
+import com.example.mykku.block.exception.BlockErrorCode
+import com.example.mykku.block.exception.BlockException
 import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
@@ -60,12 +62,32 @@ class KeywordBlockTest {
         fun `키워드 차단 생성 - 길이 초과 실패`() {
             val keyword = "a".repeat(KeywordBlock.KEYWORD_MAX_LENGTH + 1)
 
-            assertThrows<IllegalArgumentException> {
+            val exception = assertThrows<BlockException> {
                 KeywordBlock.create(
                     memberId = 1L,
                     keyword = keyword
                 )
             }
+
+            assertThat(exception.errorCode).isEqualTo(BlockErrorCode.KEYWORD_TOO_LONG)
+        }
+
+        @Test
+        @DisplayName("빈 키워드나 공백만 있는 키워드는 BlockException(KEYWORD_EMPTY)으로 만들 수 없다")
+        fun `키워드 차단 생성 - 빈 키워드 실패`() {
+            val exception = assertThrows<BlockException> {
+                KeywordBlock.create(memberId = 1L, keyword = "   ")
+            }
+
+            assertThat(exception.errorCode).isEqualTo(BlockErrorCode.KEYWORD_EMPTY)
+        }
+
+        @Test
+        @DisplayName("앞뒤 공백을 지우고 소문자로 바꾼 키워드로 만든다")
+        fun `키워드 차단 생성 - 정규화한 키워드로 만든다`() {
+            val keywordBlock = KeywordBlock.create(memberId = 1L, keyword = " SPOILER ")
+
+            assertThat(keywordBlock.keyword).isEqualTo("spoiler")
         }
     }
 

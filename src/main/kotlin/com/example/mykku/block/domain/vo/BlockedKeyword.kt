@@ -1,0 +1,19 @@
+package com.example.mykku.block.domain.vo
+
+import com.example.mykku.block.exception.BlockException
+
+@JvmInline
+value class BlockedKeyword private constructor(val value: String) {
+    companion object {
+        const val MAX_LENGTH = 50
+
+        fun of(raw: String): BlockedKeyword {
+            val normalized = normalize(raw)
+            if (normalized.isBlank()) throw BlockException.keywordEmpty()
+            if (normalized.length > MAX_LENGTH) throw BlockException.keywordTooLong()
+            return BlockedKeyword(normalized)
+        }
+
+        fun normalize(raw: String): String = raw.trim().lowercase()
+    }
+}
