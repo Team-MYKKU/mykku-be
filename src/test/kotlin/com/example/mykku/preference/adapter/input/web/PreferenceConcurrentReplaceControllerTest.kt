@@ -106,7 +106,7 @@ class PreferenceConcurrentReplaceControllerTest : BaseControllerTest() {
         lateList: List<String>
     ): Pair<Response, Response> = LogCapture(BaseExceptionHandler::class.java).use { logs ->
         val responses = withGatedDelete(kind) { replaceInCommitOrder(kind, earlyList, lateList) }
-        assertThat(lockFailureMessages(logs)).hasSize(1)
+        assertLoggedAsServerError(logs)
         responses
     }
 
@@ -174,8 +174,13 @@ class PreferenceConcurrentReplaceControllerTest : BaseControllerTest() {
     private fun storedValues(kind: PreferenceKind): List<String> =
         jdbcTemplate.queryForList(kind.storedValuesSql, String::class.java, member.id).requireNoNulls()
 
-    private fun lockFailureMessages(logs: LogCapture): List<String> =
-        (logs.messages(Level.ERROR) + logs.messages(Level.WARN)).filter { it.contains(LOCK_FAILURE_TYPE) }
+    private fun assertLoggedAsServerError(logs: LogCapture) {
+        val lockFailures = (logs.events(Level.ERROR) + logs.events(Level.WARN))
+            .filter { it.formattedMessage.contains(LOCK_FAILURE_TYPE) }
+        assertThat(lockFailures.map { it.level }).containsExactly(Level.ERROR)
+        assertThat(lockFailures.single().throwableProxy.className).isEqualTo(LOCK_FAILURE_CLASS)
+        assertThat(lockFailures.single().throwableProxy.cause.className).isEqualTo(LOCK_FAILURE_CAUSE_CLASS)
+    }
 
     private fun assertSaved(kind: PreferenceKind, response: Response) {
         assertThat(response.statusCode).isEqualTo(200)
@@ -249,6 +254,8 @@ class PreferenceConcurrentReplaceControllerTest : BaseControllerTest() {
         private const val PARTIES = 2
         private const val TIMEOUT_SECONDS = 20L
         private const val LOCK_FAILURE_TYPE = "ObjectOptimisticLockingFailureException"
+        private const val LOCK_FAILURE_CLASS = "org.springframework.orm.ObjectOptimisticLockingFailureException"
+        private const val LOCK_FAILURE_CAUSE_CLASS = "org.hibernate.StaleObjectStateException"
         private const val SERVER_ERROR_HEADERS = "HTTP 500 | 헤더 [Content-Type, X-Request-ID] | " +
             "Content-Type application/json | X-Request-ID 생성값(^[0-9a-f]{8}\$)"
 
