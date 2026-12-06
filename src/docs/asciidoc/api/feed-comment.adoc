@@ -54,7 +54,7 @@ operation::feed-comment/reply-create/200[snippets='http-request,request-headers,
 
 * *인증 필요* (<<overview-error-response,공통 에러>> 참고)
 * 작성자 본인만 수정할 수 있습니다. 작성자가 탈퇴한 댓글은 누구도 수정할 수 없습니다(403 `FD202`).
-* `content` 는 기존 내용을 통째로 교체하며, 길이 제한은 <<feed-comment-create>>와 같습니다(최대 1000자).
+* `content` 는 기존 내용을 통째로 교체하며, 길이 제한은 <<feed-comment-create>>와 같습니다(최대 1000자). 빈 문자열이나 공백만 있는 내용으로 수정해도 거부하지 않고 그대로 저장합니다.
 * 응답은 목록 조회의 댓글 아이템과 같은 형식입니다. `createdAt` 은 최초 작성 일시, `updatedAt` 은 수정 시각입니다.
 * `likeCount` 는 현재 좋아요 수, `isLiked` 는 요청한 회원(작성자 본인) 기준입니다. 최상위 댓글을 수정하면 `replies` / `replyCount` 에 현재 답글 중 내가 차단했거나 나를 차단한 회원의 답글을 뺀 나머지가 오래된 순으로 담기고, 답글을 수정하면 빈 배열 / `0` 입니다.
 
