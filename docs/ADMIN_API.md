@@ -39,7 +39,7 @@
 
 ### 삭제
 
-모두 200이다. 칭호 삭제만 `data`가 빈 객체 `{}`이고 나머지는 `null`이다. 앱 API 문서(`/docs/index.html` 개요)는 반환할 데이터가 없는 API의 `data`를 `{}`로 정했지만, 어드민 삭제는 칭호 삭제를 빼고 `null`이다.
+DELETE 메서드로 지우는 아래 9개 API는 모두 200이다. 칭호 삭제만 `data`가 빈 객체 `{}`이고 나머지는 `null`이다. 앱 API 문서(`/docs/index.html` 개요)는 반환할 데이터가 없는 API의 `data`를 `{}`로 정했지만, 어드민 DELETE는 칭호 삭제를 빼고 `null`이다.
 
 | 엔드포인트 | `data` | `message` |
 |------------|--------|-----------|
@@ -53,6 +53,8 @@
 | `DELETE /admin/api/v1/feed-comments/{commentId}` | `null` | 댓글이 삭제되었습니다 |
 | `DELETE /admin/api/v1/daily-message-comments/{commentId}` | `null` | 하루 덕담 댓글이 삭제되었습니다 |
 
+게시판 글 일괄 삭제(`POST /admin/api/v1/boards/{boardId}/feeds/bulk-delete`)는 DELETE 메서드가 아니고, 200에 지운 수·남은 수(`deletedCount`·`remainingCount`)를 `data`로 준다.
+
 ### 수상자·당첨자 지정
 
 둘 다 보낸 목록으로 수상자·당첨자를 바꾸는 요청인데 메서드가 다르다. 반대 메서드로 부르면 405 C202다.
@@ -64,4 +66,4 @@
 
 ### 용어
 
-어드민 콘테스트 API의 `message`는 생성만 '공모전'이라 쓰고 수정·삭제는 '콘테스트'라 쓴다. 코드 식별자는 모두 `contest`다. `message`는 응답 규약이라 그대로 둔다.
+어드민 콘테스트 API의 `message`는 생성만 '공모전'이라 쓰고 수정·삭제는 '콘테스트'라 쓴다. 운영 코드 식별자는 모두 `contest`다. `message`는 응답 규약이라 그대로 둔다.
