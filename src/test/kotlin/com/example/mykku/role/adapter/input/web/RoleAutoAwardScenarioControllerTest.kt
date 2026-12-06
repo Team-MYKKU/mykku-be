@@ -89,7 +89,10 @@ class RoleAutoAwardScenarioControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("현재 동작: 세 칭호를 다 가진 회원이 다시 열람해도 행·확인 상태·대표·/roles/me 바이트가 그대로이고 /me/new는 비어 있다")
+    @DisplayName(
+        "현재 동작: 세 칭호를 다 가진 회원이 다시 열람해도 행·확인 상태·대표와 /roles/me 항목(member_role id 순으로 맞춘 바이트)이 " +
+            "그대로이고 /me/new는 비어 있다"
+    )
     fun viewWithAllTitlesHeldChangesNothingVisible() {
         val (first, second, third) = seedFanNoteTitles()
         view(30)
