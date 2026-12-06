@@ -6,7 +6,7 @@ object TemporaryPasswordGenerator {
     private const val UPPERCASE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     private const val LOWERCASE = "abcdefghijklmnopqrstuvwxyz"
     private const val DIGITS = "0123456789"
-    private const val SPECIAL_CHARS = "!@#$%^&*"
+    private const val SPECIAL_CHARS = "!@#$%&*"
 
     private val random = SecureRandom()
 

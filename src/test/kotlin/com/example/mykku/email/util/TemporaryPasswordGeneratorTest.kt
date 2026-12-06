@@ -1,5 +1,6 @@
 package com.example.mykku.email.util
 
+import com.example.mykku.common.domain.PasswordPolicy
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -20,6 +21,20 @@ class TemporaryPasswordGeneratorTest {
         }
     }
 
+    @Test
+    fun `임시 비밀번호는 모두 가입·재설정·변경 비밀번호 정규식을 통과하고 특수문자는 기존 집합에서 '^'만 뺀 7자에서 나온다`() {
+        val specials = mutableSetOf<Char>()
+        repeat(SAMPLES) {
+            val password = TemporaryPasswordGenerator.generate()
+
+            assertThat(EMAIL_AUTH_REGEX.matches(password)).`as`(password).isTrue()
+            assertThat(CHANGE_REGEX.matches(password)).`as`(password).isTrue()
+            specials += password.filter { it in LEGACY_SPECIAL_CHARS }.toList()
+        }
+
+        assertThat(specials).containsExactlyInAnyOrderElementsOf(SPECIAL_CHARS.toList())
+    }
+
     private fun countOf(password: String, source: String): Int = password.count { it in source }
 
     private companion object {
@@ -29,5 +44,8 @@ class TemporaryPasswordGeneratorTest {
         const val LOWERCASE = "abcdefghijklmnopqrstuvwxyz"
         const val DIGITS = "0123456789"
         const val LEGACY_SPECIAL_CHARS = "!@#$%^&*"
+        const val SPECIAL_CHARS = "!@#$%&*"
+        val EMAIL_AUTH_REGEX = Regex(PasswordPolicy.EMAIL_AUTH_REGEX)
+        val CHANGE_REGEX = Regex(PasswordPolicy.CHANGE_REGEX)
     }
 }
