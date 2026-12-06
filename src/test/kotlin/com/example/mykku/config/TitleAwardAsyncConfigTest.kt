@@ -9,6 +9,7 @@ import org.springframework.boot.autoconfigure.task.TaskExecutionAutoConfiguratio
 import org.springframework.boot.test.context.assertj.AssertableApplicationContext
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import org.springframework.core.task.TaskExecutor
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor
 import java.util.concurrent.Executor
 
 @DisplayName("TitleAwardAsyncConfig 배선 테스트")
@@ -52,6 +53,19 @@ class TitleAwardAsyncConfigTest {
             assertThat(resolved).isSameAs(titleAwardExecutor(context))
         }
     }
+
+    @Test
+    @DisplayName("현재 동작: 칭호 전용 executor는 코어·최대 스레드가 1이라 한 회원의 활동도 제출 순서대로 하나씩 처리한다 (TEST-001)")
+    fun titleAwardExecutorRunsOnSingleThread() {
+        contextRunner.run { context ->
+            val executor = titleAwardThreadPool(context)
+
+            assertThat(listOf(executor.corePoolSize, executor.maxPoolSize)).containsExactly(1, 1)
+        }
+    }
+
+    private fun titleAwardThreadPool(context: AssertableApplicationContext): ThreadPoolTaskExecutor =
+        context.getBean(TITLE_AWARD_EXECUTOR, ThreadPoolTaskExecutor::class.java)
 
     private fun defaultAsyncExecutor(context: AssertableApplicationContext): TaskExecutor =
         context.getBean(TaskExecutor::class.java)
