@@ -12,6 +12,7 @@ import com.example.mykku.role.application.dto.AcquireRoleCommand
 import com.example.mykku.role.application.port.input.AcquireRoleUseCase
 import com.example.mykku.role.application.port.input.GetRolesUseCase
 import com.example.mykku.role.exception.RoleException
+import org.slf4j.LoggerFactory
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -77,8 +78,13 @@ class AdminRoleService(
     }
 
     @Transactional
-    fun assignRoleToMember(roleId: Long, memberId: Long): MemberRoleResponse {
-        val result = acquireRoleUseCase.acquireRole(AcquireRoleCommand(memberId = memberId, roleId = roleId))
+    fun assignRoleToMember(roleId: Long, memberPk: Long): MemberRoleResponse {
+        val result = acquireRoleUseCase.acquireRole(AcquireRoleCommand(memberId = memberPk, roleId = roleId))
+        log.info("admin assign role roleId={}, memberPk={}, acquired={}", roleId, memberPk, result.acquired)
         return MemberRoleResponse.from(result.memberRole)
+    }
+
+    companion object {
+        private val log = LoggerFactory.getLogger(AdminRoleService::class.java)
     }
 }

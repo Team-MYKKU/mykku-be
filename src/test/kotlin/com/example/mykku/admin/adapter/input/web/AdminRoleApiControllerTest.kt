@@ -1,7 +1,9 @@
 package com.example.mykku.admin.adapter.input.web
 
+import ch.qos.logback.classic.Level
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.achievement.domain.TitleThreshold
+import com.example.mykku.admin.service.AdminRoleService
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.exception.DomainErrorCode
 import com.example.mykku.role.adapter.input.web.CreateRoleRequest
@@ -10,6 +12,7 @@ import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import com.example.mykku.role.application.port.output.MemberRoleRepository
 import com.example.mykku.role.domain.vo.RoleId
 import com.example.mykku.role.exception.RoleErrorCode
+import com.example.mykku.util.LogCapture
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import io.restassured.response.Response
@@ -281,6 +284,20 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
 
         assertErrorBody(response, HttpStatus.BAD_REQUEST, CommonErrorCode.INVALID_PARAMETER_TYPE)
         assertThat(memberRoleRepository.findByMemberId(member.id)).isEmpty()
+    }
+
+    @Test
+    @DisplayName("칭호를 부여하면 roleId·memberPk·acquired를 INFO 로그로 남기고, 이미 가진 칭호를 다시 부여하면 acquired=false다 (MAINT-05)")
+    fun `assignRoleToMember - 부여 로그에 roleId·memberPk·acquired를 남긴다`() {
+        val member = createAndSaveMember(nickname = "테스터", role = role1)
+
+        val messages = LogCapture(AdminRoleService::class.java).use { logs ->
+            repeat(2) { adminJson().post(ASSIGN_PATH, role2.id, member.id).then().statusCode(201) }
+            logs.messages(Level.INFO)
+        }
+
+        val grant = "admin assign role roleId=${role2.id}, memberPk=${member.id}"
+        assertThat(messages).containsExactly("$grant, acquired=true", "$grant, acquired=false")
     }
 
     @Test
