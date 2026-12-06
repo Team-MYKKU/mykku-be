@@ -1,0 +1,122 @@
+package com.example.mykku.feed.adapter.input.web
+
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.spi.ILoggingEvent
+import com.example.mykku.BaseControllerTest
+import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.FeedCommentJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.FeedCommentRepositoryAdapter
+import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.util.LogCapture
+import io.restassured.RestAssured
+import io.restassured.http.ContentType
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
+import org.springframework.beans.factory.annotation.Autowired
+
+@DisplayName("다른 피드 댓글을 부모로 준 답글 저장의 WARN 관측 로그 통합 테스트 (BUG-03)")
+class FeedCommentCrossFeedReplyLogControllerTest : BaseControllerTest() {
+
+    @Autowired
+    private lateinit var feedJpaRepository: FeedJpaRepository
+
+    @Autowired
+    private lateinit var feedCommentJpaRepository: FeedCommentJpaRepository
+
+    private lateinit var author: MemberJpaEntity
+    private lateinit var pathFeed: FeedJpaEntity
+    private lateinit var otherFeed: FeedJpaEntity
+
+    @BeforeEach
+    fun setUp() {
+        author = createAndSaveMember(memberId = "fccrosslog", email = "fccrosslog@example.com")
+        val board = createAndSaveBoard()
+        pathFeed = saveFeed(board, "경로 피드")
+        otherFeed = saveFeed(board, "다른 피드")
+    }
+
+    @Test
+    @DisplayName("다른 피드의 댓글을 부모로 준 답글을 만들면 200이고, 경로 피드·부모 댓글·부모 피드·회원 PK만 담은 스택 없는 WARN 한 줄을 남긴다")
+    fun `다른 피드 댓글을 부모로 준 답글 작성은 id만 담은 WARN 한 줄을 남긴다`() {
+        val parent = saveComment(otherFeed, null)
+
+        val events = capturingAdapterLog { assertThat(postComment(parent.id)).isEqualTo(200) }
+
+        assertThat(events.map { it.level }).containsExactly(Level.WARN)
+        assertThat(events.single().formattedMessage).isEqualTo(
+            "다른 피드의 댓글을 부모로 한 답글을 저장합니다: feedId=${pathFeed.id}, parentCommentId=${parent.id}, " +
+                "parentFeedId=${otherFeed.id}, memberId=${author.id}"
+        )
+        assertThat(events.single().throwableProxy).isNull()
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(QuietParent::class)
+    @DisplayName("부모 없음·같은 피드 댓글·없는 댓글 id로 작성하면 200이고 어댑터 로그를 남기지 않는다")
+    fun `다른 피드 부모가 아닌 작성은 로그를 남기지 않는다`(quietParent: QuietParent) {
+        val parentId = when (quietParent) {
+            QuietParent.NONE -> null
+            QuietParent.SAME_FEED -> saveComment(pathFeed, null).id
+            QuietParent.MISSING -> MISSING_COMMENT_ID
+        }
+
+        val events = capturingAdapterLog { assertThat(postComment(parentId)).isEqualTo(200) }
+
+        assertThat(events).isEmpty()
+    }
+
+    @Test
+    @DisplayName("이미 저장된, 다른 피드 댓글을 부모로 둔 답글을 작성자가 수정하면 200이고 어댑터 로그를 남기지 않는다")
+    fun `다른 피드 부모 답글 수정은 로그를 남기지 않는다`() {
+        val reply = saveComment(pathFeed, saveComment(otherFeed, null))
+
+        val events = capturingAdapterLog { assertThat(putComment(reply.id!!)).isEqualTo(200) }
+
+        assertThat(events).isEmpty()
+    }
+
+    private fun capturingAdapterLog(action: () -> Unit): List<ILoggingEvent> =
+        LogCapture(FeedCommentRepositoryAdapter::class.java).use { logs ->
+            action()
+            listOf(Level.ERROR, Level.WARN, Level.INFO).flatMap { logs.events(it) }
+        }
+
+    private fun saveFeed(board: BoardJpaEntity, title: String): FeedJpaEntity =
+        feedJpaRepository.save(FeedJpaEntity(title = title, content = "내용", member = author, board = board))
+
+    private fun saveComment(feed: FeedJpaEntity, parent: FeedCommentJpaEntity?): FeedCommentJpaEntity =
+        feedCommentJpaRepository.save(
+            FeedCommentJpaEntity(content = "기존 댓글", feed = feed, member = author, parentComment = parent)
+        )
+
+    private fun postComment(parentId: Long?): Int =
+        RestAssured.given()
+            .headers(createAuthHeaders(author.id))
+            .contentType(ContentType.JSON)
+            .body(mapOf("content" to "새 댓글", "parentCommentId" to parentId))
+            .`when`()
+            .post("/api/v1/feeds/{feedId}/comments", pathFeed.id)
+            .statusCode
+
+    private fun putComment(commentId: Long): Int =
+        RestAssured.given()
+            .headers(createAuthHeaders(author.id))
+            .contentType(ContentType.JSON)
+            .body(mapOf("content" to "수정한 댓글"))
+            .`when`()
+            .put("/api/v1/feeds/comments/{commentId}", commentId)
+            .statusCode
+
+    enum class QuietParent { NONE, SAME_FEED, MISSING }
+
+    companion object {
+        private const val MISSING_COMMENT_ID = 999_999L
+    }
+}
