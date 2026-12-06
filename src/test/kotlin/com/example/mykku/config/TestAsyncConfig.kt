@@ -11,7 +11,7 @@ class TestAsyncConfig {
     @Bean(name = ["applicationTaskExecutor", "taskExecutor"])
     fun applicationTaskExecutor(): TaskExecutor = SyncTaskExecutor()
 
-    @Bean(name = ["titleAwardExecutor"])
+    @Bean(name = ["titleAwardExecutor"], defaultCandidate = false)
     fun titleAwardExecutor(): TaskExecutor = SyncTaskExecutor()
 
     @Bean(name = [ImageCompensationAsyncConfig.EXECUTOR_BEAN_NAME], defaultCandidate = false)
