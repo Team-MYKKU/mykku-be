@@ -1,9 +1,9 @@
 package com.example.mykku.email.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
-import com.example.mykku.common.domain.PasswordPolicy
 import com.example.mykku.auth.adapter.input.web.dto.LoginResponse
 import com.example.mykku.auth.adapter.input.web.dto.MemberInfo
+import com.example.mykku.common.domain.PasswordPolicy
 import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.RestDocumentationResponse
 import com.example.mykku.email.domain.VerificationPurpose
