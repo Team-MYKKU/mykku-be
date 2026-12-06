@@ -7,5 +7,6 @@ import org.springframework.stereotype.Repository
 @Repository
 interface RoleJpaRepository : JpaRepository<RoleJpaEntity, Long> {
     fun findByName(name: String): RoleJpaEntity?
+    fun findByNameIn(names: Collection<String>): List<RoleJpaEntity>
     fun existsByName(name: String): Boolean
 }
