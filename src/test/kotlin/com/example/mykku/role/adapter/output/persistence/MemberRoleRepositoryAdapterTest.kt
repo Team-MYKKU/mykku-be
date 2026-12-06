@@ -5,6 +5,8 @@ import com.example.mykku.role.application.port.output.MemberRoleRepository
 import com.example.mykku.role.domain.entity.MemberRole
 import com.example.mykku.role.domain.vo.MemberRoleId
 import com.example.mykku.role.domain.vo.RoleId
+import com.example.mykku.util.HibernateStatisticsDelta
+import jakarta.persistence.EntityManagerFactory
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -16,6 +18,9 @@ class MemberRoleRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
     private lateinit var memberRoleRepository: MemberRoleRepository
+
+    @Autowired
+    private lateinit var entityManagerFactory: EntityManagerFactory
 
     private fun createMemberRole(
         memberId: Long,
@@ -143,13 +148,17 @@ class MemberRoleRepositoryAdapterTest : BaseRepositoryTest() {
         }
 
         @Test
-        @DisplayName("후보가 없으면 빈 집합을 돌려준다")
-        fun returnsEmptyForNoCandidates() {
+        @DisplayName("후보가 없으면 쿼리를 내지 않고 빈 집합을 돌려준다")
+        fun returnsEmptyForNoCandidatesWithoutQuery() {
             val role = createAndSaveRole(name = "only_role")
             val member = createAndSaveMember(memberId = "held_m3", email = "held_m3@test.com", socialId = "held_s3")
             memberRoleRepository.saveIfAbsent(member.id, RoleId(role.id!!))
 
-            assertThat(memberRoleRepository.findHeldRoleIds(member.id, emptyList())).isEmpty()
+            val statements = HibernateStatisticsDelta(entityManagerFactory).statements {
+                assertThat(memberRoleRepository.findHeldRoleIds(member.id, emptyList())).isEmpty()
+            }
+
+            assertThat(statements).isZero()
         }
     }
 
