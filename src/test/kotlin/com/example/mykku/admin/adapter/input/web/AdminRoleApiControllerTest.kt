@@ -28,12 +28,19 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
+import org.springframework.transaction.support.TransactionTemplate
 
 @DisplayName("AdminRoleApiController 통합 테스트")
 class AdminRoleApiControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var memberRoleRepository: MemberRoleRepository
+
+    @Autowired
+    private lateinit var adminRoleService: AdminRoleService
+
+    @Autowired
+    private lateinit var transactionTemplate: TransactionTemplate
 
     private lateinit var role1: RoleJpaEntity
     private lateinit var role2: RoleJpaEntity
@@ -301,6 +308,35 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("칭호 부여 INFO 로그는 부여한 트랜잭션이 커밋되기 전에는 없고 커밋된 뒤 한 줄 남는다 (MAINT-05, 교차 리뷰 3)")
+    fun `assignRoleToMember - 부여 로그는 커밋된 뒤 한 줄 남는다`() {
+        val member = createAndSaveMember(memberId = "commitTarget", email = "commit@example.com", socialId = "commit")
+
+        val (beforeCommit, afterCommit) = LogCapture(AdminRoleService::class.java).use { logs ->
+            val inside = assignInTransaction(member.id, rollback = false) { logs.messages(Level.INFO) }
+            inside to logs.messages(Level.INFO)
+        }
+
+        assertThat(beforeCommit).isEmpty()
+        assertThat(afterCommit)
+            .containsExactly("admin assign role roleId=${role2.id}, memberPk=${member.id}, acquired=true")
+    }
+
+    @Test
+    @DisplayName("칭호를 부여한 뒤 그 트랜잭션이 롤백되면 부여 INFO 로그가 남지 않고 칭호도 생기지 않는다 (MAINT-05, 교차 리뷰 3)")
+    fun `assignRoleToMember - 부여 뒤 롤백되면 부여 로그가 남지 않는다`() {
+        val member = createAndSaveMember(memberId = "rollbackTarget", email = "rollback@example.com", socialId = "rb")
+
+        val messages = LogCapture(AdminRoleService::class.java).use { logs ->
+            assignInTransaction(member.id, rollback = true) { }
+            logs.messages(Level.INFO)
+        }
+
+        assertThat(messages).isEmpty()
+        assertThat(memberRoleRepository.findByMemberId(member.id)).isEmpty()
+    }
+
+    @Test
     @DisplayName("대표 칭호가 없는 회원에게 부여하면 대표 칭호로 지정된다")
     fun `assignRoleToMember - 대표 칭호가 없으면 대표로 지정한다`() {
         // given
@@ -319,6 +355,13 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
 
         assertThat(memberJpaRepository.findById(member.id).get().role?.id).isEqualTo(role1.id)
     }
+
+    private fun <T> assignInTransaction(memberPk: Long, rollback: Boolean, inside: () -> T): T =
+        transactionTemplate.execute { status ->
+            adminRoleService.assignRoleToMember(role2.id!!, memberPk)
+            if (rollback) status.setRollbackOnly()
+            inside()
+        }!!
 
     private fun adminJson(): RequestSpecification {
         return RestAssured.given().sessionId(adminSessionId).contentType(ContentType.JSON)

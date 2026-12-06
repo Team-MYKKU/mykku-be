@@ -1,6 +1,7 @@
 package com.example.mykku.admin.service
 
 import com.example.mykku.achievement.domain.TitleThreshold
+import com.example.mykku.common.util.AfterCommit
 import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
 import com.example.mykku.role.adapter.input.web.CreateRoleRequest
 import com.example.mykku.role.adapter.input.web.MemberRoleResponse
@@ -80,11 +81,12 @@ class AdminRoleService(
     @Transactional
     fun assignRoleToMember(roleId: Long, memberPk: Long): MemberRoleResponse {
         val result = acquireRoleUseCase.acquireRole(AcquireRoleCommand(memberId = memberPk, roleId = roleId))
-        log.info("admin assign role roleId={}, memberPk={}, acquired={}", roleId, memberPk, result.acquired)
+        AfterCommit.run { log.info(ASSIGNED, roleId, memberPk, result.acquired) }
         return MemberRoleResponse.from(result.memberRole)
     }
 
     companion object {
+        private const val ASSIGNED = "admin assign role roleId={}, memberPk={}, acquired={}"
         private val log = LoggerFactory.getLogger(AdminRoleService::class.java)
     }
 }
