@@ -1,11 +1,11 @@
 package com.example.mykku.feed.application.usecase
 
-import com.example.mykku.block.application.port.input.BlockFilterUseCase
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.contest.application.port.output.ContestTagRepository
 import com.example.mykku.feed.application.dto.UpdateFeedCommand
+import com.example.mykku.feed.application.port.output.FeedBlockFilterPort
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
@@ -70,7 +70,7 @@ class UpdateFeedUseCaseImplTest {
     private lateinit var likeFeedPort: LikeFeedPort
 
     @Mock
-    private lateinit var blockFilterUseCase: BlockFilterUseCase
+    private lateinit var feedBlockFilterPort: FeedBlockFilterPort
 
     @Mock
     private lateinit var imageCleanupPort: ImageCleanupPort

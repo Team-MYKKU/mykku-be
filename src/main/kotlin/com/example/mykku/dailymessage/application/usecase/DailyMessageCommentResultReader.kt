@@ -1,10 +1,10 @@
 package com.example.mykku.dailymessage.application.usecase
 
-import com.example.mykku.block.application.port.input.BlockFilterUseCase
 import com.example.mykku.comment.application.dto.CommentLikeStats
 import com.example.mykku.comment.application.dto.CommentResult
 import com.example.mykku.comment.application.dto.CommentSnapshot
 import com.example.mykku.comment.application.usecase.CommentResultAssembler
+import com.example.mykku.dailymessage.application.port.output.DailyMessageBlockFilterPort
 import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
 import com.example.mykku.dailymessage.domain.entity.DailyMessageComment
 import com.example.mykku.like.application.port.output.LikeDailyMessageCommentPort
@@ -15,7 +15,7 @@ class DailyMessageCommentResultReader(
     private val dailyMessageCommentRepository: DailyMessageCommentRepository,
     private val likeDailyMessageCommentPort: LikeDailyMessageCommentPort,
     private val commentResultAssembler: CommentResultAssembler,
-    private val blockFilterUseCase: BlockFilterUseCase
+    private val dailyMessageBlockFilterPort: DailyMessageBlockFilterPort
 ) {
     fun readAll(
         comments: List<DailyMessageComment>,
@@ -25,7 +25,7 @@ class DailyMessageCommentResultReader(
         read(comments.filterNot { it.isWrittenByAny(hiddenMemberIds) }, viewerId, hiddenMemberIds)
 
     fun readOne(comment: DailyMessageComment, viewerId: Long?): CommentResult =
-        read(listOf(comment), viewerId, blockFilterUseCase.getHiddenMemberIds(viewerId)).single()
+        read(listOf(comment), viewerId, dailyMessageBlockFilterPort.getHiddenMemberIds(viewerId)).single()
 
     private fun read(
         comments: List<DailyMessageComment>,

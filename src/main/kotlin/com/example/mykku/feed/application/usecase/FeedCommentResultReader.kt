@@ -1,10 +1,10 @@
 package com.example.mykku.feed.application.usecase
 
-import com.example.mykku.block.application.port.input.BlockFilterUseCase
 import com.example.mykku.comment.application.dto.CommentLikeStats
 import com.example.mykku.comment.application.dto.CommentResult
 import com.example.mykku.comment.application.dto.CommentSnapshot
 import com.example.mykku.comment.application.usecase.CommentResultAssembler
+import com.example.mykku.feed.application.port.output.FeedBlockFilterPort
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
 import com.example.mykku.feed.domain.entity.FeedComment
 import com.example.mykku.like.application.port.output.LikeFeedCommentPort
@@ -15,13 +15,13 @@ class FeedCommentResultReader(
     private val feedCommentRepository: FeedCommentRepository,
     private val likeFeedCommentPort: LikeFeedCommentPort,
     private val commentResultAssembler: CommentResultAssembler,
-    private val blockFilterUseCase: BlockFilterUseCase
+    private val feedBlockFilterPort: FeedBlockFilterPort
 ) {
     fun readAll(comments: List<FeedComment>, viewerId: Long?, hiddenMemberIds: Set<Long>): List<CommentResult> =
         read(comments.filterNot { it.isWrittenByAny(hiddenMemberIds) }, viewerId, hiddenMemberIds)
 
     fun readOne(comment: FeedComment, viewerId: Long?): CommentResult =
-        read(listOf(comment), viewerId, blockFilterUseCase.getHiddenMemberIds(viewerId)).single()
+        read(listOf(comment), viewerId, feedBlockFilterPort.getHiddenMemberIds(viewerId)).single()
 
     private fun read(comments: List<FeedComment>, viewerId: Long?, hiddenMemberIds: Set<Long>): List<CommentResult> {
         val replies = loadReplies(comments).filterNot { it.isWrittenByAny(hiddenMemberIds) }
