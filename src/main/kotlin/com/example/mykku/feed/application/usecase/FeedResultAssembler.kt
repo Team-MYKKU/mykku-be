@@ -39,18 +39,32 @@ class FeedResultAssembler(
     private val feedBlockFilterPort: FeedBlockFilterPort
 ) {
 
-    fun assemble(feeds: List<Feed>, viewerId: Long?): List<FeedResult> {
+    fun assemble(feeds: List<Feed>, viewerId: Long?): List<FeedResult> =
+        assembleHiding(feeds, viewerId) { feedBlockFilterPort.getHiddenMemberIds(viewerId) }
+
+    fun assemble(feeds: List<Feed>, viewerId: Long?, hiddenMemberIds: Set<Long>): List<FeedResult> =
+        assembleHiding(feeds, viewerId) { hiddenMemberIds }
+
+    private fun assembleHiding(
+        feeds: List<Feed>,
+        viewerId: Long?,
+        hiddenMemberIdsOf: () -> Set<Long>
+    ): List<FeedResult> {
         if (feeds.isEmpty()) return emptyList()
 
-        val context = loadContext(feeds, viewerId)
+        val context = loadContext(feeds, viewerId, hiddenMemberIdsOf)
         return feeds.map { buildFeedResult(it, context) }
     }
 
-    private fun loadContext(feeds: List<Feed>, viewerId: Long?): FeedAssemblyContext {
+    private fun loadContext(
+        feeds: List<Feed>,
+        viewerId: Long?,
+        hiddenMemberIdsOf: () -> Set<Long>
+    ): FeedAssemblyContext {
         val feedIds = feeds.map { it.id!! }
         val feedIdValues = feedIds.map { it.value }
         val tagsByFeedId = feedTagRepository.findByFeedIds(feedIds).groupBy { it.feedId.value }
-        val hiddenMemberIds = feedBlockFilterPort.getHiddenMemberIds(viewerId)
+        val hiddenMemberIds = hiddenMemberIdsOf()
         val firstComments = feedCommentRepository.findFirstCommentsByFeedIds(feedIds, hiddenMemberIds)
         val authors = loadMembers(feeds.mapNotNull { it.memberId })
 

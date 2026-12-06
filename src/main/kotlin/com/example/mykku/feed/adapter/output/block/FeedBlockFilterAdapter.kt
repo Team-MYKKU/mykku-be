@@ -21,6 +21,15 @@ class FeedBlockFilterAdapter(
             contentExtractors = FEED_TEXTS
         )
 
+    override fun excludeBlockedFeeds(feeds: List<Feed>, viewerId: Long?, hiddenMemberIds: Set<Long>): List<Feed> =
+        blockFilterUseCase.filterContent(
+            items = feeds,
+            memberId = viewerId,
+            hiddenMemberIds = hiddenMemberIds,
+            memberIdExtractor = { it.memberId },
+            contentExtractors = FEED_TEXTS
+        )
+
     private companion object {
         val FEED_TEXTS: List<(Feed) -> String?> = listOf({ it.title }, { it.content })
     }

@@ -100,6 +100,15 @@ class BlockFilterQueryCountControllerTest : BaseControllerTest() {
         assertCounts(writeCases())
     }
 
+    @Test
+    @DisplayName(
+        "보드 피드 목록이 차단 필터 뒤에도 남으면 숨김 회원 ID를 요청당 한 번만 계산해 " +
+            "작성자 필터와 첫 댓글 미리보기·commentCount가 함께 쓰므로 차단 조회는 3번(회원 두 방향·키워드)이다"
+    )
+    fun `보드 목록의 숨김 회원 ID는 요청당 한 번 계산한다`() {
+        assertCounts(listOf(QueryCase("보드 로그인", 3) { asViewer().get(BOARD_FEEDS, board.id) }))
+    }
+
     private fun feedListCases(): List<QueryCase> {
         val emptyBoard = createAndSaveBoard(title = "빈 게시판")
         val blockedOnly = createAndSaveBoard(title = "차단 회원만 쓴 게시판")
