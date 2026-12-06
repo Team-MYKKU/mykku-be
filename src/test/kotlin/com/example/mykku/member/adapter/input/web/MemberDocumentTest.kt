@@ -1,6 +1,7 @@
 package com.example.mykku.member.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
+import com.example.mykku.common.domain.PasswordPolicy
 import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.DocumentFixtureTime
 import com.example.mykku.docs.RestDocumentationResponse
@@ -38,6 +39,8 @@ import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+
+private val SPECIAL_CHARACTERS = PasswordPolicy.SPECIAL_CHARACTERS.toList().joinToString(" ")
 
 class MemberDocumentTest : BaseDocumentTest() {
 
@@ -102,8 +105,8 @@ class MemberDocumentTest : BaseDocumentTest() {
                     .description("현재 비밀번호 (빈 값이면 400 C101)"),
                 fieldWithPath("newPassword").type(JsonFieldType.STRING)
                     .description(
-                        "새 비밀번호 (8자 이상, 영문·숫자·특수문자를 각각 1개 이상 포함. " +
-                            "사용 가능한 문자는 영문 대소문자, 숫자, 특수문자 @ \$ ! % * # ? & 뿐이며 " +
+                        "새 비밀번호 (${PasswordPolicy.MIN_LENGTH}자 이상, 영문·숫자·특수문자를 각각 1개 이상 포함. " +
+                            "사용 가능한 문자는 영문 대소문자, 숫자, 특수문자 $SPECIAL_CHARACTERS 뿐이며 " +
                             "그 외 문자(공백, 하이픈, 마침표, 한글 등)가 하나라도 있으면 400 C101). " +
                             "길이 상한 검증은 없으며 72자를 넘으면 400이 아닌 500 C402가 반환됨"
                     )
