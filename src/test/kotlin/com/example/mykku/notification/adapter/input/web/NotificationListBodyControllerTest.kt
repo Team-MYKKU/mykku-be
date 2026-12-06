@@ -15,7 +15,7 @@ import org.springframework.jdbc.core.JdbcTemplate
 import tools.jackson.databind.JsonNode
 import java.sql.Connection
 
-@DisplayName("알림 목록·읽지 않은 알림 목록의 발신자 정보 응답 본문 현재 동작 실서버 테스트 (BUG-44)")
+@DisplayName("알림 목록·읽지 않은 알림 목록의 발신자 정보(content 배열 재직렬화·페이지 메타 값) 현재 동작 실서버 테스트 (BUG-44)")
 class NotificationListBodyControllerTest : BaseControllerTest() {
 
     @Autowired
@@ -33,9 +33,9 @@ class NotificationListBodyControllerTest : BaseControllerTest() {
     @Test
     @DisplayName(
         "현재 동작 - 알림 목록은 최신순으로 같은 발신자의 알림마다 같은 닉네임·프로필을 주고, 닉네임 없는 발신자는 닉네임 null, " +
-            "탈퇴로 발신자가 비었거나 회원 행이 없는 발신자는 닉네임·프로필이 모두 null이다"
+            "탈퇴로 발신자가 비었거나 회원 행이 없는 발신자는 닉네임·프로필이 모두 null이다(content 배열 재직렬화·메타 값 비교)"
     )
-    fun `getNotifications - 현재 동작 - 발신자 정보 본문 바이트`() {
+    fun `getNotifications - 현재 동작 - 발신자 정보 content 배열과 페이지 메타`() {
         val data = dataOf(get("/api/v1/notifications"))
 
         assertThat(data.path("content").toString()).isEqualTo(
@@ -46,8 +46,8 @@ class NotificationListBodyControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("현재 동작 - 읽지 않은 알림 목록은 읽은 알림만 빼고 같은 발신자 정보를 최신순으로 준다")
-    fun `getUnreadNotifications - 현재 동작 - 발신자 정보 본문 바이트`() {
+    @DisplayName("현재 동작 - 읽지 않은 알림 목록은 읽은 알림만 빼고 같은 발신자 정보를 최신순으로 준다(content 배열 재직렬화·메타 값 비교)")
+    fun `getUnreadNotifications - 현재 동작 - 발신자 정보 content 배열과 페이지 메타`() {
         val data = dataOf(get("/api/v1/notifications/unread"))
 
         assertThat(data.path("content").toString()).isEqualTo(
