@@ -4,6 +4,7 @@ import com.example.mykku.BaseControllerTest
 import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.preference.adapter.input.web.PreferenceRequestGuardControllerTest.NullElementBody
 import com.example.mykku.util.ArgumentGrid
 import com.example.mykku.util.ErrorResponseBytes
 import com.example.mykku.util.RejectedAuthorization
@@ -103,11 +104,6 @@ class PreferenceNullElementControllerTest : BaseControllerTest() {
         jdbcTemplate.queryForList(kind.storedValuesSql, String::class.java, member.id).requireNoNulls()
 
     enum class Sender { VALID_TOKEN, NO_TOKEN }
-
-    enum class NullElementBody(val of: (PreferenceKind) -> String) {
-        NULL_ONLY({ """{"${it.bodyField}":[null]}""" }),
-        VALUE_AND_NULL({ """{"${it.bodyField}":["${it.first}",null]}""" })
-    }
 
     enum class NullWithUndefinedBody(val of: (PreferenceKind) -> String) {
         NULL_THEN_UNDEFINED({ """{"${it.bodyField}":[null,"${it.first.lowercase()}"]}""" }),

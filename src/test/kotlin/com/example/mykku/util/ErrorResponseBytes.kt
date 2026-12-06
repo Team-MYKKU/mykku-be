@@ -8,7 +8,8 @@ import java.nio.charset.StandardCharsets.UTF_8
 
 object ErrorResponseBytes {
 
-    fun of(errorCode: DomainErrorCode): String = """{"code":"${errorCode.code}","message":"${errorCode.message}"}"""
+    fun of(errorCode: DomainErrorCode): String =
+        Jackson2Mappers.PLAIN.writeValueAsString(mapOf("code" to errorCode.code, "message" to errorCode.message))
 
     fun assertExact(response: Response, errorCode: DomainErrorCode) {
         assertThat(response.statusCode).isEqualTo(errorCode.status.value())
