@@ -19,8 +19,7 @@ class AdminViewController(
     private val logger = LoggerFactory.getLogger(AdminViewController::class.java)
 
     @GetMapping("/login")
-    fun loginPage(model: Model): String {
-        model.addAttribute("title", "로그인")
+    fun loginPage(): String {
         return "admin/login"
     }
 
