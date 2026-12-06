@@ -125,6 +125,35 @@ class MemberRoleRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
+    @DisplayName("findHeldRoleIds 메서드 (OPS-10, 교차 리뷰 2)")
+    inner class FindHeldRoleIds {
+
+        @Test
+        @DisplayName("후보 칭호 중 그 회원이 가진 칭호의 id만 돌려주고 후보가 아닌 보유 칭호와 다른 회원의 칭호는 뺀다")
+        fun returnsOnlyHeldCandidates() {
+            val (held, missing, other) = listOf("held_role", "missing_role", "other_role").map { createAndSaveRole(it) }
+            val member = createAndSaveMember(memberId = "held_m1", email = "held_m1@test.com", socialId = "held_s1")
+            val stranger = createAndSaveMember(memberId = "held_m2", email = "held_m2@test.com", socialId = "held_s2")
+            listOf(held, other).forEach { memberRoleRepository.saveIfAbsent(member.id, RoleId(it.id!!)) }
+            memberRoleRepository.saveIfAbsent(stranger.id, RoleId(missing.id!!))
+
+            val heldIds = memberRoleRepository.findHeldRoleIds(member.id, listOf(held, missing).map { RoleId(it.id!!) })
+
+            assertThat(heldIds).containsExactly(RoleId(held.id!!))
+        }
+
+        @Test
+        @DisplayName("후보가 없으면 빈 집합을 돌려준다")
+        fun returnsEmptyForNoCandidates() {
+            val role = createAndSaveRole(name = "only_role")
+            val member = createAndSaveMember(memberId = "held_m3", email = "held_m3@test.com", socialId = "held_s3")
+            memberRoleRepository.saveIfAbsent(member.id, RoleId(role.id!!))
+
+            assertThat(memberRoleRepository.findHeldRoleIds(member.id, emptyList())).isEmpty()
+        }
+    }
+
+    @Nested
     @DisplayName("findByMemberIdWithRole 메서드")
     inner class FindByMemberIdWithRole {
 

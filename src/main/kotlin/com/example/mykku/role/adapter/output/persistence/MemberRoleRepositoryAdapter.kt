@@ -43,6 +43,12 @@ class MemberRoleRepositoryAdapter(
         return jpaRepository.findByMemberId(memberId).map { it.toDomain() }
     }
 
+    override fun findHeldRoleIds(memberId: Long, roleIds: Collection<RoleId>): Set<RoleId> {
+        if (roleIds.isEmpty()) return emptySet()
+        return jpaRepository.findRoleIdsByMemberIdAndRoleIdIn(memberId, roleIds.map { it.value })
+            .mapTo(mutableSetOf()) { RoleId.of(it) }
+    }
+
     override fun findByMemberIdWithRole(memberId: Long): List<MemberRoleWithRole> {
         return jpaRepository.findByMemberIdWithRole(memberId).map { entity ->
             MemberRoleWithRole(

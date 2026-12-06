@@ -31,13 +31,17 @@ class AwardTitlesService(
         val reached = TitleThreshold.forActivity(activityType).filter { it.threshold <= newCount }
         if (reached.isEmpty()) return
 
-        val rolesByName = roleRepository.findByNames(reached.map { it.roleName }).associateBy { it.name }
-        val heldRoleIds = memberRoleRepository.findByMemberId(memberId).map { it.roleId }.toSet()
-        reached.forEach { awardIfMissing(memberId, rolesByName[it.roleName], it.roleName, heldRoleIds) }
+        val candidates = candidateRoles(reached.map { it.roleName })
+        val heldRoleIds = memberRoleRepository.findHeldRoleIds(memberId, candidates.mapNotNull { it.second?.id })
+        candidates.forEach { (roleName, role) -> awardIfMissing(memberId, role, roleName, heldRoleIds) }
     }
 
-    private fun awardIfMissing(memberId: Long, matched: Role?, roleName: String, heldRoleIds: Set<RoleId>) {
-        val role = matched ?: roleRepository.findByName(roleName)
+    private fun candidateRoles(roleNames: List<String>): List<Pair<String, Role?>> {
+        val rolesByName = roleRepository.findByNames(roleNames).associateBy { it.name }
+        return roleNames.map { it to (rolesByName[it] ?: roleRepository.findByName(it)) }
+    }
+
+    private fun awardIfMissing(memberId: Long, role: Role?, roleName: String, heldRoleIds: Set<RoleId>) {
         if (role == null) {
             log.warn("칭호 role을 찾을 수 없습니다: {}", roleName)
             return

@@ -5,13 +5,17 @@ import com.example.mykku.achievement.adapter.output.persistence.repository.Membe
 import com.example.mykku.achievement.application.port.input.AwardTitlesUseCase
 import com.example.mykku.achievement.domain.TitleThreshold
 import com.example.mykku.achievement.domain.vo.ActivityType
+import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
+import com.example.mykku.role.application.dto.AcquireRoleCommand
+import com.example.mykku.role.application.port.input.AcquireRoleUseCase
 import com.example.mykku.role.application.port.output.MemberRoleRepository
 import jakarta.persistence.EntityManagerFactory
 import org.assertj.core.api.Assertions.assertThat
 import org.hibernate.SessionFactory
+import org.hibernate.stat.Statistics
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -29,6 +33,9 @@ class AwardTitlesServiceTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var memberRepository: MemberRepository
+
+    @Autowired
+    private lateinit var acquireRoleUseCase: AcquireRoleUseCase
 
     @Autowired
     private lateinit var memberActivityCountJpaRepository: MemberActivityCountJpaRepository
@@ -191,6 +198,47 @@ class AwardTitlesServiceTest : BaseControllerTest() {
         assertThat(earnedTitleNames(member.id)).containsExactlyInAnyOrder("초보 오타쿠", "중수 오타쿠")
     }
 
+    @Test
+    @DisplayName(
+        "어드민이 준 무관한 칭호가 많아도 세 칭호를 가진 회원의 활동 한 번은 SQL 수·읽는 행 수·읽는 엔티티 수가 " +
+            "무관한 칭호가 없는 회원과 같고 칭호 행을 새로 쓰지 않는다 (OPS-10, 교차 리뷰 2)"
+    )
+    fun heldTitleLookupIsBoundedByCandidateTitles() {
+        FAN_NOTE_TITLES.forEach { seedRole(it.roleName) }
+        val unrelated = (1..UNRELATED).map { seedRole("어드민 칭호 $it") }
+        val plain = memberHoldingFanNoteTitles("award_plain")
+        val decorated = memberHoldingFanNoteTitles("award_decorated")
+        unrelated.forEach { acquireRoleUseCase.acquireRole(AcquireRoleCommand(decorated.id, it.id!!)) }
+        val decoratedRows = memberRoleRows(decorated.id)
+
+        val plainWork = measure { awardTitlesUseCase.handleActivity(plain.id, ActivityType.FANNOTE_VIEW) }
+        val decoratedWork = measure { awardTitlesUseCase.handleActivity(decorated.id, ActivityType.FANNOTE_VIEW) }
+
+        assertThat(decoratedWork).isEqualTo(plainWork)
+        assertThat(memberRoleRows(decorated.id)).isEqualTo(decoratedRows).hasSize(FAN_NOTE_TITLES.size + UNRELATED)
+    }
+
+    private fun memberHoldingFanNoteTitles(socialId: String): MemberJpaEntity {
+        val member = createAndSaveMember(memberId = socialId, email = "$socialId@test.com", socialId = socialId)
+        repeat(FAN_NOTE_TITLES.maxOf { it.threshold }.toInt()) {
+            awardTitlesUseCase.handleActivity(member.id, ActivityType.FANNOTE_VIEW)
+        }
+        return member
+    }
+
+    private fun measure(action: () -> Unit): QueryWork {
+        val statistics = entityManagerFactory.unwrap(SessionFactory::class.java).statistics
+        val wasEnabled = statistics.isStatisticsEnabled
+        statistics.isStatisticsEnabled = true
+        val before = QueryWork.of(statistics)
+        try {
+            action()
+        } finally {
+            statistics.isStatisticsEnabled = wasEnabled
+        }
+        return QueryWork.of(statistics) - before
+    }
+
     private fun memberRoleRows(memberId: Long): List<MemberRoleRow> = jdbcTemplate.query(
         "SELECT id, role_id, updated_at FROM member_role WHERE member_id = ? ORDER BY id",
         { rs, _ -> MemberRoleRow(rs.getLong("id"), rs.getLong("role_id"), rs.getObject(UPDATED_AT, TIME)) },
@@ -211,8 +259,28 @@ class AwardTitlesServiceTest : BaseControllerTest() {
 
     private data class MemberRoleRow(val id: Long, val roleId: Long, val updatedAt: LocalDateTime)
 
+    private data class QueryWork(val statements: Long, val entityLoads: Long, val rowsReturned: Long) {
+
+        operator fun minus(before: QueryWork): QueryWork =
+            QueryWork(
+                statements - before.statements,
+                entityLoads - before.entityLoads,
+                rowsReturned - before.rowsReturned
+            )
+
+        companion object {
+            fun of(statistics: Statistics): QueryWork = QueryWork(
+                statements = statistics.prepareStatementCount,
+                entityLoads = statistics.entityLoadCount,
+                rowsReturned = statistics.queries.sumOf { statistics.getQueryStatistics(it).executionRowCount }
+            )
+        }
+    }
+
     private companion object {
         const val UPDATED_AT = "updated_at"
+        const val UNRELATED = 10
         val TIME = LocalDateTime::class.java
+        val FAN_NOTE_TITLES = TitleThreshold.forActivity(ActivityType.FANNOTE_VIEW)
     }
 }
