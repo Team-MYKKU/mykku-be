@@ -148,6 +148,21 @@ class ActivityEventListenerTest {
         }
     }
 
+    @Test
+    @DisplayName("BUG-05: 포화로 거부된 활동은 MDC 래퍼에 감싸여 거부돼도 ERROR 한 줄에 그 활동의 memberId·activityType이 남는다")
+    fun rejectedActivityLogNamesMemberAndActivityType() {
+        contextRunner.run { context ->
+            val accepted = awards.expect(QUEUED + 1)
+
+            val errors = whileSaturated(listener(context)) { errorsWhileHandling(listener(context), DISCARDED) }
+
+            assertThat(accepted.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)).isTrue()
+            ExecutorDrain.await(titleAwardExecutor(context), TIMEOUT)
+            assertThat(errors).containsExactly("$SATURATED_PREFIX, memberId=502, activityType=FANNOTE_VIEW")
+            assertThat(awards.handled.map { it.event.memberId }).doesNotContain(DISCARDED.memberId)
+        }
+    }
+
     private fun <T> whileSaturated(listener: ActivityEventListener, action: () -> T): T =
         whileBlocked(BLOCKER.memberId) {
             listener.handleActivityEvent(BLOCKER)
