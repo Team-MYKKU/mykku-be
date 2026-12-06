@@ -30,7 +30,7 @@ class FeedUpdateCurrentBehaviorControllerTest : BaseControllerTest() {
     @ParameterizedTest(name = "{displayName} [{0}]")
     @MethodSource("ignoredBoardIds")
     @DisplayName(
-        "현재 동작: boardId가 다른 게시판·없는 게시판·0·음수·생략·null·숫자 문자열·빈 문자열이어도 200이고 " +
+        "현재 동작: boardId가 다른 게시판·없는 게시판·0·음수·Long 최댓값·생략·null·숫자 문자열·빈 문자열이어도 200이고 " +
             "응답 바이트가 같으며 저장된 게시판이 그대로다"
     )
     fun `현재 동작 - boardId는 값과 관계없이 저장과 응답에 반영되지 않는다`(case: String, boardIdJson: String?) {
