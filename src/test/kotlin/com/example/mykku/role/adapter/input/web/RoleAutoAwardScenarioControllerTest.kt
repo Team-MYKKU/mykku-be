@@ -10,6 +10,7 @@ import com.example.mykku.fannote.adapter.output.persistence.entity.FanNoteJpaEnt
 import com.example.mykku.fannote.adapter.output.persistence.repository.FanNoteJpaRepository
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
+import com.example.mykku.util.Jackson2Mappers
 import com.example.mykku.util.LogCapture
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
@@ -22,11 +23,13 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
+import tools.jackson.databind.node.ObjectNode
 import java.time.LocalDate
 
 @DisplayName(
     "칭호 자동 부여 시나리오 - 현재 동작: member_role의 (member_id, role_id)·checked_at null 여부·member.role_id와 " +
-        "/roles/me·/me/new·어드민 부여 응답(member_role id는 값이 아니라 상대 순서로), 대표 칭호 변경 (OPS-10 고정)"
+        "/roles/me(순서를 정하지 않으므로 항목을 member_role id 순으로 맞춰)·/me/new(획득 순서 그대로)·어드민 부여 응답" +
+        "(member_role id는 값이 아니라 상대 순서로), 대표 칭호 변경 (OPS-10 고정)"
 )
 class RoleAutoAwardScenarioControllerTest : BaseControllerTest() {
 
@@ -229,7 +232,15 @@ class RoleAutoAwardScenarioControllerTest : BaseControllerTest() {
 
     private fun myRolesResponse(): Response = authorized().get("/api/v1/roles/me")
 
-    private fun myRoles(): String = jsonBody(myRolesResponse())
+    private fun myRoles(): String = itemsInMemberRoleIdOrder(jsonBody(myRolesResponse()))
+
+    private fun itemsInMemberRoleIdOrder(body: String): String {
+        val tree = Jackson2Mappers.PLAIN.readTree(body) as ObjectNode
+        assertThat(tree.toString()).isEqualTo(body)
+        val items = tree.path("data").values().sortedBy { it.path("id").asLong() }
+        tree.replace("data", tree.arrayNode().addAll(items))
+        return tree.toString()
+    }
 
     private fun newRoles(): String = jsonBody(authorized().get("/api/v1/roles/me/new"))
 
