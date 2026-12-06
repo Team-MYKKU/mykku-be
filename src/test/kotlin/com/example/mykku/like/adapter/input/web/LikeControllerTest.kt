@@ -10,6 +10,7 @@ import com.example.mykku.member.domain.vo.SocialProvider
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import io.restassured.response.ValidatableResponse
+import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.DisplayName
@@ -43,6 +44,20 @@ class LikeControllerTest : BaseControllerTest() {
             .body("data.content.id", contains(freeLike.id!!.toInt(), qnaLike.id!!.toInt(), infoLike.id!!.toInt()))
             .body("data.content.logo", contains("free.png", "qna.png", "info.png"))
             .body("data.totalElements", equalTo(3))
+    }
+
+    @Test
+    @DisplayName("게시판 좋아요 목록 조회 - 현재 동작: 항목은 즐겨찾기 레코드 id·title·logo뿐이고 게시판 ID(boardId) 필드는 없다")
+    fun `getLikedBoards - 현재 동작 목록 항목에 boardId 필드가 없다`() {
+        val requester = createAndSaveMember(memberId = "likeowner", email = "owner@example.com", socialId = "owner")
+        val (free, info) = BOARDS.take(2).map { (title, logo) -> createAndSaveBoard(title, logo) }
+        saveLikes(requester, listOf(info to 1L, free to 2L))
+
+        val response = requestLikedBoards(requester.id).statusCode(200).extract()
+
+        val itemKeys = response.jsonPath().getList<Map<String, Any>>("data.content").map { it.keys.toList() }
+        assertThat(itemKeys).containsExactly(ITEM_KEYS, ITEM_KEYS)
+        assertThat(response.asString()).doesNotContain("boardId")
     }
 
     private fun saveLikes(
@@ -124,6 +139,7 @@ class LikeControllerTest : BaseControllerTest() {
     private companion object {
         val BASE_TIME: LocalDateTime = LocalDateTime.of(2026, 1, 1, 9, 0)
         const val UPDATE_LIKE_BOARD_CREATED_AT = "UPDATE like_board SET created_at = ? WHERE id = ?"
+        val ITEM_KEYS = listOf("id", "title", "logo")
         val BOARDS = listOf(
             "자유게시판" to "free.png",
             "정보게시판" to "info.png",
