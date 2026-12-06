@@ -23,8 +23,9 @@ class AdminCspNonceTest {
     @DisplayName("부를 때마다 다른 값을 낸다 (SEC-16)")
     fun `next - 부를 때마다 새 값`() {
         val values = (1..2000).map { nonce.next() }
+        val decodedBytes = values.flatMap { Base64.getUrlDecoder().decode(it).toList() }
 
         assertThat(values).doesNotHaveDuplicates()
-        assertThat(values.map { Base64.getUrlDecoder().decode(it).toList() }.flatten().distinct()).hasSizeGreaterThan(200)
+        assertThat(decodedBytes.distinct()).hasSizeGreaterThan(200)
     }
 }
