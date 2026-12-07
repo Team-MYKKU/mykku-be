@@ -139,8 +139,8 @@ abstract class BaseAdminScreenTest : BaseControllerTest() {
         const val HTML_UTF8 = "text/html;charset=UTF-8"
         private const val LAYOUT_PREFIX = "admin/layout/"
         private const val THUMBNAIL = "https://example.com/thumbnail.jpg"
-        private val STARTED_AT: LocalDateTime = LocalDateTime.of(2026, 12, 1, 0, 0)
-        private val EXPIRED_AT: LocalDateTime = LocalDateTime.of(2026, 12, 15, 0, 0)
+        private val STARTED_AT: LocalDateTime = LocalDateTime.of(2026, 11, 1, 0, 0)
+        private val EXPIRED_AT: LocalDateTime = LocalDateTime.of(2026, 11, 15, 0, 0)
         private val PATH_VARIABLE = Regex("\\{(\\w+)}")
         val SCREEN_PATHS: Map<String, String> = mapOf(
             "admin/login" to "/admin/login",
