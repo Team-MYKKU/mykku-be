@@ -95,7 +95,8 @@ class AdminEventEntrantViewControllerTest : BaseControllerTest() {
         assertThat(rowIds(first)).containsExactlyElementsOf(entryIds.take(2))
         assertThat(first).contains("id=\"entrant-pagination\"", "1 / 3 페이지")
             .contains("href=\"/admin/event/${event.id}/entrants?page=1&amp;size=2\"")
-        assertThat(pageItemState(first, "이전")).isEqualTo("page-item disabled")
+        assertThat(pageItemState(first, "이전", DISABLED_LINK)).isEqualTo("page-item disabled")
+        assertThat(first).doesNotContainPattern("<a class=\"page-link\"$LINK>이전</a>")
         assertThat(rowIds(last)).containsExactlyElementsOf(entryIds.takeLast(2))
         assertThat(rowOf(last, 0)).contains(">5</td>")
         assertThat(last).contains("3 / 3 페이지", "총 6건")
@@ -171,8 +172,8 @@ class AdminEventEntrantViewControllerTest : BaseControllerTest() {
             .`when`().get("/admin/event/{eventId}/entrants", eventId).then()
     }
 
-    private fun pageItemState(html: String, label: String): String {
-        val item = Regex("<li class=\"([^\"]+)\">\\s*<a class=\"page-link\"\\s+href=\"[^\"]*\">$label</a>")
+    private fun pageItemState(html: String, label: String, link: String = LINK): String {
+        val item = Regex("<li class=\"([^\"]+)\">\\s*<a class=\"page-link\"$link>$label</a>")
         return requireNotNull(item.find(html)) { "$label 링크가 없다" }.groupValues[1]
     }
 
@@ -227,6 +228,8 @@ class AdminEventEntrantViewControllerTest : BaseControllerTest() {
     }
 
     companion object {
+        private const val LINK = "\\s+href=\"[^\"]*\""
+        private const val DISABLED_LINK = " aria-disabled=\"true\""
         private val ENTERED_AT: LocalDateTime = LocalDateTime.of(2026, 12, 8, 10, 0, 0, 123_456_000)
     }
 }
