@@ -280,7 +280,8 @@ class RoleDocumentTest : BaseDocumentTest() {
         private const val MEMBER_ROLE_ID_DESCRIPTION =
             "보유 칭호 ID (회원-칭호 매핑 ID). 대표 칭호 변경 API의 `memberRoleId` 로 사용"
         private const val ROLE_DESCRIPTION_DESCRIPTION =
-            "칭호 설명. 자동 부여 칭호는 획득 조건 안내 문구 (예: `게시글 1회 업로드`). 설명 없이 등록된 칭호는 null"
+            "칭호 설명. 자동 부여 칭호는 기본으로 획득 조건 안내 문구 (예: `게시글 1회 업로드`). 설명 없이 등록된 칭호는 null. " +
+                "운영자가 관리하는 표시 문구라 실제 획득 조건과 다를 수 있으며, 부여 기준은 문서의 자동 부여 기준 표가 기준"
         private const val IS_REPRESENTATIVE_DESCRIPTION =
             "현재 대표 칭호인지 여부. 대표 칭호는 최대 1개이며, 대표 칭호가 없는 회원은 모두 false"
     }

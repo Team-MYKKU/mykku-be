@@ -75,7 +75,11 @@ class MemberEventDocumentTest : BaseDocumentTest() {
                         .responseBodyField(
                             fieldWithPath("message").type(JsonFieldType.STRING).description("응답 메시지"),
                             fieldWithPath("data").type(JsonFieldType.OBJECT).description("응답 데이터"),
-                            fieldWithPath("data.content[]").type(JsonFieldType.ARRAY).description("이벤트 목록"),
+                            fieldWithPath("data.content[]").type(JsonFieldType.ARRAY)
+                                .description(
+                                    "이벤트 목록 (지금은 관리자가 당첨자로 지정할 때만 참여 기록이 생김, " +
+                                        "참여 기록 생성 시각 최신순)"
+                                ),
                             fieldWithPath("data.content[].id").type(JsonFieldType.NUMBER).description("이벤트 ID"),
                             fieldWithPath("data.content[].title").type(JsonFieldType.STRING).description("이벤트 제목"),
                             fieldWithPath("data.content[].startedAt").type(JsonFieldType.STRING)
@@ -91,7 +95,10 @@ class MemberEventDocumentTest : BaseDocumentTest() {
                                         "startedAt 이전인 시작 전 이벤트도 ACTIVE, " +
                                         "EXPIRED: 현재 시각이 expiredAt 이후(같은 시각 포함)이고 아직 당첨자 미선정, " +
                                         "WINNER_SELECTED: 당첨자 선정 완료). " +
-                                        "이 API에서는 WINNER_SELECTING, ALL은 반환되지 않음"
+                                        "이 API에서는 WINNER_SELECTING, ALL은 반환되지 않음. " +
+                                        "지금 API로 만들어지는 참여 기록(관리자의 당첨자 지정)은 항상 WINNER_SELECTED이며, " +
+                                        "ACTIVE·EXPIRED는 당첨자 지정을 거치지 않은 참여 기록(이벤트가 아직 WINNER_SELECTED가 아님)의 " +
+                                        "값으로, 예전에 앱 밖에서 직접 넣은 참여 기록이 남은 회원에게 나올 수 있음"
                                 ),
                             fieldWithPath("data.content[].thumbnailUrl").type(JsonFieldType.STRING)
                                 .description("이벤트 썸네일 이미지 URL (항상 존재)"),
@@ -100,8 +107,12 @@ class MemberEventDocumentTest : BaseDocumentTest() {
                                     "당첨 상태 (WON: 본인이 당첨자로 선정됨, " +
                                         "LOST: 당첨자 선정이 끝났지만 본인은 미당첨, " +
                                         "PENDING: 아직 당첨자가 선정되지 않음). " +
-                                        "status가 WINNER_SELECTED일 때만 WON 또는 LOST이며 " +
-                                        "ACTIVE·EXPIRED이면 항상 PENDING. 당첨자 발표 공지글 게시 여부와는 무관"
+                                        "본인 당첨 기록이 있으면 status와 관계없이 WON, 없으면 status가 WINNER_SELECTED일 때 " +
+                                        "LOST, 그 밖이면 PENDING. 당첨자 발표 공지글 게시 여부와는 무관. " +
+                                        "지금 API로 만들어지는 참여 기록은 항상 WON이며, 당첨자를 다시 지정할 때 빠지면 " +
+                                        "LOST로 바뀌지 않고 항목이 목록에서 사라짐. " +
+                                        "LOST·PENDING은 당첨 기록 없이 참여 기록만 있을 때의 값으로, " +
+                                        "예전에 앱 밖에서 직접 넣은 참여 기록이 남은 회원에게 나올 수 있음"
                                 ),
                             fieldWithPath("data.page").type(JsonFieldType.NUMBER).description("현재 페이지 번호"),
                             fieldWithPath("data.size").type(JsonFieldType.NUMBER).description("페이지 크기"),

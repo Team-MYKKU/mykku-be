@@ -1,6 +1,7 @@
 package com.example.mykku.member.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
+import com.example.mykku.common.domain.PasswordPolicy
 import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.DocumentFixtureTime
 import com.example.mykku.docs.RestDocumentationResponse
@@ -38,6 +39,8 @@ import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+
+private val SPECIAL_CHARACTERS = PasswordPolicy.SPECIAL_CHARACTERS.toList().joinToString(" ")
 
 class MemberDocumentTest : BaseDocumentTest() {
 
@@ -102,8 +105,8 @@ class MemberDocumentTest : BaseDocumentTest() {
                     .description("현재 비밀번호 (빈 값이면 400 C101)"),
                 fieldWithPath("newPassword").type(JsonFieldType.STRING)
                     .description(
-                        "새 비밀번호 (8자 이상, 영문·숫자·특수문자를 각각 1개 이상 포함. " +
-                            "사용 가능한 문자는 영문 대소문자, 숫자, 특수문자 @ \$ ! % * # ? & 뿐이며 " +
+                        "새 비밀번호 (${PasswordPolicy.MIN_LENGTH}자 이상, 영문·숫자·특수문자를 각각 1개 이상 포함. " +
+                            "사용 가능한 문자는 영문 대소문자, 숫자, 특수문자 $SPECIAL_CHARACTERS 뿐이며 " +
                             "그 외 문자(공백, 하이픈, 마침표, 한글 등)가 하나라도 있으면 400 C101). " +
                             "길이 상한 검증은 없으며 72자를 넘으면 400이 아닌 500 C402가 반환됨"
                     )
@@ -214,7 +217,11 @@ class MemberDocumentTest : BaseDocumentTest() {
                 fieldWithPath("nickname").type(JsonFieldType.STRING)
                     .description(
                         "새 닉네임 (최대 10자, 한글 완성형·영문·숫자·공백만 허용). 생략하거나 null이면 변경하지 않음. " +
-                            "10자 초과는 400 C101, 허용 외 문자·빈 문자열은 MB102, 다른 회원이 사용 중이면 MB301"
+                            "10자 초과는 400 C101. 중복 검사(MB301)가 형식 검사(MB102)보다 먼저이고 DB 콜레이션으로 " +
+                            "비교하므로, 다른 회원 닉네임과 DB에서 같은 값(콜레이션에 따라 영문 대소문자만 다르거나 " +
+                            "일반 공백 자리에 전각 공백·NBSP를 넣은 값 등)이면 형식과 관계없이 MB301. 중복이 아니면 허용 외 문자" +
+                            "(전각 공백·NBSP 포함)·빈 문자열은 MB102이고, 허용 공백(스페이스·탭·LF·CR·수직 탭·폼 피드)만으로 " +
+                            "된 닉네임도 그대로 저장됨"
                     ).optional(),
                 fieldWithPath("profileImage").type(JsonFieldType.STRING)
                     .description(
@@ -352,7 +359,12 @@ class MemberDocumentTest : BaseDocumentTest() {
                 "request" to listOf(
                     fieldWithPath("nickname").type(JsonFieldType.STRING)
                         .description(
-                            "새 닉네임 (최대 10자, 한글 완성형·영문·숫자·공백만 허용). 생략하거나 null이면 변경하지 않음"
+                            "새 닉네임 (최대 10자, 한글 완성형·영문·숫자·공백만 허용). 생략하거나 null이면 변경하지 않음. " +
+                                "중복 검사(MB301, DB 콜레이션 비교)가 형식 검사(MB102)보다 먼저라 다른 회원 닉네임과 " +
+                                "DB에서 같은 값(콜레이션에 따라 일반 공백 자리에 전각 공백·NBSP를 넣은 값 등)이면 MB301. " +
+                                "중복이 아니면 " +
+                                "허용 공백(스페이스·탭·LF·CR·수직 탭·폼 피드)만으로 된 닉네임도 그대로 저장되고 " +
+                                "전각 공백·NBSP는 허용 외 문자"
                         ).optional(),
                     fieldWithPath("profileImage").type(JsonFieldType.STRING)
                         .description(
@@ -495,6 +507,7 @@ class MemberDocumentTest : BaseDocumentTest() {
                 fieldWithPath("nickname").type(JsonFieldType.STRING)
                     .description(
                         "닉네임 (한글 완성형·영문·숫자·공백만, 최대 10자, 빈 값·공백만 불가). " +
+                            "허용 공백은 스페이스·탭·LF·CR·수직 탭·폼 피드이며 전각 공백·NBSP는 허용 외 문자. " +
                             "형식 오류는 400 C101. 다른 회원과 중복 검사하지 않음"
                     )
             ),

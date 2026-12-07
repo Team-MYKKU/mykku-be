@@ -14,6 +14,14 @@ interface BlockFilterUseCase {
         contentExtractors: List<(T) -> String?>
     ): List<T>
 
+    fun <T> filterContent(
+        items: List<T>,
+        memberId: Long?,
+        hiddenMemberIds: Set<Long>,
+        memberIdExtractor: (T) -> Long?,
+        contentExtractors: List<(T) -> String?>
+    ): List<T>
+
     fun <T> filterByBlockedMembers(
         items: List<T>,
         memberId: Long?,

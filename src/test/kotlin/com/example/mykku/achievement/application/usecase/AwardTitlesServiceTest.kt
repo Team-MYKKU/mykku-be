@@ -3,15 +3,23 @@ package com.example.mykku.achievement.application.usecase
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.achievement.adapter.output.persistence.repository.MemberActivityCountJpaRepository
 import com.example.mykku.achievement.application.port.input.AwardTitlesUseCase
+import com.example.mykku.achievement.domain.TitleThreshold
 import com.example.mykku.achievement.domain.vo.ActivityType
+import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
+import com.example.mykku.role.application.dto.AcquireRoleCommand
+import com.example.mykku.role.application.port.input.AcquireRoleUseCase
 import com.example.mykku.role.application.port.output.MemberRoleRepository
+import com.example.mykku.util.HibernateStatisticsDelta
+import jakarta.persistence.EntityManagerFactory
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.JdbcTemplate
+import java.time.LocalDateTime
 
 @DisplayName("AwardTitlesService 통합 테스트")
 class AwardTitlesServiceTest : BaseControllerTest() {
@@ -26,7 +34,16 @@ class AwardTitlesServiceTest : BaseControllerTest() {
     private lateinit var memberRepository: MemberRepository
 
     @Autowired
+    private lateinit var acquireRoleUseCase: AcquireRoleUseCase
+
+    @Autowired
     private lateinit var memberActivityCountJpaRepository: MemberActivityCountJpaRepository
+
+    @Autowired
+    private lateinit var entityManagerFactory: EntityManagerFactory
+
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
 
     private fun seedRole(name: String): RoleJpaEntity {
         return roleJpaRepository.save(RoleJpaEntity(name = name, description = name))
@@ -144,5 +161,88 @@ class AwardTitlesServiceTest : BaseControllerTest() {
         val awarded = memberRoleRepository.findUncheckedByMemberIdWithRole(member.id).map { it.role.name }
         assertThat(awarded).containsExactly("이 몸 등장", "영역전개")
         assertThat(memberRepository.findById(MemberPk.of(member.id))!!.roleId).isEqualTo(feedFirst.id)
+    }
+
+    @Test
+    @DisplayName(
+        "세 칭호와 다른 활동 칭호('첫 만남', 지연 프록시로 남는 role)를 가진 회원의 활동은 SQL 4개(집계 upsert·조회, " +
+            "칭호 이름 IN 조회, 보유 칭호 조회) 이하로 끝나고 보유 칭호 행을 다시 쓰지 않는다 (OPS-10)"
+    )
+    fun activityWithAllTitlesHeldDoesNotRewriteHeldTitles() {
+        TitleThreshold.forActivity(ActivityType.FANNOTE_VIEW).forEach { seedRole(it.roleName) }
+        seedRole(TitleThreshold.FIRST_MEETING.roleName)
+        val member = createAndSaveMember(email = "award_held@test.com", socialId = "award_held")
+        awardTitlesUseCase.handleActivity(member.id, ActivityType.FIRST_LOGIN)
+        repeat(30) { awardTitlesUseCase.handleActivity(member.id, ActivityType.FANNOTE_VIEW) }
+        val heldBefore = memberRoleRows(member.id)
+
+        val statements = countStatements { awardTitlesUseCase.handleActivity(member.id, ActivityType.FANNOTE_VIEW) }
+
+        assertThat(statements).isLessThanOrEqualTo(4L)
+        assertThat(memberRoleRows(member.id)).hasSize(4).isEqualTo(heldBefore)
+        assertThat(activityCount(member.id, ActivityType.FANNOTE_VIEW)).isEqualTo(31L)
+    }
+
+    @Test
+    @DisplayName("다음 임계값을 넘긴 활동은 새 칭호 행만 쓰고 이미 가진 칭호 행은 그대로 둔다 (OPS-10)")
+    fun crossingNextThresholdWritesOnlyNewTitle() {
+        TitleThreshold.forActivity(ActivityType.FANNOTE_VIEW).forEach { seedRole(it.roleName) }
+        val member = createAndSaveMember(email = "award_cross@test.com", socialId = "award_cross")
+        repeat(14) { awardTitlesUseCase.handleActivity(member.id, ActivityType.FANNOTE_VIEW) }
+        val heldBefore = memberRoleRows(member.id)
+
+        awardTitlesUseCase.handleActivity(member.id, ActivityType.FANNOTE_VIEW)
+
+        assertThat(memberRoleRows(member.id).take(1)).hasSize(1).isEqualTo(heldBefore)
+        assertThat(earnedTitleNames(member.id)).containsExactlyInAnyOrder("초보 오타쿠", "중수 오타쿠")
+    }
+
+    @Test
+    @DisplayName(
+        "어드민이 준 무관한 칭호가 많아도 세 칭호를 가진 회원의 활동 한 번은 SQL 수·읽는 행 수·읽는 엔티티 수가 " +
+            "무관한 칭호가 없는 회원과 같고 칭호 행을 새로 쓰지 않는다 (OPS-10, 교차 리뷰 2)"
+    )
+    fun heldTitleLookupIsBoundedByCandidateTitles() {
+        FAN_NOTE_TITLES.forEach { seedRole(it.roleName) }
+        val unrelated = (1..UNRELATED).map { seedRole("어드민 칭호 $it") }
+        val plain = memberHoldingFanNoteTitles("award_plain")
+        val decorated = memberHoldingFanNoteTitles("award_decorated")
+        unrelated.forEach { acquireRoleUseCase.acquireRole(AcquireRoleCommand(decorated.id, it.id!!)) }
+        val decoratedRows = memberRoleRows(decorated.id)
+
+        val plainWork = measure { awardTitlesUseCase.handleActivity(plain.id, ActivityType.FANNOTE_VIEW) }
+        val decoratedWork = measure { awardTitlesUseCase.handleActivity(decorated.id, ActivityType.FANNOTE_VIEW) }
+
+        assertThat(decoratedWork).isEqualTo(plainWork)
+        assertThat(memberRoleRows(decorated.id)).isEqualTo(decoratedRows).hasSize(FAN_NOTE_TITLES.size + UNRELATED)
+    }
+
+    private fun memberHoldingFanNoteTitles(socialId: String): MemberJpaEntity {
+        val member = createAndSaveMember(memberId = socialId, email = "$socialId@test.com", socialId = socialId)
+        repeat(FAN_NOTE_TITLES.maxOf { it.threshold }.toInt()) {
+            awardTitlesUseCase.handleActivity(member.id, ActivityType.FANNOTE_VIEW)
+        }
+        return member
+    }
+
+    private fun memberRoleRows(memberId: Long): List<MemberRoleRow> = jdbcTemplate.query(
+        "SELECT id, role_id, updated_at FROM member_role WHERE member_id = ? ORDER BY id",
+        { rs, _ -> MemberRoleRow(rs.getLong("id"), rs.getLong("role_id"), rs.getObject(UPDATED_AT, TIME)) },
+        memberId
+    )
+
+    private fun countStatements(action: () -> Unit): Long =
+        HibernateStatisticsDelta(entityManagerFactory).statements(action)
+
+    private fun measure(action: () -> Unit): HibernateStatisticsDelta.Work =
+        HibernateStatisticsDelta(entityManagerFactory).work(action)
+
+    private data class MemberRoleRow(val id: Long, val roleId: Long, val updatedAt: LocalDateTime)
+
+    private companion object {
+        const val UPDATED_AT = "updated_at"
+        const val UNRELATED = 10
+        val TIME = LocalDateTime::class.java
+        val FAN_NOTE_TITLES = TitleThreshold.forActivity(ActivityType.FANNOTE_VIEW)
     }
 }

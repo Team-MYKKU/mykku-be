@@ -2,6 +2,7 @@ package com.example.mykku.admin.service
 
 import com.example.mykku.admin.dto.fannote.FanNoteCreateRequest
 import com.example.mykku.admin.dto.fannote.FanNoteUpdateRequest
+import com.example.mykku.common.util.blankToNull
 import com.example.mykku.fannote.adapter.input.web.FanNoteDetailResponse
 import com.example.mykku.fannote.adapter.input.web.FanNoteListResponse
 import com.example.mykku.fannote.application.dto.CreateFanNoteCommand
@@ -77,8 +78,8 @@ class AdminFanNoteService(
         return UpdateFanNoteCommand(
             fanNoteId = id,
             title = request.title,
-            subtitle = request.subtitle?.takeIf { it.isNotBlank() },
-            content = request.content?.takeIf { it.isNotBlank() },
+            subtitle = request.subtitle.blankToNull(),
+            content = request.content.blankToNull(),
             productionDate = request.productionDate,
             newCoverImageUrl = upload.coverImageUrl,
             removeCoverImage = request.removeCoverImage,

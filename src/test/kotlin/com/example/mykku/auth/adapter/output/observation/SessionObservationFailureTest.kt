@@ -7,6 +7,7 @@ import com.example.mykku.common.observation.SessionObservationTestSupport
 import com.example.mykku.common.redis.LimitRedisClient
 import com.example.mykku.config.AuthObservationAsyncConfig
 import com.example.mykku.email.adapter.input.web.EmailAuthApi
+import com.example.mykku.util.ExecutorDrain
 import com.example.mykku.util.LogCapture
 import com.example.mykku.util.SilentTcpServer
 import com.example.mykku.util.UnavailableRedis
@@ -71,8 +72,7 @@ class SessionObservationFailureTest : SessionObservationTestSupport() {
             assertThat(discards).hasSize(SUBMISSIONS).allSatisfy { assertThat(it).contains("버립니다") }
             assertThat(spring).isEmpty()
         } finally {
-            release.countDown()
-            saturated.shutdown()
+            ExecutorDrain.releaseAndShutdown(saturated, release, Duration.ofSeconds(GATE_SECONDS))
         }
         assertThat(observationKeys()).isEmpty()
     }

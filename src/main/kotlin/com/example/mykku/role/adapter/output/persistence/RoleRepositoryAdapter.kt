@@ -38,6 +38,11 @@ class RoleRepositoryAdapter(
         return jpaRepository.findByName(name)?.toDomain()
     }
 
+    override fun findByNames(names: Collection<String>): List<Role> {
+        if (names.isEmpty()) return emptyList()
+        return jpaRepository.findByNameIn(names).map { it.toDomain() }
+    }
+
     override fun findAll(): List<Role> {
         return jpaRepository.findAll().map { it.toDomain() }
     }

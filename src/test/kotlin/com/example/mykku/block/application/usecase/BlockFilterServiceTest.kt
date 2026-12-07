@@ -87,6 +87,32 @@ class BlockFilterServiceTest {
         verifyNoInteractions(memberBlockRepository, keywordBlockRepository)
     }
 
+    @Test
+    @DisplayName("숨김 회원 ID를 받으면 회원 차단을 다시 조회하지 않고 받은 집합으로 작성자를 거르며 키워드는 조회해 거른다")
+    fun `filterContent - 받은 숨김 회원 ID로 작성자를 거르고 키워드는 조회해 거른다`() {
+        whenever(keywordBlockRepository.findKeywordsByMemberId(VIEWER)).thenReturn(listOf("spoiler"))
+        val kept = Item(OTHER_AUTHOR, "평범한 제목", "평범한 본문")
+        val items = listOf(Item(BLOCKED_BY_VIEWER, "제목", "내용"), kept, Item(OTHER_AUTHOR, "SPOILER", "내용"))
+
+        val result = filterHiding(items, VIEWER)
+
+        assertThat(result).containsExactly(kept)
+        verifyNoInteractions(memberBlockRepository)
+    }
+
+    @Test
+    @DisplayName("숨김 회원 ID를 받아도 비로그인이거나 목록이 비면 차단 저장소를 조회하지 않고 그대로 돌려준다")
+    fun `filterContent - 숨김 회원 ID를 받아도 비로그인과 빈 목록은 조회하지 않는다`() {
+        val items = listOf(Item(BLOCKED_BY_VIEWER, "spoiler", "내용"))
+
+        assertThat(filterHiding(items, null)).isSameAs(items)
+        assertThat(filterHiding(emptyList(), VIEWER)).isEmpty()
+        verifyNoInteractions(memberBlockRepository, keywordBlockRepository)
+    }
+
+    private fun filterHiding(items: List<Item>, viewer: Long?): List<Item> =
+        blockFilterService.filterContent(items, viewer, setOf(BLOCKED_BY_VIEWER), { it.authorId }, EXTRACTORS)
+
     private fun stubBlocks(
         blockedByViewer: List<Long> = emptyList(),
         blockingViewer: List<Long> = emptyList(),

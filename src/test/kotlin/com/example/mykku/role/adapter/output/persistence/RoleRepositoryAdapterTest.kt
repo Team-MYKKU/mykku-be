@@ -111,6 +111,31 @@ class RoleRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
+    @DisplayName("findByNames 메서드")
+    inner class FindByNames {
+
+        @Test
+        @DisplayName("주어진 이름 가운데 있는 역할만 한 번에 반환하고 없는 이름은 빠진다 (OPS-10)")
+        fun findsOnlyExistingNames() {
+            val manager = roleRepository.save(createRole(name = "MANAGER"))
+            val editor = roleRepository.save(createRole(name = "EDITOR"))
+            roleRepository.save(createRole(name = "VIEWER"))
+
+            val found = roleRepository.findByNames(listOf("MANAGER", "EDITOR", "NON_EXISTING_ROLE"))
+
+            assertThat(found.map { it.id }).containsExactlyInAnyOrder(manager.id, editor.id)
+        }
+
+        @Test
+        @DisplayName("빈 이름 목록이면 빈 리스트를 반환한다 (OPS-10)")
+        fun emptyNamesReturnEmptyList() {
+            roleRepository.save(createRole(name = "MANAGER"))
+
+            assertThat(roleRepository.findByNames(emptyList())).isEmpty()
+        }
+    }
+
+    @Nested
     @DisplayName("findAll 메서드")
     inner class FindAll {
 

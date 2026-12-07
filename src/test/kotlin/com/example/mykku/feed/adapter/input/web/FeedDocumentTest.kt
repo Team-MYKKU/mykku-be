@@ -56,7 +56,12 @@ class FeedDocumentTest : BaseDocumentTest() {
             requestPartFields = mapOf(
                 "request" to listOf(
                     fieldWithPath("title").type(JsonFieldType.STRING)
-                        .description("피드 제목 (필수, 공백만으로는 불가)"),
+                        .description(
+                            "피드 제목 (필수, 공백만으로는 불가, 최대 255자). 길이 제한은 DB 컬럼이 적용하며 " +
+                                "DB 설정(utf8mb4·엄격 SQL 모드) 전제로 코드 포인트 기준. 넘으면 현재 409 C302이고, " +
+                                "넘는 부분이 끝 공백(U+0020)뿐이면 255자로 잘려 저장됨(작성 응답 title은 보낸 값 그대로, " +
+                                "이후 조회부터 잘린 값)"
+                        ),
                     fieldWithPath("content").type(JsonFieldType.STRING)
                         .description("피드 내용 (필수, 공백만으로는 불가, 최대 1000자)"),
                     fieldWithPath("boardId").type(JsonFieldType.NUMBER)
@@ -653,7 +658,12 @@ class FeedDocumentTest : BaseDocumentTest() {
             requestPartFields = mapOf(
                 "request" to listOf(
                     fieldWithPath("title").type(JsonFieldType.STRING)
-                        .description("피드 제목 (null 또는 생략 시 기존 값 유지. 빈 문자열·공백도 검사 없이 그대로 저장됨)")
+                        .description(
+                            "피드 제목 (null 또는 생략 시 기존 값 유지. 빈 문자열·공백도 검사 없이 그대로 저장됨). " +
+                                "최대 255자. 길이 제한은 DB 컬럼이 적용하며 DB 설정(utf8mb4·엄격 SQL 모드) 전제로 " +
+                                "코드 포인트 기준. 넘으면 현재 409 C302이고, 넘는 부분이 끝 공백(U+0020)뿐이면 " +
+                                "255자로 잘려 저장됨(수정 응답 title은 보낸 값 그대로, 이후 조회부터 잘린 값)"
+                        )
                         .optional(),
                     fieldWithPath("content").type(JsonFieldType.STRING)
                         .description("피드 내용 (최대 1000자, null 또는 생략 시 기존 값 유지. 빈 문자열·공백도 그대로 저장됨)")
@@ -773,7 +783,10 @@ class FeedDocumentTest : BaseDocumentTest() {
                             fieldWithPath("data.createdAt").type(JsonFieldType.STRING)
                                 .description("작성 일시 (KST, ISO-8601)"),
                             fieldWithPath("data.updatedAt").type(JsonFieldType.STRING)
-                                .description("수정 일시 (KST, ISO-8601)")
+                                .description(
+                                    "수정 일시 (KST, ISO-8601). 제목·내용이 바뀐 경우 이번 수정이 반영되기 전 값이며 " +
+                                        "(첫 수정이면 createdAt과 같음), 저장된 수정 시각은 피드 상세 조회로 확인"
+                                )
                         )
                 )
                 .build()

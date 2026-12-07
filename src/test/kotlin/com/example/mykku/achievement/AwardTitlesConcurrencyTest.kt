@@ -18,7 +18,10 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-@DisplayName("칭호 자동 부여 동시성 통합 테스트")
+@DisplayName(
+    "칭호 자동 부여 동시성 - 운영은 titleAwardExecutor 1스레드로 회원별 직렬 처리한다. 이 테스트는 그 전제 밖(여러 스레드 직접 호출)에서 " +
+        "락 실패한 호출의 +1·칭호가 사라지는 현재 동작을 고정한다 (TEST-001)"
+)
 class AwardTitlesConcurrencyTest : BaseControllerTest() {
 
     companion object {
@@ -51,7 +54,7 @@ class AwardTitlesConcurrencyTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("같은 활동의 칭호 부여가 동시에 실행되어도 칭호가 중복 부여되지 않는다")
+    @DisplayName("현재 동작: 같은 활동을 여러 스레드에서 동시에 처리하면 락 실패한 호출은 +1·칭호 없이 사라지고 커밋된 호출 수만큼만 집계·부여되며 중복 칭호는 없다")
     fun concurrentSameActivityAwardsCreateNoDuplicates() {
         // given
         val member = createAndSaveMember(memberId = "awardsamekind", nickname = "테스터", role = null)
@@ -69,7 +72,7 @@ class AwardTitlesConcurrencyTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("서로 다른 활동의 칭호 부여가 동시에 실행되어도 각 칭호가 한 번만 부여된다")
+    @DisplayName("현재 동작: 서로 다른 활동을 여러 스레드에서 동시에 처리하면 락 실패한 활동은 집계·칭호가 사라지고 커밋된 활동만 1씩 집계·부여되며 중복 칭호는 없다")
     fun concurrentDistinctActivityAwardsCreateNoDuplicates() {
         // given
         val member = createAndSaveMember(memberId = "awarddistinct", nickname = "테스터", role = null)

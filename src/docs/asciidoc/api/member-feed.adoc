@@ -16,6 +16,6 @@ operation::member/feeds/200[snippets='http-request,request-headers,query-paramet
 [[member-feeds-empty]]
 ==== 빈 목록
 
-작성한 피드가 없으면 `feeds` 가 빈 배열(`+[]+`)이고 `totalElements`, `totalPages` 는 0입니다. 마지막 페이지를 넘는 `page` 를 요청해도 `feeds` 는 빈 배열이며, 이때 `totalElements`, `totalPages` 는 실제 값입니다.
+작성한 피드가 없으면 `feeds` 가 빈 배열(`+[]+`)이고 `totalElements`, `totalPages` 는 0입니다. 마지막 페이지를 넘는 `page` 를 요청해도 `feeds` 는 빈 배열이며, 이때 `totalElements`, `totalPages` 는 실제 값입니다. 단, `page` × `size` 가 2,147,483,647을 넘으면 빈 배열이 아니라 500 `C402` 가 반환됩니다. 토큰이 없거나 유효하지 않으면 그보다 먼저 401 `AU201` 입니다(<<overview-pagination,페이지네이션>> 참고).
 
 include::{snippets}/member/feeds/empty/http-response.adoc[]

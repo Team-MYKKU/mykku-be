@@ -1,0 +1,13 @@
+package com.example.mykku.common.domain
+
+object PasswordPolicy {
+    const val MIN_LENGTH = 8
+    const val SPECIAL_CHARACTERS = "@\$!%*#?&"
+    const val LOOKAHEAD = "^(?=.*[A-Za-z])(?=.*\\d)(?=.*[${SPECIAL_CHARACTERS}])"
+    const val CHARSET = "[A-Za-z\\d${SPECIAL_CHARACTERS}]"
+    const val EMAIL_AUTH_REGEX = "${LOOKAHEAD}${CHARSET}+\$"
+    const val CHANGE_REGEX = "${LOOKAHEAD}${CHARSET}{${MIN_LENGTH},}\$"
+    const val SIZE_MESSAGE = "비밀번호는 최소 ${MIN_LENGTH}자 이상이어야 합니다"
+    const val EMAIL_AUTH_PATTERN_MESSAGE = "비밀번호는 영문, 숫자, 특수문자를 모두 포함해야 합니다"
+    const val CHANGE_PATTERN_MESSAGE = "비밀번호는 ${MIN_LENGTH}자 이상, 영문, 숫자, 특수문자를 포함해야 합니다"
+}

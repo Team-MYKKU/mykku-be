@@ -1,6 +1,7 @@
 package com.example.mykku.admin.controller
 
 import com.example.mykku.admin.service.AdminDailyMessageService
+import com.example.mykku.common.util.KstTime
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Controller
@@ -9,11 +10,13 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
+import java.time.Clock
 
 @Controller
 @RequestMapping("/admin/dailymessage")
 class AdminDailyMessageViewController(
-    private val adminDailyMessageService: AdminDailyMessageService
+    private val adminDailyMessageService: AdminDailyMessageService,
+    private val clock: Clock
 ) {
 
     @GetMapping
@@ -37,6 +40,7 @@ class AdminDailyMessageViewController(
     @GetMapping("/create")
     fun createPage(model: Model): String {
         model.addAttribute("title", "데일리 메시지 생성")
+        model.addAttribute("defaultDate", KstTime.now(clock).toLocalDate())
         return "admin/dailymessage/create"
     }
 

@@ -43,12 +43,24 @@ class BlockFilterService(
     ): List<T> {
         if (memberId == null || items.isEmpty()) return items
 
-        val blockedMemberIds = getAllBlockRelatedMemberIds(memberId)
+        val hiddenMemberIds = getAllBlockRelatedMemberIds(memberId)
+        return filterContent(items, memberId, hiddenMemberIds, memberIdExtractor, contentExtractors)
+    }
+
+    override fun <T> filterContent(
+        items: List<T>,
+        memberId: Long?,
+        hiddenMemberIds: Set<Long>,
+        memberIdExtractor: (T) -> Long?,
+        contentExtractors: List<(T) -> String?>
+    ): List<T> {
+        if (memberId == null || items.isEmpty()) return items
+
         val blockedKeywords = getBlockedKeywords(memberId)
 
         return items.filter { item ->
             val authorId = memberIdExtractor(item)
-            if (authorId != null && authorId in blockedMemberIds) return@filter false
+            if (authorId != null && authorId in hiddenMemberIds) return@filter false
 
             val hasBlockedKeyword = contentExtractors.any { extractor ->
                 val content = extractor(item)?.lowercase() ?: return@any false

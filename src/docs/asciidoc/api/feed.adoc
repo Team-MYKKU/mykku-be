@@ -5,7 +5,7 @@
 
 * *인증 필요*: 토큰이 없거나 유효하지 않으면 401 `AU201` (<<overview-error-response,공통 에러>> 참고). 아이디와 닉네임을 설정하지 않은 회원은 작성할 수 없습니다 (`PROFILE_NOT_COMPLETED`).
 * 요청은 `multipart/form-data` 형식입니다.
-** `request` 파트 (필수): JSON이며 파트의 `Content-Type` 은 `application/json` 이어야 합니다 (아니면 415 `C203`). 필드는 아래 *request 파트 필드* 표를 참고하세요. 파트가 없으면 400 `C105`, `title` · `content` 가 없거나 공백이면, `content` 가 1000자를 넘거나 `tags` 가 8개 이상이면 400 `C101` 입니다 (<<overview-error-response,공통 에러>> 참고).
+** `request` 파트 (필수): JSON이며 파트의 `Content-Type` 은 `application/json` 이어야 합니다 (아니면 415 `C203`). 필드는 아래 *request 파트 필드* 표를 참고하세요. 파트가 없으면 400 `C105`, `title` · `content` 가 없거나 공백이면, `content` 가 1000자를 넘거나 `tags` 가 8개 이상이면 400 `C101` 입니다 (<<overview-error-response,공통 에러>> 참고). `title` 은 최대 255자입니다. 이 제한은 서버 입력 검증이 아니라 DB 컬럼 길이라서 아래 동작은 DB 설정(utf8mb4 문자셋, 엄격 SQL 모드)을 전제로 합니다. 길이는 유니코드 코드 포인트 기준으로 셉니다(`String.length` 와 달리 대부분의 이모지는 1자). 255자를 넘으면 400이 아니라 현재 409 `C302` 가 반환되고 피드가 만들어지지 않습니다. 넘는 부분이 끝 공백(U+0020)뿐이면 에러 없이 255자로 잘려 저장되며, 이때 작성 응답의 `title` 은 보낸 값 그대로이고 이후 조회부터 잘린 값이 나옵니다.
 ** `images` 파트 (선택): 이미지 파일. 같은 파트 이름으로 여러 번 보내며 최대 10개입니다.
 
 *이미지 파일 규칙*
@@ -150,7 +150,7 @@ include::{snippets}/feed/comments/FEED_NOT_FOUND/http-response.adoc[]
 
 * *인증 필요*: 토큰이 없거나 유효하지 않으면 401 `AU201` (<<overview-error-response,공통 에러>> 참고). 작성자만 수정할 수 있습니다 (`FEED_FORBIDDEN_ACCESS`).
 * 요청은 `multipart/form-data` 형식입니다.
-** `request` 파트 (필수): JSON이며 파트의 `Content-Type` 은 `application/json` 이어야 합니다 (아니면 415 `C203`). 모든 필드는 선택이며, 보내지 않거나 `null` 이면 기존 값을 유지합니다. 파트가 없으면 400 `C105`, `content` 가 1000자를 넘거나 `tags` 가 8개 이상이면 400 `C101` 입니다 (<<overview-error-response,공통 에러>> 참고). `title` · `content` 는 빈 문자열도 검사 없이 그대로 저장됩니다.
+** `request` 파트 (필수): JSON이며 파트의 `Content-Type` 은 `application/json` 이어야 합니다 (아니면 415 `C203`). 모든 필드는 선택이며, 보내지 않거나 `null` 이면 기존 값을 유지합니다. 파트가 없으면 400 `C105`, `content` 가 1000자를 넘거나 `tags` 가 8개 이상이면 400 `C101` 입니다 (<<overview-error-response,공통 에러>> 참고). `title` · `content` 는 빈 문자열도 검사 없이 그대로 저장됩니다. `title` 의 길이 규칙과 그 DB 설정 전제는 <<feed-create,피드 작성>>과 같습니다(최대 255자, 넘으면 현재 409 `C302`, 넘는 부분이 끝 공백뿐이면 255자로 잘려 저장되고 수정 응답의 `title` 은 보낸 값 그대로).
 ** `images` 파트 (선택): 새로 추가할 이미지 파일. 파일 규칙은 <<feed-create,피드 작성>>과 같습니다.
 * `boardId` 는 현재 저장에 반영되지 않습니다. 값과 관계없이 피드는 작성 시의 게시판에 그대로 남고, 응답의 `boardId` 도 기존 값입니다.
 * `tags` 를 보내면 기존 태그 전체가 보낸 목록으로 교체되고, 빈 배열이면 모든 태그가 삭제됩니다. 태그 규칙은 <<feed-create,피드 작성>>과 같습니다. 태그를 바꿔도 콘테스트 참여는 새로 등록되거나 취소되지 않습니다.
@@ -158,6 +158,7 @@ include::{snippets}/feed/comments/FEED_NOT_FOUND/http-response.adoc[]
 * `deleteImageIds` 로 뺀 이미지는 피드에서만 빠지고 이미지 파일은 현재 서버가 지우지 않습니다. 이미 받은 그 이미지 URL은 계속 열릴 수 있습니다.
 * 수정 후 이미지 수(기존 이미지 수 − `deleteImageIds` 개수 + 새 이미지 수)가 10개를 넘으면 `FEED_IMAGE_LIMIT_EXCEEDED` 입니다.
 * 응답 구조는 <<feed-detail,피드 상세 조회>>와 같으며, `author` 는 요청한 회원 본인입니다. `commentCount` 도 요청한 회원 기준으로 셉니다.
+* 응답의 `updatedAt` 은 제목·내용이 바뀐 경우 이번 수정이 반영되기 전 값입니다(첫 수정이면 `createdAt` 과 같음). 저장된 수정 시각은 <<feed-detail,피드 상세 조회>>로 확인하세요.
 
 operation::feed/update/200[snippets='http-request,request-headers,path-parameters,request-parts,request-part-request-fields,http-response,response-fields']
 

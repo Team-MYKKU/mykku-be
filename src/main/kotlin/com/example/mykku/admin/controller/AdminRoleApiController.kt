@@ -77,9 +77,9 @@ class AdminRoleApiController(
     @PostMapping("/{roleId}/members/{memberId}")
     fun assignRoleToMember(
         @PathVariable roleId: Long,
-        @PathVariable memberId: Long
+        @PathVariable("memberId") memberPk: Long
     ): ResponseEntity<ApiResponse<MemberRoleResponse>> {
-        val memberRole = adminRoleService.assignRoleToMember(roleId, memberId)
+        val memberRole = adminRoleService.assignRoleToMember(roleId, memberPk)
         return ResponseEntity.status(HttpStatus.CREATED).body(
             ApiResponse(
                 message = "칭호 부여 성공",

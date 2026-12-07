@@ -4,6 +4,7 @@ import ch.qos.logback.classic.Level
 import com.example.mykku.common.logging.MdcTaskDecorator
 import com.example.mykku.common.logging.RequestLogContext.REQUEST_ID_KEY
 import com.example.mykku.config.NotificationAsyncConfig.Companion.EXECUTOR_BEAN_NAME
+import com.example.mykku.util.ExecutorDrain
 import com.example.mykku.util.LogCapture
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
@@ -20,6 +21,7 @@ import org.springframework.core.task.SyncTaskExecutor
 import org.springframework.core.task.TaskExecutor
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor
 import org.springframework.test.util.ReflectionTestUtils
+import java.time.Duration
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
@@ -93,8 +95,7 @@ class NotificationAsyncConfigTest {
             repeat(executor.queueCapacity) { executor.execute(NOTHING) }
             assertThat(logsWhileSubmitting(executor)).isEqualTo(logs(warn = listOf(DROPPED_WHEN_FULL)))
         } finally {
-            release.countDown()
-            executor.shutdown()
+            ExecutorDrain.releaseAndShutdown(executor, release, Duration.ofSeconds(5))
         }
     }
 

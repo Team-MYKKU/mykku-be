@@ -289,10 +289,10 @@
 |------|------|-----------|--------|
 | RL001 | ROLE_NOT_FOUND | 404 | 칭호를 찾을 수 없습니다 |
 | RL002 | MEMBER_ROLE_NOT_FOUND | 404 | 보유하지 않은 칭호입니다 |
-| RL101 | ROLE_NAME_DUPLICATE | 400 | 이미 존재하는 칭호 이름입니다 |
+| RL101 | ROLE_NAME_DUPLICATE | 400 | 이미 존재하는 칭호 이름입니다 (현재 반환되지 않음 — 칭호 이름 중복(`POST /admin/api/v1/roles`로 이미 있는 이름을 만들 때, `PUT /admin/api/v1/roles/{roleId}`로 자동 획득 조건이 아닌 칭호를 다른 칭호의 이름으로 바꿀 때)은 409 C302) |
 | RL102 | ROLE_IN_USE | 400 | 사용 중인 칭호는 삭제할 수 없습니다 |
-| RL103 | MEMBER_ROLE_ALREADY_EXISTS | 400 | 이미 보유한 칭호입니다 |
-| RL104 | REPRESENTATIVE_ROLE_REQUIRED | 400 | 대표 칭호는 필수입니다 |
+| RL103 | MEMBER_ROLE_ALREADY_EXISTS | 400 | 이미 보유한 칭호입니다 (현재 반환되지 않음) |
+| RL104 | REPRESENTATIVE_ROLE_REQUIRED | 400 | 대표 칭호는 필수입니다 (현재 반환되지 않음) |
 | RL105 | ROLE_NAME_IS_AWARD_CONDITION_KEY | 400 | 자동 획득 조건이 걸린 칭호는 이름을 변경하거나 삭제할 수 없습니다 |
 | RL201 | MEMBER_ROLE_UNAUTHORIZED | 403 | 해당 칭호에 접근할 권한이 없습니다 |
 

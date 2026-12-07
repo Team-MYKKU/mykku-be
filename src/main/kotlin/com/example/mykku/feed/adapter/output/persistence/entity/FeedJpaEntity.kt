@@ -82,15 +82,4 @@ class FeedJpaEntity(
         createdAt = createdAt,
         updatedAt = updatedAt
     )
-
-    fun update(title: String?, content: String?, board: BoardJpaEntity?) {
-        title?.let { this.title = it }
-        content?.let {
-            if (it.length > CONTENT_MAX_LENGTH) {
-                throw FeedException.feedContentTooLong()
-            }
-            this.content = it
-        }
-        board?.let { this.board = it }
-    }
 }

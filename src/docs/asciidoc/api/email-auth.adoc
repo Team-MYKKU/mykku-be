@@ -73,6 +73,7 @@ include::{snippets}/email-auth/verify-code/VERIFICATION_CODE_EXPIRED/http-respon
 * *가입 직후 상태*: 프로필(아이디·닉네임)이 설정되지 않은 상태입니다. `member.memberId` · `member.nickname` 은 null, `member.profileImage` 는 빈 문자열, `isProfileComplete` 는 false이므로 <<member-setup-profile,프로필 설정>>으로 이동해야 합니다.
 * *칭호 지급*: 가입 시 '첫 만남' 칭호가 비동기로 지급되므로 응답 직후에는 아직 반영되지 않았을 수 있습니다.
 * *응답 구조*: <<email-auth-login,이메일 로그인>>과 같습니다. `isExistingUser` 는 항상 false입니다.
+* *비밀번호 길이*: `password` 길이 상한은 검증하지 않습니다. 72자를 넘으면 400이 아니라 500 `INTERNAL_SERVER_ERROR` (C402)가 반환되므로 입력을 72자 이하로 제한하세요. 같은 이메일로 가입된 회원이 있으면 길이와 관계없이 `EMAIL_ALREADY_EXISTS` 가 먼저 반환됩니다.
 
 operation::email-auth/signup/200[snippets='http-request,request-fields,http-response,response-fields']
 
@@ -115,6 +116,7 @@ include::{snippets}/email-auth/login/INVALID_EMAIL_OR_PASSWORD/http-response.ado
 * *코드 폐기*: 코드가 일치하면 즉시 폐기됩니다. 그 뒤 가입되지 않은 이메일로 확인되어 `INVALID_EMAIL_OR_PASSWORD` 가 반환된 경우에도 같은 코드는 다시 쓸 수 없습니다.
 * *대상 계정*: 가입 방식과 관계없이 해당 이메일 회원의 비밀번호가 바뀝니다. 소셜 로그인으로 가입한 계정도 이후 새 비밀번호로 <<email-auth-login,이메일 로그인>>을 할 수 있습니다. 단, 소셜 제공자가 이메일을 주지 않아 서버가 만든 대체 주소(KAKAO `kakao_{카카오 회원번호}@kakao.com`, NAVER `naver_{네이버 회원 ID}@naver.com`, APPLE `apple_{애플 sub}@privaterelay.appleid.com`)로 가입된 계정은 코드가 맞아도 비밀번호를 바꾸지 않고 `INVALID_EMAIL_OR_PASSWORD` 가 반환되며(이때도 코드는 폐기됨), 이메일 로그인도 할 수 없습니다. 같은 이메일(영문 대소문자만 다른 이메일 포함)의 회원이 여러 명이면 지금은 코드가 맞아도 어느 회원의 비밀번호도 바꾸지 않고 500 `INTERNAL_SERVER_ERROR` (C402)가 반환됩니다. 이때도 코드는 이미 폐기되어 같은 코드로 다시 요청하면 `VERIFICATION_CODE_EXPIRED` 입니다.
 * *기존 토큰 유지*: 비밀번호를 재설정해도 이미 발급된 액세스 토큰과 리프레시 토큰은 무효화되지 않고 만료될 때까지 유효합니다.
+* *새 비밀번호 길이*: `newPassword` 길이 상한은 검증하지 않습니다. 72자를 넘으면 400이 아니라 500 `INTERNAL_SERVER_ERROR` (C402)가 반환되므로 입력을 72자 이하로 제한하세요. 이때도 코드는 이미 폐기되어 같은 코드로 다시 요청하면 `VERIFICATION_CODE_EXPIRED` 입니다. 유효한 코드가 없거나(`VERIFICATION_CODE_EXPIRED`) 코드가 틀리거나(`INVALID_VERIFICATION_CODE`) 가입되지 않은 이메일이면(`INVALID_EMAIL_OR_PASSWORD`) 길이와 관계없이 그 에러가 먼저 반환됩니다.
 * *401 처리*: 인증이 필요 없는 API이지만 가입되지 않은 이메일이거나 서버가 만든 대체 주소로 가입된 계정이면 401(`INVALID_EMAIL_OR_PASSWORD`, code `EM201`)이 반환됩니다. 토큰 만료(`AU201`)가 아니므로 401 상태만 보고 재발급·로그아웃하는 인터셉터라면 이 API는 제외해야 합니다.
 
 operation::email-auth/reset-password/200[snippets='http-request,request-fields,http-response,response-fields']

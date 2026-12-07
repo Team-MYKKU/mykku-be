@@ -1,8 +1,8 @@
 package com.example.mykku.dailymessage.application.usecase
 
-import com.example.mykku.block.application.port.input.BlockFilterUseCase
 import com.example.mykku.comment.application.dto.CommentPageResult
 import com.example.mykku.dailymessage.application.port.input.GetCommentsUseCase
+import com.example.mykku.dailymessage.application.port.output.DailyMessageBlockFilterPort
 import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
 import com.example.mykku.dailymessage.application.port.output.DailyMessageRepository
 import com.example.mykku.dailymessage.domain.vo.DailyMessageId
@@ -17,7 +17,7 @@ class GetCommentsUseCaseImpl(
     private val dailyMessageRepository: DailyMessageRepository,
     private val dailyMessageCommentRepository: DailyMessageCommentRepository,
     private val dailyMessageCommentResultReader: DailyMessageCommentResultReader,
-    private val blockFilterUseCase: BlockFilterUseCase
+    private val dailyMessageBlockFilterPort: DailyMessageBlockFilterPort
 ) : GetCommentsUseCase {
 
     override fun execute(dailyMessageId: Long, memberId: Long?, pageable: Pageable): CommentPageResult {
@@ -25,7 +25,7 @@ class GetCommentsUseCaseImpl(
         dailyMessageRepository.findById(id)
             ?: throw DailyMessageException.dailyMessageNotFound()
 
-        val hiddenMemberIds = blockFilterUseCase.getHiddenMemberIds(memberId)
+        val hiddenMemberIds = dailyMessageBlockFilterPort.getHiddenMemberIds(memberId)
         val page = dailyMessageCommentRepository
             .findByDailyMessageIdAndParentCommentIsNull(id, hiddenMemberIds, pageable)
         val comments = dailyMessageCommentResultReader.readAll(page.content, memberId, hiddenMemberIds)

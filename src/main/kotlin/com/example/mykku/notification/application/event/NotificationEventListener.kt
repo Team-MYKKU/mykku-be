@@ -1,8 +1,8 @@
 package com.example.mykku.notification.application.event
 
-import com.example.mykku.block.application.port.input.BlockFilterUseCase
 import com.example.mykku.notification.application.dto.CreateNotificationCommand
 import com.example.mykku.notification.application.port.input.SendNotificationUseCase
+import com.example.mykku.notification.application.port.output.NotificationBlockFilterPort
 import com.example.mykku.notification.application.util.NotificationContentUtil
 import com.example.mykku.notification.domain.vo.NotificationType
 import org.slf4j.LoggerFactory
@@ -14,7 +14,7 @@ import org.springframework.transaction.event.TransactionalEventListener
 @Component
 class NotificationEventListener(
     private val sendNotificationUseCase: SendNotificationUseCase,
-    private val blockFilterUseCase: BlockFilterUseCase
+    private val notificationBlockFilterPort: NotificationBlockFilterPort
 ) {
 
     private val log = LoggerFactory.getLogger(NotificationEventListener::class.java)
@@ -48,7 +48,7 @@ class NotificationEventListener(
     }
 
     private fun isExcluded(senderId: Long, receiverId: Long): Boolean =
-        senderId == receiverId || senderId in blockFilterUseCase.getHiddenMemberIds(receiverId)
+        senderId == receiverId || senderId in notificationBlockFilterPort.getHiddenMemberIds(receiverId)
 
     private fun likeCommand(event: FeedLikedEvent, receiverId: Long): CreateNotificationCommand =
         CreateNotificationCommand(

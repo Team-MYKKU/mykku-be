@@ -2,9 +2,9 @@ package com.example.mykku.notification.application.event
 
 import ch.qos.logback.classic.Level
 import ch.qos.logback.classic.spi.ILoggingEvent
-import com.example.mykku.block.application.port.input.BlockFilterUseCase
 import com.example.mykku.notification.application.dto.CreateNotificationCommand
 import com.example.mykku.notification.application.port.input.SendNotificationUseCase
+import com.example.mykku.notification.application.port.output.NotificationBlockFilterPort
 import com.example.mykku.notification.domain.vo.NotificationType
 import com.example.mykku.util.LogCapture
 import org.assertj.core.api.Assertions.assertThat
@@ -29,7 +29,7 @@ class NotificationEventListenerTest {
     private lateinit var sendNotificationUseCase: SendNotificationUseCase
 
     @Mock
-    private lateinit var blockFilterUseCase: BlockFilterUseCase
+    private lateinit var notificationBlockFilterPort: NotificationBlockFilterPort
 
     @InjectMocks
     private lateinit var notificationEventListener: NotificationEventListener
@@ -39,7 +39,7 @@ class NotificationEventListenerTest {
     fun `handleFeedLikedEvent - 피드 작성자와 좋아요한 회원이 같으면 createAndSendNotification을 부르지 않는다`() {
         notificationEventListener.handleFeedLikedEvent(FeedLikedEvent(FEED_ID, AUTHOR_ID, AUTHOR_ID, "작성덕후"))
 
-        verifyNoInteractions(sendNotificationUseCase, blockFilterUseCase)
+        verifyNoInteractions(sendNotificationUseCase, notificationBlockFilterPort)
     }
 
     @Test
@@ -64,7 +64,7 @@ class NotificationEventListenerTest {
     fun `handleFeedCommentedEvent - 피드 작성자와 댓글 작성자가 같으면 createAndSendNotification을 부르지 않는다`() {
         notificationEventListener.handleFeedCommentedEvent(commentedEvent(AUTHOR_ID, "내 피드 댓글"))
 
-        verifyNoInteractions(sendNotificationUseCase, blockFilterUseCase)
+        verifyNoInteractions(sendNotificationUseCase, notificationBlockFilterPort)
     }
 
     @Test
@@ -105,13 +105,13 @@ class NotificationEventListenerTest {
         notificationEventListener.handleFeedLikedEvent(FeedLikedEvent(FEED_ID, null, ACTOR_ID, "좋아요덕후"))
         notificationEventListener.handleFeedCommentedEvent(commentedEvent(ACTOR_ID, "댓글").copy(feedAuthorId = null))
 
-        verifyNoInteractions(sendNotificationUseCase, blockFilterUseCase)
+        verifyNoInteractions(sendNotificationUseCase, notificationBlockFilterPort)
     }
 
     @Test
     @DisplayName("차단 - 작성자 기준 차단 관계(작성자가 차단했거나 작성자를 차단한 회원)의 좋아요·댓글이면 알림을 만들지 않는다")
     fun `발신자가 수신자의 getHiddenMemberIds에 있으면 두 이벤트 모두 createAndSendNotification을 부르지 않는다`() {
-        whenever(blockFilterUseCase.getHiddenMemberIds(AUTHOR_ID)).thenReturn(setOf(OTHER_ID, ACTOR_ID))
+        whenever(notificationBlockFilterPort.getHiddenMemberIds(AUTHOR_ID)).thenReturn(setOf(OTHER_ID, ACTOR_ID))
 
         notificationEventListener.handleFeedLikedEvent(likedEvent(ACTOR_ID))
         notificationEventListener.handleFeedCommentedEvent(commentedEvent(ACTOR_ID, "댓글"))
@@ -122,7 +122,7 @@ class NotificationEventListenerTest {
     @Test
     @DisplayName("차단 - 작성자의 차단 관계에 다른 회원만 있으면 알림을 만든다")
     fun `발신자가 수신자의 getHiddenMemberIds에 없으면 createAndSendNotification을 부른다`() {
-        whenever(blockFilterUseCase.getHiddenMemberIds(AUTHOR_ID)).thenReturn(setOf(OTHER_ID))
+        whenever(notificationBlockFilterPort.getHiddenMemberIds(AUTHOR_ID)).thenReturn(setOf(OTHER_ID))
 
         notificationEventListener.handleFeedLikedEvent(likedEvent(ACTOR_ID))
 
@@ -132,7 +132,7 @@ class NotificationEventListenerTest {
     @Test
     @DisplayName("차단 - 차단 조회가 예외를 던져도 밖으로 던지지 않고 ERROR 한 줄을 남기며 알림을 만들지 않는다")
     fun `getHiddenMemberIds가 던지면 예외를 삼키고 createAndSendNotification을 부르지 않는다`() {
-        whenever(blockFilterUseCase.getHiddenMemberIds(AUTHOR_ID)).thenThrow(IllegalStateException("차단 조회 실패"))
+        whenever(notificationBlockFilterPort.getHiddenMemberIds(AUTHOR_ID)).thenThrow(IllegalStateException("차단 조회 실패"))
 
         val errors = errorsWhile { notificationEventListener.handleFeedLikedEvent(likedEvent(ACTOR_ID)) }
 

@@ -45,7 +45,7 @@ include::{snippets}/search/feeds/SEARCH_KEYWORD_TOO_LONG/http-response.adoc[]
 * *검색어 규칙*: <<search-feeds,게시판별 피드 검색>>과 같습니다. `keyword` 파라미터 자체가 없으면 400 `C105`, 값이 비었거나 공백만 있으면 400 `FD109` 입니다.
 * *검사 순서*: 검색어(400 `FD109` · `FD110`) → 게시판 존재 여부(404 `BO001`)입니다. 따라서 없는 게시판에 빈 검색어를 보내면 `FD109` 가 반환됩니다.
 * *차단 필터*: 로그인 요청에만 적용되며 규칙은 <<search-feeds,게시판별 피드 검색>>과 같습니다.
-* *차단 필터와 페이징*: 차단 필터는 페이지를 자르기 전에 적용됩니다. 그래서 `feeds` 는 마지막 페이지가 아니면 항상 `size` 개이고, `totalElements` · `totalPages` · `hasNext` 는 차단된 피드를 뺀 정확한 값입니다. 마지막 페이지를 넘는 `page` 를 요청하면 `feeds` 는 빈 배열이며 `totalElements` · `totalPages` 는 실제 값입니다.
+* *차단 필터와 페이징*: 차단 필터는 페이지를 자르기 전에 적용됩니다. 그래서 `feeds` 는 마지막 페이지가 아니면 항상 `size` 개이고, `totalElements` · `totalPages` · `hasNext` 는 차단된 피드를 뺀 정확한 값입니다. 마지막 페이지를 넘는 `page` 를 요청하면 `feeds` 는 빈 배열이며 `totalElements` · `totalPages` 는 실제 값입니다. 단, `page` × `size` 가 2,147,483,647을 넘으면 빈 배열이 아니라 500 `C402` 가 반환됩니다. 이때도 위 *검사 순서* 의 검색어(400 `FD109` · `FD110`)와 게시판 존재 여부(404 `BO001`) 검사에서 실패하면 그 에러가 먼저 반환됩니다(<<overview-pagination,페이지네이션>> 참고).
 * *정렬*: 작성 일시 내림차순, 같으면 피드 ID 내림차순으로 고정됩니다. 정렬 파라미터는 없습니다.
 
 operation::search/board-feeds/200[snippets='http-request,request-headers,path-parameters,query-parameters,http-response,response-fields']

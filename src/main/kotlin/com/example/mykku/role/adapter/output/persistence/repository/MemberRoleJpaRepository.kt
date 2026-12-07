@@ -16,6 +16,12 @@ interface MemberRoleJpaRepository : JpaRepository<MemberRoleJpaEntity, Long> {
     fun existsByRole(role: RoleJpaEntity): Boolean
     fun existsByRoleId(roleId: Long): Boolean
 
+    @Query("SELECT mr.role.id FROM MemberRoleJpaEntity mr WHERE mr.memberId = :memberId AND mr.role.id IN :roleIds")
+    fun findRoleIdsByMemberIdAndRoleIdIn(
+        @Param("memberId") memberId: Long,
+        @Param("roleIds") roleIds: Collection<Long>
+    ): List<Long>
+
     @Query("SELECT mr FROM MemberRoleJpaEntity mr JOIN FETCH mr.role WHERE mr.memberId = :memberId")
     fun findByMemberIdWithRole(memberId: Long): List<MemberRoleJpaEntity>
 

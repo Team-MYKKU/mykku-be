@@ -2,7 +2,6 @@ package com.example.mykku.feed.adapter.output.persistence.entity
 
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
 import com.example.mykku.feed.domain.entity.FeedComment
-import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
@@ -41,8 +40,6 @@ class FeedCommentJpaEntity(
 ) : BaseJpaEntity() {
 
     companion object {
-        const val CONTENT_MAX_LENGTH = 1000
-
         fun fromDomain(
             feedComment: FeedComment,
             feed: FeedJpaEntity,
@@ -60,12 +57,6 @@ class FeedCommentJpaEntity(
         }
     }
 
-    init {
-        if (content.length > CONTENT_MAX_LENGTH) {
-            throw FeedException.feedCommentContentTooLong()
-        }
-    }
-
     fun toDomain(): FeedComment = FeedComment.reconstitute(
         id = id!!,
         content = content,
@@ -78,9 +69,6 @@ class FeedCommentJpaEntity(
     )
 
     fun updateContent(newContent: String) {
-        if (newContent.length > CONTENT_MAX_LENGTH) {
-            throw FeedException.feedCommentContentTooLong()
-        }
         this.content = newContent
     }
 }

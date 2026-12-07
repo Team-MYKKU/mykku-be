@@ -11,6 +11,7 @@ import org.springframework.validation.ObjectError
 object ExceptionLoggingSupport {
 
     private const val NO_CAUSE = "-"
+    private const val OPTIMISTIC_LOCKING_FAILURE = "동시 변경 충돌(낙관적 잠금 실패)"
 
     fun logException(logger: Logger, exception: Exception) {
         logException(logger, exception, (exception as? BaseException)?.errorCode?.status)
@@ -25,6 +26,10 @@ object ExceptionLoggingSupport {
         logger.error(message, exception)
     }
 
+    fun logOptimisticLockingFailure(logger: Logger, exception: Exception) {
+        logger.error("$OPTIMISTIC_LOCKING_FAILURE cause=${causeOf(exception)} - ${describe(exception)}", exception)
+    }
+
     private fun describe(exception: Exception): String {
         val code = (exception as? BaseException)?.errorCode?.code?.let { "[$it]" } ?: ""
         return "${exception::class.simpleName}$code: ${detailOf(exception)}"
@@ -32,9 +37,11 @@ object ExceptionLoggingSupport {
 
     private fun detailOf(exception: Exception): String = when (exception) {
         is BindException -> bindingSummary(exception.bindingResult)
-        is HttpMessageNotReadableException -> "cause=${exception.cause?.let { it::class.simpleName } ?: NO_CAUSE}"
+        is HttpMessageNotReadableException -> "cause=${causeOf(exception)}"
         else -> "${exception.message}"
     }
+
+    private fun causeOf(exception: Exception): String = exception.cause?.let { it::class.simpleName } ?: NO_CAUSE
 
     private fun bindingSummary(bindingResult: BindingResult): String {
         val errors = bindingResult.allErrors.joinToString(", ", prefix = "[", postfix = "]") { errorCodeOf(it) }

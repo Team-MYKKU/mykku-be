@@ -1,6 +1,5 @@
 package com.example.mykku.feed.application.usecase
 
-import com.example.mykku.block.application.port.input.BlockFilterUseCase
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.board.exception.BoardException
@@ -8,6 +7,7 @@ import com.example.mykku.feed.application.dto.GetPopularFeedsQuery
 import com.example.mykku.feed.application.dto.PopularFeedResult
 import com.example.mykku.feed.application.dto.PopularFeedsResult
 import com.example.mykku.feed.application.port.input.GetPopularFeedsUseCase
+import com.example.mykku.feed.application.port.output.FeedBlockFilterPort
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.entity.Feed
 import org.springframework.stereotype.Service
@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional
 class GetPopularFeedsUseCaseImpl(
     private val feedRepository: FeedRepository,
     private val boardRepository: BoardRepository,
-    private val blockFilterUseCase: BlockFilterUseCase
+    private val feedBlockFilterPort: FeedBlockFilterPort
 ) : GetPopularFeedsUseCase {
 
     companion object {
@@ -34,12 +34,7 @@ class GetPopularFeedsUseCaseImpl(
             DEFAULT_POPULAR_FEEDS_DAYS_AGO
         )
 
-        val filteredFeeds = blockFilterUseCase.filterContent<Feed>(
-            items = popularFeeds,
-            memberId = query.memberId,
-            memberIdExtractor = { it.memberId },
-            contentExtractors = listOf({ it.title }, { it.content })
-        )
+        val filteredFeeds = feedBlockFilterPort.excludeBlockedFeeds(popularFeeds, query.memberId)
 
         return PopularFeedsResult(feeds = filteredFeeds.mapIndexed { index, feed -> toRankedResult(feed, index) })
     }

@@ -22,11 +22,15 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.beans.factory.annotation.BeanFactoryAnnotationUtils
 import org.springframework.beans.factory.annotation.Qualifier
+import org.springframework.beans.factory.support.AbstractBeanDefinition
+import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.core.task.SyncTaskExecutor
 import org.springframework.core.task.TaskExecutor
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.util.concurrent.Executor
 
 @DisplayName("칭호 자동 획득 통합 테스트")
 class TitleAcquisitionIntegrationTest : BaseControllerTest() {
@@ -45,6 +49,9 @@ class TitleAcquisitionIntegrationTest : BaseControllerTest() {
     @Autowired
     @Qualifier("titleAwardExecutor")
     private lateinit var titleAwardExecutor: TaskExecutor
+
+    @Autowired
+    private lateinit var applicationContext: ConfigurableApplicationContext
 
     @BeforeEach
     fun seedTitles() {
@@ -166,6 +173,21 @@ class TitleAcquisitionIntegrationTest : BaseControllerTest() {
         assertThat(titleAwardExecutor).isInstanceOf(SyncTaskExecutor::class.java)
     }
 
+    @Test
+    @DisplayName(
+        "테스트 컨텍스트의 칭호 실행기 대역도 운영처럼 기본 후보가 아니라 한정자 없는 TaskExecutor는 " +
+            "applicationTaskExecutor이고 한정자로는 그 대역을 찾는다 (TEST-088)"
+    )
+    fun titleAwardExecutorIsNotDefaultCandidateInTests() {
+        val beanFactory = applicationContext.beanFactory
+        val qualified = BeanFactoryAnnotationUtils.qualifiedBeanOfType(beanFactory, Executor::class.java, TITLE_AWARD)
+
+        assertThat((beanFactory.getBeanDefinition(TITLE_AWARD) as AbstractBeanDefinition).isDefaultCandidate).isFalse()
+        assertThat(applicationContext.getBean(TaskExecutor::class.java))
+            .isSameAs(applicationContext.getBean("applicationTaskExecutor"))
+        assertThat(qualified).isSameAs(titleAwardExecutor)
+    }
+
     private fun createFeed(memberPk: Long, boardId: Long, tags: List<String> = listOf("tag1")) {
         val request = CreateFeedRequestDto(
             title = "테스트 피드",
@@ -189,5 +211,9 @@ class TitleAcquisitionIntegrationTest : BaseControllerTest() {
             .post("/api/v1/feeds")
             .then()
             .statusCode(200)
+    }
+
+    private companion object {
+        const val TITLE_AWARD = "titleAwardExecutor"
     }
 }

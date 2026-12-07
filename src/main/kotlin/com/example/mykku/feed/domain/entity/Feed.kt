@@ -74,8 +74,7 @@ class Feed private constructor(
 
     fun update(
         title: String? = null,
-        content: String? = null,
-        boardId: Long? = null
+        content: String? = null
     ): Feed {
         val newContent = content ?: this.content
         if (content != null) {
@@ -87,7 +86,7 @@ class Feed private constructor(
             content = newContent,
             likeCount = this.likeCount,
             commentCount = this.commentCount,
-            boardId = boardId ?: this.boardId,
+            boardId = this.boardId,
             memberId = this.memberId,
             createdAt = this.createdAt,
             updatedAt = LocalDateTime.now()

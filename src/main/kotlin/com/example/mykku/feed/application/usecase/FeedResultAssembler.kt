@@ -1,6 +1,5 @@
 package com.example.mykku.feed.application.usecase
 
-import com.example.mykku.block.application.port.input.BlockFilterUseCase
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.contest.application.port.output.ContestTagRepository
@@ -9,6 +8,7 @@ import com.example.mykku.feed.application.dto.CommentPreviewResult
 import com.example.mykku.feed.application.dto.FeedImageResult
 import com.example.mykku.feed.application.dto.FeedResult
 import com.example.mykku.feed.application.dto.TagResult
+import com.example.mykku.feed.application.port.output.FeedBlockFilterPort
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedTagRepository
@@ -36,21 +36,35 @@ class FeedResultAssembler(
     private val roleRepository: RoleRepository,
     private val contestTagRepository: ContestTagRepository,
     private val likeFeedPort: LikeFeedPort,
-    private val blockFilterUseCase: BlockFilterUseCase
+    private val feedBlockFilterPort: FeedBlockFilterPort
 ) {
 
-    fun assemble(feeds: List<Feed>, viewerId: Long?): List<FeedResult> {
+    fun assemble(feeds: List<Feed>, viewerId: Long?): List<FeedResult> =
+        assembleHiding(feeds, viewerId) { feedBlockFilterPort.getHiddenMemberIds(viewerId) }
+
+    fun assemble(feeds: List<Feed>, viewerId: Long?, hiddenMemberIds: Set<Long>): List<FeedResult> =
+        assembleHiding(feeds, viewerId) { hiddenMemberIds }
+
+    private fun assembleHiding(
+        feeds: List<Feed>,
+        viewerId: Long?,
+        hiddenMemberIdsOf: () -> Set<Long>
+    ): List<FeedResult> {
         if (feeds.isEmpty()) return emptyList()
 
-        val context = loadContext(feeds, viewerId)
+        val context = loadContext(feeds, viewerId, hiddenMemberIdsOf)
         return feeds.map { buildFeedResult(it, context) }
     }
 
-    private fun loadContext(feeds: List<Feed>, viewerId: Long?): FeedAssemblyContext {
+    private fun loadContext(
+        feeds: List<Feed>,
+        viewerId: Long?,
+        hiddenMemberIdsOf: () -> Set<Long>
+    ): FeedAssemblyContext {
         val feedIds = feeds.map { it.id!! }
         val feedIdValues = feedIds.map { it.value }
         val tagsByFeedId = feedTagRepository.findByFeedIds(feedIds).groupBy { it.feedId.value }
-        val hiddenMemberIds = blockFilterUseCase.getHiddenMemberIds(viewerId)
+        val hiddenMemberIds = hiddenMemberIdsOf()
         val firstComments = feedCommentRepository.findFirstCommentsByFeedIds(feedIds, hiddenMemberIds)
         val authors = loadMembers(feeds.mapNotNull { it.memberId })
 

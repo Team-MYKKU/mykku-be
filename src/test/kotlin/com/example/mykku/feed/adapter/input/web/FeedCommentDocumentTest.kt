@@ -228,7 +228,7 @@ class FeedCommentDocumentTest : BaseDocumentTest() {
             ),
             requestBodyFields = listOf(
                 fieldWithPath("content").type(JsonFieldType.STRING)
-                    .description("새 내용. 기존 내용을 통째로 교체 (최대 1000자, 초과 시 400 FD105)")
+                    .description("새 내용. 기존 내용을 통째로 교체 (최대 1000자, 초과 시 400 FD105. 빈 문자열·공백만 있는 내용도 허용)")
             ),
             headerDescriptors = AUTH_HEADER_DESCRIPTOR
         )

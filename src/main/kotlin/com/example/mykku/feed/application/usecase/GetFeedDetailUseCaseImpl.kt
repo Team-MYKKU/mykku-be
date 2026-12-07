@@ -1,6 +1,5 @@
 package com.example.mykku.feed.application.usecase
 
-import com.example.mykku.block.application.port.input.BlockFilterUseCase
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.board.exception.BoardException
@@ -12,6 +11,7 @@ import com.example.mykku.feed.application.dto.GetFeedDetailQuery
 import com.example.mykku.feed.application.dto.TagResult
 import com.example.mykku.role.application.dto.RoleResult
 import com.example.mykku.feed.application.port.input.GetFeedDetailUseCase
+import com.example.mykku.feed.application.port.output.FeedBlockFilterPort
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
@@ -37,7 +37,7 @@ class GetFeedDetailUseCaseImpl(
     private val roleRepository: RoleRepository,
     private val contestTagRepository: ContestTagRepository,
     private val likeFeedPort: LikeFeedPort,
-    private val blockFilterUseCase: BlockFilterUseCase
+    private val feedBlockFilterPort: FeedBlockFilterPort
 ) : GetFeedDetailUseCase {
 
     override fun execute(query: GetFeedDetailQuery): FeedDetailResult {
@@ -87,5 +87,5 @@ class GetFeedDetailUseCaseImpl(
     }
 
     private fun countVisibleComments(feedId: FeedId, viewerId: Long?): Int =
-        feedCommentRepository.countByFeedId(feedId, blockFilterUseCase.getHiddenMemberIds(viewerId)).toInt()
+        feedCommentRepository.countByFeedId(feedId, feedBlockFilterPort.getHiddenMemberIds(viewerId)).toInt()
 }

@@ -124,16 +124,6 @@ class FeedTest {
         }
 
         @Test
-        @DisplayName("게시판을 변경할 수 있다")
-        fun `피드 수정 - 게시판 변경`() {
-            val feed = createFeed()
-
-            val updatedFeed = feed.update(boardId = 2L)
-
-            assertThat(updatedFeed.boardId).isEqualTo(2L)
-        }
-
-        @Test
         @DisplayName("수정시 updatedAt이 갱신된다")
         fun `피드 수정 - 시간 갱신 검증`() {
             val feed = createFeed()

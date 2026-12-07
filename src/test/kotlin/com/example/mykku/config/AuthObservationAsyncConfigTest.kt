@@ -4,6 +4,7 @@ import ch.qos.logback.classic.Level
 import com.example.mykku.common.logging.MdcTaskDecorator
 import com.example.mykku.common.logging.RequestLogContext.REQUEST_ID_KEY
 import com.example.mykku.config.AuthObservationAsyncConfig.Companion.EXECUTOR_BEAN_NAME
+import com.example.mykku.util.ExecutorDrain
 import com.example.mykku.util.LogCapture
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
@@ -17,6 +18,7 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import org.springframework.core.task.TaskDecorator
 import org.springframework.core.task.TaskExecutor
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor
+import java.time.Duration
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -74,8 +76,7 @@ class AuthObservationAsyncConfigTest {
             executor.execute(NOTHING)
             assertThat(warningsWhileSubmitting(executor)).singleElement().asString().contains("버립니다", "queueCapacity=1")
         } finally {
-            release.countDown()
-            executor.shutdown()
+            ExecutorDrain.releaseAndShutdown(executor, release, Duration.ofSeconds(5))
         }
     }
 

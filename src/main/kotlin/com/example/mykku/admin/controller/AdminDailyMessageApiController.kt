@@ -1,7 +1,7 @@
 package com.example.mykku.admin.controller
 
+import com.example.mykku.admin.dto.dailymessage.AdminDailyMessageResponse
 import com.example.mykku.admin.dto.dailymessage.DailyMessageCreateRequest
-import com.example.mykku.admin.dto.dailymessage.DailyMessageListResponse
 import com.example.mykku.admin.dto.dailymessage.DailyMessageUpdateRequest
 import com.example.mykku.admin.service.AdminDailyMessageService
 import com.example.mykku.common.dto.ApiResponse
@@ -24,7 +24,7 @@ class AdminDailyMessageApiController(
     @PostMapping
     fun create(
         @Valid @RequestBody request: DailyMessageCreateRequest
-    ): ResponseEntity<ApiResponse<DailyMessageListResponse>> {
+    ): ResponseEntity<ApiResponse<AdminDailyMessageResponse>> {
         val created = adminDailyMessageService.create(request)
         return ResponseEntity.ok(
             ApiResponse(

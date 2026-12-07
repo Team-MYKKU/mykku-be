@@ -76,8 +76,11 @@ class MemberEventControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("내가 참여한 이벤트 목록 조회 - 발표 완료됐지만 미당첨이면 winnerStatus가 LOST이다")
-    fun `getMyParticipatedEvents - 발표 완료 미당첨이면 winnerStatus가 LOST이다`() {
+    @DisplayName(
+        "내가 참여한 이벤트 목록 조회 - 현재 동작(지금 API 쓰기 경로로는 생기지 않는 상태): " +
+            "당첨 기록 없이 참여 기록만 있는 WINNER_SELECTED 이벤트는 LOST"
+    )
+    fun `getMyParticipatedEvents - 현재 동작 - 지금 API 쓰기 경로로는 생기지 않는 상태 - 당첨 기록 없는 참여 기록은 LOST다`() {
         val member = createAndSaveMember()
         val authHeader = getBearerToken(member.id)
 
@@ -104,8 +107,11 @@ class MemberEventControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("내가 참여한 이벤트 목록 조회 - 발표 전이면 winnerStatus가 PENDING이다")
-    fun `getMyParticipatedEvents - 발표 전이면 winnerStatus가 PENDING이다`() {
+    @DisplayName(
+        "내가 참여한 이벤트 목록 조회 - 현재 동작(지금 API 쓰기 경로로는 생기지 않는 상태): " +
+            "마감 전 ACTIVE 이벤트의 참여 기록은 PENDING"
+    )
+    fun `getMyParticipatedEvents - 현재 동작 - 지금 API 쓰기 경로로는 생기지 않는 상태 - 마감 전 이벤트의 참여 기록은 PENDING이다`() {
         val member = createAndSaveMember()
         val authHeader = getBearerToken(member.id)
 

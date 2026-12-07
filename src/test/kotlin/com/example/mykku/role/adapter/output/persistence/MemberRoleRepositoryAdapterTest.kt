@@ -5,6 +5,8 @@ import com.example.mykku.role.application.port.output.MemberRoleRepository
 import com.example.mykku.role.domain.entity.MemberRole
 import com.example.mykku.role.domain.vo.MemberRoleId
 import com.example.mykku.role.domain.vo.RoleId
+import com.example.mykku.util.HibernateStatisticsDelta
+import jakarta.persistence.EntityManagerFactory
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -16,6 +18,9 @@ class MemberRoleRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
     private lateinit var memberRoleRepository: MemberRoleRepository
+
+    @Autowired
+    private lateinit var entityManagerFactory: EntityManagerFactory
 
     private fun createMemberRole(
         memberId: Long,
@@ -121,6 +126,39 @@ class MemberRoleRepositoryAdapterTest : BaseRepositoryTest() {
             val memberRoles = memberRoleRepository.findByMemberId(999999L)
 
             assertThat(memberRoles).isEmpty()
+        }
+    }
+
+    @Nested
+    @DisplayName("findHeldRoleIds 메서드 (OPS-10, 교차 리뷰 2)")
+    inner class FindHeldRoleIds {
+
+        @Test
+        @DisplayName("후보 칭호 중 그 회원이 가진 칭호의 id만 돌려주고 후보가 아닌 보유 칭호와 다른 회원의 칭호는 뺀다")
+        fun returnsOnlyHeldCandidates() {
+            val (held, missing, other) = listOf("held_role", "missing_role", "other_role").map { createAndSaveRole(it) }
+            val member = createAndSaveMember(memberId = "held_m1", email = "held_m1@test.com", socialId = "held_s1")
+            val stranger = createAndSaveMember(memberId = "held_m2", email = "held_m2@test.com", socialId = "held_s2")
+            listOf(held, other).forEach { memberRoleRepository.saveIfAbsent(member.id, RoleId(it.id!!)) }
+            memberRoleRepository.saveIfAbsent(stranger.id, RoleId(missing.id!!))
+
+            val heldIds = memberRoleRepository.findHeldRoleIds(member.id, listOf(held, missing).map { RoleId(it.id!!) })
+
+            assertThat(heldIds).containsExactly(RoleId(held.id!!))
+        }
+
+        @Test
+        @DisplayName("후보가 없으면 쿼리를 내지 않고 빈 집합을 돌려준다")
+        fun returnsEmptyForNoCandidatesWithoutQuery() {
+            val role = createAndSaveRole(name = "only_role")
+            val member = createAndSaveMember(memberId = "held_m3", email = "held_m3@test.com", socialId = "held_s3")
+            memberRoleRepository.saveIfAbsent(member.id, RoleId(role.id!!))
+
+            val statements = HibernateStatisticsDelta(entityManagerFactory).statements {
+                assertThat(memberRoleRepository.findHeldRoleIds(member.id, emptyList())).isEmpty()
+            }
+
+            assertThat(statements).isZero()
         }
     }
 

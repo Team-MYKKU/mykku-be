@@ -7,7 +7,6 @@ data class UpdateFeedCommand(
     val memberId: Long,
     val title: String?,
     val content: String?,
-    val boardId: Long?,
     val tags: List<String>?,
     val deleteImageIds: List<Long>,
     val newImages: List<MultipartFile>
