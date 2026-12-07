@@ -1,32 +1,38 @@
 package com.example.mykku.admin.adapter.input.web
 
-import com.example.mykku.BaseControllerTest
 import io.restassured.RestAssured
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
-import org.springframework.beans.factory.annotation.Value
-import org.springframework.core.io.support.PathMatchingResourcePatternResolver
-import java.nio.charset.StandardCharsets
 import java.util.regex.Pattern
 
 @DisplayName("어드민 템플릿 외부 CDN 리소스 SRI")
-class AdminTemplateSriTest : BaseControllerTest() {
-
-    @Value("\${spring.thymeleaf.prefix}")
-    private lateinit var templatePrefix: String
+class AdminTemplateSriTest : BaseAdminScreenTest() {
 
     @Test
     @DisplayName("모든 어드민 템플릿의 외부 script·stylesheet link는 해시를 고정한 CDN 주소이고 sha384 integrity와 crossorigin을 단다")
     fun `모든 템플릿의 외부 리소스에 SRI`() {
-        val tags = adminTemplates().flatMap { (name, html) -> externalTags(html).map { name to it } }
+        val tags = templateSources().flatMap { (name, html) -> externalTags(html).map { name to it } }
 
-        assertThat(tags.map { it.first }.distinct()).hasSizeGreaterThanOrEqualTo(MIN_TEMPLATES_WITH_CDN)
-        tags.forEach { (name, tag) ->
-            val url = EXTERNAL_URL.find(tag)!!.groupValues[1]
-            assertThat(EXPECTED_INTEGRITY).`as`("$name: 해시를 고정한 CDN 주소인지 ($url)").containsKey(url)
-            assertThat(tag).`as`(name).containsPattern(attribute("integrity", EXPECTED_INTEGRITY.getValue(url)))
-            assertThat(tag).`as`(name).containsPattern(attribute("crossorigin", "anonymous"))
+        assertThat(tags.map { it.first }.distinct()).containsExactlyInAnyOrder(HEAD_FRAGMENT, SCRIPTS_FRAGMENT)
+        assertThat(tags.map { externalUrl(it.second) }).containsExactlyInAnyOrderElementsOf(EXPECTED_INTEGRITY.keys)
+        tags.forEach { (name, tag) -> assertSri(name, tag) }
+    }
+
+    @Test
+    @DisplayName(
+        "렌더링한 어드민 화면 25개는 head·scripts 프래그먼트의 CDN 태그(로그인은 Bootstrap CSS·JS 2개, 나머지는 " +
+            "아이콘 CSS까지 3개)를 integrity·crossorigin과 함께 싣는다"
+    )
+    fun `렌더링한 어드민 화면 25개에 SRI`() {
+        val sessionId = getAdminSessionId()
+        val screens = seedScreenPaths().mapValues { (_, path) -> renderScreen(sessionId, path) }
+
+        assertThat(screens.keys).hasSize(SCREEN_COUNT).containsExactlyInAnyOrderElementsOf(screenSources().keys)
+        screens.forEach { (name, html) ->
+            val tags = externalTags(html)
+            assertThat(tags.map { externalUrl(it) }).`as`(name).containsExactlyInAnyOrderElementsOf(expectedUrls(name))
+            tags.forEach { assertSri(name, it) }
         }
     }
 
@@ -56,9 +62,16 @@ class AdminTemplateSriTest : BaseControllerTest() {
             .contains("crossorigin=\"anonymous\"")
     }
 
-    private fun adminTemplates(): List<Pair<String, String>> {
-        return PathMatchingResourcePatternResolver().getResources("${templatePrefix}admin/**/*.html")
-            .map { it.url.path.substringAfter("templates/") to it.getContentAsString(StandardCharsets.UTF_8) }
+    private fun assertSri(name: String, tag: String) {
+        val url = externalUrl(tag)
+        assertThat(EXPECTED_INTEGRITY).`as`("$name: 해시를 고정한 CDN 주소인지 ($url)").containsKey(url)
+        assertThat(tag).`as`(name).containsPattern(attribute("integrity", EXPECTED_INTEGRITY.getValue(url)))
+        assertThat(tag).`as`(name).containsPattern(attribute("crossorigin", "anonymous"))
+    }
+
+    private fun expectedUrls(screen: String): Set<String> {
+        if (screen == LOGIN_SCREEN) return setOf(BOOTSTRAP_CSS, BOOTSTRAP_JS)
+        return EXPECTED_INTEGRITY.keys
     }
 
     private fun externalTags(html: String): List<String> {
@@ -66,6 +79,8 @@ class AdminTemplateSriTest : BaseControllerTest() {
             .filter { EXTERNAL_URL.containsMatchIn(it) && needsIntegrity(it) }
             .toList()
     }
+
+    private fun externalUrl(tag: String): String = EXTERNAL_URL.find(tag)!!.groupValues[1]
 
     private fun needsIntegrity(tag: String): Boolean {
         if (!tag.startsWith("<link", ignoreCase = true)) return true
@@ -76,7 +91,9 @@ class AdminTemplateSriTest : BaseControllerTest() {
         Pattern.compile("$name\\s*=\\s*[\"']${Pattern.quote(value)}[\"']", Pattern.CASE_INSENSITIVE)
 
     companion object {
-        private const val MIN_TEMPLATES_WITH_CDN = 25
+        private const val HEAD_FRAGMENT = "admin/layout/head"
+        private const val SCRIPTS_FRAGMENT = "admin/layout/scripts"
+        private const val LOGIN_SCREEN = "admin/login"
         private const val BOOTSTRAP_CSS = "https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
         private const val BOOTSTRAP_JS = "https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"
         private const val BOOTSTRAP_ICONS =
