@@ -11,12 +11,14 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.context.ApplicationContext
 import org.springframework.http.HttpHeaders
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
 import org.springframework.mock.web.MockServletContext
 import org.thymeleaf.TemplateEngine
 import org.thymeleaf.context.WebContext
+import org.thymeleaf.spring6.expression.ThymeleafEvaluationContext
 import org.thymeleaf.web.servlet.JakartaServletWebApplication
 import java.util.Locale
 
@@ -25,6 +27,9 @@ class AdminLoginViewTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var templateEngine: TemplateEngine
+
+    @Autowired
+    private lateinit var applicationContext: ApplicationContext
 
     @Test
     @DisplayName("세션 없이 로그인 화면을 열면 200 HTML로 관리자 토큰 입력 폼을 그리고 오류 안내는 없다")
@@ -50,15 +55,21 @@ class AdminLoginViewTest : BaseControllerTest() {
 
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = ["/admin/login", "/admin/login?error"])
-    @DisplayName("로그인 화면 HTML은 지금 컨트롤러 모델 없이 login 템플릿만 그린 결과와 바이트가 같다 (MAINT-06)")
+    @DisplayName(
+        "로그인 화면 HTML은 지금 컨트롤러 모델 없이 login 템플릿만 그린 결과와 CSP nonce를 가리면 바이트가 같고, " +
+            "nonce는 두 렌더링에서 서로 다르다 (MAINT-06, SEC-16)"
+    )
     fun `loginPage - 지금 HTML은 모델 없이 그린 login 템플릿과 바이트가 같다`(path: String) {
         val response = RestAssured.given().redirects().follow(false).`when`().get(path)
+        val served = String(response.asByteArray(), Charsets.UTF_8)
+        val rendered = renderWithoutModel(path)
 
         assertThat(response.statusCode).isEqualTo(200)
         assertThat(response.header(HttpHeaders.CONTENT_TYPE)).isEqualTo(HTML_UTF8)
-        assertThat(String(response.asByteArray(), Charsets.UTF_8))
+        assertThat(AdminCspNonces.metaNonce(served)).isNotEqualTo(AdminCspNonces.metaNonce(rendered))
+        assertThat(AdminCspNonces.mask(served))
             .startsWith("<!DOCTYPE html>")
-            .isEqualTo(renderWithoutModel(path))
+            .isEqualTo(AdminCspNonces.mask(rendered))
     }
 
     private fun getLoginPage(path: String): ValidatableResponse {
@@ -74,12 +85,16 @@ class AdminLoginViewTest : BaseControllerTest() {
         path.substringAfter('?', "").takeIf { it.isNotEmpty() }?.let { request.addParameter(it, "") }
         val exchange = JakartaServletWebApplication.buildApplication(MockServletContext())
             .buildExchange(request, MockHttpServletResponse())
-        return templateEngine.process(LOGIN_TEMPLATE, WebContext(exchange, Locale.getDefault()))
+        val context = WebContext(exchange, Locale.getDefault())
+        context.setVariable(EVALUATION_CONTEXT, ThymeleafEvaluationContext(applicationContext, null))
+        return templateEngine.process(LOGIN_TEMPLATE, context)
     }
 
     companion object {
         private const val ERROR_ALERT = "class=\"alert alert-danger mt-3\" role=\"alert\""
         private const val HTML_UTF8 = "text/html;charset=UTF-8"
         private const val LOGIN_TEMPLATE = "admin/login"
+        private const val EVALUATION_CONTEXT =
+            ThymeleafEvaluationContext.THYMELEAF_EVALUATION_CONTEXT_CONTEXT_VARIABLE_NAME
     }
 }
