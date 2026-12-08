@@ -1,6 +1,7 @@
 package com.example.mykku.admin.controller
 
 import com.example.mykku.admin.config.AdminInterceptor
+import com.example.mykku.admin.config.AdminLoginThrottle
 import jakarta.servlet.http.HttpServletRequest
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Controller
@@ -13,7 +14,8 @@ import org.springframework.web.bind.annotation.RequestParam
 @Controller
 @RequestMapping("/admin")
 class AdminViewController(
-    private val adminInterceptor: AdminInterceptor
+    private val adminInterceptor: AdminInterceptor,
+    private val adminLoginThrottle: AdminLoginThrottle
 ) {
 
     private val logger = LoggerFactory.getLogger(AdminViewController::class.java)
@@ -28,7 +30,7 @@ class AdminViewController(
         @RequestParam token: String,
         request: HttpServletRequest
     ): String {
-        if (!adminInterceptor.authenticate(token, request)) {
+        if (!adminLoginThrottle.attempt(request) { adminInterceptor.authenticate(token, request) }) {
             logger.warn("Admin login failed: remoteAddr={}", request.remoteAddr)
             return "redirect:/admin/login?error"
         }
