@@ -17,6 +17,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 
 @DisplayName("어드민 교차 출처 쓰기 거부 - 켜면 인증 세션이어도 미인증과 같은 401 AD202·302이고 세션과 데이터는 그대로다 (SEC-25(1))")
@@ -47,7 +48,7 @@ class AdminCrossOriginGuardControllerTest : BaseControllerTest() {
     fun `교차 출처 칭호 부여는 미인증과 바이트가 같은 401이고 부여되지 않으며 세션은 그대로다`(origin: CrossOrigin) {
         val (role, memberPk) = roleAndMember()
 
-        val response = session().headers(origin.headers).post(assignPath(role, memberPk))
+        val response = session().headers(origin.headers(port)).post(assignPath(role, memberPk))
 
         assertUnauthorizedLikeAnonymous(response)
         assertThat(memberRoleJpaRepository.count()).isZero()
@@ -92,7 +93,7 @@ class AdminCrossOriginGuardControllerTest : BaseControllerTest() {
     fun `같은 출처이거나 출처 헤더가 없는 쓰기는 지금처럼 처리된다`(origin: SameOrigin) {
         val (role, memberPk) = roleAndMember()
 
-        session().headers(origin.headers).post(assignPath(role, memberPk)).then().statusCode(201)
+        session().headers(origin.headers(port)).post(assignPath(role, memberPk)).then().statusCode(201)
 
         assertThat(memberRoleJpaRepository.count()).isEqualTo(1)
     }
@@ -109,6 +110,22 @@ class AdminCrossOriginGuardControllerTest : BaseControllerTest() {
         val (role, memberPk) = roleAndMember()
 
         session().header("Origin", "https://admin.mykku.kr").post(assignPath(role, memberPk)).then().statusCode(201)
+    }
+
+    @ParameterizedTest(name = "Sec-Fetch-Site [{0}]")
+    @ValueSource(strings = ["same-site", "cross-site"])
+    fun `허용 출처에서 브라우저가 Sec-Fetch-Site를 함께 보내도 처리되고 다른 출처는 401이다`(site: String) {
+        properties.allowedOrigin = "https://admin.mykku.kr"
+        val (role, memberPk) = roleAndMember()
+        val otherRole = roleJpaRepository.save(RoleJpaEntity(name = "다른칭호", description = "설명"))
+
+        session().header("Sec-Fetch-Site", site).header("Origin", "https://admin.mykku.kr")
+            .post(assignPath(role, memberPk)).then().statusCode(201)
+        val other = session().header("Sec-Fetch-Site", site).header("Origin", "https://x.mykku.kr")
+            .post(assignPath(otherRole, memberPk))
+
+        assertUnauthorizedLikeAnonymous(other)
+        assertThat(memberRoleJpaRepository.count()).isEqualTo(1)
     }
 
     @Test
@@ -137,27 +154,33 @@ class AdminCrossOriginGuardControllerTest : BaseControllerTest() {
 
     private fun session(): RequestSpecification = anonymous().sessionId(sessionId)
 
-    private fun cross(): RequestSpecification = session().headers(CrossOrigin.CROSS_SITE.headers)
+    private fun cross(): RequestSpecification = session().headers(CrossOrigin.CROSS_SITE.headers(port))
 
     private fun assignPath(role: RoleJpaEntity, memberPk: Long?): String = "$ROLES/${role.id}/members/$memberPk"
 
-    enum class CrossOrigin(val headers: Map<String, String>) {
+    enum class CrossOrigin(private val template: Map<String, String>) {
         CROSS_SITE(mapOf("Sec-Fetch-Site" to "cross-site", "Origin" to "https://evil.example")),
         SAME_SITE(mapOf("Sec-Fetch-Site" to "same-site", "Origin" to "https://x.mykku.kr")),
         OTHER_ORIGIN_ONLY(mapOf("Origin" to "https://x.mykku.kr")),
+        SAME_HOST_OTHER_PORT_ONLY(mapOf("Origin" to "http://localhost:1")),
         NULL_ORIGIN(mapOf("Origin" to "null")),
-        OTHER_REFERER_ONLY(mapOf("Referer" to "https://x.mykku.kr/page"))
+        OTHER_REFERER_ONLY(mapOf("Referer" to "https://x.mykku.kr/page"));
+
+        fun headers(port: Int): Map<String, String> = template.mapValues { it.value.replace(PORT, "$port") }
     }
 
-    enum class SameOrigin(val headers: Map<String, String>) {
+    enum class SameOrigin(private val template: Map<String, String>) {
         NO_HEADERS(emptyMap()),
         SEC_FETCH_SAME_ORIGIN(mapOf("Sec-Fetch-Site" to "same-origin")),
         SEC_FETCH_NONE(mapOf("Sec-Fetch-Site" to "none")),
-        ORIGIN_EQUALS_HOST(mapOf("Origin" to "http://localhost")),
-        REFERER_EQUALS_HOST(mapOf("Referer" to "http://localhost/admin/member"))
+        ORIGIN_EQUALS_HOST(mapOf("Origin" to "http://localhost:$PORT")),
+        REFERER_EQUALS_HOST(mapOf("Referer" to "http://localhost:$PORT/admin/member"));
+
+        fun headers(port: Int): Map<String, String> = template.mapValues { it.value.replace(PORT, "$port") }
     }
 
     private companion object {
+        const val PORT = "{port}"
         const val ROLES = "/admin/api/v1/roles"
         const val LOGOUT = "/admin/logout"
         const val DASHBOARD = "/admin"

@@ -6,9 +6,10 @@ import java.net.InetAddress
 
 object ClientIpKey {
 
-    private val IPV4 = Regex("^\\d{1,3}(\\.\\d{1,3}){3}$")
+    private val IPV4 = Regex("^(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)(\\.(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)){3}$")
     private val IPV6_LITERAL = Regex("^[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*$")
     private const val IPV6_PREFIX_BYTES = 8
+    private const val IPV6_BYTES = 16
     private const val CGNAT_FIRST = 100
     private const val CGNAT_SECOND_MIN = 64
     private const val CGNAT_SECOND_MAX = 127
@@ -21,16 +22,17 @@ object ClientIpKey {
             return null
         }
         if (address is Inet6Address) {
-            return address.address.take(IPV6_PREFIX_BYTES).joinToString("", postfix = "::/64") { "%02x".format(it) }
+            val prefix = address.address.copyOf(IPV6_PREFIX_BYTES).copyOf(IPV6_BYTES)
+            return InetAddress.getByAddress(prefix).hostAddress + "/64"
         }
         return address.hostAddress
     }
 
-    private fun parse(literal: String): InetAddress? {
-        if (!IPV4.matches(literal) && !IPV6_LITERAL.matches(literal)) {
-            return null
-        }
-        return runCatching { InetAddress.getByName(literal) }.getOrNull()
+    /** 주소 문자열만 읽는다. 대괄호로 감싼 IPv6와 범위를 검사한 IPv4만 넘기므로 이름 조회(DNS)로 빠지지 않는다. */
+    private fun parse(literal: String): InetAddress? = when {
+        IPV4.matches(literal) -> InetAddress.getByAddress(literal.split('.').map { it.toInt().toByte() }.toByteArray())
+        IPV6_LITERAL.matches(literal) -> runCatching { InetAddress.getByName("[$literal]") }.getOrNull()
+        else -> null
     }
 
     private fun isInternal(address: InetAddress): Boolean {

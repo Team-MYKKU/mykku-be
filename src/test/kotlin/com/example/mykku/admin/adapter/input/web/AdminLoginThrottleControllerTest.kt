@@ -18,14 +18,20 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.awaitility.Awaitility.await
 import org.redisson.api.RedissonClient
 import org.redisson.client.codec.StringCodec
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.test.util.ReflectionTestUtils
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 @DisplayName("어드민 로그인 지연 - 실패가 쌓인 IP만 간격을 두고 비교하고 응답 바이트는 그대로다 (SEC-08)")
 class AdminLoginThrottleControllerTest : BaseControllerTest() {
@@ -171,6 +177,35 @@ class AdminLoginThrottleControllerTest : BaseControllerTest() {
         assertThat(logs).anyMatch { it.contains("성공: ip=$IP") }
     }
 
+    @Test
+    fun `같은 IP의 동시 시도도 한도 안의 것만 바로 비교하고 나머지는 차례를 기다리거나 비교 없이 실패한다`() {
+        val release = CountDownLatch(1)
+        val compared = AtomicInteger()
+        val sleeping = AtomicInteger()
+        throttle.sleeper = { sleeping.incrementAndGet(); release.await() }
+        val request = MockHttpServletRequest().apply { remoteAddr = IP }
+        val pool = Executors.newFixedThreadPool(BURST)
+        try {
+            val results = List(BURST) {
+                pool.submit<Boolean> {
+                    throttle.attempt(request) { compared.incrementAndGet(); release.await(); false }
+                }
+            }
+            await().atMost(Duration.ofSeconds(10))
+                .until { compared.get() + sleeping.get() + results.count { it.isDone } == BURST }
+
+            assertThat(compared.get()).`as`("한도 5회 + 지연 첫 차례 1회만 바로 비교").isEqualTo(LIMIT + 1)
+            assertThat(sleeping.get()).isEqualTo(properties.loginThrottle.maxWaitingPerIp - 1)
+            release.countDown()
+            assertThat(results.map { it.get(10, TimeUnit.SECONDS) }).containsOnly(false)
+        } finally {
+            release.countDown()
+            pool.shutdown()
+            pool.awaitTermination(10, TimeUnit.SECONDS)
+        }
+        assertThat(failures(IP)).isEqualTo("$BURST")
+    }
+
     private fun login(token: String, ip: String = IP): Response = RestAssured.given()
         .header(FORWARDED_FOR, ip).formParam("token", token).redirects().follow(false).post(LOGIN)
 
@@ -200,6 +235,7 @@ class AdminLoginThrottleControllerTest : BaseControllerTest() {
         const val LANES_FIELD = "lanes"
         const val REDISSON_FIELD = "redisson"
         const val LIMIT = 5
+        const val BURST = 10
         val INTERVAL: Duration = Duration.ofSeconds(10)
         const val GENERATED_REQUEST_ID = "X-Request-ID 생성값(^[0-9a-f]{8}$)"
         const val FAILURE_REDIRECT =

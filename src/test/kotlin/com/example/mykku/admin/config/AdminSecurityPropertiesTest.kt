@@ -63,6 +63,49 @@ class AdminSecurityPropertiesTest {
         )
     }
 
+    @Test
+    fun `형식은 맞지만 0 이하인 값은 그 항목만 기본값으로 쓰고 기동 때 키 이름만 WARN으로 남긴다`() {
+        val properties = AdminSecurityProperties()
+        properties.loginThrottle.apply {
+            enabled = true
+            failureLimit = 0
+            failureWindow = Duration.ZERO
+            interval = Duration.ofMillis(-5)
+            maxWaitingPerIp = 0
+            maxWaitingTotal = -1
+            redisBudget = Duration.ZERO
+        }
+
+        val warnings = LogCapture(AdminLoginThrottle::class.java).use { capture ->
+            AdminLoginThrottle(mock(LimitRedisClient::class.java), properties, MutableClock(Instant.EPOCH))
+            capture.messages(Level.WARN)
+        }
+
+        val effective = properties.loginThrottle.effective()
+        val defaults = AdminSecurityProperties.LoginThrottle()
+        assertThat(effective.enabled).isTrue()
+        assertThat(listOf(effective.failureLimit, effective.maxWaitingPerIp, effective.maxWaitingTotal))
+            .containsExactly(defaults.failureLimit, defaults.maxWaitingPerIp, defaults.maxWaitingTotal)
+        assertThat(listOf(effective.failureWindow, effective.interval, effective.redisBudget))
+            .containsExactly(defaults.failureWindow, defaults.interval, defaults.redisBudget)
+        assertThat(warnings).hasSize(6).allMatch { it.startsWith("어드민 로그인 지연 설정 값이 범위 밖이라 기본값을 씁니다: key=") }
+    }
+
+    @Test
+    fun `범위 안의 값은 그대로 쓴다`() {
+        val settings = AdminSecurityProperties.LoginThrottle().apply {
+            failureLimit = 1
+            interval = Duration.ofMillis(1)
+            maxWaitingPerIp = 1
+        }
+
+        val effective = settings.effective()
+
+        assertThat(listOf(effective.failureLimit, effective.maxWaitingPerIp)).containsExactly(1, 1)
+        assertThat(effective.interval).isEqualTo(Duration.ofMillis(1))
+        assertThat(settings.outOfRangeKeys()).isEmpty()
+    }
+
     @Configuration
     @EnableConfigurationProperties(AdminSecurityProperties::class)
     class PropertiesConfiguration

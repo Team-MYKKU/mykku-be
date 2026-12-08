@@ -24,7 +24,8 @@ class AdminLoginThrottle(
     internal var sleeper: (Duration) -> Unit = { Thread.sleep(it.toMillis()) }
 
     init {
-        val settings = properties.loginThrottle
+        val settings = properties.loginThrottle.effective()
+        properties.loginThrottle.outOfRangeKeys().forEach { log.warn(OUT_OF_RANGE_LOG, it) }
         log.info(
             SETTINGS_LOG, settings.enabled, settings.failureLimit, settings.failureWindow, settings.interval,
             settings.maxWaitingPerIp, settings.maxWaitingTotal, properties.crossOriginGuard.enabled,
@@ -33,22 +34,23 @@ class AdminLoginThrottle(
     }
 
     fun attempt(request: HttpServletRequest, compare: () -> Boolean): Boolean {
-        val settings = properties.loginThrottle
-        val ip = ClientIpKey.of(request.remoteAddr)
-        if (!settings.enabled || ip == null) {
+        val settings = properties.loginThrottle.effective()
+        if (!settings.enabled) {
             return compare()
         }
+        val ip = ClientIpKey.of(request.remoteAddr) ?: return compare()
         val budget = RedisCallBudget.of(settings.redisBudget)
-        val failures = failuresOf(ip, budget) ?: return compare()
-        if (failures < settings.failureLimit) {
-            return record(ip, compare(), budget, Duration.ZERO)
+        val attempts = reserveAttempt(ip, settings, budget) ?: return compare()
+        if (attempts <= settings.failureLimit) {
+            return record(ip, compare(), attempts, budget, Duration.ZERO)
         }
-        return throttled(ip, settings, compare, budget)
+        return throttled(ip, settings, attempts, compare, budget)
     }
 
     private fun throttled(
         ip: String,
         settings: AdminSecurityProperties.LoginThrottle,
+        attempts: Long,
         compare: () -> Boolean,
         budget: RedisCallBudget
     ): Boolean {
@@ -59,7 +61,7 @@ class AdminLoginThrottle(
         }
         try {
             if (!waitFor(ticket.wait)) return false
-            return record(ip, compare(), budget, ticket.wait)
+            return record(ip, compare(), attempts, budget, ticket.wait)
         } finally {
             lanes.release(ticket)
         }
@@ -76,29 +78,37 @@ class AdminLoginThrottle(
         }
     }
 
-    private fun record(ip: String, succeeded: Boolean, budget: RedisCallBudget, waited: Duration): Boolean {
+    /** 비교 전에 시도를 실패로 먼저 세어 둔다. 동시에 들어온 시도도 한도 안의 것만 바로 비교한다. 성공하면 기록을 지운다. */
+    private fun record(
+        ip: String,
+        succeeded: Boolean,
+        attempts: Long,
+        budget: RedisCallBudget,
+        waited: Duration
+    ): Boolean {
         if (succeeded) {
             log.info(SUCCESS_LOG, ip, waited.toMillis())
             limitRedisClient.await(budget, "admin-login-reset", ip) { it.keys.deleteAsync(keyOf(ip)) }
             return true
         }
-        val failures = limitRedisClient.await(budget, "admin-login-failure", ip) { incrementFailures(it, ip) }
-        log.warn(FAILURE_LOG, ip, failures, waited.toMillis())
+        log.warn(FAILURE_LOG, ip, attempts, waited.toMillis())
         return false
     }
 
-    private fun failuresOf(ip: String, budget: RedisCallBudget): Long? =
-        limitRedisClient.await(budget, "admin-login-read", ip) { redisson ->
-            redisson.getBucket<String>(keyOf(ip), StringCodec.INSTANCE).getAsync().thenApply { it?.toLong() ?: 0L }
-        }
+    private fun reserveAttempt(ip: String, settings: AdminSecurityProperties.LoginThrottle, budget: RedisCallBudget) =
+        limitRedisClient.await(budget, "admin-login-attempt", ip) { incrementAttempts(it, ip, settings) }
 
-    private fun incrementFailures(redisson: RedissonClient, ip: String) =
+    private fun incrementAttempts(
+        redisson: RedissonClient,
+        ip: String,
+        settings: AdminSecurityProperties.LoginThrottle
+    ) =
         redisson.getScript(StringCodec.INSTANCE).evalAsync<Long>(
             RScript.Mode.READ_WRITE,
-            RECORD_FAILURE,
+            RECORD_ATTEMPT,
             RScript.ReturnType.INTEGER,
             listOf<Any>(keyOf(ip)),
-            properties.loginThrottle.failureWindow.toMillis().toString()
+            settings.failureWindow.toMillis().toString()
         )
 
     companion object {
@@ -109,10 +119,11 @@ class AdminLoginThrottle(
         const val FAILURE_LOG = "어드민 로그인 실패 기록: ip={}, failures={}, waitedMillis={}"
         const val OVER_CAPACITY_LOG =
             "어드민 로그인 대기 상한을 넘어 토큰을 비교하지 않고 실패로 응답합니다: ip={}, waitingTotal={}"
-        private val RECORD_FAILURE = """
-            local failures = redis.call('incr', KEYS[1])
+        const val OUT_OF_RANGE_LOG = "어드민 로그인 지연 설정 값이 범위 밖이라 기본값을 씁니다: key=admin.login-throttle.{}"
+        private val RECORD_ATTEMPT = """
+            local attempts = redis.call('incr', KEYS[1])
             if redis.call('pttl', KEYS[1]) < 0 then redis.call('pexpire', KEYS[1], ARGV[1]) end
-            return failures
+            return attempts
         """.trimIndent()
 
         fun keyOf(ip: String): String = KEY_PREFIX + ip

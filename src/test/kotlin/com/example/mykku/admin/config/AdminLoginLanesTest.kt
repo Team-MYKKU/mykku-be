@@ -4,6 +4,7 @@ import com.example.mykku.auth.support.MutableClock
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.springframework.test.util.ReflectionTestUtils
 import java.time.Duration
 import java.time.Instant
 
@@ -59,13 +60,58 @@ class AdminLoginLanesTest {
     }
 
     @Test
-    fun `기본 설정의 최대 대기는 IP별 상한 곱하기 간격이고 nginx 60초보다 짧다`() {
-        val worst = settings.interval.multipliedBy(settings.maxWaitingPerIp.toLong() - 1)
+    fun `기본 설정은 앞 요청이 끝나자마자 들어와도 IP별 상한 곱하기 간격 안에 차례가 오고 nginx 60초보다 짧다`() {
+        val held = List(settings.maxWaitingPerIp) { lanes.reserve(IP, settings)!! }
+        lanes.release(held.first())
 
-        assertThat(worst).isLessThan(AdminLoginLanes.MAX_WAIT)
+        val wait = lanes.reserve(IP, settings)?.wait
+
+        assertThat(wait).isEqualTo(settings.interval.multipliedBy(settings.maxWaitingPerIp.toLong()))
+        assertThat(wait).isLessThan(AdminLoginLanes.MAX_WAIT)
         assertThat(AdminLoginLanes.MAX_WAIT).isLessThan(Duration.ofSeconds(60))
         assertThat(settings.maxWaitingTotal).isLessThanOrEqualTo(10)
     }
+
+    @Test
+    fun `벽시계가 뒤로 가도 기다리는 요청이 없으면 다음 차례는 간격 하나 안이다`() {
+        lanes.release(lanes.reserve(IP, settings)!!)
+
+        clock.advance(Duration.ofHours(-1))
+
+        assertThat(lanes.reserve(IP, settings)?.wait).isEqualTo(settings.interval)
+    }
+
+    @Test
+    fun `상한에 막힌 요청은 대기열 항목을 만들지 않는다`() {
+        val held = List(settings.maxWaitingTotal) { lanes.reserve("198.51.100.$it", settings)!! }
+
+        repeat(3_000) { assertThat(lanes.reserve("2001:db8:$it:0:0:0:0:0/64", settings)).isNull() }
+
+        assertThat(laneCount()).isEqualTo(settings.maxWaitingTotal)
+        held.forEach { lanes.release(it) }
+        assertThat(lanes.reserve(OTHER_IP, settings)?.wait).isEqualTo(Duration.ZERO)
+    }
+
+    @Test
+    fun `항목이 많아도 정리는 1초에 한 번만 돌고 간격이 지난 항목을 지운다`() {
+        settings.interval = Duration.ofMillis(100)
+        repeat(1_200) { lanes.release(lanes.reserve("a-$it", settings)!!) }
+        clock.advance(Duration.ofSeconds(1))
+
+        lanes.release(lanes.reserve(IP, settings)!!)
+        assertThat(laneCount()).`as`("1초가 지나 정리하면 간격이 지난 항목을 지운다").isEqualTo(1)
+
+        repeat(1_200) { lanes.release(lanes.reserve("b-$it", settings)!!) }
+        clock.advance(Duration.ofMillis(200))
+        lanes.release(lanes.reserve(OTHER_IP, settings)!!)
+        assertThat(laneCount()).`as`("직전 정리에서 1초 안에는 다시 훑지 않는다").isEqualTo(1 + 1_200 + 1)
+
+        clock.advance(Duration.ofSeconds(1))
+        lanes.release(lanes.reserve("c", settings)!!)
+        assertThat(laneCount()).isEqualTo(1)
+    }
+
+    private fun laneCount(): Int = (ReflectionTestUtils.getField(lanes, "lanes") as Map<*, *>).size
 
     private companion object {
         const val IP = "203.0.113.7"
