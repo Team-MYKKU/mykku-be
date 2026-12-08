@@ -23,6 +23,7 @@ import io.restassured.RestAssured
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver
+import java.io.File
 import java.nio.charset.StandardCharsets
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -51,8 +52,10 @@ abstract class BaseAdminScreenTest : BaseControllerTest() {
     private lateinit var reportJpaRepository: ReportJpaRepository
 
     protected fun templateSources(): Map<String, String> {
-        return PathMatchingResourcePatternResolver().getResources("${templatePrefix}admin/**/*.html")
-            .associate { templateName(it.url.path) to it.getContentAsString(StandardCharsets.UTF_8) }
+        val resolver = PathMatchingResourcePatternResolver()
+        val root = resolver.getResource(templatePrefix).file.canonicalPath
+        return resolver.getResources("${templatePrefix}admin/**/*.html")
+            .associate { templateName(root, it.file.canonicalPath) to it.getContentAsString(StandardCharsets.UTF_8) }
     }
 
     protected fun screenSources(): Map<String, String> {
@@ -132,7 +135,10 @@ abstract class BaseAdminScreenTest : BaseControllerTest() {
         ).mapValues { it.value.toString() }
     }
 
-    private fun templateName(path: String): String = path.substringAfter("templates/").removeSuffix(".html")
+    private fun templateName(root: String, path: String): String {
+        check(path.startsWith(root + File.separator)) { "템플릿 루트 밖의 파일: $path" }
+        return path.removePrefix(root + File.separator).replace(File.separatorChar, '/').removeSuffix(".html")
+    }
 
     companion object {
         const val SCREEN_COUNT = 25

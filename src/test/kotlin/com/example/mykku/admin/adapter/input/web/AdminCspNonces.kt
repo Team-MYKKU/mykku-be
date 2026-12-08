@@ -6,8 +6,8 @@ object AdminCspNonces {
 
     const val MASK = "<NONCE>"
     private val META_NONCE = Regex("&#39;nonce-([A-Za-z0-9_-]{22})&#39;")
-    private val NONCE_ATTRIBUTE = Regex(" nonce=\"([^\"]*)\"")
-    private val INLINE_SCRIPT_TAG = Regex("<script\\b(?![^>]*\\ssrc=)[^>]*>")
+    private val NONCE_ATTRIBUTE = Regex("\\snonce=\"([^\"]*)\"", RegexOption.IGNORE_CASE)
+    private val INLINE_SCRIPT_TAG = Regex("<script\\b(?![^>]*\\ssrc=)[^>]*>", RegexOption.IGNORE_CASE)
 
     fun metaNonces(html: String): List<String> = META_NONCE.findAll(html).map { it.groupValues[1] }.toList()
 

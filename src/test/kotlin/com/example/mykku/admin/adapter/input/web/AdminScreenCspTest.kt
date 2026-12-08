@@ -55,7 +55,7 @@ class AdminScreenCspTest : BaseAdminScreenTest() {
     @DisplayName("25화면 모두 렌더링한 HTML 태그에 인라인 이벤트 핸들러(on*=) 속성이 없다 (SEC-16)")
     fun `CSP - 인라인 이벤트 핸들러 속성 0건`() {
         renderedScreens().forEach { (name, html) ->
-            val markup = SCRIPT_OR_STYLE_BLOCK.replace(html, "")
+            val markup = SCRIPT_OR_STYLE_BLOCK.replace(html, "$1")
             assertThat(TAG.findAll(markup).map { it.value }.filter { HANDLER.containsMatchIn(it) }.toList())
                 .`as`(name).isEmpty()
         }
@@ -117,8 +117,12 @@ class AdminScreenCspTest : BaseAdminScreenTest() {
         private val RESOURCE_TAGS = listOf("<script", "<style", "<link")
         private val CSP_META = Regex("<meta http-equiv=\"Content-Security-Policy\"[^>]*>")
         private val GUARD_SCRIPT = Regex("^\\s*<script nonce=\"[^\"]+\">(.*?)</script>", RegexOption.DOT_MATCHES_ALL)
-        private val SOURCE_INLINE_SCRIPT = Regex("<script\\b(?![^>]*\\s(?:th:)?src=)[^>]*>")
-        private val SCRIPT_OR_STYLE_BLOCK = Regex("<(script|style)\\b[^>]*>.*?</\\1>", RegexOption.DOT_MATCHES_ALL)
+        private val SOURCE_INLINE_SCRIPT =
+            Regex("<script\\b(?![^>]*\\s(?:th:)?src=)[^>]*>", RegexOption.IGNORE_CASE)
+        private val SCRIPT_OR_STYLE_BLOCK = Regex(
+            "(<(script|style)\\b[^>]*>).*?</\\2>",
+            setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)
+        )
         private val TAG = Regex("<[a-zA-Z][^>]*>")
         private val HANDLER = Regex("\\son[a-z]+\\s*=", RegexOption.IGNORE_CASE)
         private val BLANKS = Regex("\\s+")
