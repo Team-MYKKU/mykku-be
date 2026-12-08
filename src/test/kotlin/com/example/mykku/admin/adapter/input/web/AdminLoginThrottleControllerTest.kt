@@ -178,6 +178,23 @@ class AdminLoginThrottleControllerTest : BaseControllerTest() {
     }
 
     @Test
+    fun `0 이하로 잘못 넣은 간격·한도는 요청 처리에서도 기본값으로 쓴다`() {
+        val original = properties.loginThrottle.interval to properties.loginThrottle.failureLimit
+        properties.loginThrottle.interval = Duration.ZERO
+        properties.loginThrottle.failureLimit = 0
+        try {
+            repeat(LIMIT) { assertFailure(login(WRONG)) }
+            assertThat(waits).`as`("한도 0이 아니라 기본 5회까지는 지연이 없다").isEmpty()
+
+            repeat(2) { assertFailure(login(WRONG)) }
+        } finally {
+            properties.loginThrottle.interval = original.first
+            properties.loginThrottle.failureLimit = original.second
+        }
+        assertThat(waits).`as`("간격 0이 아니라 기본 10초를 기다린다").containsExactly(INTERVAL)
+    }
+
+    @Test
     fun `같은 IP의 동시 시도도 한도 안의 것만 바로 비교하고 나머지는 차례를 기다리거나 비교 없이 실패한다`() {
         val release = CountDownLatch(1)
         val compared = AtomicInteger()
