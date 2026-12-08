@@ -27,7 +27,8 @@ class AdminLoginThrottle(
         val settings = properties.loginThrottle
         log.info(
             SETTINGS_LOG, settings.enabled, settings.failureLimit, settings.failureWindow, settings.interval,
-            settings.maxWaitingPerIp, settings.maxWaitingTotal
+            settings.maxWaitingPerIp, settings.maxWaitingTotal, properties.crossOriginGuard.enabled,
+            properties.allowedOrigin.isNotBlank()
         )
     }
 
@@ -102,8 +103,8 @@ class AdminLoginThrottle(
 
     companion object {
         const val KEY_PREFIX = "admin:login-failure:"
-        const val SETTINGS_LOG = "어드민 로그인 지연 설정: enabled={}, failureLimit={}, failureWindow={}, interval={}, " +
-            "maxWaitingPerIp={}, maxWaitingTotal={}"
+        const val SETTINGS_LOG = "어드민 보호 설정: loginThrottle.enabled={}, failureLimit={}, failureWindow={}, " +
+            "interval={}, maxWaitingPerIp={}, maxWaitingTotal={}, crossOriginGuard.enabled={}, allowedOriginSet={}"
         const val SUCCESS_LOG = "어드민 로그인 성공: ip={}, waitedMillis={}"
         const val FAILURE_LOG = "어드민 로그인 실패 기록: ip={}, failures={}, waitedMillis={}"
         const val OVER_CAPACITY_LOG =

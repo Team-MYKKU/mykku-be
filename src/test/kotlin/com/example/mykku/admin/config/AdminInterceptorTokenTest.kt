@@ -27,7 +27,7 @@ class AdminInterceptorTokenTest {
     fun `공백 토큰은 실패하고 세션이 없다`(configured: String, input: String) {
         val request = MockHttpServletRequest()
 
-        assertThat(AdminInterceptor(configured).authenticate(input, request)).isFalse()
+        assertThat(AdminInterceptor(configured, AdminSecurityProperties()).authenticate(input, request)).isFalse()
         assertThat(request.getSession(false)).isNull()
     }
 
@@ -37,9 +37,9 @@ class AdminInterceptorTokenTest {
         val success = MockHttpServletRequest()
         val failure = MockHttpServletRequest()
 
-        assertThat(AdminInterceptor(STRONG).authenticate(STRONG, success)).isTrue()
+        assertThat(AdminInterceptor(STRONG, AdminSecurityProperties()).authenticate(STRONG, success)).isTrue()
         assertThat(success.getSession(false)?.getAttribute(SESSION_KEY)).isEqualTo(true)
-        assertThat(AdminInterceptor(STRONG).authenticate("$STRONG ", failure)).isFalse()
+        assertThat(AdminInterceptor(STRONG, AdminSecurityProperties()).authenticate("$STRONG ", failure)).isFalse()
         assertThat(failure.getSession(false)).isNull()
     }
 
@@ -70,7 +70,7 @@ class AdminInterceptorTokenTest {
 
     private fun errorsWhileCreating(configured: String): List<String> {
         return LogCapture(AdminInterceptor::class.java).use { capture ->
-            AdminInterceptor(configured)
+            AdminInterceptor(configured, AdminSecurityProperties())
             capture.messages(Level.ERROR) + capture.messages(Level.WARN)
         }
     }

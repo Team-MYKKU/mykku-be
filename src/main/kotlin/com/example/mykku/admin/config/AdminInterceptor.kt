@@ -12,7 +12,8 @@ import java.security.MessageDigest
 @Component
 class AdminInterceptor(
     @Value("\${admin.token}")
-    private val adminToken: String
+    private val adminToken: String,
+    private val properties: AdminSecurityProperties
 ) : HandlerInterceptor {
 
     private val log = LoggerFactory.getLogger(AdminInterceptor::class.java)
@@ -27,6 +28,8 @@ class AdminInterceptor(
         const val MIN_TOKEN_LENGTH = 32
         const val BLANK_TOKEN_LOG =
             "admin.token 설정이 비어 있습니다. 어떤 토큰으로도 관리자 로그인이 되지 않습니다(기동은 계속합니다)"
+        const val CROSS_ORIGIN_LOG =
+            "교차 출처 어드민 쓰기 요청을 미인증과 같이 처리합니다(세션은 그대로): method={}, uri={}"
         const val SHORT_TOKEN_LOG =
             "admin.token 설정이 권장 길이보다 짧습니다: length={}, minimum={} (기동은 계속합니다)"
     }
@@ -39,7 +42,7 @@ class AdminInterceptor(
         val session = request.getSession(false)
         val isAuthenticated = session?.getAttribute(ADMIN_SESSION_KEY) as? Boolean ?: false
 
-        if (isAuthenticated) {
+        if (isAuthenticated && !rejectsCrossOrigin(request)) {
             return true
         }
         if (request.requestURI.startsWith(ADMIN_API_PREFIX)) {
@@ -65,6 +68,15 @@ class AdminInterceptor(
         session.setAttribute(ADMIN_SESSION_KEY, true)
         session.maxInactiveInterval = 3600
 
+        return true
+    }
+
+    private fun rejectsCrossOrigin(request: HttpServletRequest): Boolean {
+        val guard = properties.crossOriginGuard
+        if (!guard.enabled || !AdminRequestOrigin.isCrossOriginWrite(request, properties.allowedOrigin)) {
+            return false
+        }
+        log.warn(CROSS_ORIGIN_LOG, request.method, request.requestURI)
         return true
     }
 
