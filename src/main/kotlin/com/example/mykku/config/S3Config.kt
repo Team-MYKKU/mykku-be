@@ -28,7 +28,7 @@ class S3Config(
             )
             builder.credentialsProvider(StaticCredentialsProvider.create(credentials))
         } else {
-            builder.credentialsProvider(DefaultCredentialsProvider.create())
+            builder.credentialsProvider(DefaultCredentialsProvider.builder().build())
         }
         
         return builder.build()
