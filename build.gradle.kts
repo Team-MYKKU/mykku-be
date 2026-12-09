@@ -39,17 +39,21 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-thymeleaf")
     implementation("org.springframework.boot:spring-boot-starter-mail")
     implementation("org.springframework.boot:spring-boot-starter-data-redis")
-    implementation("org.redisson:redisson:3.50.0")
+    implementation("org.redisson:redisson:3.52.0")
     implementation("org.springframework.security:spring-security-crypto")
-    implementation("com.google.firebase:firebase-admin:9.3.0")
+    implementation("com.google.firebase:firebase-admin:9.12.0") {
+        // 9.12의 google-cloud-storage가 끌고 오는 Jackson 2 XML이 있으면 Spring이 Jackson 2 XML 컨버터를 MVC·RestClient에 등록해
+        // Accept: application/xml 요청이 406 대신 XML로 응답한다. FCM만 쓰고 Storage는 쓰지 않으므로 뺀다.
+        exclude(group = "com.fasterxml.jackson.dataformat", module = "jackson-dataformat-xml")
+    }
     implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
-    implementation("io.jsonwebtoken:jjwt-api:0.12.3")
-    implementation("software.amazon.awssdk:s3:2.20.56")
+    implementation("io.jsonwebtoken:jjwt-api:0.13.0")
+    implementation("software.amazon.awssdk:s3:2.60.1")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-mysql")
-    runtimeOnly("io.jsonwebtoken:jjwt-impl:0.12.3")
-    runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.12.3")
+    runtimeOnly("io.jsonwebtoken:jjwt-impl:0.13.0")
+    runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.13.0")
     runtimeOnly("com.fasterxml.jackson.module:jackson-module-kotlin")
     runtimeOnly("com.fasterxml.jackson.datatype:jackson-datatype-jdk8")
     runtimeOnly("com.fasterxml.jackson.module:jackson-module-parameter-names")
@@ -58,7 +62,7 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.boot:spring-boot-webmvc-test")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
-    testImplementation("org.mockito.kotlin:mockito-kotlin:5.1.0")
+    testImplementation("org.mockito.kotlin:mockito-kotlin:6.4.0")
     testImplementation("io.rest-assured:rest-assured:5.5.0")
     testImplementation("io.rest-assured:spring-mock-mvc:5.5.0")
     testImplementation("org.springframework.restdocs:spring-restdocs-mockmvc") {
