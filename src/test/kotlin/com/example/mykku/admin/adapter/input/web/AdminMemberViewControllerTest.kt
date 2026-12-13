@@ -86,6 +86,45 @@ class AdminMemberViewControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("각 행 첫 칸에 회원 PK(member.id)와 PK 복사 버튼을 보여 준다. 프로필이 미완성인 회원도 PK는 보인다")
+    fun `listPage - 회원 PK 표시`() {
+        val official = createAndSaveMember(memberId = "mykku", nickname = "마이꾸", email = "o@example.com", socialId = "s1")
+        val other = createAndSaveMember(memberId = "fan", nickname = "팬", email = "f@example.com", socialId = "s2")
+        val incomplete = memberJpaRepository.save(
+            MemberJpaEntity(
+                memberId = null,
+                nickname = null,
+                email = "n@example.com",
+                socialId = "s3",
+                provider = SocialProvider.GOOGLE,
+                profileImage = ""
+            )
+        )
+
+        val body = getMemberPage().extract().asString()
+
+        assertThat(body).contains("<th style=\"width: 10%;\"").contains(">회원 PK</th>")
+        listOf(official to "o@example.com", other to "f@example.com", incomplete to "n@example.com").forEach { (member, email) ->
+            val firstCell = firstCellOf(rowOf(body, email))
+            assertThat(firstCell)
+                .contains("<span class=\"font-monospace member-pk\">${member.id}</span>")
+                .contains("data-member-pk=\"${member.id}\"")
+        }
+        assertThat(countOf(body, "data-member-pk=\"")).isEqualTo(3)
+        assertThat(countOf(body, "data-member-id=\"")).isEqualTo(2)
+    }
+
+    @Test
+    @DisplayName("검색 결과 없음 칸은 머리글 칸 수만큼 넓다")
+    fun `listPage - 빈 결과 colspan`() {
+        val body = getMemberPage("keyword" to "없는회원").extract().asString()
+        val headerCount = countOf(body.substring(body.indexOf("<thead>"), body.indexOf("</thead>")), "<th ")
+
+        assertThat(headerCount).isEqualTo(7)
+        assertThat(body).contains("<td colspan=\"$headerCount\"")
+    }
+
+    @Test
     @DisplayName("memberId에만 들어 있는 검색어로도 찾는다")
     fun `listPage - memberId 검색`() {
         createAndSaveMember(memberId = "zeta99", nickname = "제타", email = "z@example.com", socialId = "s1")
@@ -163,6 +202,11 @@ class AdminMemberViewControllerTest : BaseControllerTest() {
                 profileImage = ""
             )
         )
+    }
+
+    private fun firstCellOf(row: String): String {
+        val start = row.indexOf("<td")
+        return row.substring(start, row.indexOf("</td>", start))
     }
 
     private fun countOf(body: String, token: String): Int {

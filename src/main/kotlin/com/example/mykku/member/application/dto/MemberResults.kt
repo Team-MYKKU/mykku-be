@@ -32,6 +32,7 @@ data class MemberProfileResult(
 }
 
 data class MemberSearchItemResult(
+    val id: Long,
     val memberId: String?,
     val nickname: String?,
     val email: String?,
@@ -42,6 +43,7 @@ data class MemberSearchItemResult(
     companion object {
         fun from(member: Member): MemberSearchItemResult {
             return MemberSearchItemResult(
+                id = member.id.value,
                 memberId = member.memberId,
                 nickname = member.nickname,
                 email = if (member.hasPlaceholderEmail) null else member.email,
