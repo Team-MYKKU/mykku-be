@@ -229,7 +229,7 @@ class GlobalExceptionHandlingTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("파일명 없는 파트 합계가 2MB(Tomcat max-http-form-post-size 기본값)를 넘으면 C205")
+    @DisplayName("파일명 없는 파트는 하나씩 2MB 미만이어도 합계가 2MB(Tomcat max-http-form-post-size 기본값)를 넘으면 C205")
     fun `파일명 없는 파트 합계가 폼 한도를 넘으면 C205`() {
         val member = createAndSaveMember(
             memberId = "formlarge",
@@ -239,7 +239,7 @@ class GlobalExceptionHandlingTest : BaseControllerTest() {
         )
         val board = createAndSaveBoard()
 
-        val response = postFeedWithTextPart(member.id, board.id!!, FORM_POST_LIMIT_BYTES + 1)
+        val response = postFeedWithTextParts(member.id, board.id!!, FORM_POST_LIMIT_BYTES / 2 + 1024, FORM_POST_LIMIT_BYTES / 2 + 1024)
 
         assertThat(response.statusCode()).isEqualTo(413)
         assertThat(JsonPath.from(response.body()).getString("code")).isEqualTo(CommonErrorCode.PAYLOAD_TOO_LARGE.code)
@@ -306,10 +306,12 @@ class GlobalExceptionHandlingTest : BaseControllerTest() {
         return HttpClient.newHttpClient().use { it.send(request, HttpResponse.BodyHandlers.ofString()) }
     }
 
-    private fun postFeedWithTextPart(memberPk: Long, boardId: Long, textBytes: Int): HttpResponse<String> {
+    private fun postFeedWithTextParts(memberPk: Long, boardId: Long, vararg textBytes: Int): HttpResponse<String> {
+        val textParts = textBytes.mapIndexed { index, size ->
+            partHeader("name=\"memo$index\"", "text/plain") + "a".repeat(size) + CRLF
+        }.joinToString("")
         val body = partHeader("name=\"request\"", "application/json") + feedRequestJson(boardId) + CRLF +
-            partHeader("name=\"memo\"", "text/plain") + "a".repeat(textBytes) + CRLF +
-            "--$MULTIPART_BOUNDARY--$CRLF"
+            textParts + "--$MULTIPART_BOUNDARY--$CRLF"
         val request = HttpRequest.newBuilder()
             .uri(URI.create("http://localhost:$port/api/v1/feeds"))
             .version(HttpClient.Version.HTTP_1_1)
