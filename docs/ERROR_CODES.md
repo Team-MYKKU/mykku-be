@@ -17,7 +17,9 @@
 
 관리자 고정 글 지정 API(`PUT /admin/api/v1/boards/{boardId}/pinned-feed`)가 다른 게시판의 글을 거절할 때도 C101 응답에 `invalidFeedIds`(그 글 ID 1개)가 더 붙고, `message`는 "이 게시판의 글만 고정할 수 있습니다"입니다. 관리자 게시판 순서 저장 API(`PUT /admin/api/v1/boards/order`)가 빠지거나 겹치거나 없는 게시판 ID를 거절하는 C101의 `message`는 "게시판 순서에는 지금 있는 게시판 ID를 빠짐없이 한 번씩만 보내야 합니다"입니다.
 
-관리자 공식 계정 글 작성·수정 API(`POST /admin/api/v1/boards/{boardId}/feeds`, `PATCH /admin/api/v1/feeds/{feedId}`)의 AD101은 공식 계정을 쓸 수 없는 이유마다 `message`가 다릅니다(설정 없음·회원 없음·프로필 미완성, [ADMIN_API.md](ADMIN_API.md) 참고). 코드 목록(`/api/error-codes`)의 AD101 `message`는 그대로 "잘못된 요청입니다"입니다.
+관리자 고정 글 지정·해제 API(`PUT·DELETE /admin/api/v1/boards/{boardId}/pinned-feed`)가 화면이 본 고정 글(`expectedPinnedFeedId`·`expectedFeedId`)과 지금 고정 글이 달라 거절하는 409 C301의 `message`는 "화면을 연 뒤 이 게시판의 고정 글이 바뀌었습니다. 새로고침해 지금 고정 글을 확인하세요"입니다. 코드 목록의 C301 `message`는 그대로입니다.
+
+관리자 공식 계정 글 작성·수정 API(`POST /admin/api/v1/boards/{boardId}/feeds`, `PATCH /admin/api/v1/feeds/{feedId}`)의 AD101은 공식 계정을 쓸 수 없는 이유마다 `message`가 다릅니다(설정 없음·회원 없음·아이디 다름·프로필 미완성, [ADMIN_API.md](ADMIN_API.md) 참고). 코드 목록(`/api/error-codes`)의 AD101 `message`는 그대로 "잘못된 요청입니다"입니다.
 
 ## 에러 코드 체계
 
