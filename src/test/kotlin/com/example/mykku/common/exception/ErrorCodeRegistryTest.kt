@@ -59,6 +59,33 @@ class ErrorCodeRegistryTest {
         assertThat(mismatched).isEqualTo(HISTORICAL_BAND_EXCEPTIONS)
     }
 
+    @Test
+    @DisplayName("운영 코드가 참조하지 않는 에러 코드는 허용 목록과 같다 (새로 생기면 쓰거나 문서와 목록에 적는다)")
+    fun `참조 없는 에러 코드 허용 목록`() {
+        val sources = Files.walk(MAIN_SOURCE_ROOT).use { paths ->
+            paths.filter { it.toString().endsWith(".kt") }.toList().associateWith { Files.readString(it) }
+        }
+
+        val unreferenced = enumsAssignableTo(DomainErrorCode::class.java).flatMap { enumClass ->
+            val enumName = enumClass.simpleName
+            val others = sources.filterValues { !it.contains(Regex("""\benum class $enumName\b""")) }.values
+            enumClass.enumConstants.map { it as DomainErrorCode }.filter { constant ->
+                val reference = Regex("""\b$enumName\.${constant.name}\b""")
+                others.none { reference.containsMatchIn(it) }
+            }.map { it.code }
+        }
+
+        assertThat(unreferenced).containsExactlyInAnyOrderElementsOf(NOT_THROWN)
+    }
+
+    @Test
+    @DisplayName("ERROR_CODES.md에서 '현재 반환되지 않음'으로 표시한 코드는 던지는 곳이 없는 코드와 다른 응답에 가려지는 코드다")
+    fun `문서의 현재 반환되지 않음 표시`() {
+        val marked = documentedRows().filter { NOT_RETURNED_MARK in it.message }.map { it.code }
+
+        assertThat(marked).containsExactlyInAnyOrderElementsOf(NOT_THROWN + SHADOWED)
+    }
+
     private data class DocumentedRow(val code: String, val name: String, val status: Int, val message: String)
 
     private fun documentedRows(): List<DocumentedRow> =
@@ -86,7 +113,20 @@ class ErrorCodeRegistryTest {
     }
 
     private companion object {
+        val MAIN_SOURCE_ROOT: Path = Path.of("src/main/kotlin")
         val ERROR_CODES_DOC: Path = Path.of("docs/ERROR_CODES.md")
+        const val NOT_RETURNED_MARK = "현재 반환되지 않음"
+
+        // 상수는 공개 목록에 남기고(번호 재사용 금지) 던지는 곳은 없다. 연결하면 여기서 빼고 문서 표시도 지운다
+        val NOT_THROWN = listOf(
+            "AD001", "AD102", "AD201", "AD401", "AU401", "BL002", "CN107", "CN301", "EM501", "EV303", "FN002",
+            "IM105", "NF002", "NF003", "NF101", "NF102", "NF401", "PR101", "PR102", "PR103", "PR104",
+            "RL101", "RL103", "RL104",
+        )
+
+        // 던지는 곳은 있지만 앞에서 다른 응답이 먼저 나간다: C102(정렬 방향을 받는 API 없음), CN106(요청 검증 C101),
+        // IM102(업로드 한도 413 C205)
+        val SHADOWED = listOf("C102", "CN106", "IM102")
         val DOC_ROW = Regex("""\|\s*([A-Z]+\d{3})\s*\|\s*(\w+)\s*\|\s*(\d{3})\s*\|(.*)\|\s*""")
 
         // ERROR_CODES.md '번호 체계'. 첫 숫자 → 허용 HTTP 상태

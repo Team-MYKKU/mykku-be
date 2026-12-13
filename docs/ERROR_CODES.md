@@ -31,7 +31,7 @@
 | BL | Block | 차단 에러 |
 | BO | Board | 게시판 에러 |
 | CN | Contest | 콘테스트 에러 |
-| DM | DailyMessage | 일상 메시지 에러 |
+| DM | DailyMessage | 하루 덕담 에러 |
 | EM | Email | 이메일 에러 |
 | EV | Event | 이벤트 에러 |
 | FN | FanNote | 덕질노트 에러 |
@@ -55,7 +55,22 @@
 
 번호 대역과 HTTP 상태가 다른 코드도 있습니다. 공통(C) 코드는 이 체계를 따르지 않고(예: C201은 404, C202는 405), 도메인 코드 중에서는 EV302·EV404가 404, EV303·EV401~EV403이 400입니다. HTTP 상태는 각 표의 값을 기준으로 하세요.
 
-정의되어 있지만 현재 어떤 API도 반환하지 않는 코드도 있습니다(예: C102, AU401, EM501, IM102). IM102는 10MB를 넘는 파일이 IM102 검사 전에 업로드 한도(개발 서버 기준 파일 하나 10MB)에서 413으로 먼저 거부되므로 반환되지 않습니다.
+### 새 코드를 만들 때
+
+- 도메인 코드는 위 번호 대역과 HTTP 상태를 맞춥니다. 이미 있는 값과의 중복·충돌은 300번대(409)로 만듭니다.
+- 위 EV 코드 6개는 대역과 상태가 다른 역사적 예외입니다. 상태와 코드는 그대로 두고 새 예외는 만들지 않습니다.
+- '이미 존재' 계열은 지금 400(LK101~LK104, RL101, RL103)과 409(BL301, BL302, MB301, MB302, EM301, RP301)가 섞여 있습니다. 기존 코드의 상태는 그대로 둡니다.
+- 쓰지 않게 된 코드도 번호를 다른 의미로 다시 쓰지 않습니다.
+
+### 현재 반환되지 않는 코드
+
+정의되어 있지만 현재 어떤 API도 반환하지 않는 코드는 표의 메시지 열에 '(현재 반환되지 않음)'으로 표시합니다. 이 코드들도 코드 목록(`/api/error-codes`)에는 그대로 있고, 번호는 다른 의미로 다시 쓰지 않습니다.
+
+- 던지는 곳이 없는 코드: AD001, AD102, AD201, AD401, AU401, BL002, CN107, CN301, EM501, EV303, FN002, IM105, NF002, NF003, NF101, NF102, NF401, PR101~PR104, RL101, RL103, RL104
+- 던지는 곳은 있지만 그 앞에서 다른 응답이 먼저 나가는 코드
+  - C102: 정렬 방향 값을 받는 API가 없습니다.
+  - CN106: 수상 순위가 1~3이 아니면 요청 검증에서 400 C101이 먼저 나갑니다.
+  - IM102: 10MB를 넘는 파일은 IM102 검사 전에 업로드 한도(개발 서버 기준 파일 하나 10MB)에서 413 C205로 먼저 거부됩니다.
 
 ---
 
@@ -64,7 +79,7 @@
 | 코드 | 이름 | HTTP 상태 | 메시지 |
 |------|------|-----------|--------|
 | C101 | INVALID_INPUT | 400 | 입력값이 올바르지 않습니다 (입력값 검증 실패 시에는 필드별 검증 메시지를 ", "로 이어 붙인 값으로 바뀝니다) |
-| C102 | INVALID_SORT_DIRECTION | 400 | 잘못된 정렬 방향입니다. 'asc' 또는 'desc'를 사용해주세요 |
+| C102 | INVALID_SORT_DIRECTION | 400 | 잘못된 정렬 방향입니다. 'asc' 또는 'desc'를 사용해주세요 (현재 반환되지 않음) |
 | C103 | INVALID_PAGE_NUMBER | 400 | 페이지 번호는 0 이상이어야 합니다 |
 | C104 | INVALID_PAGE_SIZE | 400 | 페이지 크기는 1 이상 1000 이하여야 합니다 |
 | C105 | MISSING_REQUEST_PARAMETER | 400 | 필수 요청 값이 누락되었습니다 |
@@ -82,14 +97,16 @@
 
 ## Admin (AD)
 
+AD101(공식 계정 글 작성·수정)과 AD202(관리자 인증 없음) 외의 AD 코드는 현재 반환되지 않습니다.
+
 | 코드 | 이름 | HTTP 상태 | 메시지 |
 |------|------|-----------|--------|
-| AD001 | RESOURCE_NOT_FOUND | 404 | 요청한 리소스를 찾을 수 없습니다 |
+| AD001 | RESOURCE_NOT_FOUND | 404 | 요청한 리소스를 찾을 수 없습니다 (현재 반환되지 않음) |
 | AD101 | INVALID_REQUEST | 400 | 잘못된 요청입니다 |
-| AD102 | MISSING_REQUIRED_FIELD | 400 | 필수 필드가 누락되었습니다 |
-| AD201 | INVALID_TOKEN | 401 | 유효하지 않은 관리자 토큰입니다 |
+| AD102 | MISSING_REQUIRED_FIELD | 400 | 필수 필드가 누락되었습니다 (현재 반환되지 않음) |
+| AD201 | INVALID_TOKEN | 401 | 유효하지 않은 관리자 토큰입니다 (현재 반환되지 않음) |
 | AD202 | UNAUTHORIZED | 401 | 관리자 인증이 필요합니다 |
-| AD401 | INTERNAL_ERROR | 500 | 서버 내부 오류가 발생했습니다 |
+| AD401 | INTERNAL_ERROR | 500 | 서버 내부 오류가 발생했습니다 (현재 반환되지 않음) |
 
 ## Auth (AU)
 
@@ -101,7 +118,7 @@
 | AU202 | INVALID_TOKEN | 401 | 유효하지 않은 토큰입니다 |
 | AU203 | OAUTH_INVALID_TOKEN | 401 | 유효하지 않은 토큰입니다 |
 | AU204 | OAUTH_ACCESS_DENIED | 403 | OAuth 접근이 거부되었습니다 |
-| AU401 | OAUTH_EXTERNAL_SERVICE_ERROR | 503 | 외부 서비스 오류가 발생했습니다 |
+| AU401 | OAUTH_EXTERNAL_SERVICE_ERROR | 503 | 외부 서비스 오류가 발생했습니다 (현재 반환되지 않음) |
 | AU402 | OAUTH_SERVER_ERROR | 503 | OAuth 서버에서 오류가 발생했습니다 |
 
 ## Block (BL)
@@ -109,7 +126,7 @@
 | 코드 | 이름 | HTTP 상태 | 메시지 |
 |------|------|-----------|--------|
 | BL001 | MEMBER_BLOCK_NOT_FOUND | 404 | 차단 정보를 찾을 수 없습니다 |
-| BL002 | MEMBER_TO_BLOCK_NOT_FOUND | 404 | 차단할 사용자를 찾을 수 없습니다 |
+| BL002 | MEMBER_TO_BLOCK_NOT_FOUND | 404 | 차단할 사용자를 찾을 수 없습니다 (현재 반환되지 않음) |
 | BL003 | KEYWORD_BLOCK_NOT_FOUND | 404 | 키워드 차단 정보를 찾을 수 없습니다 |
 | BL101 | CANNOT_BLOCK_SELF | 400 | 자기 자신을 차단할 수 없습니다 |
 | BL102 | KEYWORD_TOO_LONG | 400 | 키워드는 50자 이하여야 합니다 |
@@ -139,8 +156,8 @@
 | CN102 | CONTEST_TAG_LIMIT_EXCEEDED | 400 | 콘테스트 태그는 7개 이하여야 합니다 |
 | CN104 | TAG_TITLE_TOO_LONG | 400 | 태그는 20자 이하여야 합니다 |
 | CN105 | TAG_INVALID_FORMAT | 400 | 태그는 한글, 영문, 숫자만 사용할 수 있습니다 |
-| CN106 | INVALID_WINNER_RANK | 400 | 수상 순위는 1, 2, 3 중 하나여야 합니다 |
-| CN107 | INVALID_WINNER_COUNT | 400 | 수상자는 1~3명이어야 합니다 |
+| CN106 | INVALID_WINNER_RANK | 400 | 수상 순위는 1, 2, 3 중 하나여야 합니다 (현재 반환되지 않음) |
+| CN107 | INVALID_WINNER_COUNT | 400 | 수상자는 1~3명이어야 합니다 (현재 반환되지 않음) |
 | CN108 | DUPLICATE_WINNER_RANK | 400 | 중복된 수상 순위가 있습니다 |
 | CN109 | PARTICIPATION_NOT_BELONG_TO_CONTEST | 400 | 해당 참여작은 이 콘테스트에 속하지 않습니다 |
 | CN110 | CONTEST_NOT_EXPIRED | 400 | 종료되지 않은 콘테스트입니다 |
@@ -152,7 +169,7 @@
 | CN116 | PERIOD_OR_TAGS_LOCKED_AFTER_WINNER_SELECTED | 400 | 수상자를 선정한 뒤에는 콘테스트 기간과 태그를 바꿀 수 없습니다 |
 | CN117 | INVALID_CONTEST_PERIOD | 400 | 콘테스트 시작일은 종료일보다 늦을 수 없습니다 |
 | CN201 | NOT_WINNER_OWNER | 403 | 수상 소감을 수정할 권한이 없습니다 |
-| CN301 | ALREADY_PARTICIPATED_WITH_FEED | 409 | 이 피드로 이미 참여한 콘테스트입니다 |
+| CN301 | ALREADY_PARTICIPATED_WITH_FEED | 409 | 이 피드로 이미 참여한 콘테스트입니다 (현재 반환되지 않음) |
 
 ## DailyMessage (DM)
 
@@ -175,7 +192,7 @@
 | EM201 | INVALID_EMAIL_OR_PASSWORD | 401 | 이메일 또는 비밀번호가 올바르지 않습니다 |
 | EM301 | EMAIL_ALREADY_EXISTS | 409 | 이미 사용 중인 이메일입니다 |
 | EM401 | EMAIL_SEND_FAILED | 500 | 이메일 발송에 실패했습니다 |
-| EM501 | TOO_MANY_REQUESTS | 429 | 너무 많은 요청이 발생했습니다. 잠시 후 다시 시도해주세요 |
+| EM501 | TOO_MANY_REQUESTS | 429 | 너무 많은 요청이 발생했습니다. 잠시 후 다시 시도해주세요 (현재 반환되지 않음) |
 
 ## Event (EV)
 
@@ -193,7 +210,7 @@
 | EV109 | INVALID_EVENT_TYPE_SETTING | 400 | 이벤트 유형 설정이 올바르지 않습니다 |
 | EV301 | ALREADY_PARTICIPATED | 409 | 이미 참여한 이벤트입니다 |
 | EV302 | EVENT_PARTICIPATION_NOT_FOUND | 404 | 이벤트 참여 정보를 찾을 수 없습니다 |
-| EV303 | PARTICIPATION_NOT_BELONG_TO_EVENT | 400 | 해당 이벤트의 참여 정보가 아닙니다 |
+| EV303 | PARTICIPATION_NOT_BELONG_TO_EVENT | 400 | 해당 이벤트의 참여 정보가 아닙니다 (현재 반환되지 않음) |
 | EV304 | ALREADY_ATTENDED_TODAY | 409 | 오늘은 이미 출석했습니다 |
 | EV401 | EMPTY_WINNERS | 400 | 당첨자 목록은 비어있을 수 없습니다 |
 | EV402 | DUPLICATE_WINNER | 400 | 중복된 당첨자가 있습니다 |
@@ -205,7 +222,7 @@
 | 코드 | 이름 | HTTP 상태 | 메시지 |
 |------|------|-----------|--------|
 | FN001 | FAN_NOTE_NOT_FOUND | 404 | 덕질노트를 찾을 수 없습니다 |
-| FN002 | FAN_NOTE_PAGE_NOT_FOUND | 404 | 덕질노트 페이지를 찾을 수 없습니다 |
+| FN002 | FAN_NOTE_PAGE_NOT_FOUND | 404 | 덕질노트 페이지를 찾을 수 없습니다 (현재 반환되지 않음) |
 | FN101 | INVALID_KEEP_IMAGE_URLS | 400 | 유지할 페이지 이미지 목록에 이 덕질노트의 이미지가 아니거나 중복된 주소가 있습니다 |
 | FN102 | COVER_IMAGE_CONFLICT | 400 | 새 커버 이미지와 커버 삭제를 함께 지정할 수 없습니다 |
 
@@ -233,10 +250,10 @@
 | 코드 | 이름 | HTTP 상태 | 메시지 |
 |------|------|-----------|--------|
 | IM101 | IMAGE_FILE_EMPTY | 400 | 이미지 파일이 비어있습니다 |
-| IM102 | IMAGE_FILE_TOO_LARGE | 400 | 이미지 파일 크기가 너무 큽니다 |
+| IM102 | IMAGE_FILE_TOO_LARGE | 400 | 이미지 파일 크기가 너무 큽니다 (현재 반환되지 않음) |
 | IM103 | IMAGE_INVALID_FORMAT | 400 | 지원하지 않는 이미지 형식입니다 |
 | IM104 | IMAGE_UNREADABLE | 400 | 이미지 파일을 읽을 수 없습니다 |
-| IM105 | IMAGE_INVALID_DIMENSIONS | 400 | 이미지 크기가 유효하지 않습니다 |
+| IM105 | IMAGE_INVALID_DIMENSIONS | 400 | 이미지 크기가 유효하지 않습니다 (현재 반환되지 않음) |
 | IM401 | IMAGE_SIZE_EXTRACTION_FAILED | 500 | 이미지 크기를 추출할 수 없습니다 |
 | IM402 | IMAGE_UPLOAD_SERVICE_UNAVAILABLE | 503 | 이미지 업로드 서비스를 사용할 수 없습니다 |
 
@@ -270,24 +287,26 @@
 
 ## Notification (NF)
 
+'예약'으로 표시한 코드는 FCM 토큰·알림 설정 기능용으로 정의해 두었지만 지금은 어떤 API도 반환하지 않습니다.
+
 | 코드 | 이름 | HTTP 상태 | 메시지 |
 |------|------|-----------|--------|
 | NF001 | NOTIFICATION_NOT_FOUND | 404 | 알림을 찾을 수 없습니다 |
-| NF002 | FCM_TOKEN_NOT_FOUND | 404 | FCM 토큰을 찾을 수 없습니다 |
-| NF003 | NOTIFICATION_SETTING_NOT_FOUND | 404 | 알림 설정을 찾을 수 없습니다 |
-| NF101 | FCM_TOKEN_INVALID | 400 | 유효하지 않은 FCM 토큰입니다 |
-| NF102 | INVALID_NOTIFICATION_TYPE | 400 | 유효하지 않은 알림 타입입니다 |
+| NF002 | FCM_TOKEN_NOT_FOUND | 404 | FCM 토큰을 찾을 수 없습니다 (현재 반환되지 않음, 예약) |
+| NF003 | NOTIFICATION_SETTING_NOT_FOUND | 404 | 알림 설정을 찾을 수 없습니다 (현재 반환되지 않음, 예약) |
+| NF101 | FCM_TOKEN_INVALID | 400 | 유효하지 않은 FCM 토큰입니다 (현재 반환되지 않음, 예약) |
+| NF102 | INVALID_NOTIFICATION_TYPE | 400 | 유효하지 않은 알림 타입입니다 (현재 반환되지 않음, 예약) |
 | NF201 | NOTIFICATION_NOT_AUTHORIZED | 403 | 알림에 대한 권한이 없습니다 |
-| NF401 | FCM_SEND_FAILED | 500 | FCM 알림 발송에 실패했습니다 |
+| NF401 | FCM_SEND_FAILED | 500 | FCM 알림 발송에 실패했습니다 (현재 반환되지 않음, 예약) |
 
 ## Preference (PR)
 
 | 코드 | 이름 | HTTP 상태 | 메시지 |
 |------|------|-----------|--------|
-| PR101 | INVALID_GENRE_TYPE | 400 | 유효하지 않은 장르입니다 |
-| PR102 | INVALID_GOODS_TYPE | 400 | 유효하지 않은 굿즈입니다 |
-| PR103 | INVALID_MOOD_TYPE | 400 | 유효하지 않은 분위기입니다 |
-| PR104 | EMPTY_PREFERENCE_LIST | 400 | 취향 목록이 비어있습니다 |
+| PR101 | INVALID_GENRE_TYPE | 400 | 유효하지 않은 장르입니다 (현재 반환되지 않음) |
+| PR102 | INVALID_GOODS_TYPE | 400 | 유효하지 않은 굿즈입니다 (현재 반환되지 않음) |
+| PR103 | INVALID_MOOD_TYPE | 400 | 유효하지 않은 분위기입니다 (현재 반환되지 않음) |
+| PR104 | EMPTY_PREFERENCE_LIST | 400 | 취향 목록이 비어있습니다 (현재 반환되지 않음) |
 
 ## Role (RL)
 
