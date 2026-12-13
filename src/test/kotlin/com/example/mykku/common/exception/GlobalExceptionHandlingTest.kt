@@ -229,6 +229,23 @@ class GlobalExceptionHandlingTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("파일명 없는 파트 합계가 2MB(Tomcat max-http-form-post-size 기본값)를 넘으면 C205")
+    fun `파일명 없는 파트 합계가 폼 한도를 넘으면 C205`() {
+        val member = createAndSaveMember(
+            memberId = "formlarge",
+            nickname = "폼초과",
+            email = "formlarge@example.com",
+            socialId = "formlarge"
+        )
+        val board = createAndSaveBoard()
+
+        val response = postFeedWithTextPart(member.id, board.id!!, FORM_POST_LIMIT_BYTES + 1)
+
+        assertThat(response.statusCode()).isEqualTo(413)
+        assertThat(JsonPath.from(response.body()).getString("code")).isEqualTo(CommonErrorCode.PAYLOAD_TOO_LARGE.code)
+    }
+
+    @Test
     @DisplayName("존재하지 않는 경로 요청은 WARN 레벨로 스택트레이스 없이 기록한다")
     fun `존재하지 않는 경로 요청은 WARN 레벨로 스택트레이스 없이 기록한다`() {
         val logger = LoggerFactory.getLogger(BaseExceptionHandler::class.java) as Logger
@@ -289,6 +306,21 @@ class GlobalExceptionHandlingTest : BaseControllerTest() {
         return HttpClient.newHttpClient().use { it.send(request, HttpResponse.BodyHandlers.ofString()) }
     }
 
+    private fun postFeedWithTextPart(memberPk: Long, boardId: Long, textBytes: Int): HttpResponse<String> {
+        val body = partHeader("name=\"request\"", "application/json") + feedRequestJson(boardId) + CRLF +
+            partHeader("name=\"memo\"", "text/plain") + "a".repeat(textBytes) + CRLF +
+            "--$MULTIPART_BOUNDARY--$CRLF"
+        val request = HttpRequest.newBuilder()
+            .uri(URI.create("http://localhost:$port/api/v1/feeds"))
+            .version(HttpClient.Version.HTTP_1_1)
+            .timeout(Duration.ofSeconds(60))
+            .header("Authorization", getBearerToken(memberPk))
+            .header("Content-Type", "multipart/form-data; boundary=$MULTIPART_BOUNDARY")
+            .POST(HttpRequest.BodyPublishers.ofString(body))
+            .build()
+        return HttpClient.newHttpClient().use { it.send(request, HttpResponse.BodyHandlers.ofString()) }
+    }
+
     private fun multipartBody(boardId: Long, imageSizes: List<Int>, zeros: ByteArray): InputStream {
         val requestPart = partHeader("name=\"request\"", "application/json") + feedRequestJson(boardId) + CRLF
         val imageParts = imageSizes.flatMapIndexed { index, size -> imagePart(index, zeros, size) }
@@ -315,5 +347,6 @@ class GlobalExceptionHandlingTest : BaseControllerTest() {
     companion object {
         private const val MULTIPART_BOUNDARY = "servlet-request-limit-boundary"
         private const val CRLF = "\r\n"
+        private const val FORM_POST_LIMIT_BYTES = 2 * 1024 * 1024
     }
 }

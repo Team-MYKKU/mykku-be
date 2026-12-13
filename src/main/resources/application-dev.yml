@@ -28,7 +28,6 @@ spring:
     suffix: .html
     mode: HTML
     encoding: UTF-8
-    cache: false
   web:
     resources:
       add-mappings: true

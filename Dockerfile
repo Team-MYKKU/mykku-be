@@ -16,10 +16,11 @@ COPY app.jar app.jar
 
 EXPOSE 8080
 
+# 프로파일은 환경 변수로 둔다. compose environment로 덮어쓸 수 있다
+ENV SPRING_PROFILES_ACTIVE=dev
+
+# exec형이라 java가 PID 1로 SIGTERM을 받아 graceful 종료한다
 ENTRYPOINT ["java", \
-    "-Dspring.profiles.active=dev", \
     "-Duser.timezone=Asia/Seoul", \
     "-Dserver.port=8080", \
-    "-Ddd.service=mykku", \
-    "-Ddd.env=dev", \
     "-jar", "app.jar"]
