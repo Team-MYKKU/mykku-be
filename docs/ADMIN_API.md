@@ -80,6 +80,54 @@
   - 이때 C301의 `message`는 기본 문구(`다른 요청이 처리 중입니다. 잠시 후 다시 시도해주세요`)라 위의 조건 불일치와 구별된다.
   - 글은 지워지고 고정은 남지 않으니 새로고침해서 확인한다.
 
+## 공지사항 — `/admin/api/v1/notices`
+
+앱 공지사항을 쓰는 API다. 게시판 글·이벤트와 콘테스트의 당첨자 발표 공지와는 별개다. 어드민 화면은 `/admin/notice`(목록)·`/admin/notice/create`(작성)·`/admin/notice/{noticeId}/edit`(수정)이다. 앱에서 공지를 읽는 API는 아직 없다(후속 PR).
+
+- 상태는 `DRAFT`(비공개)·`PUBLISHED`(게시) 두 값이다. `publishedAt`은 처음 게시한 시각(KST, 마이크로초까지)이다. 비공개로 내려도 지우지 않고 다시 게시해도 바꾸지 않으며, 한 번도 게시하지 않은 공지는 `null`이다.
+- 앱에 보이는 공지는 `PUBLISHED`이고 `publishedAt`이 지금(KST) 이하인 공지다. 어드민 목록 화면은 그중 고정 공지 수를 보여 주고 3개를 넘으면 경고만 띄운다. 서버는 고정 수를 막지 않는다.
+- 응답 `data`는 `id`·`title`·`content`·`status`·`isPinned`·`publishedAt`·`createdAt`·`updatedAt` 순서다. 수정·전환의 `data`는 바꾼 뒤 다시 읽은 값이다.
+
+### 작성 — `POST /admin/api/v1/notices`
+
+- JSON `{"title": "…", "content": "…", "isPinned": true, "status": "DRAFT"}`다. 200이고 `message`는 `공지사항이 생성되었습니다`다.
+- `status`가 `PUBLISHED`면 `publishedAt`이 지금 시각이고 바로 앱에 공개된다. `DRAFT`면 `publishedAt`은 `null`이다.
+
+### 수정 — `PUT /admin/api/v1/notices/{noticeId}`
+
+- JSON `{"title": "…", "content": "…", "isPinned": false}`다. 200이고 `message`는 `공지사항이 수정되었습니다`다.
+- 제목·본문·고정만 바꾸고 상태·`publishedAt`은 그대로 둔다. 본문에 `status`를 넣어도 무시한다(모르는 필드).
+
+### 게시 상태 전환 — `PATCH /admin/api/v1/notices/{noticeId}/status`
+
+- JSON `{"status": "PUBLISHED"}`(또는 `"DRAFT"`)다. 200이고 `message`는 `공지사항 게시 상태가 변경되었습니다`다.
+- `DRAFT` → `PUBLISHED`: 게시한 적이 없으면 `publishedAt`이 지금 시각이 되고, 있으면 그 값 그대로다.
+- `PUBLISHED` → `DRAFT`: `publishedAt`은 그대로 남는다.
+- 지금과 같은 상태를 보내도 200이고 상태·`publishedAt`은 그대로다. `updatedAt`만 지금 시각으로 바뀐다.
+
+### 삭제 — `DELETE /admin/api/v1/notices/{noticeId}`
+
+- 하드 삭제라 되돌릴 수 없다. 잠시 숨기려면 비공개로 내린다. 200이고 `message`는 `공지사항이 삭제되었습니다`, `data`는 `null`이다.
+- 커밋 뒤 서버 INFO 로그 `admin delete notice noticeId={공지 ID}`를 남긴다. 어드민 개인 식별자가 없어 누가 지웠는지는 남지 않는다.
+
+### 검증과 실패
+
+- 제목은 필수이고 100자 이하, 본문은 필수이고 10,000자 이하다. 글자 수는 UTF-16 단위로 센다(이모지 같은 보충 문자는 2자). U+0020 이하 문자로만 된 값은 빈 값이다. 서버는 받은 값을 다듬지 않고 그대로 저장한다.
+- 제목·본문 키가 있는데 빈 값·공백만·길이 초과이거나 `isPinned`·`status`가 없거나 `null`이면 400 C101이고 `message`는 필드 메시지다.
+  - `제목은 필수입니다`, `제목은 100자 이하여야 합니다`, `본문은 필수입니다`, `본문은 10000자 이하여야 합니다`, `고정 여부는 필수입니다`, `게시 상태는 필수입니다`
+  - 둘 이상 틀리면 `", "`로 잇고 순서는 정해져 있지 않다.
+  - `isPinned`를 `pinned`처럼 다른 이름으로 보내면 그 키는 무시되고 `isPinned`가 없으므로 `고정 여부는 필수입니다`다.
+- `title`·`content` 키가 없거나 `null`, 요청 본문이 비었거나 JSON 형식이 틀림, 모르는 `status`·소문자(`draft`), 타입 불일치는 검증 전에 막혀 400 C101 기본 문구 `입력값이 올바르지 않습니다`다.
+- `status`에 숫자를 보내면 상수 순서(0 `DRAFT`, 1 `PUBLISHED`)로 받는다(Jackson 전역 설정). 그래서 상수 순서를 바꾸지 않는다.
+- 없는 공지(0·음수 id 포함, 처리 중 다른 요청이 지운 공지)는 404 NT001 `공지사항을 찾을 수 없습니다`다. 본문이 틀렸으면 없는 id여도 400 C101이 먼저다.
+- 숫자가 아닌 id는 400 C106, JSON이 아닌 Content-Type(text/plain·폼·multipart)은 415 C203, 어드민 세션이 없으면 401 AD202다.
+
+### 동시성
+
+- 수정·게시·비공개·삭제는 각각 자기 컬럼만 바꾸는 조건부 UPDATE·DELETE 한 문장이다. 수정과 게시 전환이 겹쳐도 서로 덮어쓰지 않는다.
+- 같은 항목을 두 요청이 바꾸면 나중에 커밋한 쪽이 남는다. 두 게시 요청이 겹쳐도 `publishedAt`은 먼저 정해진 값을 지킨다.
+- 화면을 오래 열어 둔 관리자가 저장하면 그 사이 다른 관리자의 수정을 덮어쓴다. 수정 화면의 마지막 수정 시각을 확인하고 저장한다.
+
 ## 응답 관례 (현행)
 
 어드민 API는 엔드포인트마다 생성 상태 코드, 데이터 없는 응답의 `data` 값, 수상자 지정 메서드가 다르다. 아래 표가 지금 동작이다. 성공 응답 본문은 모두 `{"message": ..., "data": ...}` 모양이다.
@@ -98,12 +146,13 @@
 | `POST /admin/api/v1/events` | 200 | 이벤트가 성공적으로 생성되었습니다. |
 | `POST /admin/api/v1/fannotes` | 200 | 팬노트가 생성되었습니다 |
 | `POST /admin/api/v1/boards/{boardId}/feeds` | 200 | 공식 계정 글이 작성되었습니다 |
+| `POST /admin/api/v1/notices` | 200 | 공지사항이 생성되었습니다 |
 
 데일리 메시지 생성 응답의 `data`는 `id`·`title`·`content`·`date`·`createdAt` 순서이고, `createdAt`은 저장한 행의 생성 시각이다.
 
 ### 삭제
 
-DELETE 메서드로 지우는 아래 10개 API는 모두 200이다. 칭호 삭제만 `data`가 빈 객체 `{}`이고 나머지는 `null`이다. 앱 API 문서(`/docs/index.html` 개요)는 반환할 데이터가 없는 API의 `data`를 `{}`로 정했지만, 어드민 DELETE는 칭호 삭제를 빼고 `null`이다.
+DELETE 메서드로 지우는 아래 11개 API는 모두 200이다. 칭호 삭제만 `data`가 빈 객체 `{}`이고 나머지는 `null`이다. 앱 API 문서(`/docs/index.html` 개요)는 반환할 데이터가 없는 API의 `data`를 `{}`로 정했지만, 어드민 DELETE는 칭호 삭제를 빼고 `null`이다.
 
 | 엔드포인트 | `data` | `message` |
 |------------|--------|-----------|
@@ -117,6 +166,7 @@ DELETE 메서드로 지우는 아래 10개 API는 모두 200이다. 칭호 삭�
 | `DELETE /admin/api/v1/feed-comments/{commentId}` | `null` | 댓글이 삭제되었습니다 |
 | `DELETE /admin/api/v1/daily-message-comments/{commentId}` | `null` | 하루 덕담 댓글이 삭제되었습니다 |
 | `DELETE /admin/api/v1/boards/{boardId}/pinned-feed` | `null` | 고정 글이 해제되었습니다 |
+| `DELETE /admin/api/v1/notices/{noticeId}` | `null` | 공지사항이 삭제되었습니다 |
 
 게시판 글 일괄 삭제(`POST /admin/api/v1/boards/{boardId}/feeds/bulk-delete`)는 DELETE 메서드가 아니고, 200에 지운 수·남은 수(`deletedCount`·`remainingCount`)를 `data`로 준다.
 
