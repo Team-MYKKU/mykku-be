@@ -85,13 +85,14 @@
 앱 공지사항을 쓰는 API다. 게시판 글·이벤트와 콘테스트의 당첨자 발표 공지와는 별개다. 어드민 화면은 `/admin/notice`(목록)·`/admin/notice/create`(작성)·`/admin/notice/{noticeId}/edit`(수정)이다. 앱에서 공지를 읽는 API는 아직 없다(후속 PR).
 
 - 상태는 `DRAFT`(비공개)·`PUBLISHED`(게시) 두 값이다. `publishedAt`은 처음 게시한 시각(KST, 마이크로초까지)이다. 비공개로 내려도 지우지 않고 다시 게시해도 바꾸지 않으며, 한 번도 게시하지 않은 공지는 `null`이다.
-- 앱에 보이는 공지는 `PUBLISHED`이고 `publishedAt`이 지금(KST) 이하인 공지다. 어드민 목록 화면은 그중 고정 공지 수를 보여 주고 3개를 넘으면 경고만 띄운다. 서버는 고정 수를 막지 않는다.
-- 응답 `data`는 `id`·`title`·`content`·`status`·`isPinned`·`publishedAt`·`createdAt`·`updatedAt` 순서다. 수정·전환의 `data`는 바꾼 뒤 다시 읽은 값이다.
+- 앱 공지 API(후속 PR)가 배포되면 앱에 보이는 공지는 `PUBLISHED`이고 `publishedAt`이 지금(KST) 이하인 공지다. 어드민 목록 화면은 그중 고정 공지 수를 보여 주고 3개를 넘으면 경고만 띄운다. 서버는 고정 수를 막지 않는다.
+- 앱 공지 API가 배포되기 전에 `PUBLISHED`로 둔 공지는 그 API가 배포되는 순간 바로 앱에 보인다. 그때까지 준비하는 공지와 시험 공지는 `DRAFT`로 둔다.
+- 응답 `data`는 `id`·`title`·`content`·`status`·`isPinned`·`publishedAt`·`createdAt`·`updatedAt` 순서다. 작성·수정·전환 모두 저장한 뒤 DB에서 다시 읽은 값(시각은 마이크로초까지)이다.
 
 ### 작성 — `POST /admin/api/v1/notices`
 
 - JSON `{"title": "…", "content": "…", "isPinned": true, "status": "DRAFT"}`다. 200이고 `message`는 `공지사항이 생성되었습니다`다.
-- `status`가 `PUBLISHED`면 `publishedAt`이 지금 시각이고 바로 앱에 공개된다. `DRAFT`면 `publishedAt`은 `null`이다.
+- `status`가 `PUBLISHED`면 `publishedAt`이 지금 시각이 된다(앱 공지 API 배포 뒤라면 바로 앱에 보인다). `DRAFT`면 `publishedAt`은 `null`이다.
 
 ### 수정 — `PUT /admin/api/v1/notices/{noticeId}`
 
@@ -120,7 +121,7 @@
 - `title`·`content` 키가 없거나 `null`, 요청 본문이 비었거나 JSON 형식이 틀림, 모르는 `status`·소문자(`draft`), 타입 불일치는 검증 전에 막혀 400 C101 기본 문구 `입력값이 올바르지 않습니다`다.
 - `status`에 숫자를 보내면 상수 순서(0 `DRAFT`, 1 `PUBLISHED`)로 받는다(Jackson 전역 설정). 그래서 상수 순서를 바꾸지 않는다.
 - 없는 공지(0·음수 id 포함, 처리 중 다른 요청이 지운 공지)는 404 NT001 `공지사항을 찾을 수 없습니다`다. 본문이 틀렸으면 없는 id여도 400 C101이 먼저다.
-- 숫자가 아닌 id는 400 C106, JSON이 아닌 Content-Type(text/plain·폼·multipart)은 415 C203, 어드민 세션이 없으면 401 AD202다.
+- 숫자가 아닌 id는 400 C106, JSON이 아닌 Content-Type(text/plain·폼·multipart)은 415 C203(M1~M3)이다. 어드민 세션이 없으면 본문 형식을 보기 전에 401 AD202다.
 
 ### 동시성
 
