@@ -69,15 +69,21 @@ class AdminBoardFeedViewControllerFormTest {
     }
 
     @Test
-    @DisplayName("글 상세 화면은 공식 계정 상태와 작성자 PK 기준의 공식 글 여부를 함께 넘긴다")
+    @DisplayName("글 상세 화면은 공식 계정 상태와 공식 글 여부를 넘기고, 작성자 아이디가 같아도 PK가 다르면 공식 글이 아니다")
     fun `상세 화면 모델`() {
         whenever(adminOfficialAccount.status()).thenReturn(READY)
-        whenever(getAdminBoardFeedUseCase.execute(GetAdminBoardFeedQuery(BOARD_ID, FEED_ID)))
-            .thenReturn(detail(OFFICIAL_PK))
-        val model = ExtendedModelMap()
 
+        assertThat(detailModel(OFFICIAL_PK)).containsEntry("officialFeed", true).containsEntry("officialAccount", READY)
+        assertThat(detailModel(OFFICIAL_PK + 1)).containsEntry("officialFeed", false)
+        assertThat(detailModel(null)).containsEntry("officialFeed", false)
+    }
+
+    private fun detailModel(authorPk: Long?): ExtendedModelMap {
+        whenever(getAdminBoardFeedUseCase.execute(GetAdminBoardFeedQuery(BOARD_ID, FEED_ID)))
+            .thenReturn(detail(authorPk))
+        val model = ExtendedModelMap()
         assertThat(controller.detailPage(BOARD_ID, FEED_ID, model)).isEqualTo("admin/board/feed-detail")
-        assertThat(model).containsEntry("officialFeed", true).containsEntry("officialAccount", READY)
+        return model
     }
 
     private fun editModel(authorPk: Long?): ExtendedModelMap {

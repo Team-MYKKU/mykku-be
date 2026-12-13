@@ -22,7 +22,7 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import javax.sql.DataSource
 
-@DisplayName("고정 지정·해제의 게시판 행 쓰기 잠금 통합 테스트")
+@DisplayName("고정 지정·해제의 게시판 행 쓰기 잠금 통합 테스트(지정 2가지, 해제 1가지)")
 class PinBoardFeedLockTest : BaseControllerTest() {
 
     @Autowired
@@ -67,6 +67,23 @@ class PinBoardFeedLockTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("해제도 게시판 행 잠금을 기다렸다가 바뀐 고정 글로 조건을 보고, 실제로 바뀐 행의 앞 고정 글을 로그에 남긴다")
+    fun `해제는 게시판 행 잠금을 기다리고 바뀐 고정으로 조건을 본다`() {
+        val messages = LogCapture(PinBoardFeedUseCaseImpl::class.java).use { logs ->
+            dataSource.connection.use { blocker ->
+                begin(blocker, "UPDATE board SET pinned_feed_id = ${first.id} WHERE id = ${board.id}")
+                val unpinning = CompletableFuture.supplyAsync { unpin(expectedFeedId = first.id!!) }
+                awaitLockWait()
+                blocker.commit()
+                assertThat(unpinning.get(30, TimeUnit.SECONDS).statusCode()).isEqualTo(200)
+            }
+            logs.messages(Level.INFO)
+        }
+
+        assertThat(messages).containsExactly("admin unpin feed boardId=${board.id}, previousFeedId=${first.id}")
+    }
+
+    @Test
     @DisplayName("지정이 기다리는 동안 게시판이 지워지면 잠금을 얻은 뒤 다시 읽어 404 BO001이고, 없는 게시판에 200을 주지 않는다")
     fun `기다리는 동안 게시판이 지워지면 404`() {
         dataSource.connection.use { blocker ->
@@ -93,6 +110,14 @@ class PinBoardFeedLockTest : BaseControllerTest() {
         .body(mapOf("feedId" to feed.id))
         .`when`()
         .put("/admin/api/v1/boards/${board.id}/pinned-feed")
+        .then()
+        .extract()
+
+    private fun unpin(expectedFeedId: Long): ExtractableResponse<Response> = RestAssured.given()
+        .sessionId(adminSessionId)
+        .queryParam("expectedFeedId", expectedFeedId)
+        .`when`()
+        .delete("/admin/api/v1/boards/${board.id}/pinned-feed")
         .then()
         .extract()
 

@@ -172,6 +172,24 @@ class AdminBoardPinnedFeedApiControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("검사 순서는 게시판 → 조건 → 글 → 다른 게시판 글이다(조건이 다르면 없는 글·다른 게시판 글이어도 409)")
+    fun `검사 순서`() {
+        pin(board.id!!, first.id!!).statusCode(200)
+        val elsewhere = saveFeed(otherBoard, "남의 글")
+
+        pinExpecting(999999L, 999999L, expected = "${first.id}").statusCode(404)
+            .body("code", equalTo(BoardErrorCode.BOARD_NOT_FOUND.code))
+        pinExpecting(board.id!!, 999999L, expected = "${second.id}").statusCode(409)
+            .body("code", equalTo(CommonErrorCode.RESOURCE_LOCK_CONFLICT.code))
+        pinExpecting(board.id!!, elsewhere.id!!, expected = "null").statusCode(409)
+        pinExpecting(board.id!!, 999999L, expected = "${first.id}").statusCode(404)
+            .body("code", equalTo(FeedErrorCode.FEED_NOT_FOUND.code))
+        pinExpecting(board.id!!, elsewhere.id!!, expected = "${first.id}").statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+        assertThat(pinnedFeedIdOf(board)).isEqualTo(first.id)
+    }
+
+    @Test
     @DisplayName("해제 - 200 data null로 고정을 지우고, 고정이 없어도 200이며, 없는 게시판은 404 BO001이다")
     fun `해제`() {
         pin(board.id!!, first.id!!).statusCode(200)

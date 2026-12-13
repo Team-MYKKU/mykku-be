@@ -95,9 +95,12 @@ class GetAdminFeedEditFormUseCaseTest : BaseControllerTest() {
             getAdminFeedEditFormUseCase.execute(GetAdminBoardFeedQuery(999999L, 1L))
         }
         val otherBoard = assertThrows<FeedException> { read(elsewhere) }
+        val missing = assertThrows<FeedException> {
+            getAdminFeedEditFormUseCase.execute(GetAdminBoardFeedQuery(board.id!!, 999999L))
+        }
 
         assertThat(noBoard.errorCode).isEqualTo(BoardErrorCode.BOARD_NOT_FOUND)
-        assertThat(otherBoard.errorCode).isEqualTo(FeedErrorCode.FEED_NOT_FOUND)
+        assertThat(listOf(otherBoard.errorCode, missing.errorCode)).containsOnly(FeedErrorCode.FEED_NOT_FOUND)
     }
 
     private fun read(feed: FeedJpaEntity) =
