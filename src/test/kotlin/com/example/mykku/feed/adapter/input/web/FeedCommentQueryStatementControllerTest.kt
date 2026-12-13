@@ -6,6 +6,7 @@ import com.example.mykku.feed.adapter.output.persistence.FeedCommentJpaRepositor
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.util.HibernateStatisticsDelta
 import io.restassured.RestAssured
@@ -75,7 +76,7 @@ class FeedCommentQueryStatementControllerTest : BaseControllerTest() {
         val statements = countStatements { response = get("/api/v1/feeds/{feedId}/comments", MISSING_ID) }
 
         assertThat(response.statusCode()).isEqualTo(404)
-        assertThat(response.path<String>("code")).isEqualTo("FD001")
+        assertThat(response.path<String>("code")).isEqualTo(FeedErrorCode.FEED_NOT_FOUND.code)
         assertThat(statements).isEqualTo(LIST_MISSING_FEED_STATEMENTS)
     }
 

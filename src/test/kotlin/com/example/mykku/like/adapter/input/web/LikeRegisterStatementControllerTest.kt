@@ -22,6 +22,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.core.env.Environment
 import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDate
 
@@ -46,13 +47,18 @@ class LikeRegisterStatementControllerTest : BaseControllerTest() {
     @Autowired
     private lateinit var entityManagerFactory: EntityManagerFactory
 
+    @Autowired
+    private lateinit var environment: Environment
+
     private val liker: MemberJpaEntity by lazy { createMember("stmtliker") }
 
     private val author: MemberJpaEntity by lazy { createMember("stmtauthor") }
 
     // 좋아요 어댑터가 저장 전에 회원을 다시 읽는다. OSIV가 켜져 있으면 @CurrentMember가 읽은 엔티티라 SQL이 없고,
-    // osivOffTest(OSIV 끔)에서는 SELECT 한 번이 더 나간다
-    private val adapterMemberLookup: Long = if (System.getProperty("spring.jpa.open-in-view") == "false") 1L else 0L
+    // OSIV를 끄면(osivOffTest·환경 변수 모두 Spring 설정으로 읽는다) SELECT 한 번이 더 나간다
+    private val adapterMemberLookup: Long by lazy {
+        if (environment.getProperty("spring.jpa.open-in-view", Boolean::class.java, true)) 0L else 1L
+    }
 
     @Test
     @DisplayName("게시판 즐겨찾기 - 있는 게시판은 200이고 SQL 수가 그대로다")
