@@ -43,7 +43,8 @@ DEPLOY_HISTORY_FILE="$APP_DIR/deploy-history.log"
 APP_CONTAINER="mykku-app"
 APP_SERVICE="mykku-app"
 MYSQL_CONTAINER="mysql"
-PUBLIC_HEALTH_URL="${MYKKU_PUBLIC_HEALTH_URL:-https://api.dev.mykku.kr/actuator/health/liveness}"
+# nginx가 /actuator를 막으므로 외부 확인(경고용)은 정적 문서 경로로 한다
+PUBLIC_HEALTH_URL="${MYKKU_PUBLIC_HEALTH_URL:-https://api.dev.mykku.kr/docs/index.html}"
 HEALTH_TIMEOUT="${MYKKU_HEALTH_TIMEOUT:-240}"
 HEALTH_INTERVAL=5
 RESTART_LIMIT=3
