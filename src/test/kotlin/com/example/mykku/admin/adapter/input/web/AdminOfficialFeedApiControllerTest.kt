@@ -1,0 +1,267 @@
+package com.example.mykku.admin.adapter.input.web
+
+import com.example.mykku.BaseControllerTest
+import com.example.mykku.admin.config.AdminOfficialAccountProperties
+import com.example.mykku.admin.exception.AdminErrorCode
+import com.example.mykku.admin.exception.OfficialAccountProblem
+import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
+import com.example.mykku.board.exception.BoardErrorCode
+import com.example.mykku.common.exception.CommonErrorCode
+import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
+import com.example.mykku.contest.adapter.output.persistence.entity.ContestTagJpaEntity
+import com.example.mykku.contest.adapter.output.persistence.repository.ContestJpaRepository
+import com.example.mykku.contest.adapter.output.persistence.repository.ContestTagJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.exception.FeedErrorCode
+import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.util.MultipartParts
+import io.restassured.RestAssured
+import io.restassured.builder.MultiPartSpecBuilder
+import io.restassured.http.ContentType
+import io.restassured.response.ValidatableResponse
+import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.contains
+import org.hamcrest.Matchers.equalTo
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.JdbcTemplate
+import java.time.LocalDateTime
+
+@DisplayName("어드민 공식 계정 글 작성·수정 API 통합 테스트")
+class AdminOfficialFeedApiControllerTest : BaseControllerTest() {
+
+    @Autowired
+    private lateinit var officialAccountProperties: AdminOfficialAccountProperties
+
+    @Autowired
+    private lateinit var feedJpaRepository: FeedJpaRepository
+
+    @Autowired
+    private lateinit var contestJpaRepository: ContestJpaRepository
+
+    @Autowired
+    private lateinit var contestTagJpaRepository: ContestTagJpaRepository
+
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
+
+    private lateinit var adminSessionId: String
+    private lateinit var board: BoardJpaEntity
+
+    @BeforeEach
+    fun setUp() {
+        adminSessionId = getAdminSessionId()
+        createAndSaveMember(memberId = "decoy", email = "decoy@example.com", socialId = "decoy")
+        board = createAndSaveBoard(title = "공지게시판")
+    }
+
+    @Test
+    @DisplayName("작성 - 설정한 공식 계정 회원으로 제목·본문·태그·이미지를 저장하고 200에 작성 결과를 준다")
+    fun `작성 - 공식 계정 회원으로 저장한다`() {
+        val official = saveOfficialMember()
+
+        val feedId = create(board.id!!, """{"title":"공지 제목","content":"공지 본문","tags":["공지"," 공지 ","새소식"]}""", 2)
+            .statusCode(200)
+            .body("message", equalTo("공식 계정 글이 작성되었습니다"))
+            .body("data.authorId", equalTo(OFFICIAL_MEMBER_ID))
+            .body("data.tags", contains("공지", "새소식"))
+            .body("data.images.size()", equalTo(2))
+            .extract().jsonPath().getLong("data.id")
+
+        assertThat(authorPkOf(feedId)).isEqualTo(official.id)
+        assertThat(testImageUploadService.uploadedUrls).hasSize(2)
+    }
+
+    @Test
+    @DisplayName("작성 - 진행 중 콘테스트의 태그를 모두 달아도 공식 계정 글은 참여 기록을 만들지 않는다(같은 태그의 앱 작성은 만든다)")
+    fun `작성 - 공식 계정 글은 콘테스트 참여 기록을 만들지 않는다`() {
+        saveOfficialMember()
+        saveActiveContest("공지")
+        val appWriter = createAndSaveMember(memberId = "appwriter", email = "app@example.com", socialId = "app")
+
+        create(board.id!!, """{"title":"공지","content":"본문","tags":["공지"]}""").statusCode(200)
+        assertThat(participationCount()).isZero()
+
+        appCreate(appWriter, """{"title":"앱 글","content":"본문","boardId":${board.id},"tags":["공지"]}""")
+            .statusCode(200)
+        assertThat(participationCount()).isEqualTo(1)
+    }
+
+    @Test
+    @DisplayName("작성 - 제목 공백·본문 1000자 초과·태그 8개·태그 null은 400 C101, 이미지 11장은 400 FD102이고 아무것도 올리지 않는다")
+    fun `작성 - 검증 실패`() {
+        saveOfficialMember()
+        val tooLong = "가".repeat(1001)
+        val eightTags = (1..8).joinToString(",") { "\"태그$it\"" }
+
+        create(board.id!!, """{"title":" ","content":"본문"}""").statusCode(400).body("message", equalTo("제목은 필수입니다"))
+        create(board.id!!, """{"title":"제목","content":"$tooLong"}""").statusCode(400)
+            .body("message", equalTo("내용은 1000자 이하여야 합니다"))
+        create(board.id!!, """{"title":"제목","content":"본문","tags":[$eightTags]}""").statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code)).body("message", equalTo("태그는 7개 이하여야 합니다"))
+        create(board.id!!, """{"title":"제목","content":"본문","tags":["공지",null]}""").statusCode(400)
+            .body("message", equalTo("tags에 빈 값(null)이 있습니다"))
+        create(board.id!!, """{"title":"제목","content":"본문"}""", 11).statusCode(400)
+            .body("code", equalTo(FeedErrorCode.FEED_IMAGE_LIMIT_EXCEEDED.code))
+
+        assertThat(testImageUploadService.uploadedUrls).isEmpty()
+        assertThat(feedJpaRepository.count()).isZero()
+    }
+
+    @Test
+    @DisplayName("작성 - 없는 게시판이면 404 BO001이고 이미지를 올리지 않는다")
+    fun `작성 - 없는 게시판`() {
+        saveOfficialMember()
+
+        create(999999L, """{"title":"제목","content":"본문"}""", 1)
+            .statusCode(404)
+            .body("code", equalTo(BoardErrorCode.BOARD_NOT_FOUND.code))
+
+        assertThat(testImageUploadService.uploadedUrls).isEmpty()
+    }
+
+    @Test
+    @DisplayName("작성 - 공식 계정 아이디의 회원이 없거나 프로필이 미완성이면 400 AD101에 원인별 메시지가 오고 글을 만들지 않는다")
+    fun `작성 - 공식 계정 회원 없음과 프로필 미완성`() {
+        assertOfficialProblem(OfficialAccountProblem.MEMBER_NOT_FOUND)
+
+        createAndSaveEmailMember(email = "official@example.com", password = "encoded", memberId = OFFICIAL_MEMBER_ID)
+        assertOfficialProblem(OfficialAccountProblem.PROFILE_INCOMPLETE)
+
+        assertThat(feedJpaRepository.count()).isZero()
+        assertThat(testImageUploadService.uploadedUrls).isEmpty()
+    }
+
+    @Test
+    @DisplayName("작성·수정 - 공식 계정 설정이 비어 있으면 400 AD101 NOT_CONFIGURED 메시지다")
+    fun `작성·수정 - 공식 계정 미설정`() {
+        saveOfficialMember()
+        val feed = saveFeed(saveOfficialMember(memberId = "otherofficial"))
+        val configured = officialAccountProperties.memberId
+        officialAccountProperties.memberId = " "
+        try {
+            assertOfficialProblem(OfficialAccountProblem.NOT_CONFIGURED)
+            update(feed.id!!, """{"title":"새 제목"}""").statusCode(400)
+                .body("message", equalTo(OfficialAccountProblem.NOT_CONFIGURED.message))
+        } finally {
+            officialAccountProperties.memberId = configured
+        }
+    }
+
+    @Test
+    @DisplayName("수정 - 공식 계정 글은 제목·본문·태그를 바꾸고 고른 기존 이미지를 지우고 새 이미지를 더한다")
+    fun `수정 - 공식 계정 글`() {
+        val feed = saveFeed(saveOfficialMember())
+        val imageUrls = createAndSaveFeedImages(feed, "keep.jpg", "drop.jpg")
+        val dropId = imageIdOf(imageUrls[1])
+
+        update(feed.id!!, """{"title":"새 제목","content":"새 본문","tags":["새태그"],"deleteImageIds":[$dropId]}""", 1)
+            .statusCode(200)
+            .body("message", equalTo("공식 계정 글이 수정되었습니다"))
+            .body("data.title", equalTo("새 제목"))
+            .body("data.content", equalTo("새 본문"))
+            .body("data.tags.title", contains("새태그"))
+            .body("data.images.url", contains(imageUrls[0], testImageUploadService.uploadedUrls.single()))
+    }
+
+    @Test
+    @DisplayName("수정 - 공식 계정이 쓰지 않은 글은 403 FD201이고 글·이미지는 그대로이며 새 이미지를 올리지 않는다")
+    fun `수정 - 공식 계정 글이 아니면 403`() {
+        saveOfficialMember()
+        val feed = saveFeed(createAndSaveMember(memberId = "someone", email = "someone@example.com", socialId = "s"))
+
+        update(feed.id!!, """{"title":"바꾼 제목","content":"바꾼 본문"}""", 1)
+            .statusCode(403)
+            .body("code", equalTo(FeedErrorCode.FEED_FORBIDDEN_ACCESS.code))
+
+        assertThat(feedJpaRepository.findById(feed.id!!).get().title).isEqualTo("원래 제목")
+        assertThat(testImageUploadService.uploadedUrls).isEmpty()
+    }
+
+    @Test
+    @DisplayName("수정 - 없는 글은 404 FD001, 제목을 공백으로 보내면 400 C101이다")
+    fun `수정 - 없는 글과 공백 제목`() {
+        val feed = saveFeed(saveOfficialMember())
+
+        update(999999L, """{"title":"새 제목"}""").statusCode(404).body("code", equalTo(FeedErrorCode.FEED_NOT_FOUND.code))
+        update(feed.id!!, """{"title":" "}""").statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+            .body("message", equalTo("제목과 내용은 보낼 때 비워 둘 수 없습니다"))
+    }
+
+    @Test
+    @DisplayName("관리자 세션이 없으면 작성·수정 모두 401 AD202다")
+    fun `세션 없으면 401`() {
+        val feed = saveFeed(saveOfficialMember())
+
+        multipart(null, """{"title":"제목","content":"본문"}""", 0).post("/admin/api/v1/boards/${board.id}/feeds")
+            .then().statusCode(401).body("code", equalTo(AdminErrorCode.UNAUTHORIZED.code))
+        multipart(null, """{"title":"제목"}""", 0).patch("/admin/api/v1/feeds/${feed.id}")
+            .then().statusCode(401).body("code", equalTo(AdminErrorCode.UNAUTHORIZED.code))
+    }
+
+    private fun assertOfficialProblem(problem: OfficialAccountProblem) {
+        create(board.id!!, """{"title":"제목","content":"본문"}""", 1)
+            .statusCode(400)
+            .body("code", equalTo(AdminErrorCode.INVALID_REQUEST.code))
+            .body("message", equalTo(problem.message))
+    }
+
+    private fun create(boardId: Long, json: String, images: Int = 0): ValidatableResponse =
+        multipart(adminSessionId, json, images).post("/admin/api/v1/boards/$boardId/feeds").then()
+
+    private fun update(feedId: Long, json: String, images: Int = 0): ValidatableResponse =
+        multipart(adminSessionId, json, images).patch("/admin/api/v1/feeds/$feedId").then()
+
+    private fun appCreate(member: MemberJpaEntity, json: String): ValidatableResponse =
+        RestAssured.given().headers(createAuthHeaders(member.id)).contentType(ContentType.MULTIPART)
+            .multiPart(jsonPart(json)).`when`().post("/api/v1/feeds").then()
+
+    private fun multipart(session: String?, json: String, images: Int) = RestAssured.given()
+        .apply { session?.let { sessionId(it) } }
+        .contentType(ContentType.MULTIPART)
+        .multiPart(jsonPart(json))
+        .apply { repeat(images) { multiPart(MultipartParts.image("images")) } }
+        .`when`()
+
+    private fun jsonPart(json: String) = MultiPartSpecBuilder(json).controlName("request")
+        .mimeType("application/json").charset(Charsets.UTF_8).build()
+
+    private fun saveOfficialMember(memberId: String = OFFICIAL_MEMBER_ID): MemberJpaEntity = createAndSaveEmailMember(
+        email = "$memberId@example.com",
+        password = "encoded",
+        memberId = memberId,
+        nickname = "공식"
+    )
+
+    private fun saveFeed(author: MemberJpaEntity): FeedJpaEntity =
+        feedJpaRepository.save(FeedJpaEntity(title = "원래 제목", content = "원래 본문", board = board, member = author))
+
+    private fun saveActiveContest(tag: String) {
+        val contest = contestJpaRepository.save(
+            ContestJpaEntity(
+                title = "진행 콘테스트",
+                startedAt = LocalDateTime.now().minusDays(1),
+                expiredAt = LocalDateTime.now().plusDays(7),
+                thumbnailUrl = "https://example.com/thumbnail.jpg"
+            )
+        )
+        contestTagJpaRepository.save(ContestTagJpaEntity(title = tag, contest = contest))
+    }
+
+    private fun authorPkOf(feedId: Long): Long =
+        jdbcTemplate.queryForObject("SELECT member_id FROM feed WHERE id = ?", Long::class.java, feedId)!!
+
+    private fun imageIdOf(url: String): Long =
+        jdbcTemplate.queryForObject("SELECT id FROM feed_image WHERE url = ?", Long::class.java, url)!!
+
+    private fun participationCount(): Int =
+        jdbcTemplate.queryForObject("SELECT COUNT(*) FROM contest_participation", Int::class.java)!!
+
+    private companion object {
+        const val OFFICIAL_MEMBER_ID = "testofficial"
+    }
+}

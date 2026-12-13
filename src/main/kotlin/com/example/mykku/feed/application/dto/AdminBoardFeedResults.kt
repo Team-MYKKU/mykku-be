@@ -81,17 +81,25 @@ data class AdminFeedCommentResult(
     val createdAt: LocalDateTime
 )
 
+data class AdminFeedImageResult(
+    val id: Long,
+    val url: String
+)
+
 data class AdminFeedDetailResult(
     val id: Long,
     val boardId: Long,
     val boardTitle: String,
     val title: String,
     val content: String,
-    val imageUrls: List<String>,
+    val images: List<AdminFeedImageResult>,
     val tags: List<String>,
     val author: AdminFeedAuthorResult,
     val createdAt: LocalDateTime,
     val likeCount: Int,
     val commentCount: Int,
     val comments: List<AdminFeedCommentResult>
-)
+) {
+    val imageUrls: List<String>
+        get() = images.map { it.url }
+}

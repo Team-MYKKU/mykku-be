@@ -1,6 +1,9 @@
 package com.example.mykku.admin.controller
 
 import com.example.mykku.admin.dto.feed.PageWindow
+import com.example.mykku.admin.service.AdminOfficialAccount
+import com.example.mykku.board.application.port.input.GetBoardUseCase
+import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.common.util.PageableValidator
 import com.example.mykku.feed.application.dto.GetAdminBoardFeedQuery
 import com.example.mykku.feed.application.dto.ListAdminBoardFeedsQuery
@@ -20,7 +23,9 @@ import java.time.LocalDateTime
 @RequestMapping("/admin/board/{boardId}/feeds")
 class AdminBoardFeedViewController(
     private val listAdminBoardFeedsUseCase: ListAdminBoardFeedsUseCase,
-    private val getAdminBoardFeedUseCase: GetAdminBoardFeedUseCase
+    private val getAdminBoardFeedUseCase: GetAdminBoardFeedUseCase,
+    private val getBoardUseCase: GetBoardUseCase,
+    private val adminOfficialAccount: AdminOfficialAccount
 ) {
 
     @GetMapping
@@ -46,7 +51,37 @@ class AdminBoardFeedViewController(
 
     @GetMapping("/{feedId}")
     fun detailPage(@PathVariable boardId: Long, @PathVariable feedId: Long, model: Model): String {
-        model.addAttribute("feed", getAdminBoardFeedUseCase.execute(GetAdminBoardFeedQuery(boardId, feedId)))
+        val feed = getAdminBoardFeedUseCase.execute(GetAdminBoardFeedQuery(boardId, feedId))
+        val officialAccount = adminOfficialAccount.status()
+        model.addAttribute("feed", feed)
+        model.addAttribute("officialAccount", officialAccount)
+        model.addAttribute("officialFeed", !feed.author.withdrawn && officialAccount.isAuthorOf(feed.author.memberId))
         return "admin/board/feed-detail"
+    }
+
+    @GetMapping("/new")
+    fun createFormPage(@PathVariable boardId: Long, model: Model): String {
+        model.addAttribute("board", getBoardUseCase.getBoard(BoardId.of(boardId)))
+        model.addAttribute("officialAccount", adminOfficialAccount.status())
+        model.addAttribute("mode", FORM_MODE_CREATE)
+        return FEED_FORM
+    }
+
+    @GetMapping("/{feedId}/edit")
+    fun editFormPage(@PathVariable boardId: Long, @PathVariable feedId: Long, model: Model): String {
+        val feed = getAdminBoardFeedUseCase.execute(GetAdminBoardFeedQuery(boardId, feedId))
+        val officialAccount = adminOfficialAccount.status()
+        model.addAttribute("board", getBoardUseCase.getBoard(BoardId.of(boardId)))
+        model.addAttribute("feed", feed)
+        model.addAttribute("officialAccount", officialAccount)
+        model.addAttribute("officialFeed", !feed.author.withdrawn && officialAccount.isAuthorOf(feed.author.memberId))
+        model.addAttribute("mode", FORM_MODE_EDIT)
+        return FEED_FORM
+    }
+
+    companion object {
+        const val FEED_FORM = "admin/board/feed-form"
+        const val FORM_MODE_CREATE = "create"
+        const val FORM_MODE_EDIT = "edit"
     }
 }

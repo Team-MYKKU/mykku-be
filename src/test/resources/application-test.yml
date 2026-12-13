@@ -66,6 +66,8 @@ aws:
 
 admin:
   token: "test-admin-token"
+  official-account:
+    member-id: testofficial
 
 management:
   endpoint:

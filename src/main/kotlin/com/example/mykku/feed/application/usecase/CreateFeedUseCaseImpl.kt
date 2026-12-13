@@ -64,7 +64,7 @@ class CreateFeedUseCaseImpl(
         val savedImages = feedImageRepository.saveAll(createFeedImages(imageResults, savedFeed), savedFeed.id!!)
         val savedTags = feedTagRepository.saveAll(createFeedTags(normalizedTags, savedFeed), savedFeed.id!!)
 
-        recordContestParticipationIfApplicable(member, savedTags, savedFeed)
+        recordContestParticipationIfApplicable(command, member, savedTags, savedFeed)
 
         return buildCreateFeedResult(savedFeed, savedImages, savedTags, member, board.title)
     }
@@ -129,11 +129,12 @@ class CreateFeedUseCaseImpl(
     }
 
     private fun recordContestParticipationIfApplicable(
+        command: CreateFeedCommand,
         member: Member,
         feedTags: List<FeedTag>,
         feed: Feed
     ) {
-        if (feedTags.isEmpty()) return
+        if (!command.recordContestParticipation || feedTags.isEmpty()) return
 
         val activeContests = contestRepository.findByStatusAndExpiredAtAfter(
             ContestStatusType.ACTIVE,

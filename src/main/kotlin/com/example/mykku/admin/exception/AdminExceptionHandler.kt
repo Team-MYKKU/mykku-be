@@ -25,4 +25,14 @@ class AdminExceptionHandler {
             .contentType(MediaType.APPLICATION_JSON)
             .body(ErrorResponse(e.errorCode.code, e.errorCode.message))
     }
+
+    @ExceptionHandler(OfficialAccountException::class)
+    fun handleOfficialAccountException(e: OfficialAccountException): ResponseEntity<ErrorResponse> {
+        ExceptionLoggingSupport.logException(logger, e)
+
+        return ResponseEntity
+            .status(e.errorCode.status)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(ErrorResponse(e.errorCode.code, e.problem.message))
+    }
 }

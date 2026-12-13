@@ -7,6 +7,7 @@ import com.example.mykku.board.exception.BoardException
 import com.example.mykku.feed.application.dto.AdminFeedAuthorResult
 import com.example.mykku.feed.application.dto.AdminFeedCommentResult
 import com.example.mykku.feed.application.dto.AdminFeedDetailResult
+import com.example.mykku.feed.application.dto.AdminFeedImageResult
 import com.example.mykku.feed.application.dto.GetAdminBoardFeedQuery
 import com.example.mykku.feed.application.port.input.GetAdminBoardFeedUseCase
 import com.example.mykku.feed.application.port.output.FeedImageRepository
@@ -49,7 +50,8 @@ class GetAdminBoardFeedUseCaseImpl(
             boardTitle = board.title,
             title = feed.title,
             content = feed.content,
-            imageUrls = feedImageRepository.findByFeedId(feedId).sortedBy { it.id?.value }.map { it.url },
+            images = feedImageRepository.findByFeedId(feedId).sortedBy { it.id?.value }
+                .map { AdminFeedImageResult(it.id!!.value, it.url) },
             tags = feedTagRepository.findByFeedId(feedId).map { it.title },
             author = AdminFeedAuthorResult.of(feed.memberId?.let { memberRepository.findById(MemberPk.of(it)) }),
             createdAt = feed.createdAt,

@@ -87,6 +87,8 @@ aws:
 
 admin:
   token: ${secret.admin.token}
+  official-account:
+    member-id: mykku
 
 firebase:
   service-account-key-path: ${secret.firebase.service_account_key_path}
