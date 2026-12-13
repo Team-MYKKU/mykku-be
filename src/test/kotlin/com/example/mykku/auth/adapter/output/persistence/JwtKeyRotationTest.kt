@@ -7,6 +7,7 @@ import com.example.mykku.auth.application.port.output.SessionObservationPort
 import com.example.mykku.auth.application.usecase.RefreshTokenUseCaseImpl
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.auth.config.JwtProperties
+import com.example.mykku.auth.config.JwtProperties.PreviousKey
 import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.auth.exception.AuthException
 import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
@@ -58,18 +59,25 @@ class JwtKeyRotationTest {
     }
 
     @Test
-    fun `이전 키가 여러 개면 어느 것으로 서명했든 유예 중에는 받는다`() {
-        val adapter = JwtTokenProviderAdapter(
-            JwtProperties(
-                secret = NEW_SECRET,
-                previousSecrets = listOf(OLDER_SECRET, OLD_SECRET),
-                rotatedAt = ROTATED_AT
-            ),
-            clockAt(ROTATED_AT)
+    fun `이전 키가 여러 개면 키마다 자기 retired-at 기준 유예 안에서만 받는다`() {
+        val olderRetiredAt = ROTATED_AT.minus(Duration.ofDays(10))
+        val olderGraceEnd = olderRetiredAt.plusMillis(REFRESH_MILLIS).plus(Duration.ofDays(1))
+        val properties = JwtProperties(
+            secret = NEW_SECRET,
+            accessTokenExpiration = ACCESS_MILLIS,
+            refreshTokenExpiration = REFRESH_MILLIS,
+            previousKeys = listOf(PreviousKey(OLDER_SECRET, olderRetiredAt), PreviousKey(OLD_SECRET, ROTATED_AT))
         )
+        val older = signedBy(OLDER_SECRET, ACCESS, expiresInMillis = Duration.ofDays(400).toMillis())
+        val old = signedBy(OLD_SECRET, ACCESS, expiresInMillis = Duration.ofDays(400).toMillis())
 
-        assertThat(adapter.isAccessToken(signedBy(OLD_SECRET, ACCESS))).isTrue()
-        assertThat(adapter.isAccessToken(signedBy(OLDER_SECRET, ACCESS))).isTrue()
+        val beforeOlderEnd = JwtTokenProviderAdapter(properties, clockAt(olderGraceEnd.minusMillis(1)))
+        assertThat(beforeOlderEnd.isAccessToken(older)).isTrue()
+        assertThat(beforeOlderEnd.isAccessToken(old)).isTrue()
+
+        val afterOlderEnd = JwtTokenProviderAdapter(properties, clockAt(olderGraceEnd))
+        assertRejected(afterOlderEnd, older)
+        assertThat(afterOlderEnd.isAccessToken(old)).isTrue()
     }
 
     @Test
@@ -144,42 +152,63 @@ class JwtKeyRotationTest {
     }
 
     @Test
-    fun `이전 키를 두고 rotated-at을 빼면 기동에 실패한다`() {
+    fun `이전 키의 retired-at이 지금보다 5분 넘게 미래면 기동에 실패한다`() {
+        val now = ROTATED_AT
+        val properties = { retiredAt: Instant ->
+            JwtProperties(secret = NEW_SECRET, previousKeys = listOf(PreviousKey(OLD_SECRET, retiredAt)))
+        }
+
+        JwtTokenProviderAdapter(properties(now.plus(Duration.ofMinutes(5))), clockAt(now))
         assertThatThrownBy {
-            JwtTokenProviderAdapter(JwtProperties(secret = NEW_SECRET, previousSecrets = listOf(OLD_SECRET)))
+            JwtTokenProviderAdapter(properties(now.plus(Duration.ofMinutes(5)).plusSeconds(1)), clockAt(now))
         }.isInstanceOf(IllegalStateException::class.java)
-            .hasMessageContaining("jwt.rotated-at")
+            .hasMessageContaining("jwt.previous-keys[0].retired-at")
     }
 
     @Test
     fun `이전 키의 HS 길이 구간이 새 키와 다르면 기동에 실패한다`() {
         assertThatThrownBy {
             JwtTokenProviderAdapter(
-                JwtProperties(secret = NEW_SECRET, previousSecrets = listOf("x".repeat(64)), rotatedAt = ROTATED_AT)
+                JwtProperties(secret = NEW_SECRET, previousKeys = listOf(PreviousKey("x".repeat(64), ROTATED_AT))),
+                clockAt(ROTATED_AT)
             )
         }.isInstanceOf(IllegalStateException::class.java)
-            .hasMessageContaining("jwt.previous-secrets[0]")
+            .hasMessageContaining("jwt.previous-keys[0]")
     }
 
     @Test
-    fun `설정은 jwt previous-secrets 목록과 rotated-at ISO 시각으로 묶이고 없으면 빈 목록과 null이다`() {
+    fun `설정은 jwt previous-keys 목록의 secret과 retired-at ISO 시각으로 묶이고 없으면 빈 목록이다`() {
         val bound = Binder(
             MapConfigurationPropertySource(
                 mapOf(
                     "jwt.secret" to NEW_SECRET,
-                    "jwt.previous-secrets[0]" to OLD_SECRET,
-                    "jwt.previous-secrets[1]" to OLDER_SECRET,
-                    "jwt.rotated-at" to "2026-12-01T00:00:00Z"
+                    "jwt.previous-keys[0].secret" to OLD_SECRET,
+                    "jwt.previous-keys[0].retired-at" to "2026-12-01T00:00:00Z",
+                    "jwt.previous-keys[1].secret" to OLDER_SECRET,
+                    "jwt.previous-keys[1].retired-at" to "2026-11-01T00:00:00Z"
                 )
             )
         ).bind("jwt", JwtProperties::class.java).get()
         val defaults = Binder(MapConfigurationPropertySource(mapOf("jwt.secret" to NEW_SECRET)))
             .bind("jwt", JwtProperties::class.java).get()
 
-        assertThat(bound.previousSecrets).containsExactly(OLD_SECRET, OLDER_SECRET)
-        assertThat(bound.rotatedAt).isEqualTo(ROTATED_AT)
-        assertThat(defaults.previousSecrets).isEmpty()
-        assertThat(defaults.rotatedAt).isNull()
+        assertThat(bound.previousKeys).containsExactly(
+            PreviousKey(OLD_SECRET, ROTATED_AT),
+            PreviousKey(OLDER_SECRET, Instant.parse("2026-11-01T00:00:00Z"))
+        )
+        assertThat(defaults.previousKeys).isEmpty()
+    }
+
+    @Test
+    fun `retired-at이 빠진 이전 키 설정은 묶이지 않아 기동에 실패한다`() {
+        val binder = Binder(
+            MapConfigurationPropertySource(
+                mapOf("jwt.secret" to NEW_SECRET, "jwt.previous-keys[0].secret" to OLD_SECRET)
+            )
+        )
+
+        assertThatThrownBy { binder.bind("jwt", JwtProperties::class.java) }
+            .isInstanceOf(org.springframework.boot.context.properties.bind.BindException::class.java)
     }
 
     private fun rotatedAdapter(clock: Clock) = JwtTokenProviderAdapter(
@@ -187,8 +216,7 @@ class JwtKeyRotationTest {
             secret = NEW_SECRET,
             accessTokenExpiration = ACCESS_MILLIS,
             refreshTokenExpiration = REFRESH_MILLIS,
-            previousSecrets = listOf(OLD_SECRET),
-            rotatedAt = ROTATED_AT
+            previousKeys = listOf(PreviousKey(OLD_SECRET, ROTATED_AT))
         ),
         clock
     )

@@ -6,6 +6,7 @@ import com.example.mykku.auth.application.port.output.TokenProvider
 import com.example.mykku.auth.config.JwtProperties
 import com.example.mykku.member.domain.entity.Member
 import io.jsonwebtoken.Claims
+import io.jsonwebtoken.JwtParser
 import io.jsonwebtoken.Jwts
 import io.jsonwebtoken.security.Keys
 import io.jsonwebtoken.security.SignatureException
@@ -29,30 +30,33 @@ class JwtTokenProviderAdapter(
         private const val ACCESS_TOKEN_TYPE = "access"
         private const val REFRESH_TOKEN_TYPE = "refresh"
         private val GRACE_MARGIN: Duration = Duration.ofDays(1)
+        private val CLOCK_SKEW: Duration = Duration.ofMinutes(5)
     }
+
+    private class PreviousVerifier(val parser: JwtParser, val acceptUntil: Instant)
 
     private val logger = LoggerFactory.getLogger(JwtTokenProviderAdapter::class.java)
     private val secretKey = Keys.hmacShaKeyFor(jwtProperties.secret.toByteArray())
-    private val previousKeys: List<SecretKey> = jwtProperties.previousSecrets
-        .map { Keys.hmacShaKeyFor(it.toByteArray()) }
-    private val graceEndsAt: Instant? = graceEnd()
+    private val parser: JwtParser = parserFor(secretKey)
+    private val previousVerifiers: List<PreviousVerifier> = previousVerifiers()
 
-    // 유예 끝 = 새 키 서명 시작 + access·refresh 만료 중 큰 값 + 1일
-    private fun graceEnd(): Instant? {
-        if (previousKeys.isEmpty()) {
-            return null
-        }
-        val rotatedAt = checkNotNull(jwtProperties.rotatedAt) {
-            "jwt.previous-secrets를 쓰려면 jwt.rotated-at(새 secret으로 서명을 시작한 시각)이 필요합니다"
-        }
-        // hmacShaKeyFor는 키 길이로 HmacSHA256·384·512를 고른다. 서명 alg도 이 값을 따른다
-        previousKeys.forEachIndexed { index, key ->
-            check(key.algorithm == secretKey.algorithm) {
-                "jwt.previous-secrets[$index]의 서명 알고리즘이 jwt.secret과 다릅니다. 같은 HS 길이 구간의 키만 씁니다"
-            }
-        }
+    // 키마다 유예 끝을 고정한다. 정상 토큰은 그 키로 마지막에 발급된 것도 유예 끝 1일 전에 만료된다.
+    // 그래서 유예 끝은 그 키가 새어 나갔을 때 위조 토큰을 받는 기간의 상한이다
+    private fun previousVerifiers(): List<PreviousVerifier> {
         val longestTtl = maxOf(jwtProperties.accessTokenExpiration, jwtProperties.refreshTokenExpiration)
-        return rotatedAt.plusMillis(longestTtl).plus(GRACE_MARGIN)
+        val latestAllowed = clock.instant().plus(CLOCK_SKEW)
+        return jwtProperties.previousKeys.mapIndexed { index, previous ->
+            val key = Keys.hmacShaKeyFor(previous.secret.toByteArray())
+            // hmacShaKeyFor는 키 길이로 HmacSHA256·384·512를 고른다. 서명 alg도 이 값을 따른다
+            check(key.algorithm == secretKey.algorithm) {
+                "jwt.previous-keys[$index]의 서명 알고리즘이 jwt.secret과 다릅니다. 같은 HS 길이 구간의 키만 씁니다"
+            }
+            check(!previous.retiredAt.isAfter(latestAllowed)) {
+                "jwt.previous-keys[$index].retired-at이 미래입니다(${previous.retiredAt}). " +
+                    "새 secret으로 서명을 시작한 시각을 넣습니다"
+            }
+            PreviousVerifier(parserFor(key), previous.retiredAt.plusMillis(longestTtl).plus(GRACE_MARGIN))
+        }
     }
 
     override fun generateAccessToken(memberId: Long, email: String): String {
@@ -151,19 +155,22 @@ class JwtTokenProviderAdapter(
         return claims.get(TOKEN_TYPE_CLAIM, String::class.java)
     }
 
-    // 새 키 서명 검증이 실패했고 유예 기간 안일 때만 이전 키로 다시 검증한다.
+    // 새 키 서명 검증이 실패했을 때만, 유예가 남은 이전 키로 다시 검증한다.
     // 만료·형식 오류는 다시 검증하지 않는다
     private fun parseToken(token: String): Claims {
         try {
-            return parseWith(secretKey, token)
+            return parser.parseSignedClaims(token).payload
         } catch (e: SignatureException) {
-            val graceEnd = graceEndsAt ?: throw e
-            if (!clock.instant().isBefore(graceEnd)) {
+            if (previousVerifiers.isEmpty()) {
                 throw e
             }
-            for (key in previousKeys) {
+            val now = clock.instant()
+            for (previous in previousVerifiers) {
+                if (!now.isBefore(previous.acceptUntil)) {
+                    continue
+                }
                 try {
-                    return parseWith(key, token)
+                    return previous.parser.parseSignedClaims(token).payload
                 } catch (ignored: SignatureException) {
                     // 다음 이전 키로 본다
                 }
@@ -172,11 +179,5 @@ class JwtTokenProviderAdapter(
         }
     }
 
-    private fun parseWith(key: SecretKey, token: String): Claims {
-        return Jwts.parser()
-            .verifyWith(key)
-            .build()
-            .parseSignedClaims(token)
-            .payload
-    }
+    private fun parserFor(key: SecretKey): JwtParser = Jwts.parser().verifyWith(key).build()
 }
