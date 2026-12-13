@@ -107,6 +107,13 @@ tasks.withType<Test> {
     inputs.files(fileTree("mykku-be-config/templates"))
         .withPropertyName("adminTemplates")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    // ErrorCodeRegistryTest가 텍스트로 읽는다. 문서나 주석만 바뀌어도 테스트가 다시 돈다
+    inputs.file("docs/ERROR_CODES.md")
+        .withPropertyName("errorCodesDoc")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(fileTree("src/main/kotlin"))
+        .withPropertyName("mainKotlinSources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 
     jvmArgs(
         "-XX:+UseParallelGC",

@@ -37,7 +37,9 @@ class ErrorCodeRegistryTest {
     @Test
     @DisplayName("ERROR_CODES.md 표의 코드·이름·HTTP 상태는 공개 목록과 같고, 메시지 열은 목록의 message로 시작한다")
     fun `문서 표는 공개 목록과 같다`() {
-        val documented = documentedRows().associateBy { it.code }
+        val rows = documentedRows()
+        assertThat(rows.map { it.code }).doesNotHaveDuplicates()
+        val documented = rows.associateBy { it.code }
         val registered = ErrorCodeRegistry.getAllErrorCodes()
 
         assertThat(documented.keys).containsExactlyInAnyOrderElementsOf(registered.map { it.code })
@@ -66,13 +68,17 @@ class ErrorCodeRegistryTest {
             paths.filter { it.toString().endsWith(".kt") }.toList().associateWith { Files.readString(it) }
         }
 
+        val callSites = sources.values.joinToString("\n")
+
         val unreferenced = enumsAssignableTo(DomainErrorCode::class.java).flatMap { enumClass ->
-            val enumName = enumClass.simpleName
-            val others = sources.filterValues { !it.contains(Regex("""\benum class $enumName\b""")) }.values
-            enumClass.enumConstants.map { it as DomainErrorCode }.filter { constant ->
-                val reference = Regex("""\b$enumName\.${constant.name}\b""")
-                others.none { reference.containsMatchIn(it) }
-            }.map { it.code }
+            val declaration = Regex("""\benum class ${enumClass.simpleName}\b""")
+            val others = sources.values.filterNot { declaration.containsMatchIn(it) }
+            enumClass.enumConstants.map { it as DomainErrorCode }
+                .filterNot { constant ->
+                    val reference = "${enumClass.simpleName}.${constant.name}"
+                    others.any { isUsedIn(it, reference, callSites) }
+                }
+                .map { it.code }
         }
 
         assertThat(unreferenced).containsExactlyInAnyOrderElementsOf(NOT_THROWN)
@@ -84,6 +90,23 @@ class ErrorCodeRegistryTest {
         val marked = documentedRows().filter { NOT_RETURNED_MARK in it.message }.map { it.code }
 
         assertThat(marked).containsExactlyInAnyOrderElementsOf(NOT_THROWN + SHADOWED)
+    }
+
+    /**
+     * 예외 클래스 파일 안의 참조는 그 참조가 든 팩토리가 운영 코드에서 호출될 때만 사용으로 센다.
+     * 팩토리 밖(생성자 기본값 등)의 참조와 다른 파일의 참조는 그대로 사용으로 센다.
+     */
+    private fun isUsedIn(source: String, constant: String, callSites: String): Boolean {
+        val reference = Regex("""\b${Regex.escape(constant)}\b""")
+        if (!reference.containsMatchIn(source)) return false
+        val exceptionName = EXCEPTION_CLASS.find(source)?.groupValues?.get(1) ?: return true
+
+        val chunks = source.split(FUNCTION_START)
+        return chunks.withIndex().any { (index, chunk) ->
+            val factory = FUNCTION_NAME.find(chunk)?.groupValues?.get(1)
+            reference.containsMatchIn(chunk) &&
+                (index == 0 || factory == null || Regex("""\b$exceptionName\.$factory\(""").containsMatchIn(callSites))
+        }
     }
 
     private data class DocumentedRow(val code: String, val name: String, val status: Int, val message: String)
@@ -116,6 +139,9 @@ class ErrorCodeRegistryTest {
         val MAIN_SOURCE_ROOT: Path = Path.of("src/main/kotlin")
         val ERROR_CODES_DOC: Path = Path.of("docs/ERROR_CODES.md")
         const val NOT_RETURNED_MARK = "현재 반환되지 않음"
+        val EXCEPTION_CLASS = Regex("""\bclass (\w+)\([^)]*\)\s*:\s*BaseDomainException\(""")
+        val FUNCTION_START = Regex("""\n\s*(?=fun )""")
+        val FUNCTION_NAME = Regex("""^fun (\w+)\(""")
 
         // 상수는 공개 목록에 남기고(번호 재사용 금지) 던지는 곳은 없다. 연결하면 여기서 빼고 문서 표시도 지운다
         val NOT_THROWN = listOf(
