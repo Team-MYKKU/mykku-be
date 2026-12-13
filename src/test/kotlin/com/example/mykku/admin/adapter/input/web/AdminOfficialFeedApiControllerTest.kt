@@ -193,6 +193,21 @@ class AdminOfficialFeedApiControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("수정 - 남는 이미지와 새 이미지가 10장을 넘으면 400 FD102, 이 글의 이미지가 아닌 ID를 지우려 하면 400 FD103이다")
+    fun `수정 - 이미지 개수 초과와 남의 이미지 삭제`() {
+        val feed = saveFeed(saveOfficialMember())
+        createAndSaveFeedImages(feed, *(1..9).map { "keep$it.jpg" }.toTypedArray())
+        val otherImage = createAndSaveFeedImages(saveFeed(saveOfficialMember(memberId = "elsewhere")), "x.jpg")
+
+        update(feed.id!!, """{"title":"새 제목"}""", 2).statusCode(400)
+            .body("code", equalTo(FeedErrorCode.FEED_IMAGE_LIMIT_EXCEEDED.code))
+        update(feed.id!!, """{"deleteImageIds":[${imageIdOf(otherImage.single())}]}""").statusCode(400)
+            .body("code", equalTo(FeedErrorCode.FEED_IMAGE_NOT_FOUND.code))
+
+        assertThat(testImageUploadService.uploadedUrls).isEmpty()
+    }
+
+    @Test
     @DisplayName("관리자 세션이 없으면 작성·수정 모두 401 AD202다")
     fun `세션 없으면 401`() {
         val feed = saveFeed(saveOfficialMember())
