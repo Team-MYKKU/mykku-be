@@ -1,0 +1,45 @@
+[source,http,options="nowrap"]
+----
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "message" : "고정 피드 목록을 성공적으로 조회했습니다.",
+  "data" : {
+    "feeds" : [ {
+      "id" : 42,
+      "author" : {
+        "memberId" : "mykkuofficial",
+        "nickname" : "공식계정",
+        "profileImage" : "https://example.com/official.jpg",
+        "role" : {
+          "id" : 9,
+          "name" : "공식",
+          "description" : "공식 계정 칭호"
+        }
+      },
+      "board" : "자유게시판",
+      "createdAt" : "2026-11-24T15:52:36.744298",
+      "title" : "자유게시판 이용 안내",
+      "content" : "자유게시판 공지입니다. 자세한 내용은 https://example.com/notice 를 확인하세요.",
+      "images" : [ {
+        "id" : 7,
+        "url" : "https://example.com/notice.jpg",
+        "width" : 1080,
+        "height" : 1080
+      } ],
+      "tags" : [ {
+        "title" : "공지",
+        "isContest" : false
+      } ],
+      "likeCount" : 12,
+      "isLiked" : false,
+      "commentCount" : 2,
+      "comment" : {
+        "profileImage" : "https://example.com/commenter.jpg",
+        "content" : "확인했습니다"
+      }
+    } ]
+  }
+}
+----

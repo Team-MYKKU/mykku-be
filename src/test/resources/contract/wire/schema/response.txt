@@ -12,6 +12,16 @@ $.data.id integer non-null
 $.data.title string non-null
 $.data.logo string non-null
 
+## PUT /admin/api/v1/boards/order
+$ object non-null
+$.message string non-null
+$.data object non-null
+$.data.boards array non-null
+$.data.boards[] object non-null
+$.data.boards[].id integer non-null
+$.data.boards[].title string non-null
+$.data.boards[].logo string non-null
+
 ## DELETE /admin/api/v1/boards/{boardId}
 $ object non-null
 $.message string non-null
@@ -24,6 +34,30 @@ $.data object non-null
 $.data.id integer non-null
 $.data.title string non-null
 $.data.logo string non-null
+
+## POST /admin/api/v1/boards/{boardId}/feeds consumes=multipart/form-data
+$ object non-null
+$.message string non-null
+$.data object non-null
+$.data.id integer non-null
+$.data.title string non-null
+$.data.content string non-null
+$.data.boardId integer non-null
+$.data.boardTitle string non-null
+$.data.authorId string nullable
+$.data.authorNickname string nullable
+$.data.authorProfileUrl string nullable
+$.data.images array non-null
+$.data.images[] object non-null
+$.data.images[].id integer non-null
+$.data.images[].url string non-null
+$.data.images[].width integer non-null
+$.data.images[].height integer non-null
+$.data.tags array non-null
+$.data.tags[] string non-null
+$.data.likeCount integer non-null
+$.data.commentCount integer non-null
+$.data.createdAt string non-null format=date-time java=LocalDateTime
 
 ## POST /admin/api/v1/boards/{boardId}/feeds/bulk-delete
 $ object non-null
@@ -38,6 +72,18 @@ $.message string non-null
 $.data object non-null
 $.data.count integer non-null
 $.data.maxFeedId integer nullable
+
+## DELETE /admin/api/v1/boards/{boardId}/pinned-feed
+$ object non-null
+$.message string non-null
+$.data null nullable
+
+## PUT /admin/api/v1/boards/{boardId}/pinned-feed
+$ object non-null
+$.message string non-null
+$.data object non-null
+$.data.boardId integer non-null
+$.data.feedId integer non-null
 
 ## POST /admin/api/v1/contests consumes=multipart/form-data
 $ object non-null
@@ -219,6 +265,39 @@ $ object non-null
 $.message string non-null
 $.data null nullable
 
+## PATCH /admin/api/v1/feeds/{feedId} consumes=multipart/form-data
+$ object non-null
+$.message string non-null
+$.data object non-null
+$.data.id integer non-null
+$.data.author object nullable
+$.data.author.memberId string nullable
+$.data.author.nickname string nullable
+$.data.author.profileImage string non-null
+$.data.author.role object nullable
+$.data.author.role.id integer non-null
+$.data.author.role.name string non-null
+$.data.author.role.description string nullable
+$.data.boardId integer non-null
+$.data.boardTitle string non-null
+$.data.createdAt string non-null format=date-time java=LocalDateTime
+$.data.updatedAt string non-null format=date-time java=LocalDateTime
+$.data.title string non-null
+$.data.content string non-null
+$.data.images array non-null
+$.data.images[] object non-null
+$.data.images[].id integer non-null
+$.data.images[].url string non-null
+$.data.images[].width integer non-null
+$.data.images[].height integer non-null
+$.data.tags array non-null
+$.data.tags[] object non-null
+$.data.tags[].title string non-null
+$.data.tags[].isContest boolean non-null
+$.data.likeCount integer non-null
+$.data.isLiked boolean non-null
+$.data.commentCount integer non-null
+
 ## GET /admin/api/v1/reports
 $ object non-null
 $.message string non-null
@@ -317,7 +396,13 @@ $ view
 ## GET /admin/board/{boardId}/feeds
 $ view
 
+## GET /admin/board/{boardId}/feeds/new
+$ view
+
 ## GET /admin/board/{boardId}/feeds/{feedId}
+$ view
+
+## GET /admin/board/{boardId}/feeds/{feedId}/edit
 $ view
 
 ## GET /admin/contest
@@ -545,6 +630,42 @@ $.data.totalElements integer non-null
 $.data.size integer non-null
 $.data.hasNext boolean non-null
 $.data.hasPrevious boolean non-null
+
+## GET /api/v1/boards/{boardId}/feeds/pinned
+$ object non-null
+$.message string non-null
+$.data object non-null
+$.data.feeds array non-null
+$.data.feeds[] object non-null
+$.data.feeds[].id integer non-null
+$.data.feeds[].author object nullable
+$.data.feeds[].author.memberId string nullable
+$.data.feeds[].author.nickname string nullable
+$.data.feeds[].author.profileImage string non-null
+$.data.feeds[].author.role object nullable
+$.data.feeds[].author.role.id integer non-null
+$.data.feeds[].author.role.name string non-null
+$.data.feeds[].author.role.description string nullable
+$.data.feeds[].board string non-null
+$.data.feeds[].createdAt string non-null format=date-time java=LocalDateTime
+$.data.feeds[].title string non-null
+$.data.feeds[].content string non-null
+$.data.feeds[].images array non-null
+$.data.feeds[].images[] object non-null
+$.data.feeds[].images[].id integer non-null
+$.data.feeds[].images[].url string non-null
+$.data.feeds[].images[].width integer non-null
+$.data.feeds[].images[].height integer non-null
+$.data.feeds[].tags array non-null
+$.data.feeds[].tags[] object non-null
+$.data.feeds[].tags[].title string non-null
+$.data.feeds[].tags[].isContest boolean non-null
+$.data.feeds[].likeCount integer non-null
+$.data.feeds[].isLiked boolean non-null
+$.data.feeds[].commentCount integer non-null
+$.data.feeds[].comment object non-null
+$.data.feeds[].comment.profileImage string nullable
+$.data.feeds[].comment.content string non-null
 
 ## GET /api/v1/boards/{boardId}/feeds/popular
 $ object non-null
