@@ -141,7 +141,7 @@ abstract class BaseAdminScreenTest : BaseControllerTest() {
     }
 
     companion object {
-        const val SCREEN_COUNT = 25
+        const val SCREEN_COUNT = 26
         const val HTML_UTF8 = "text/html;charset=UTF-8"
         private const val LAYOUT_PREFIX = "admin/layout/"
         private const val THUMBNAIL = "https://example.com/thumbnail.jpg"
@@ -156,6 +156,7 @@ abstract class BaseAdminScreenTest : BaseControllerTest() {
             "admin/board/edit" to "/admin/board/{boardId}/edit",
             "admin/board/feeds" to "/admin/board/{boardId}/feeds",
             "admin/board/feed-detail" to "/admin/board/{boardId}/feeds/{feedId}",
+            "admin/board/feed-form" to "/admin/board/{boardId}/feeds/new",
             "admin/contest/list" to "/admin/contest",
             "admin/contest/create" to "/admin/contest/create",
             "admin/contest/edit" to "/admin/contest/{contestId}/edit",
