@@ -17,6 +17,7 @@ import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import com.example.mykku.role.adapter.output.persistence.repository.MemberRoleJpaRepository
 import com.example.mykku.util.Jackson2Mappers
+import com.example.mykku.util.JwtTestTokens
 import io.jsonwebtoken.Jwts
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
@@ -249,6 +250,29 @@ class MobileLoginControllerTest : BaseControllerTest() {
     }
 
     @Test
+    fun `Google 요청에 idToken을 함께 보내도 accessToken으로만 사용자 정보를 받는다`() {
+        expectUserInfo(SocialProvider.GOOGLE, googleUser("google-both", "both@gmail.com", GOOGLE_PICTURE))
+
+        val response = loginWithBothTokens(SocialProvider.GOOGLE, accessToken = ACCESS_TOKEN, idToken = "ignored-id-token")
+            .expectLogin(LoginExpectation("both@gmail.com", GOOGLE_PICTURE, isExistingUser = false))
+
+        response.assertTokensBelongTo(savedMember(SocialProvider.GOOGLE, "google-both").id, "both@gmail.com")
+    }
+
+    @Test
+    fun `Apple 요청에 accessToken을 함께 보내도 idToken으로만 검증한다`() {
+        expectJwks(appleJwks())
+
+        val response = loginWithBothTokens(
+            SocialProvider.APPLE,
+            accessToken = "ignored-access-token",
+            idToken = appleIdToken(sub = "apple-sub-both", email = APPLE_EMAIL)
+        ).expectLogin(LoginExpectation(APPLE_EMAIL, "", isExistingUser = false))
+
+        response.assertTokensBelongTo(savedMember(SocialProvider.APPLE, "apple-sub-both").id, APPLE_EMAIL)
+    }
+
+    @Test
     fun `Apple idToken에 email 클레임이 없으면 apple_sub 형식의 privaterelay 대체 이메일로 가입한다`() {
         expectJwks(appleJwks())
         val fallbackEmail = "apple_apple-sub-2@privaterelay.appleid.com"
@@ -388,6 +412,14 @@ class MobileLoginControllerTest : BaseControllerTest() {
             .then()
     }
 
+    private fun loginWithBothTokens(provider: SocialProvider, accessToken: String, idToken: String): ValidatableResponse =
+        RestAssured.given()
+            .contentType(ContentType.JSON)
+            .body(mapOf("provider" to provider.name, "accessToken" to accessToken, "idToken" to idToken))
+            .`when`()
+            .post("/api/v1/auth/mobile/login")
+            .then()
+
     private fun ValidatableResponse.expectLogin(expected: LoginExpectation): ValidatableResponse =
         statusCode(200)
             .body("message", equalTo("로그인 성공"))
@@ -411,7 +443,7 @@ class MobileLoginControllerTest : BaseControllerTest() {
         assertThat(tokenProvider.isRefreshToken(refreshToken)).isTrue()
         assertThat(tokenProvider.getMemberIdFromToken(accessToken)).isEqualTo(memberPk)
         assertThat(tokenProvider.getMemberIdFromToken(refreshToken)).isEqualTo(memberPk)
-        assertThat(tokenProvider.getEmailFromToken(accessToken)).isEqualTo(oauthEmail)
+        assertThat(JwtTestTokens.emailClaimOf(accessToken)).isEqualTo(oauthEmail)
     }
 
     private fun completeExistingGoogleUser(): LoginExpectation = LoginExpectation(
