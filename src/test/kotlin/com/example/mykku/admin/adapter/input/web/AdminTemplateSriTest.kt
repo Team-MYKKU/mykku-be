@@ -21,10 +21,10 @@ class AdminTemplateSriTest : BaseAdminScreenTest() {
 
     @Test
     @DisplayName(
-        "렌더링한 어드민 화면 25개는 head·scripts 프래그먼트의 CDN 태그(로그인은 Bootstrap CSS·JS 2개, 나머지는 " +
+        "렌더링한 어드민 화면 26개는 head·scripts 프래그먼트의 CDN 태그(로그인은 Bootstrap CSS·JS 2개, 나머지는 " +
             "아이콘 CSS까지 3개)를 integrity·crossorigin과 함께 싣는다"
     )
-    fun `렌더링한 어드민 화면 25개에 SRI`() {
+    fun `렌더링한 어드민 화면 26개에 SRI`() {
         val sessionId = getAdminSessionId()
         val screens = seedScreenPaths().mapValues { (_, path) -> renderScreen(sessionId, path) }
 
