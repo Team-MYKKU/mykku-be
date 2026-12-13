@@ -9,6 +9,7 @@ interface BoardRepository {
     fun findByIdForUpdate(id: BoardId): Board?
     fun findByIds(ids: List<BoardId>): List<Board>
     fun findAll(): List<Board>
+    fun findAllCurrent(): List<Board>
     fun maxDisplayOrder(): Int
     fun updateDisplayOrders(positions: Map<BoardId, Int>)
     fun updatePinnedFeed(id: BoardId, feedId: Long?)

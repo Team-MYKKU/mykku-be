@@ -16,6 +16,10 @@ interface BoardJpaRepository : JpaRepository<BoardJpaEntity, Long> {
     @Query("SELECT b FROM BoardJpaEntity b WHERE b.id = :id")
     fun findByIdForUpdate(@Param("id") id: Long): BoardJpaEntity?
 
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("SELECT b FROM BoardJpaEntity b ORDER BY b.displayOrder ASC, b.id ASC")
+    fun findAllForShare(): List<BoardJpaEntity>
+
     @Query("SELECT MAX(b.displayOrder) FROM BoardJpaEntity b")
     fun findMaxDisplayOrder(): Int?
 

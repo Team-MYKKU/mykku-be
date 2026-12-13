@@ -1,7 +1,9 @@
 package com.example.mykku.board.adapter.output.persistence
 
 import org.junit.jupiter.api.DisplayName
+import com.example.mykku.board.domain.vo.BoardId
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -22,5 +24,17 @@ class BoardRepositoryAdapterSortTest {
         adapter.findAll()
 
         verify(boardJpaRepository).findAll(expected)
+    }
+
+    @Test
+    @DisplayName("순서 저장 UPDATE는 요청한 순서와 상관없이 게시판 id 오름차순으로 돌아 잠금 순서가 늘 같다(값은 요청 순서대로)")
+    fun `updateDisplayOrders는 id 오름차순으로 UPDATE한다`() {
+        adapter.updateDisplayOrders(linkedMapOf(BoardId(30L) to 1, BoardId(10L) to 2, BoardId(20L) to 3))
+
+        inOrder(boardJpaRepository) {
+            verify(boardJpaRepository).updateDisplayOrder(10L, 2)
+            verify(boardJpaRepository).updateDisplayOrder(20L, 3)
+            verify(boardJpaRepository).updateDisplayOrder(30L, 1)
+        }
     }
 }

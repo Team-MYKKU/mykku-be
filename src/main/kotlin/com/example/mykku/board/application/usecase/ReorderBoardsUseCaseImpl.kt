@@ -20,7 +20,7 @@ class ReorderBoardsUseCaseImpl(
         val order = BoardOrder.of(command.boardIds, boardRepository.findAll().map { it.id.value })
         boardRepository.updateDisplayOrders(order.positions)
         AfterCommit.run { log.info("admin reorder boards boardIds={}", command.boardIds) }
-        return boardRepository.findAll().map { BoardResult.from(it) }
+        return boardRepository.findAllCurrent().map { BoardResult.from(it) }
     }
 
     companion object {

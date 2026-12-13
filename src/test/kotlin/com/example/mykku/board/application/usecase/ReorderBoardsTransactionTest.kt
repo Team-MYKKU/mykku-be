@@ -94,6 +94,21 @@ class ReorderBoardsTransactionTest : BaseControllerTest() {
         assertThat(boardRepository.findAll().map { it.id.value }).containsExactly(third.id, second.id, first.id)
     }
 
+    @Test
+    @DisplayName("검사를 지난 뒤 다른 트랜잭션이 게시판을 지우면 그 게시판은 건너뛰고, 응답도 지금 남은 게시판만 지금 순서로 준다")
+    fun `검사 뒤 지워진 게시판은 응답에서 뺀다`() {
+        fillConnectionPool(2)
+
+        val result = TransactionTemplate(transactionManager).execute {
+            boardRepository.findAll()
+            requiresNew().executeWithoutResult { boardJpaRepository.deleteById(second.id!!) }
+            reorderBoardsUseCase.execute(ReorderBoardsCommand(listOf(third.id!!, second.id!!, first.id!!)))
+        }!!
+
+        assertThat(result.map { it.id }).containsExactly(third.id, first.id)
+        assertThat(boardRepository.findAll().map { it.id.value }).containsExactly(third.id, first.id)
+    }
+
     private fun rename(board: BoardJpaEntity, title: String) {
         updateBoardUseCase.execute(UpdateBoardCommand(board.id!!, title, null))
     }

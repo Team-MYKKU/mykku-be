@@ -40,12 +40,17 @@ class BoardRepositoryAdapter(
         return boardJpaRepository.findAll(DISPLAY_ORDER).map { it.toDomain() }
     }
 
+    override fun findAllCurrent(): List<Board> {
+        return boardJpaRepository.findAllForShare().map { it.toDomain() }
+    }
+
     override fun maxDisplayOrder(): Int {
         return boardJpaRepository.findMaxDisplayOrder() ?: 0
     }
 
     override fun updateDisplayOrders(positions: Map<BoardId, Int>) {
-        positions.forEach { (id, displayOrder) -> boardJpaRepository.updateDisplayOrder(id.value, displayOrder) }
+        positions.entries.sortedBy { it.key.value }
+            .forEach { (id, displayOrder) -> boardJpaRepository.updateDisplayOrder(id.value, displayOrder) }
     }
 
     override fun updatePinnedFeed(id: BoardId, feedId: Long?) {
