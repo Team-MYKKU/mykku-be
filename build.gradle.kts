@@ -194,6 +194,11 @@ asciidoctorj {
     fatalWarnings(Regex("No snippets were found for operation").toPattern())
 }
 
+// firebase/는 CD가 키 파일을 쓰는 자리라 디렉터리만 추적한다. 자리 표시 파일은 JAR에 넣지 않는다
+tasks.processResources {
+    exclude("firebase/.gitkeep")
+}
+
 tasks.bootJar {
     from(tasks.asciidoctor) {
         into("static/docs")
