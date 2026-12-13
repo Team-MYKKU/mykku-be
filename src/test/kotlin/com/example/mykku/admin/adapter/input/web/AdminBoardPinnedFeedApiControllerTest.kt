@@ -19,6 +19,7 @@ import com.example.mykku.feed.application.usecase.PinBoardFeedUseCaseImpl
 import com.example.mykku.feed.domain.vo.BoardFeedFilter
 import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.feed.exception.FeedsNotInBoardException
+import com.example.mykku.feed.exception.PinnedFeedChangedException
 import com.example.mykku.util.LogCapture
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
@@ -114,6 +115,49 @@ class AdminBoardPinnedFeedApiControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("지정 - 화면이 본 고정 글(expectedPinnedFeedId)이 지금 고정 글과 같으면 바꾸고, 다르면 409 C301이며 고정은 그대로다")
+    fun `지정 - 화면이 본 고정 글이 다르면 409`() {
+        pin(board.id!!, first.id!!).statusCode(200)
+
+        pinExpecting(board.id!!, second.id!!, expected = "${second.id}").statusCode(409)
+            .body("code", equalTo(CommonErrorCode.RESOURCE_LOCK_CONFLICT.code))
+            .body("message", equalTo(PinnedFeedChangedException.MESSAGE))
+        assertThat(pinnedFeedIdOf(board)).isEqualTo(first.id)
+
+        pinExpecting(board.id!!, second.id!!, expected = "${first.id}").statusCode(200)
+        assertThat(pinnedFeedIdOf(board)).isEqualTo(second.id)
+    }
+
+    @Test
+    @DisplayName("지정 - expectedPinnedFeedId를 null로 보내면 '고정 없음'이어야 바꾸고, 고정이 있으면 409다(필드를 빼면 조건 없음)")
+    fun `지정 - expectedPinnedFeedId null은 고정 없음 조건이다`() {
+        pinExpecting(board.id!!, first.id!!, expected = "null").statusCode(200)
+        assertThat(pinnedFeedIdOf(board)).isEqualTo(first.id)
+
+        pinExpecting(board.id!!, second.id!!, expected = "null").statusCode(409)
+            .body("code", equalTo(CommonErrorCode.RESOURCE_LOCK_CONFLICT.code))
+        assertThat(pinnedFeedIdOf(board)).isEqualTo(first.id)
+
+        pin(board.id!!, second.id!!).statusCode(200)
+        assertThat(pinnedFeedIdOf(board)).isEqualTo(second.id)
+    }
+
+    @Test
+    @DisplayName("해제 - expectedFeedId가 지금 고정 글이면 풀고, 다르면 409 C301이며 고정은 그대로다(파라미터가 없으면 조건 없음)")
+    fun `해제 - 화면이 본 고정 글이 다르면 409`() {
+        pin(board.id!!, second.id!!).statusCode(200)
+
+        unpinExpecting(board.id!!, first.id!!).statusCode(409)
+            .body("code", equalTo(CommonErrorCode.RESOURCE_LOCK_CONFLICT.code))
+            .body("message", equalTo(PinnedFeedChangedException.MESSAGE))
+        assertThat(pinnedFeedIdOf(board)).isEqualTo(second.id)
+
+        unpinExpecting(board.id!!, second.id!!).statusCode(200)
+        assertThat(pinnedFeedIdOf(board)).isNull()
+        unpinExpecting(board.id!!, second.id!!).statusCode(409)
+    }
+
+    @Test
     @DisplayName("해제 - 200 data null로 고정을 지우고, 고정이 없어도 200이며, 없는 게시판은 404 BO001이다")
     fun `해제`() {
         pin(board.id!!, first.id!!).statusCode(200)
@@ -192,6 +236,13 @@ class AdminBoardPinnedFeedApiControllerTest : BaseControllerTest() {
 
     private fun unpin(boardId: Long): ValidatableResponse =
         RestAssured.given().sessionId(adminSessionId).`when`().delete(path(boardId)).then()
+
+    private fun pinExpecting(boardId: Long, feedId: Long, expected: String): ValidatableResponse =
+        request("""{"feedId":$feedId,"expectedPinnedFeedId":$expected}""").put(path(boardId)).then()
+
+    private fun unpinExpecting(boardId: Long, expectedFeedId: Long): ValidatableResponse =
+        RestAssured.given().sessionId(adminSessionId).queryParam("expectedFeedId", expectedFeedId)
+            .`when`().delete(path(boardId)).then()
 
     private fun request(body: String) =
         RestAssured.given().sessionId(adminSessionId).contentType(ContentType.JSON).body(body).`when`()

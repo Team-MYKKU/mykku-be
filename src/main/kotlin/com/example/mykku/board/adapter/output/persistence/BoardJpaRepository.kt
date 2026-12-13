@@ -1,7 +1,9 @@
 package com.example.mykku.board.adapter.output.persistence
 
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
+import jakarta.persistence.LockModeType
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
@@ -9,6 +11,10 @@ import org.springframework.stereotype.Repository
 
 @Repository
 interface BoardJpaRepository : JpaRepository<BoardJpaEntity, Long> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM BoardJpaEntity b WHERE b.id = :id")
+    fun findByIdForUpdate(@Param("id") id: Long): BoardJpaEntity?
 
     @Query("SELECT MAX(b.displayOrder) FROM BoardJpaEntity b")
     fun findMaxDisplayOrder(): Int?
