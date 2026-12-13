@@ -152,9 +152,9 @@ class FeedCommentQueryStatementControllerTest : BaseControllerTest() {
 
     private companion object {
         const val MISSING_ID = 999_999L
-        const val LIST_STATEMENTS = 6L
+        const val LIST_STATEMENTS = 5L
         const val LIST_MISSING_FEED_STATEMENTS = 1L
-        const val COMMENT_DELETE_STATEMENTS = 11L
+        const val COMMENT_DELETE_STATEMENTS = 8L
         const val FEED_DELETE_STATEMENTS = 14L
     }
 }

@@ -154,7 +154,8 @@ class LikeRegisterStatementControllerTest : BaseControllerTest() {
         assertThat(response.statusCode()).isEqualTo(404)
         assertThat(response.path<String>("code")).isEqualTo(code)
         assertThat(likeIdsOf(likeTable)).isEmpty()
-        assertThat(statements).isEqualTo(expectedStatements + adapterMemberLookup)
+        // 대상이 없으면 서비스가 어댑터를 부르기 전에 404를 던지므로 OSIV를 꺼도 회원을 다시 읽지 않는다
+        assertThat(statements).isEqualTo(expectedStatements)
     }
 
     private fun postLike(authorization: String, path: String, id: Long): ExtractableResponse<Response> =
@@ -190,7 +191,7 @@ class LikeRegisterStatementControllerTest : BaseControllerTest() {
         const val FEED_COMMENT_OK = 8L
         const val DAILY_MESSAGE_COMMENT_OK = 8L
 
-        // 회원 조회(@CurrentMember), 중복 확인, 대상 조회까지만 나가는 SQL 수
+        // 회원 조회(@CurrentMember), 중복 확인, 서비스의 대상 조회까지만 나가는 SQL 수
         const val BOARD_MISSING = 3L
         const val FEED_MISSING = 3L
         const val FEED_COMMENT_MISSING = 3L

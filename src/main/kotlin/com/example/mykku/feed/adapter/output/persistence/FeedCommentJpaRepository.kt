@@ -14,25 +14,25 @@ import org.springframework.stereotype.Repository
 interface FeedCommentJpaRepository : JpaRepository<FeedCommentJpaEntity, Long> {
     @Query(
         value = "SELECT fc FROM FeedCommentJpaEntity fc LEFT JOIN FETCH fc.member " +
-            "WHERE fc.feed = :feed AND fc.parentComment IS NULL ORDER BY fc.createdAt DESC",
+            "WHERE fc.feed.id = :feedId AND fc.parentComment IS NULL ORDER BY fc.createdAt DESC",
         countQuery = "SELECT COUNT(fc) FROM FeedCommentJpaEntity fc " +
-            "WHERE fc.feed = :feed AND fc.parentComment IS NULL"
+            "WHERE fc.feed.id = :feedId AND fc.parentComment IS NULL"
     )
-    fun findByFeedAndParentCommentIsNull(
-        @Param("feed") feed: FeedJpaEntity,
+    fun findTopLevelByFeedId(
+        @Param("feedId") feedId: Long,
         pageable: Pageable
     ): Page<FeedCommentJpaEntity>
 
     @Query(
         value = "SELECT fc FROM FeedCommentJpaEntity fc LEFT JOIN FETCH fc.member " +
-            "WHERE fc.feed = :feed AND fc.parentComment IS NULL " +
+            "WHERE fc.feed.id = :feedId AND fc.parentComment IS NULL " +
             "AND (fc.member IS NULL OR fc.member.id NOT IN :excludedMemberIds) ORDER BY fc.createdAt DESC",
         countQuery = "SELECT COUNT(fc) FROM FeedCommentJpaEntity fc " +
-            "WHERE fc.feed = :feed AND fc.parentComment IS NULL " +
+            "WHERE fc.feed.id = :feedId AND fc.parentComment IS NULL " +
             "AND (fc.member IS NULL OR fc.member.id NOT IN :excludedMemberIds)"
     )
-    fun findTopLevelByFeedExcludingMembers(
-        @Param("feed") feed: FeedJpaEntity,
+    fun findTopLevelByFeedIdExcludingMembers(
+        @Param("feedId") feedId: Long,
         @Param("excludedMemberIds") excludedMemberIds: Collection<Long>,
         pageable: Pageable
     ): Page<FeedCommentJpaEntity>
@@ -68,13 +68,11 @@ interface FeedCommentJpaRepository : JpaRepository<FeedCommentJpaEntity, Long> {
 
     @Query(
         "SELECT fc FROM FeedCommentJpaEntity fc LEFT JOIN FETCH fc.member " +
-            "WHERE fc.parentComment IN :parentComments ORDER BY fc.parentComment.id, fc.createdAt ASC, fc.id ASC"
+            "WHERE fc.parentComment.id IN :parentCommentIds ORDER BY fc.parentComment.id, fc.createdAt ASC, fc.id ASC"
     )
-    fun findByParentCommentIn(
-        @Param("parentComments") parentComments: List<FeedCommentJpaEntity>
+    fun findByParentCommentIdIn(
+        @Param("parentCommentIds") parentCommentIds: List<Long>
     ): List<FeedCommentJpaEntity>
-
-    fun countByFeed(feed: FeedJpaEntity): Long
 
     fun countByFeedId(feedId: Long): Long
 
@@ -114,6 +112,8 @@ interface FeedCommentJpaRepository : JpaRepository<FeedCommentJpaEntity, Long> {
 
     fun findAllByFeed(feed: FeedJpaEntity): List<FeedCommentJpaEntity>
 
-    @Query("SELECT fc.id FROM FeedCommentJpaEntity fc WHERE fc.feed = :feed")
-    fun findIdsByFeed(@Param("feed") feed: FeedJpaEntity): List<Long>
+    fun findAllByFeedId(feedId: Long): List<FeedCommentJpaEntity>
+
+    @Query("SELECT fc.id FROM FeedCommentJpaEntity fc WHERE fc.feed.id = :feedId")
+    fun findIdsByFeedId(@Param("feedId") feedId: Long): List<Long>
 }

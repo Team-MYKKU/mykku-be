@@ -2,7 +2,6 @@ package com.example.mykku.like.adapter.output.persistence
 
 import com.example.mykku.common.adapter.persistence.toCountMap
 import com.example.mykku.feed.adapter.output.persistence.FeedCommentJpaRepository
-import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.like.adapter.output.persistence.entity.LikeFeedCommentJpaEntity
 import com.example.mykku.like.application.port.output.LikeFeedCommentPort
 import com.example.mykku.like.domain.entity.LikeFeedCommentEntity
@@ -21,8 +20,8 @@ class LikeFeedCommentPersistenceAdapter(
     override fun save(likeFeedComment: LikeFeedCommentEntity): LikeFeedCommentEntity {
         val member = memberJpaRepository.findByIdOrNull(likeFeedComment.memberId)
             ?: throw MemberException.memberNotFound()
-        val feedComment = feedCommentJpaRepository.findByIdOrNull(likeFeedComment.feedCommentId)
-            ?: throw FeedException.feedCommentNotFound()
+        // 댓글 존재는 LikeFeedCommentService가 같은 트랜잭션에서 먼저 읽어 확인한다
+        val feedComment = feedCommentJpaRepository.getReferenceById(likeFeedComment.feedCommentId)
 
         val jpaEntity = LikeFeedCommentJpaEntity.fromDomain(likeFeedComment, member, feedComment)
         return likeFeedCommentJpaRepository.save(jpaEntity).toDomain()

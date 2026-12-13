@@ -1,6 +1,10 @@
 package com.example.mykku.like.application.usecase
 
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
+import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
+import com.example.mykku.dailymessage.domain.vo.DailyMessageCommentId
+import com.example.mykku.dailymessage.exception.DailyMessageErrorCode
+import com.example.mykku.dailymessage.exception.DailyMessageException
 import com.example.mykku.like.application.dto.LikeDailyMessageCommentCommand
 import com.example.mykku.like.application.dto.LikeDailyMessageCommentResult
 import com.example.mykku.like.application.dto.UnlikeDailyMessageCommentCommand
@@ -18,6 +22,7 @@ import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
@@ -33,6 +38,9 @@ class LikeDailyMessageCommentServiceTest {
     private lateinit var likeDailyMessageCommentPort: LikeDailyMessageCommentPort
 
     @Mock
+    private lateinit var dailyMessageCommentRepository: DailyMessageCommentRepository
+
+    @Mock
     private lateinit var activityEventPublisher: ActivityEventPublisher
 
     @InjectMocks
@@ -42,6 +50,7 @@ class LikeDailyMessageCommentServiceTest {
     @DisplayName("하루 덕담 댓글 좋아요 - 좋아요가 없으면 저장한다")
     fun `likeDailyMessageComment - 좋아요가 없으면 회원 ID와 댓글 ID를 담아 save하고 저장된 id를 돌려준다`() {
         stubExists(false)
+        whenever(dailyMessageCommentRepository.findById(DailyMessageCommentId.of(COMMENT_ID))).thenReturn(mock())
         whenever(likeDailyMessageCommentPort.save(any())).thenReturn(savedLike())
 
         val result = likeDailyMessageCommentService.likeDailyMessageComment(likeCommand())
@@ -66,6 +75,21 @@ class LikeDailyMessageCommentServiceTest {
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_DAILY_MESSAGE_COMMENT_ALREADY_LIKED)
         verify(likeDailyMessageCommentPort, never()).save(any())
         verifyNoInteractions(activityEventPublisher)
+        verifyNoInteractions(dailyMessageCommentRepository)
+    }
+
+    @Test
+    @DisplayName("하루 덕담 댓글 좋아요 - 없는 댓글")
+    fun `likeDailyMessageComment - 중복이 아니고 댓글이 없으면 DAILY_MESSAGE_COMMENT_NOT_FOUND이고 save와 이벤트 발행을 하지 않는다`() {
+        stubExists(false)
+
+        val exception = assertThrows<DailyMessageException> {
+            likeDailyMessageCommentService.likeDailyMessageComment(likeCommand())
+        }
+
+        assertThat(exception.errorCode).isEqualTo(DailyMessageErrorCode.DAILY_MESSAGE_COMMENT_NOT_FOUND)
+        verify(likeDailyMessageCommentPort, never()).save(any())
+        verifyNoInteractions(activityEventPublisher)
     }
 
     @Test
@@ -79,6 +103,7 @@ class LikeDailyMessageCommentServiceTest {
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_DAILY_MESSAGE_COMMENT_NOT_FOUND)
         verify(likeDailyMessageCommentPort, never()).deleteByMemberIdAndDailyMessageCommentId(any(), any())
+        verifyNoInteractions(dailyMessageCommentRepository)
     }
 
     @Test
@@ -90,6 +115,7 @@ class LikeDailyMessageCommentServiceTest {
 
         verify(likeDailyMessageCommentPort).deleteByMemberIdAndDailyMessageCommentId(MEMBER_ID, COMMENT_ID)
         verifyNoMoreInteractions(likeDailyMessageCommentPort)
+        verifyNoInteractions(dailyMessageCommentRepository)
     }
 
     private fun stubExists(exists: Boolean) {

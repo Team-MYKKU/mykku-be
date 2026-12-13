@@ -3,6 +3,9 @@ package com.example.mykku.like.application.usecase
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
+import com.example.mykku.feed.application.port.output.FeedCommentRepository
+import com.example.mykku.feed.domain.vo.FeedCommentId
+import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.like.application.dto.LikeFeedCommentCommand
 import com.example.mykku.like.application.dto.LikeFeedCommentResult
 import com.example.mykku.like.application.dto.UnlikeFeedCommentCommand
@@ -16,12 +19,14 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 class LikeFeedCommentService(
     private val likeFeedCommentPort: LikeFeedCommentPort,
+    private val feedCommentRepository: FeedCommentRepository,
     private val activityEventPublisher: ActivityEventPublisher
 ) : LikeFeedCommentUseCase {
 
     @Transactional
     override fun likeFeedComment(command: LikeFeedCommentCommand): LikeFeedCommentResult {
         validateNotAlreadyLiked(command.memberId, command.feedCommentId)
+        validateFeedCommentExists(command.feedCommentId)
 
         val likeFeedComment = LikeFeedCommentEntity.create(
             memberId = command.memberId,
@@ -61,6 +66,10 @@ class LikeFeedCommentService(
         if (likeFeedCommentPort.existsByMemberIdAndFeedCommentId(memberId, feedCommentId)) {
             throw LikeException.likeFeedCommentAlreadyLiked()
         }
+    }
+
+    private fun validateFeedCommentExists(feedCommentId: Long) {
+        feedCommentRepository.findById(FeedCommentId.of(feedCommentId)) ?: throw FeedException.feedCommentNotFound()
     }
 
     private fun validateAlreadyLiked(memberId: Long, feedCommentId: Long) {
