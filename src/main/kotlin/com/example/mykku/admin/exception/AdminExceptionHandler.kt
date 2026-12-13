@@ -1,7 +1,9 @@
 package com.example.mykku.admin.exception
 
+import com.example.mykku.admin.dto.feed.FeedsNotInBoardResponse
 import com.example.mykku.common.exception.ErrorResponse
 import com.example.mykku.common.exception.ExceptionLoggingSupport
+import com.example.mykku.feed.exception.FeedsNotInBoardException
 import org.slf4j.LoggerFactory
 import org.springframework.core.Ordered
 import org.springframework.core.annotation.Order
@@ -34,5 +36,15 @@ class AdminExceptionHandler {
             .status(e.errorCode.status)
             .contentType(MediaType.APPLICATION_JSON)
             .body(ErrorResponse(e.errorCode.code, e.problem.message))
+    }
+
+    @ExceptionHandler(FeedsNotInBoardException::class)
+    fun handleFeedsNotInBoard(e: FeedsNotInBoardException): ResponseEntity<FeedsNotInBoardResponse> {
+        ExceptionLoggingSupport.logException(logger, e)
+
+        return ResponseEntity
+            .status(e.errorCode.status)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(FeedsNotInBoardResponse(e.errorCode.code, e.responseMessage, e.invalidFeedIds))
     }
 }

@@ -8,6 +8,7 @@ class Board private constructor(
     title: String,
     logo: String,
     displayOrder: Int,
+    val pinnedFeedId: Long?,
     val createdAt: LocalDateTime,
     updatedAt: LocalDateTime
 ) {
@@ -45,6 +46,7 @@ class Board private constructor(
                 title = title,
                 logo = logo,
                 displayOrder = displayOrder,
+                pinnedFeedId = null,
                 createdAt = now,
                 updatedAt = now
             )
@@ -56,12 +58,14 @@ class Board private constructor(
             logo: String,
             createdAt: LocalDateTime,
             updatedAt: LocalDateTime,
-            displayOrder: Int = 0
+            displayOrder: Int = 0,
+            pinnedFeedId: Long? = null
         ): Board = Board(
             id = id,
             title = title,
             logo = logo,
             displayOrder = displayOrder,
+            pinnedFeedId = pinnedFeedId,
             createdAt = createdAt,
             updatedAt = updatedAt
         )

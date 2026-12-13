@@ -40,6 +40,14 @@ class BoardRepositoryAdapter(
         return boardJpaRepository.findMaxDisplayOrder() ?: 0
     }
 
+    override fun updatePinnedFeed(id: BoardId, feedId: Long?) {
+        boardJpaRepository.updatePinnedFeedId(id.value, feedId)
+    }
+
+    override fun clearPinnedFeed(feedId: Long) {
+        boardJpaRepository.clearPinnedFeedId(feedId)
+    }
+
     override fun delete(board: Board) {
         boardJpaRepository.deleteById(board.id.value)
     }

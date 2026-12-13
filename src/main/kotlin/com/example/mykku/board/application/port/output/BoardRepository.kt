@@ -9,6 +9,8 @@ interface BoardRepository {
     fun findByIds(ids: List<BoardId>): List<Board>
     fun findAll(): List<Board>
     fun maxDisplayOrder(): Int
+    fun updatePinnedFeed(id: BoardId, feedId: Long?)
+    fun clearPinnedFeed(feedId: Long)
     fun delete(board: Board)
     fun existsById(id: BoardId): Boolean
 }

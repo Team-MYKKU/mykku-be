@@ -14,12 +14,13 @@ import org.springframework.transaction.annotation.Transactional
 @Transactional(readOnly = true)
 class ListAdminBoardFeedsUseCaseImpl(
     private val boardRepository: BoardRepository,
-    private val adminFeedQueryRepository: AdminFeedQueryRepository
+    private val adminFeedQueryRepository: AdminFeedQueryRepository,
+    private val pinnedFeedReader: PinnedFeedReader
 ) : ListAdminBoardFeedsUseCase {
 
     override fun execute(query: ListAdminBoardFeedsQuery): AdminBoardFeedPageResult {
         val board = boardRepository.findById(BoardId.of(query.boardId)) ?: throw BoardException.boardNotFound()
         val page = adminFeedQueryRepository.findPage(query.boardId, query.filter, query.pageable)
-        return AdminBoardFeedPageResult.of(board, page)
+        return AdminBoardFeedPageResult.of(board, page, pinnedFeedReader.read(board))
     }
 }

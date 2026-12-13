@@ -1,6 +1,7 @@
 package com.example.mykku.feed.application.dto
 
 import com.example.mykku.board.domain.entity.Board
+import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.vo.BoardFeedFilter
 import com.example.mykku.member.domain.entity.Member
 import org.springframework.data.domain.Page
@@ -34,6 +35,15 @@ data class AdminFeedListItem(
     val imageCount: Int
 )
 
+data class AdminPinnedFeedResult(
+    val id: Long,
+    val title: String
+) {
+    companion object {
+        fun of(feed: Feed?): AdminPinnedFeedResult? = feed?.let { AdminPinnedFeedResult(it.id!!.value, it.title) }
+    }
+}
+
 data class AdminBoardFeedPageResult(
     val boardId: Long,
     val boardTitle: String,
@@ -42,19 +52,22 @@ data class AdminBoardFeedPageResult(
     val size: Int,
     val totalElements: Long,
     val totalPages: Int,
-    val isLast: Boolean
+    val isLast: Boolean,
+    val pinnedFeed: AdminPinnedFeedResult?
 ) {
     companion object {
-        fun of(board: Board, page: Page<AdminFeedListItem>): AdminBoardFeedPageResult = AdminBoardFeedPageResult(
-            boardId = board.id.value,
-            boardTitle = board.title,
-            content = page.content,
-            page = page.number,
-            size = page.size,
-            totalElements = page.totalElements,
-            totalPages = page.totalPages,
-            isLast = page.isLast
-        )
+        fun of(board: Board, page: Page<AdminFeedListItem>, pinnedFeed: Feed?): AdminBoardFeedPageResult =
+            AdminBoardFeedPageResult(
+                boardId = board.id.value,
+                boardTitle = board.title,
+                content = page.content,
+                page = page.number,
+                size = page.size,
+                totalElements = page.totalElements,
+                totalPages = page.totalPages,
+                isLast = page.isLast,
+                pinnedFeed = AdminPinnedFeedResult.of(pinnedFeed)
+            )
     }
 }
 
@@ -98,8 +111,12 @@ data class AdminFeedDetailResult(
     val createdAt: LocalDateTime,
     val likeCount: Int,
     val commentCount: Int,
-    val comments: List<AdminFeedCommentResult>
+    val comments: List<AdminFeedCommentResult>,
+    val boardPinnedFeed: AdminPinnedFeedResult?
 ) {
     val imageUrls: List<String>
         get() = images.map { it.url }
+
+    val pinned: Boolean
+        get() = boardPinnedFeed?.id == id
 }

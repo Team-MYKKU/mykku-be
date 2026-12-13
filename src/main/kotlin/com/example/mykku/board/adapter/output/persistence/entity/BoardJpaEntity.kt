@@ -24,7 +24,10 @@ class BoardJpaEntity(
     var logo: String,
 
     @Column(name = "display_order", nullable = false)
-    var displayOrder: Int = 0
+    var displayOrder: Int = 0,
+
+    @Column(name = "pinned_feed_id", insertable = false, updatable = false)
+    val pinnedFeedId: Long? = null
 ) : BaseJpaEntity() {
 
     fun toDomain(): Board = Board.reconstitute(
@@ -33,7 +36,8 @@ class BoardJpaEntity(
         logo = logo,
         createdAt = createdAt,
         updatedAt = updatedAt,
-        displayOrder = displayOrder
+        displayOrder = displayOrder,
+        pinnedFeedId = pinnedFeedId
     )
 
     fun updateFromDomain(board: Board) {

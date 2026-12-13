@@ -92,7 +92,8 @@ class AdminBoardFeedViewControllerFormTest {
         createdAt = LocalDateTime.of(2026, 12, 1, 9, 0),
         likeCount = 0,
         commentCount = 0,
-        comments = emptyList()
+        comments = emptyList(),
+        boardPinnedFeed = null
     )
 
     private companion object {
