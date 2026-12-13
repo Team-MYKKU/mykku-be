@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletResponse
 import org.springframework.boot.web.servlet.FilterRegistrationBean
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.core.Ordered
 import org.springframework.web.filter.OncePerRequestFilter
 
 /**
@@ -21,11 +22,14 @@ class DocsSecurityHeadersConfig {
         FilterRegistrationBean(DocsSecurityHeadersFilter()).apply {
             setName(FILTER_NAME)
             addUrlPatterns(*URL_PATTERNS)
+            // 요청 본문을 읽는 필터(FormContentFilter 등)가 거절해도 헤더가 붙도록 인코딩 필터 바로 뒤에 둔다
+            order = ORDER
         }
 
     companion object {
         const val FILTER_NAME = "docsSecurityHeadersFilter"
         val URL_PATTERNS = arrayOf("/docs", "/docs/*")
+        const val ORDER = Ordered.HIGHEST_PRECEDENCE + 1
     }
 }
 

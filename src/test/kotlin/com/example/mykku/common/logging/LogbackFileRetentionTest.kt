@@ -16,6 +16,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * logback-spring.xml의 dev·prod 블록을 그대로 꺼내 로그 경로만 임시 디렉터리로 바꿔 읽는다.
@@ -45,16 +46,38 @@ class LogbackFileRetentionTest {
     @ParameterizedTest
     @ValueSource(strings = ["dev", "prod"])
     fun `보관 파일 총량이 상한을 넘으면 오래된 보관 파일부터 지운다`(profile: String) {
+        val archives = (1..FEW_ARCHIVES).map { archive(TODAY.minusDays(it.toLong())) }
+
+        cleanWithSmallCap(profile)
+
+        assertThat(archives.filter(Files::exists)).containsExactlyElementsOf(archives.take(KEPT_ARCHIVES))
+    }
+
+    /**
+     * logback 1.5.38은 총량을 오늘부터 maxHistory-1일 전까지만 세고, 보관 일수 정리는 maxHistory+1일 전부터 지운다.
+     * 그래서 maxHistory일 전 보관 파일 하나는 세지도 지우지도 않는다. 총량은 상한에 하루치를 더한 값까지 갈 수 있다.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = ["dev", "prod"])
+    fun `보관 일수를 다 채워도 남는 총량은 상한에 하루치 보관 파일을 더한 값 이하다`(profile: String) {
+        val archives = (1..MAX_HISTORY).map { archive(TODAY.minusDays(it.toLong())) }
+
+        cleanWithSmallCap(profile)
+
+        val remaining = archives.filter(Files::exists)
+        assertThat(remaining).startsWith(*archives.take(KEPT_ARCHIVES).toTypedArray())
+        assertThat(remaining.sumOf(Files::size)).isLessThanOrEqualTo(SMALL_CAP_BYTES + ARCHIVE_BYTES)
+    }
+
+    private fun cleanWithSmallCap(profile: String) {
         assertThat(profileConfig(profile)).contains(TOTAL_SIZE_CAP)
         val context = configure(profileConfig(profile).replace(TOTAL_SIZE_CAP, SMALL_CAP))
         try {
-            val archives = (1..ARCHIVE_COUNT).map { archive(LocalDate.now().minusDays(it.toLong())) }
             val policy = fileAppender(context).rollingPolicy as TimeBasedRollingPolicy<*>
+            check(policy.fileNamePattern.startsWith("$logDir/")) { "임시 디렉터리 밖을 정리하려 함: ${policy.fileNamePattern}" }
 
             // 롤오버 때 logback이 부르는 정리 작업. 보관 일수 정리 뒤 총량 상한을 적용한다
-            policy.timeBasedFileNamingAndTriggeringPolicy.archiveRemover.cleanAsynchronously(Instant.now()).get()
-
-            assertThat(archives.filter(Files::exists)).containsExactlyElementsOf(archives.take(KEPT_ARCHIVES))
+            policy.timeBasedFileNamingAndTriggeringPolicy.archiveRemover.cleanAsynchronously(NOW).get()
         } finally {
             context.stop()
         }
@@ -64,7 +87,10 @@ class LogbackFileRetentionTest {
         val xml = requireNotNull(javaClass.getResource("/logback-spring.xml")).readText()
         val head = xml.substringBefore("<springProfile")
         val block = xml.substringAfter("<springProfile name=\"$profile\">").substringBefore("</springProfile>")
-        return (head + block + "</configuration>").replace("value=\"/app/logs\"", "value=\"$logDir\"")
+        val config = (head + block + "</configuration>")
+            .replace(LOG_PATH_PROPERTY, "<property name=\"LOG_PATH\" value=\"$logDir\"/>")
+        check(config.contains("value=\"$logDir\"") && !config.contains(PRODUCTION_LOG_PATH)) { "로그 경로를 임시 디렉터리로 못 바꿈" }
+        return config
     }
 
     private fun configure(xml: String): LoggerContext = LoggerContext().apply {
@@ -80,10 +106,15 @@ class LogbackFileRetentionTest {
         Files.write(logDir.resolve("mykku.$date.log"), ByteArray(ARCHIVE_BYTES))
 
     private companion object {
+        val NOW: Instant = Instant.now()
+        val TODAY: LocalDate = LocalDate.ofInstant(NOW, ZoneId.systemDefault())
+        val LOG_PATH_PROPERTY = Regex("""<property\s+name\s*=\s*"LOG_PATH"\s+value\s*=\s*"[^"]*"\s*/>""")
+        const val PRODUCTION_LOG_PATH = "/app/logs"
         const val MAX_HISTORY = 30
         const val TOTAL_SIZE_CAP = "<totalSizeCap>3GB</totalSizeCap>"
         const val SMALL_CAP = "<totalSizeCap>3KB</totalSizeCap>"
-        const val ARCHIVE_COUNT = 5
+        const val SMALL_CAP_BYTES = 3L * 1024
+        const val FEW_ARCHIVES = 5
         const val ARCHIVE_BYTES = 1024
         const val KEPT_ARCHIVES = 3
     }
