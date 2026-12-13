@@ -648,7 +648,8 @@ elif [ "$HEALTH_RESULT" -ne 0 ]; then
     fail_deploy "health check timeout"
 fi
 
-PUBLIC_STATUS=$(curl -s -m 10 -o /dev/null -w "%{http_code}" "$PUBLIC_HEALTH_URL" 2>/dev/null) || true
+# 상태 코드만 보므로 HEAD로 묻는다(문서 본문 약 1.4MB를 받지 않는다)
+PUBLIC_STATUS=$(curl -s -I -m 10 -o /dev/null -w "%{http_code}" "$PUBLIC_HEALTH_URL" 2>/dev/null) || true
 if [ "$PUBLIC_STATUS" = "200" ]; then
     echo "Application is healthy via nginx-proxy! (HTTPS $PUBLIC_STATUS)"
 else
