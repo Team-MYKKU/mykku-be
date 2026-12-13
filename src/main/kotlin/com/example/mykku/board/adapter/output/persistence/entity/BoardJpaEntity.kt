@@ -23,8 +23,8 @@ class BoardJpaEntity(
     @Column(name = "logo")
     var logo: String,
 
-    @Column(name = "display_order", nullable = false)
-    var displayOrder: Int = 0,
+    @Column(name = "display_order", nullable = false, updatable = false)
+    val displayOrder: Int = 0,
 
     @Column(name = "pinned_feed_id", insertable = false, updatable = false)
     val pinnedFeedId: Long? = null
@@ -43,7 +43,6 @@ class BoardJpaEntity(
     fun updateFromDomain(board: Board) {
         this.title = board.title
         this.logo = board.logo
-        this.displayOrder = board.displayOrder
     }
 
     companion object {

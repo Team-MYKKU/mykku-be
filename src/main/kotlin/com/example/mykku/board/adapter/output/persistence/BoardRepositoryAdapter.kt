@@ -40,6 +40,10 @@ class BoardRepositoryAdapter(
         return boardJpaRepository.findMaxDisplayOrder() ?: 0
     }
 
+    override fun updateDisplayOrders(positions: Map<BoardId, Int>) {
+        positions.forEach { (id, displayOrder) -> boardJpaRepository.updateDisplayOrder(id.value, displayOrder) }
+    }
+
     override fun updatePinnedFeed(id: BoardId, feedId: Long?) {
         boardJpaRepository.updatePinnedFeedId(id.value, feedId)
     }

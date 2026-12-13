@@ -13,6 +13,10 @@ interface BoardJpaRepository : JpaRepository<BoardJpaEntity, Long> {
     @Query("SELECT MAX(b.displayOrder) FROM BoardJpaEntity b")
     fun findMaxDisplayOrder(): Int?
 
+    @Modifying(clearAutomatically = true)
+    @Query(value = "UPDATE board SET display_order = :displayOrder WHERE id = :boardId", nativeQuery = true)
+    fun updateDisplayOrder(@Param("boardId") boardId: Long, @Param("displayOrder") displayOrder: Int): Int
+
     @Modifying
     @Query(value = "UPDATE board SET pinned_feed_id = :feedId WHERE id = :boardId", nativeQuery = true)
     fun updatePinnedFeedId(@Param("boardId") boardId: Long, @Param("feedId") feedId: Long?): Int

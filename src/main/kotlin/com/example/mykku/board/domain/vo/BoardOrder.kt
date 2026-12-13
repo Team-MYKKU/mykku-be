@@ -2,9 +2,9 @@ package com.example.mykku.board.domain.vo
 
 import com.example.mykku.board.exception.BoardOrderMismatchException
 
-class BoardOrder private constructor(private val positions: Map<Long, Int>) {
+class BoardOrder private constructor(val positions: Map<BoardId, Int>) {
 
-    fun positionOf(boardId: BoardId): Int = positions.getValue(boardId.value)
+    fun positionOf(boardId: BoardId): Int = positions.getValue(boardId)
 
     companion object {
         fun of(requestedIds: List<Long>, existingIds: Collection<Long>): BoardOrder {
@@ -16,7 +16,7 @@ class BoardOrder private constructor(private val positions: Map<Long, Int>) {
             if (duplicated.isNotEmpty() || missing.isNotEmpty() || unknown.isNotEmpty()) {
                 throw BoardOrderMismatchException(missing.sorted(), duplicated.sorted(), unknown.sorted())
             }
-            return BoardOrder(requestedIds.withIndex().associate { (index, id) -> id to index + 1 })
+            return BoardOrder(requestedIds.withIndex().associate { (index, id) -> BoardId.of(id) to index + 1 })
         }
     }
 }

@@ -17,12 +17,8 @@ class ReorderBoardsUseCaseImpl(
 
     @Transactional
     override fun execute(command: ReorderBoardsCommand): List<BoardResult> {
-        val boards = boardRepository.findAll()
-        val order = BoardOrder.of(command.boardIds, boards.map { it.id.value })
-        boards.forEach { board ->
-            board.placeAt(order.positionOf(board.id))
-            boardRepository.save(board)
-        }
+        val order = BoardOrder.of(command.boardIds, boardRepository.findAll().map { it.id.value })
+        boardRepository.updateDisplayOrders(order.positions)
         AfterCommit.run { log.info("admin reorder boards boardIds={}", command.boardIds) }
         return boardRepository.findAll().map { BoardResult.from(it) }
     }

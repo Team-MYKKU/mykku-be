@@ -2,9 +2,7 @@ package com.example.mykku.feed.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
-import com.example.mykku.board.application.dto.ReorderBoardsCommand
 import com.example.mykku.board.application.dto.UpdateBoardCommand
-import com.example.mykku.board.application.port.input.ReorderBoardsUseCase
 import com.example.mykku.board.application.port.input.UpdateBoardUseCase
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.vo.BoardId
@@ -40,9 +38,6 @@ class PinnedFeedCleanupControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var updateBoardUseCase: UpdateBoardUseCase
-
-    @Autowired
-    private lateinit var reorderBoardsUseCase: ReorderBoardsUseCase
 
     @Autowired
     private lateinit var moveFeedsToBoardUseCase: MoveFeedsToBoardUseCase
@@ -144,18 +139,19 @@ class PinnedFeedCleanupControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("순서 저장 트랜잭션이 게시판을 읽은 뒤 다른 트랜잭션이 고정 글을 지워도 순서 저장은 성공하고 고정은 풀린 채다")
-    fun `다른 트랜잭션이 고정 글을 지워도 순서 저장은 옛 고정을 쓰지 않는다`() {
+    @DisplayName("게시판을 읽은 트랜잭션이 다른 트랜잭션의 고정 글 삭제 뒤에 게시판을 고쳐도 옛 고정 글 ID를 다시 쓰지 않는다")
+    fun `다른 트랜잭션이 고정 글을 지운 뒤 남은 게시판 엔티티가 옛 고정을 다시 쓰지 않는다`() {
+        fillConnectionPool(2)
         val requiresNew = TransactionTemplate(transactionManager)
             .apply { propagationBehavior = TransactionDefinition.PROPAGATION_REQUIRES_NEW }
 
         TransactionTemplate(transactionManager).executeWithoutResult {
-            boardRepository.findAll()
+            boardRepository.findById(BoardId.of(board.id!!))
             requiresNew.executeWithoutResult { adminDeleteFeedUseCase.execute(pinned.id!!) }
-            reorderBoardsUseCase.execute(ReorderBoardsCommand(listOf(board.id!!, target.id!!)))
+            updateBoardUseCase.execute(UpdateBoardCommand(board.id!!, "새 이름", null))
         }
 
-        assertThat(boardRepository.findAll().map { it.id.value }).containsExactly(board.id, target.id)
+        assertThat(boardJpaRepository.findById(board.id!!).get().title).isEqualTo("새 이름")
         assertNotPinned(board)
     }
 

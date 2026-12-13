@@ -18,8 +18,7 @@ class Board private constructor(
     var logo: String = logo
         private set
 
-    var displayOrder: Int = displayOrder
-        private set
+    val displayOrder: Int = displayOrder
 
     var updatedAt: LocalDateTime = updatedAt
         private set
@@ -28,10 +27,6 @@ class Board private constructor(
         title = newTitle
         newLogo?.let { logo = it }
         updatedAt = LocalDateTime.now()
-    }
-
-    fun placeAt(newDisplayOrder: Int) {
-        displayOrder = newDisplayOrder
     }
 
     companion object {
