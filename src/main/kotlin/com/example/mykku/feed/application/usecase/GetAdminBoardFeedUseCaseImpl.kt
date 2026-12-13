@@ -7,6 +7,8 @@ import com.example.mykku.board.exception.BoardException
 import com.example.mykku.feed.application.dto.AdminFeedAuthorResult
 import com.example.mykku.feed.application.dto.AdminFeedCommentResult
 import com.example.mykku.feed.application.dto.AdminFeedDetailResult
+import com.example.mykku.feed.application.dto.AdminFeedImageResult
+import com.example.mykku.feed.application.dto.AdminPinnedFeedResult
 import com.example.mykku.feed.application.dto.GetAdminBoardFeedQuery
 import com.example.mykku.feed.application.port.input.GetAdminBoardFeedUseCase
 import com.example.mykku.feed.application.port.output.FeedImageRepository
@@ -30,7 +32,8 @@ class GetAdminBoardFeedUseCaseImpl(
     private val feedTagRepository: FeedTagRepository,
     private val memberRepository: MemberRepository,
     private val likeFeedPort: LikeFeedPort,
-    private val adminFeedCommentReader: AdminFeedCommentReader
+    private val adminFeedCommentReader: AdminFeedCommentReader,
+    private val pinnedFeedReader: PinnedFeedReader
 ) : GetAdminBoardFeedUseCase {
 
     override fun execute(query: GetAdminBoardFeedQuery): AdminFeedDetailResult {
@@ -49,13 +52,16 @@ class GetAdminBoardFeedUseCaseImpl(
             boardTitle = board.title,
             title = feed.title,
             content = feed.content,
-            imageUrls = feedImageRepository.findByFeedId(feedId).sortedBy { it.id?.value }.map { it.url },
+            images = feedImageRepository.findByFeedId(feedId).sortedBy { it.id?.value }
+                .map { AdminFeedImageResult(it.id!!.value, it.url) },
             tags = feedTagRepository.findByFeedId(feedId).map { it.title },
             author = AdminFeedAuthorResult.of(feed.memberId?.let { memberRepository.findById(MemberPk.of(it)) }),
+            authorPk = feed.memberId,
             createdAt = feed.createdAt,
             likeCount = likeFeedPort.countByFeedId(feedId.value),
             commentCount = comments.size,
-            comments = comments
+            comments = comments,
+            boardPinnedFeed = AdminPinnedFeedResult.of(pinnedFeedReader.read(board))
         )
     }
 }

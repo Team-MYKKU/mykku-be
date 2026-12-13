@@ -1,5 +1,6 @@
 package com.example.mykku.feed.application.usecase
 
+import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.contest.application.port.output.ContestParticipationRepository
 import com.example.mykku.contest.application.port.output.ContestWinnerRepository
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Component
 
 @Component
 class FeedCascadeDeleter(
+    private val boardRepository: BoardRepository,
     private val feedRepository: FeedRepository,
     private val feedImageRepository: FeedImageRepository,
     private val feedTagRepository: FeedTagRepository,
@@ -36,6 +38,7 @@ class FeedCascadeDeleter(
         deleteContestRecords(feedId)
         feedTagRepository.deleteAllByFeedId(feedId)
         feedImageRepository.deleteAllByFeedId(feedId)
+        boardRepository.clearPinnedFeed(feedId.value)
         feedRepository.delete(feed)
         imageCleanupPort.deleteAfterCommit(imageUrls)
     }

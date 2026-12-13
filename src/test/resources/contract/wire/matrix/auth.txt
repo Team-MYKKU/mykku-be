@@ -436,6 +436,12 @@ optional | lowercase-bearer | GET /api/v1/boards/9201/feeds | = none
 optional | double-space | GET /api/v1/boards/9201/feeds | = none
 optional | refresh-token | GET /api/v1/boards/9201/feeds | = none
 optional | withdrawn-member | GET /api/v1/boards/9201/feeds | = none
+optional | none | GET /api/v1/boards/9201/feeds/pinned | 200 application/json {"message":"고정 피드 목록을 성공적으로 조회했습니다.","data":{"feeds":[]}}
+optional | bearer-x | GET /api/v1/boards/9201/feeds/pinned | = none
+optional | lowercase-bearer | GET /api/v1/boards/9201/feeds/pinned | = none
+optional | double-space | GET /api/v1/boards/9201/feeds/pinned | = none
+optional | refresh-token | GET /api/v1/boards/9201/feeds/pinned | = none
+optional | withdrawn-member | GET /api/v1/boards/9201/feeds/pinned | = none
 optional | none | GET /api/v1/boards/9201/feeds/popular | 200 application/json {"message":"인기 피드 목록을 성공적으로 조회했습니다.","data":{"feeds":[]}}
 optional | bearer-x | GET /api/v1/boards/9201/feeds/popular | = none
 optional | lowercase-bearer | GET /api/v1/boards/9201/feeds/popular | = none

@@ -8,5 +8,6 @@ data class CreateFeedCommand(
     val boardId: Long,
     val memberId: Long?,
     val images: List<MultipartFile>,
-    val tags: List<String>
+    val tags: List<String>,
+    val recordContestParticipation: Boolean = true
 )

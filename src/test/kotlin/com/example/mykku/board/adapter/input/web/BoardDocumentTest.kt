@@ -4,6 +4,7 @@ import com.example.mykku.BaseDocumentTest
 import com.example.mykku.board.application.dto.BoardResult
 import com.example.mykku.board.exception.BoardException
 import com.example.mykku.docs.ApiRequestConfig
+import com.example.mykku.docs.DocumentFixtureTime
 import com.example.mykku.docs.RestDocumentationResponse
 import com.example.mykku.feed.adapter.input.web.dto.AuthorResponse
 import com.example.mykku.feed.adapter.input.web.dto.CommentPreviewResponse
@@ -18,6 +19,7 @@ import com.example.mykku.feed.application.dto.CommentPreviewResult
 import com.example.mykku.feed.application.dto.FeedImageResult
 import com.example.mykku.feed.application.dto.FeedResult
 import com.example.mykku.feed.application.dto.PagedFeedsResult
+import com.example.mykku.feed.application.dto.PinnedFeedsResult
 import com.example.mykku.feed.application.dto.PopularFeedResult
 import com.example.mykku.feed.application.dto.PopularFeedsResult
 import com.example.mykku.feed.application.dto.TagResult
@@ -31,6 +33,7 @@ import org.mockito.kotlin.any
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
+import org.springframework.restdocs.payload.FieldDescriptor
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
@@ -330,5 +333,124 @@ class BoardDocumentTest : BaseDocumentTest() {
                 .andDo(documentFilter)
                 .andExpect(status().`is`(404))
         }
+    }
+
+    @Nested
+    @DisplayName("보드별 고정 피드 조회")
+    inner class GetPinnedFeedsByBoard {
+
+        private val apiConfig = ApiRequestConfig(
+            pathParameters = listOf(
+                parameterWithName("boardId").description("조회할 게시판의 ID")
+            ),
+            headerDescriptors = OPTIONAL_AUTH_HEADER_DESCRIPTOR
+        )
+
+        @Test
+        fun `성공`() {
+            `when`(getPinnedFeedsUseCase.execute(any())).thenReturn(PinnedFeedsResult(feeds = listOf(pinnedFeed())))
+
+            val documentFilter = document("board/pinned-feeds", 200)
+                .request(request().applyConfig(apiConfig))
+                .response(response().responseBodyField(*responseFields()))
+                .build()
+
+            mockMvc.perform(
+                get("/api/v1/boards/{boardId}/feeds/pinned", 1L)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
+        }
+
+        @Test
+        fun `존재하지 않는 게시판`() {
+            `when`(getPinnedFeedsUseCase.execute(any())).thenThrow(BoardException.boardNotFound())
+
+            val documentFilter = document("board/pinned-feeds", "BOARD_NOT_FOUND")
+                .request(request().applyConfig(apiConfig))
+                .response(RestDocumentationResponse.ERROR_RESPONSE)
+                .build()
+
+            mockMvc.perform(
+                get("/api/v1/boards/{boardId}/feeds/pinned", 999L)
+                    .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            )
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
+        }
+
+        private fun pinnedFeed(): FeedResult = FeedResult(
+            id = 42L,
+            author = AuthorResult(
+                memberId = "mykkuofficial",
+                nickname = "공식계정",
+                profileImage = "https://example.com/official.jpg",
+                role = RoleResult(id = 9L, name = "공식", description = "공식 계정 칭호")
+            ),
+            board = "자유게시판",
+            createdAt = DocumentFixtureTime.NOW_MICROS,
+            title = "자유게시판 이용 안내",
+            content = "자유게시판 공지입니다. 자세한 내용은 https://example.com/notice 를 확인하세요.",
+            images = listOf(FeedImageResult(7L, "https://example.com/notice.jpg", 1080, 1080)),
+            tags = listOf(TagResult(title = "공지", isContest = false)),
+            likeCount = 12,
+            isLiked = false,
+            commentCount = 2,
+            comment = CommentPreviewResult(profileImage = "https://example.com/commenter.jpg", content = "확인했습니다")
+        )
+
+        private fun responseFields(): Array<FieldDescriptor> = arrayOf(
+            fieldWithPath("message").type(JsonFieldType.STRING).description("응답 메시지"),
+            fieldWithPath("data").type(JsonFieldType.OBJECT).description("응답 데이터"),
+            fieldWithPath("data.feeds").type(JsonFieldType.ARRAY)
+                .description(
+                    "고정 피드 목록 (0개 또는 1개, 게시판당 최대 1개). 고정 피드가 없으면 빈 배열 []. " +
+                        "항목 모양은 보드별 피드 목록(data.feeds[])과 같다"
+                ),
+            fieldWithPath("data.feeds[].id").type(JsonFieldType.NUMBER).description("피드 ID"),
+            fieldWithPath("data.feeds[].author").type(JsonFieldType.OBJECT)
+                .description("작성자 정보 (작성자가 탈퇴한 경우 null이며 하위 필드도 없음)").optional(),
+            fieldWithPath("data.feeds[].author.memberId").type(JsonFieldType.STRING)
+                .description("작성자 회원 아이디 (사용자가 설정한 영문·숫자 문자열, 최대 16자. 내부 PK가 아니며 회원이 변경할 수 있음)"),
+            fieldWithPath("data.feeds[].author.nickname").type(JsonFieldType.STRING).description("작성자 닉네임"),
+            fieldWithPath("data.feeds[].author.profileImage").type(JsonFieldType.STRING)
+                .description("작성자 프로필 이미지 URL (프로필 이미지가 없으면 빈 문자열 \"\")"),
+            fieldWithPath("data.feeds[].author.role").type(JsonFieldType.OBJECT)
+                .description("작성자 대표 칭호 (대표 칭호가 없으면 null)").optional(),
+            fieldWithPath("data.feeds[].author.role.id").type(JsonFieldType.NUMBER).description("칭호 ID"),
+            fieldWithPath("data.feeds[].author.role.name").type(JsonFieldType.STRING).description("칭호 이름"),
+            fieldWithPath("data.feeds[].author.role.description").type(JsonFieldType.STRING)
+                .description("칭호 설명 (설명이 없으면 null)").optional(),
+            fieldWithPath("data.feeds[].board").type(JsonFieldType.STRING).description("게시판 이름"),
+            fieldWithPath("data.feeds[].title").type(JsonFieldType.STRING).description("피드 제목"),
+            fieldWithPath("data.feeds[].content").type(JsonFieldType.STRING).description("피드 본문 전체 (잘림 없음)"),
+            fieldWithPath("data.feeds[].images").type(JsonFieldType.ARRAY)
+                .description("피드 이미지 목록 (이미지가 없으면 빈 배열 [])"),
+            fieldWithPath("data.feeds[].images[].id").type(JsonFieldType.NUMBER).description("이미지 ID"),
+            fieldWithPath("data.feeds[].images[].url").type(JsonFieldType.STRING).description("이미지 URL"),
+            fieldWithPath("data.feeds[].images[].width").type(JsonFieldType.NUMBER).description("이미지 가로 크기 (px)"),
+            fieldWithPath("data.feeds[].images[].height").type(JsonFieldType.NUMBER).description("이미지 세로 크기 (px)"),
+            fieldWithPath("data.feeds[].tags").type(JsonFieldType.ARRAY)
+                .description("피드 태그 목록 (태그가 없으면 빈 배열 [])"),
+            fieldWithPath("data.feeds[].tags[].title").type(JsonFieldType.STRING).description("태그 제목"),
+            fieldWithPath("data.feeds[].tags[].isContest").type(JsonFieldType.BOOLEAN)
+                .description("콘테스트 태그 여부 (true: 태그 제목이 콘테스트에 등록된 태그와 일치 / false: 일반 태그)"),
+            fieldWithPath("data.feeds[].likeCount").type(JsonFieldType.NUMBER).description("좋아요 수"),
+            fieldWithPath("data.feeds[].commentCount").type(JsonFieldType.NUMBER)
+                .description("댓글 수 (보드별 피드 목록과 같은 규칙. 로그인 요청이면 차단 관계 회원의 댓글·답글은 빼고 셈)"),
+            fieldWithPath("data.feeds[].isLiked").type(JsonFieldType.BOOLEAN)
+                .description("요청자의 좋아요 여부 (true: 좋아요 누름, false: 누르지 않음 또는 비로그인 요청)"),
+            fieldWithPath("data.feeds[].createdAt").type(JsonFieldType.STRING).description("작성 일시 (KST, ISO-8601)"),
+            fieldWithPath("data.feeds[].comment").type(JsonFieldType.OBJECT)
+                .description("첫 댓글 미리보기 (보드별 피드 목록과 같은 규칙. 댓글이 없어도 객체는 항상 존재함)"),
+            fieldWithPath("data.feeds[].comment.profileImage").type(JsonFieldType.STRING)
+                .description("첫 댓글 작성자 프로필 이미지 URL (보여줄 댓글이 없거나 첫 댓글 작성자가 탈퇴했으면 null)")
+                .optional(),
+            fieldWithPath("data.feeds[].comment.content").type(JsonFieldType.STRING)
+                .description("첫 댓글 내용 (보여줄 댓글이 없으면 빈 문자열 \"\")")
+        )
     }
 }

@@ -15,7 +15,11 @@ class CreateBoardUseCaseImpl(
 
     @Transactional
     override fun create(command: CreateBoardCommand): BoardResult {
-        val board = Board.create(title = command.title, logo = command.logo)
+        val board = Board.create(
+            title = command.title,
+            logo = command.logo,
+            displayOrder = boardRepository.maxDisplayOrder() + 1
+        )
         return BoardResult.from(boardRepository.save(board))
     }
 }

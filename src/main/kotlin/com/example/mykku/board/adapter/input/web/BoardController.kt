@@ -5,9 +5,12 @@ import com.example.mykku.board.application.port.input.ListBoardsUseCase
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.common.util.PageableValidator
 import com.example.mykku.feed.adapter.input.web.dto.PagedFeedsResponse
+import com.example.mykku.feed.adapter.input.web.dto.PinnedFeedsResponse
 import com.example.mykku.feed.adapter.input.web.dto.PopularFeedsResponse
+import com.example.mykku.feed.application.dto.GetPinnedFeedsQuery
 import com.example.mykku.feed.application.dto.GetPopularFeedsQuery
 import com.example.mykku.feed.application.dto.ListFeedsQuery
+import com.example.mykku.feed.application.port.input.GetPinnedFeedsUseCase
 import com.example.mykku.feed.application.port.input.GetPopularFeedsUseCase
 import com.example.mykku.feed.application.port.input.ListFeedsUseCase
 import com.example.mykku.member.domain.entity.Member
@@ -23,7 +26,8 @@ import org.springframework.web.bind.annotation.RestController
 class BoardController(
     private val listBoardsUseCase: ListBoardsUseCase,
     private val listFeedsUseCase: ListFeedsUseCase,
-    private val getPopularFeedsUseCase: GetPopularFeedsUseCase
+    private val getPopularFeedsUseCase: GetPopularFeedsUseCase,
+    private val getPinnedFeedsUseCase: GetPinnedFeedsUseCase
 ) {
     @GetMapping
     fun getBoards(): ResponseEntity<ApiResponse<BoardResponses>> {
@@ -72,6 +76,21 @@ class BoardController(
             ApiResponse(
                 message = "인기 피드 목록을 성공적으로 조회했습니다.",
                 data = PopularFeedsResponse.from(result)
+            )
+        )
+    }
+
+    @GetMapping("/{boardId}/feeds/pinned")
+    fun getPinnedFeedsByBoard(
+        @PathVariable boardId: Long,
+        @CurrentMember(required = false) member: Member?
+    ): ResponseEntity<ApiResponse<PinnedFeedsResponse>> {
+        val query = GetPinnedFeedsQuery(boardId = boardId, memberId = member?.id?.value)
+        val result = getPinnedFeedsUseCase.execute(query)
+        return ResponseEntity.ok(
+            ApiResponse(
+                message = "고정 피드 목록을 성공적으로 조회했습니다.",
+                data = PinnedFeedsResponse.from(result)
             )
         )
     }

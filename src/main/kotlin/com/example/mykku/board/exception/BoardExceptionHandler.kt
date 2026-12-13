@@ -25,4 +25,14 @@ class BoardExceptionHandler {
             .contentType(MediaType.APPLICATION_JSON)
             .body(ErrorResponse(exception.errorCode.code, exception.errorCode.message))
     }
+
+    @ExceptionHandler(BoardOrderMismatchException::class)
+    fun handleBoardOrderMismatch(exception: BoardOrderMismatchException): ResponseEntity<ErrorResponse> {
+        ExceptionLoggingSupport.logException(logger, exception)
+
+        return ResponseEntity
+            .status(exception.errorCode.status)
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(ErrorResponse(exception.errorCode.code, BoardOrderMismatchException.MESSAGE))
+    }
 }

@@ -55,6 +55,7 @@ import com.example.mykku.feed.application.port.input.DeleteFeedCommentUseCase
 import com.example.mykku.feed.application.port.input.DeleteFeedUseCase
 import com.example.mykku.feed.application.port.input.GetFeedCommentsUseCase
 import com.example.mykku.feed.application.port.input.GetFeedDetailUseCase
+import com.example.mykku.feed.application.port.input.GetPinnedFeedsUseCase
 import com.example.mykku.feed.application.port.input.GetPopularFeedsUseCase
 import com.example.mykku.feed.application.port.input.GetMyFeedsUseCase
 import com.example.mykku.feed.application.port.input.ListFeedsUseCase
@@ -365,6 +366,9 @@ abstract class BaseDocumentTest : SnippetIdentifierSource, RequestResponseLogSou
 
     @MockitoBean
     protected lateinit var getPopularFeedsUseCase: GetPopularFeedsUseCase
+
+    @MockitoBean
+    protected lateinit var getPinnedFeedsUseCase: GetPinnedFeedsUseCase
 
     @MockitoBean
     protected lateinit var searchFeedsUseCase: SearchFeedsUseCase

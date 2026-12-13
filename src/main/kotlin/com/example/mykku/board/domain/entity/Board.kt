@@ -7,6 +7,8 @@ class Board private constructor(
     val id: BoardId,
     title: String,
     logo: String,
+    displayOrder: Int,
+    val pinnedFeedId: Long?,
     val createdAt: LocalDateTime,
     updatedAt: LocalDateTime
 ) {
@@ -15,6 +17,8 @@ class Board private constructor(
 
     var logo: String = logo
         private set
+
+    val displayOrder: Int = displayOrder
 
     var updatedAt: LocalDateTime = updatedAt
         private set
@@ -28,13 +32,16 @@ class Board private constructor(
     companion object {
         fun create(
             title: String,
-            logo: String
+            logo: String,
+            displayOrder: Int
         ): Board {
             val now = LocalDateTime.now()
             return Board(
                 id = BoardId(0L),
                 title = title,
                 logo = logo,
+                displayOrder = displayOrder,
+                pinnedFeedId = null,
                 createdAt = now,
                 updatedAt = now
             )
@@ -45,11 +52,15 @@ class Board private constructor(
             title: String,
             logo: String,
             createdAt: LocalDateTime,
-            updatedAt: LocalDateTime
+            updatedAt: LocalDateTime,
+            displayOrder: Int = 0,
+            pinnedFeedId: Long? = null
         ): Board = Board(
             id = id,
             title = title,
             logo = logo,
+            displayOrder = displayOrder,
+            pinnedFeedId = pinnedFeedId,
             createdAt = createdAt,
             updatedAt = updatedAt
         )

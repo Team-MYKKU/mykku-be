@@ -23,11 +23,13 @@ class BoardRepositoryAdapterTest : BaseRepositoryTest() {
 
     private fun createTestBoard(
         title: String = "테스트 게시판",
-        logo: String = "test_logo.png"
+        logo: String = "test_logo.png",
+        displayOrder: Int = 1
     ): Board {
         return Board.create(
             title = title,
-            logo = logo
+            logo = logo,
+            displayOrder = displayOrder
         )
     }
 
@@ -148,6 +150,30 @@ class BoardRepositoryAdapterTest : BaseRepositoryTest() {
             val allBoards = boardRepository.findAll()
 
             assertThat(allBoards).isEmpty()
+        }
+
+        @Test
+        @DisplayName("표시 순서 오름차순으로 반환하고, 표시 순서가 같으면 id 오름차순으로 반환한다")
+        fun findAllOrdersByDisplayOrderThenId() {
+            val third = boardRepository.save(createTestBoard(title = "셋째", displayOrder = 3))
+            val firstTie = boardRepository.save(createTestBoard(title = "첫째 앞", displayOrder = 1))
+            val second = boardRepository.save(createTestBoard(title = "둘째", displayOrder = 2))
+            val firstTieLater = boardRepository.save(createTestBoard(title = "첫째 뒤", displayOrder = 1))
+
+            val ordered = boardRepository.findAll().map { it.id }
+
+            assertThat(ordered).containsExactly(firstTie.id, firstTieLater.id, second.id, third.id)
+        }
+
+        @Test
+        @DisplayName("maxDisplayOrder는 가장 큰 표시 순서를, 게시판이 없으면 0을 돌려준다")
+        fun maxDisplayOrder() {
+            assertThat(boardRepository.maxDisplayOrder()).isEqualTo(0)
+
+            boardRepository.save(createTestBoard(title = "다섯째", displayOrder = 5))
+            boardRepository.save(createTestBoard(title = "둘째", displayOrder = 2))
+
+            assertThat(boardRepository.maxDisplayOrder()).isEqualTo(5)
         }
     }
 

@@ -27,13 +27,38 @@ class BoardRepositoryAdapter(
         return boardJpaRepository.findById(id.value).orElse(null)?.toDomain()
     }
 
+    override fun findByIdForUpdate(id: BoardId): Board? {
+        return boardJpaRepository.findByIdForUpdate(id.value)?.toDomain()
+    }
+
     override fun findByIds(ids: List<BoardId>): List<Board> {
         if (ids.isEmpty()) return emptyList()
         return boardJpaRepository.findAllById(ids.map { it.value }).map { it.toDomain() }
     }
 
     override fun findAll(): List<Board> {
-        return boardJpaRepository.findAll(Sort.by(Sort.Direction.ASC, "id")).map { it.toDomain() }
+        return boardJpaRepository.findAll(DISPLAY_ORDER).map { it.toDomain() }
+    }
+
+    override fun findAllCurrent(): List<Board> {
+        return boardJpaRepository.findAllForShare().map { it.toDomain() }
+    }
+
+    override fun maxDisplayOrder(): Int {
+        return boardJpaRepository.findMaxDisplayOrder() ?: 0
+    }
+
+    override fun updateDisplayOrders(positions: Map<BoardId, Int>) {
+        positions.entries.sortedBy { it.key.value }
+            .forEach { (id, displayOrder) -> boardJpaRepository.updateDisplayOrder(id.value, displayOrder) }
+    }
+
+    override fun updatePinnedFeed(id: BoardId, feedId: Long?) {
+        boardJpaRepository.updatePinnedFeedId(id.value, feedId)
+    }
+
+    override fun clearPinnedFeed(feedId: Long) {
+        boardJpaRepository.clearPinnedFeedId(feedId)
     }
 
     override fun delete(board: Board) {
@@ -42,5 +67,9 @@ class BoardRepositoryAdapter(
 
     override fun existsById(id: BoardId): Boolean {
         return boardJpaRepository.existsById(id.value)
+    }
+
+    private companion object {
+        val DISPLAY_ORDER: Sort = Sort.by(Sort.Order.asc("displayOrder"), Sort.Order.asc("id"))
     }
 }

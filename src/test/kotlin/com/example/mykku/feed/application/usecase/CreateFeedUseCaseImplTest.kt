@@ -137,6 +137,20 @@ class CreateFeedUseCaseImplTest {
     }
 
     @Test
+    @DisplayName("참여 기록을 끈 명령(공식 계정 글)은 콘테스트 태그를 만족해도 콘테스트를 조회·저장하지 않고 태그는 그대로 저장한다")
+    fun `참여 기록을 끄면 콘테스트를 조회하지 않고 태그는 저장한다`() {
+        stubBoardAndFeedSaving()
+
+        val result = useCase.execute(command(listOf("태그A")).copy(recordContestParticipation = false), member())
+
+        assertThat(result.tags).containsExactly("태그A")
+        verify(feedTagRepository).saveAll(any(), FeedId(eq(FEED_ID)))
+        verifyNoInteractions(contestRepository, contestTagRepository, contestParticipationRepository)
+        verify(activityEventPublisher).publish(ActivityEvent(MEMBER_PK, ActivityType.FEED_UPLOAD))
+        verifyNoMoreInteractions(activityEventPublisher)
+    }
+
+    @Test
     @DisplayName("태그 없이 작성하면 콘테스트·콘테스트 태그·참여 저장소를 부르지 않는다")
     fun `태그가 없으면 콘테스트를 조회하지 않는다`() {
         stubBoardAndFeedSaving()
