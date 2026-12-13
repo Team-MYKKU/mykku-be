@@ -55,7 +55,7 @@ class AdminBoardFeedViewController(
         val officialAccount = adminOfficialAccount.status()
         model.addAttribute("feed", feed)
         model.addAttribute("officialAccount", officialAccount)
-        model.addAttribute("officialFeed", !feed.author.withdrawn && officialAccount.isAuthorOf(feed.author.memberId))
+        model.addAttribute("officialFeed", officialAccount.isAuthorOf(feed.authorPk))
         return "admin/board/feed-detail"
     }
 
@@ -74,7 +74,7 @@ class AdminBoardFeedViewController(
         model.addAttribute("board", getBoardUseCase.getBoard(BoardId.of(boardId)))
         model.addAttribute("feed", feed)
         model.addAttribute("officialAccount", officialAccount)
-        model.addAttribute("officialFeed", !feed.author.withdrawn && officialAccount.isAuthorOf(feed.author.memberId))
+        model.addAttribute("officialFeed", officialAccount.isAuthorOf(feed.authorPk))
         model.addAttribute("mode", FORM_MODE_EDIT)
         return FEED_FORM
     }

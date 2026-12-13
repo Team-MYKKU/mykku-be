@@ -36,7 +36,7 @@ class AdminBoardFeedViewControllerFormTest {
     @Test
     @DisplayName("작성 화면은 feed-form에 게시판·공식 계정 상태·create 모드를 넘긴다(미설정이어도 화면은 열린다)")
     fun `작성 화면 모델`() {
-        val notConfigured = OfficialAccountStatus(null, null, null, OfficialAccountProblem.NOT_CONFIGURED)
+        val notConfigured = OfficialAccountStatus(null, null, null, null, OfficialAccountProblem.NOT_CONFIGURED)
         whenever(getBoardUseCase.getBoard(BoardId.of(BOARD_ID))).thenReturn(BOARD)
         whenever(adminOfficialAccount.status()).thenReturn(notConfigured)
         val model = ExtendedModelMap()
@@ -49,16 +49,15 @@ class AdminBoardFeedViewControllerFormTest {
     }
 
     @Test
-    @DisplayName("수정 화면은 공식 계정이 쓴 글이면 officialFeed=true, 다른 회원이나 탈퇴 회원의 글이면 false로 넘긴다")
+    @DisplayName("수정 화면은 작성자 PK가 공식 계정 PK이면 officialFeed=true, 아이디가 같아도 PK가 다르거나 탈퇴 회원 글이면 false다")
     fun `수정 화면 모델`() {
         whenever(getBoardUseCase.getBoard(BoardId.of(BOARD_ID))).thenReturn(BOARD)
         whenever(adminOfficialAccount.status()).thenReturn(READY)
 
-        assertThat(editModel(AdminFeedAuthorResult("official", "공식", withdrawn = false)))
+        assertThat(editModel(OFFICIAL_AUTHOR, OFFICIAL_PK))
             .containsEntry("mode", "edit").containsEntry("officialFeed", true).containsEntry("officialAccount", READY)
-        assertThat(editModel(AdminFeedAuthorResult("someone", "누군가", withdrawn = false)))
-            .containsEntry("officialFeed", false)
-        assertThat(editModel(AdminFeedAuthorResult.of(null))).containsEntry("officialFeed", false)
+        assertThat(editModel(OFFICIAL_AUTHOR, OFFICIAL_PK + 1)).containsEntry("officialFeed", false)
+        assertThat(editModel(AdminFeedAuthorResult.of(null), null)).containsEntry("officialFeed", false)
     }
 
     @Test
@@ -66,21 +65,22 @@ class AdminBoardFeedViewControllerFormTest {
     fun `상세 화면 모델`() {
         whenever(adminOfficialAccount.status()).thenReturn(READY)
         whenever(getAdminBoardFeedUseCase.execute(GetAdminBoardFeedQuery(BOARD_ID, FEED_ID)))
-            .thenReturn(detail(AdminFeedAuthorResult("official", "공식", withdrawn = false)))
+            .thenReturn(detail(OFFICIAL_AUTHOR, OFFICIAL_PK))
         val model = ExtendedModelMap()
 
         assertThat(controller.detailPage(BOARD_ID, FEED_ID, model)).isEqualTo("admin/board/feed-detail")
         assertThat(model).containsEntry("officialFeed", true).containsEntry("officialAccount", READY)
     }
 
-    private fun editModel(author: AdminFeedAuthorResult): ExtendedModelMap {
-        whenever(getAdminBoardFeedUseCase.execute(GetAdminBoardFeedQuery(BOARD_ID, FEED_ID))).thenReturn(detail(author))
+    private fun editModel(author: AdminFeedAuthorResult, authorPk: Long?): ExtendedModelMap {
+        whenever(getAdminBoardFeedUseCase.execute(GetAdminBoardFeedQuery(BOARD_ID, FEED_ID)))
+            .thenReturn(detail(author, authorPk))
         val model = ExtendedModelMap()
         assertThat(controller.editFormPage(BOARD_ID, FEED_ID, model)).isEqualTo("admin/board/feed-form")
         return model
     }
 
-    private fun detail(author: AdminFeedAuthorResult) = AdminFeedDetailResult(
+    private fun detail(author: AdminFeedAuthorResult, authorPk: Long?) = AdminFeedDetailResult(
         id = FEED_ID,
         boardId = BOARD_ID,
         boardTitle = BOARD.title,
@@ -89,6 +89,7 @@ class AdminBoardFeedViewControllerFormTest {
         images = listOf(AdminFeedImageResult(5L, "https://example.com/5.jpg")),
         tags = listOf("공지"),
         author = author,
+        authorPk = authorPk,
         createdAt = LocalDateTime.of(2026, 12, 1, 9, 0),
         likeCount = 0,
         commentCount = 0,
@@ -100,6 +101,8 @@ class AdminBoardFeedViewControllerFormTest {
         const val BOARD_ID = 3L
         const val FEED_ID = 30L
         val BOARD = BoardResult(id = BOARD_ID, title = "공지게시판", logo = "https://example.com/logo.png")
-        val READY = OfficialAccountStatus("official", "official", "공식", problem = null)
+        const val OFFICIAL_PK = 70L
+        val OFFICIAL_AUTHOR = AdminFeedAuthorResult("official", "공식", withdrawn = false)
+        val READY = OfficialAccountStatus(OFFICIAL_PK, "official", "official", "공식", problem = null)
     }
 }

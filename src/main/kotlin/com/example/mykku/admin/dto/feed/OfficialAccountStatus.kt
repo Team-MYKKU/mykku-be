@@ -3,6 +3,7 @@ package com.example.mykku.admin.dto.feed
 import com.example.mykku.admin.exception.OfficialAccountProblem
 
 data class OfficialAccountStatus(
+    val configuredMemberPk: Long?,
     val configuredMemberId: String?,
     val memberId: String?,
     val nickname: String?,
@@ -14,5 +15,5 @@ data class OfficialAccountStatus(
     val problemMessage: String?
         get() = problem?.message
 
-    fun isAuthorOf(authorMemberId: String?): Boolean = memberId != null && memberId == authorMemberId
+    fun isAuthorOf(authorPk: Long?): Boolean = configuredMemberPk != null && configuredMemberPk == authorPk
 }

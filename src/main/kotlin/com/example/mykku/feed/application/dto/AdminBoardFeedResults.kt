@@ -108,6 +108,7 @@ data class AdminFeedDetailResult(
     val images: List<AdminFeedImageResult>,
     val tags: List<String>,
     val author: AdminFeedAuthorResult,
+    val authorPk: Long?,
     val createdAt: LocalDateTime,
     val likeCount: Int,
     val commentCount: Int,

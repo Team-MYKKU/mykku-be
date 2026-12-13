@@ -56,6 +56,7 @@ class GetAdminBoardFeedUseCaseImpl(
                 .map { AdminFeedImageResult(it.id!!.value, it.url) },
             tags = feedTagRepository.findByFeedId(feedId).map { it.title },
             author = AdminFeedAuthorResult.of(feed.memberId?.let { memberRepository.findById(MemberPk.of(it)) }),
+            authorPk = feed.memberId,
             createdAt = feed.createdAt,
             likeCount = likeFeedPort.countByFeedId(feedId.value),
             commentCount = comments.size,

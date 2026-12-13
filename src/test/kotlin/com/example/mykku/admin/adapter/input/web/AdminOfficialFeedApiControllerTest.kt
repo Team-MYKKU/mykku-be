@@ -8,6 +8,7 @@ import com.example.mykku.admin.dto.feed.OfficialFeedUpdateRequest
 import com.example.mykku.admin.exception.AdminErrorCode
 import com.example.mykku.admin.exception.OfficialAccountProblem
 import com.example.mykku.admin.service.AdminOfficialFeedService
+import com.example.mykku.admin.support.OfficialAccountFixture
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.board.exception.BoardErrorCode
 import com.example.mykku.common.exception.CommonErrorCode
@@ -81,7 +82,7 @@ class AdminOfficialFeedApiControllerTest : BaseControllerTest() {
             .body("data.images.size()", equalTo(2))
             .extract().jsonPath().getLong("data.id")
 
-        assertThat(authorPkOf(feedId)).isEqualTo(official.id)
+        assertThat(authorPkOf(feedId)).isEqualTo(official.id).isEqualTo(OfficialAccountFixture.MEMBER_PK)
         assertThat(testImageUploadService.uploadedUrls).hasSize(2)
     }
 
@@ -140,11 +141,11 @@ class AdminOfficialFeedApiControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("작성 - 공식 계정 아이디의 회원이 없거나 프로필이 미완성이면 400 AD101에 원인별 메시지가 오고 글을 만들지 않는다")
+    @DisplayName("작성 - 공식 계정 PK의 회원이 없거나 프로필이 미완성이면 400 AD101에 원인별 메시지가 오고 글을 만들지 않는다")
     fun `작성 - 공식 계정 회원 없음과 프로필 미완성`() {
         assertOfficialProblem(OfficialAccountProblem.MEMBER_NOT_FOUND)
 
-        createAndSaveEmailMember(email = "official@example.com", password = "encoded", memberId = OFFICIAL_MEMBER_ID)
+        OfficialAccountFixture.insert(jdbcTemplate, nickname = null)
         assertOfficialProblem(OfficialAccountProblem.PROFILE_INCOMPLETE)
 
         assertThat(feedJpaRepository.count()).isZero()
@@ -152,21 +153,44 @@ class AdminOfficialFeedApiControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("작성·수정 - 공식 계정 설정이 비어 있으면 400 AD101 NOT_CONFIGURED 메시지다")
+    @DisplayName("작성·수정 - 공식 계정 PK나 아이디 설정이 비어 있으면 400 AD101 NOT_CONFIGURED 메시지다")
     fun `작성·수정 - 공식 계정 미설정`() {
-        saveOfficialMember()
-        val feed = saveFeed(saveOfficialMember(memberId = "otherofficial"))
-        val configured = officialAccountProperties.memberId
-        officialAccountProperties.memberId = " "
-        try {
-            assertOfficialProblem(OfficialAccountProblem.NOT_CONFIGURED)
-            update(feed.id!!, """{"title":"새 제목"}""", 1).statusCode(400)
-                .body("code", equalTo(AdminErrorCode.INVALID_REQUEST.code))
-                .body("message", equalTo(OfficialAccountProblem.NOT_CONFIGURED.message))
-        } finally {
-            officialAccountProperties.memberId = configured
+        val feed = saveFeed(saveOfficialMember())
+        listOf<Pair<Long?, String>>(null to OFFICIAL_MEMBER_ID, OfficialAccountFixture.MEMBER_PK to " ").forEach {
+            withOfficialAccountSetting(it.first, it.second) {
+                assertOfficialProblem(OfficialAccountProblem.NOT_CONFIGURED)
+                update(feed.id!!, """{"title":"새 제목"}""", 1).statusCode(400)
+                    .body("code", equalTo(AdminErrorCode.INVALID_REQUEST.code))
+                    .body("message", equalTo(OfficialAccountProblem.NOT_CONFIGURED.message))
+            }
         }
         assertThat(testImageUploadService.uploadedUrls).isEmpty()
+    }
+
+    @Test
+    @DisplayName("작성·수정 - PK 회원의 아이디가 바뀌고 그 아이디를 다른 회원이 가져가면 둘 다 400 AD101 MEMBER_ID_MISMATCH로 막는다")
+    fun `작성·수정 - 아이디가 다른 회원에게 넘어가면 막는다`() {
+        val officialFeed = saveFeed(saveOfficialMember())
+        jdbcTemplate.update("UPDATE member SET member_id = 'renamed' WHERE id = ?", OfficialAccountFixture.MEMBER_PK)
+        val impostorFeed = saveFeed(saveOtherMember(OFFICIAL_MEMBER_ID))
+
+        assertOfficialProblem(OfficialAccountProblem.MEMBER_ID_MISMATCH)
+        listOf(officialFeed, impostorFeed).forEach { feed ->
+            update(feed.id!!, """{"title":"바꾼 제목"}""").statusCode(400)
+                .body("code", equalTo(AdminErrorCode.INVALID_REQUEST.code))
+                .body("message", equalTo(OfficialAccountProblem.MEMBER_ID_MISMATCH.message))
+        }
+        assertThat(feedJpaRepository.findAll().map { it.title }).containsOnly("원래 제목")
+    }
+
+    @Test
+    @DisplayName("작성 - PK 회원이 탈퇴하고 그 아이디를 다른 회원이 가져가도 그 회원의 글로 쓰지 않고 400 AD101 MEMBER_NOT_FOUND다")
+    fun `작성 - 탈퇴 뒤 아이디를 다른 회원이 가져가도 막는다`() {
+        withdraw(saveOfficialMember())
+        saveOtherMember(OFFICIAL_MEMBER_ID)
+
+        assertOfficialProblem(OfficialAccountProblem.MEMBER_NOT_FOUND)
+        assertThat(feedJpaRepository.count()).isZero()
     }
 
     @Test
@@ -213,7 +237,7 @@ class AdminOfficialFeedApiControllerTest : BaseControllerTest() {
     fun `수정 - 이미지 개수 초과와 남의 이미지 삭제`() {
         val feed = saveFeed(saveOfficialMember())
         createAndSaveFeedImages(feed, *(1..9).map { "keep$it.jpg" }.toTypedArray())
-        val otherImage = createAndSaveFeedImages(saveFeed(saveOfficialMember(memberId = "elsewhere")), "x.jpg")
+        val otherImage = createAndSaveFeedImages(saveFeed(saveOtherMember("elsewhere")), "x.jpg")
 
         update(feed.id!!, """{"title":"새 제목"}""", 2).statusCode(400)
             .body("code", equalTo(FeedErrorCode.FEED_IMAGE_LIMIT_EXCEEDED.code))
@@ -269,7 +293,7 @@ class AdminOfficialFeedApiControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("작성·수정에 성공하면 INFO 로그에 글 ID·게시판 ID·공식 계정 회원 PK를 남긴다")
     fun `작성·수정 로그`() {
-        val official = saveOfficialMember()
+        saveOfficialMember()
         var feedId = 0L
 
         val messages = LogCapture(AdminOfficialFeedService::class.java).use { logs ->
@@ -280,8 +304,8 @@ class AdminOfficialFeedApiControllerTest : BaseControllerTest() {
         }
 
         assertThat(messages).containsExactly(
-            "admin create official feed id=$feedId, boardId=${board.id}, memberPk=${official.id}",
-            "admin update official feed id=$feedId, memberPk=${official.id}"
+            "admin create official feed id=$feedId, boardId=${board.id}, memberPk=${OfficialAccountFixture.MEMBER_PK}",
+            "admin update official feed id=$feedId, memberPk=${OfficialAccountFixture.MEMBER_PK}"
         )
     }
 
@@ -318,12 +342,29 @@ class AdminOfficialFeedApiControllerTest : BaseControllerTest() {
     private fun jsonPart(json: String) = MultiPartSpecBuilder(json).controlName("request")
         .mimeType("application/json").charset(Charsets.UTF_8).build()
 
-    private fun saveOfficialMember(memberId: String = OFFICIAL_MEMBER_ID): MemberJpaEntity = createAndSaveEmailMember(
+    private fun saveOfficialMember(): MemberJpaEntity {
+        OfficialAccountFixture.insert(jdbcTemplate)
+        return memberJpaRepository.findById(OfficialAccountFixture.MEMBER_PK).get()
+    }
+
+    private fun saveOtherMember(memberId: String): MemberJpaEntity = createAndSaveEmailMember(
         email = "$memberId@example.com",
         password = "encoded",
         memberId = memberId,
-        nickname = "공식"
+        nickname = "다른"
     )
+
+    private fun withOfficialAccountSetting(memberPk: Long?, memberId: String, block: () -> Unit) {
+        val configured = officialAccountProperties.memberPk to officialAccountProperties.memberId
+        officialAccountProperties.memberPk = memberPk
+        officialAccountProperties.memberId = memberId
+        try {
+            block()
+        } finally {
+            officialAccountProperties.memberPk = configured.first
+            officialAccountProperties.memberId = configured.second
+        }
+    }
 
     private fun saveFeed(author: MemberJpaEntity): FeedJpaEntity =
         feedJpaRepository.save(FeedJpaEntity(title = "원래 제목", content = "원래 본문", board = board, member = author))
