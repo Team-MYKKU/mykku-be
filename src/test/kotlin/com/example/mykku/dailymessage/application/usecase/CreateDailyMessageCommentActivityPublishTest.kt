@@ -116,11 +116,11 @@ class CreateDailyMessageCommentActivityPublishTest {
     private fun stubComment(id: Long, parentCommentId: Long?): DailyMessageComment =
         DailyMessageComment.reconstitute(
             id = DailyMessageCommentId.of(id),
-            dailyMessageId = 3L,
+            dailyMessageId = DailyMessageId.of(3L),
             memberId = 1L,
             content = "댓글",
             likeCount = 0,
-            parentCommentId = parentCommentId,
+            parentCommentId = parentCommentId?.let(DailyMessageCommentId::of),
             createdAt = LocalDateTime.now(),
             updatedAt = LocalDateTime.now()
         )

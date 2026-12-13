@@ -66,10 +66,10 @@ class CreateDailyMessageCommentUseCaseImpl(
 
     private fun newComment(command: CreateDailyMessageCommentCommand): DailyMessageComment {
         return DailyMessageComment.create(
-            dailyMessageId = command.dailyMessageId,
+            dailyMessageId = DailyMessageId.of(command.dailyMessageId),
             memberId = command.memberId,
             content = command.content,
-            parentCommentId = command.parentCommentId
+            parentCommentId = command.parentCommentId?.let(DailyMessageCommentId::of)
         )
     }
 }
