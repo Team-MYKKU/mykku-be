@@ -39,7 +39,17 @@ class NoticeRepositoryAdapterTest : BaseRepositoryTest() {
             assertThat(stored.isPinned).isTrue()
             assertThat(stored.status).isEqualTo(NoticeStatus.DRAFT)
             assertThat(stored.publishedAt).isNull()
-            assertThat(stored.createdAt).isNotNull()
+        }
+
+        @Test
+        @DisplayName("저장이 돌려주는 작성·수정 시각은 저장 직전 메모리 값이 아니라 DB에 저장된 값(마이크로초)이다")
+        fun `저장 결과의 시각은 저장값`() {
+            val saved = noticeRepository.save(draft())
+
+            val row = stored(saved.id)
+            assertThat(text(saved.createdAt)).isEqualTo(row["created_at"])
+            assertThat(text(saved.updatedAt)).isEqualTo(row["updated_at"])
+            assertThat(saved.createdAt.nano % 1_000).isZero()
         }
 
         @Test
@@ -130,7 +140,7 @@ class NoticeRepositoryAdapterTest : BaseRepositoryTest() {
         }
 
         @Test
-        @DisplayName("PUBLISHED를 다시 게시해도 PUBLISHED이고 게시 시각은 그대로다")
+        @DisplayName("PUBLISHED를 다시 게시해도 PUBLISHED이고 게시 시각은 그대로다(수정 시각만 지금 시각)")
         fun `PUBLISHED에서 게시 - 그대로`() {
             val id = savePublished(T1)
 
@@ -138,6 +148,7 @@ class NoticeRepositoryAdapterTest : BaseRepositoryTest() {
             flushAndClear()
 
             assertThat(stored(id)).containsEntry("status", "PUBLISHED").containsEntry("published_at", text(T1))
+                .containsEntry("updated_at", text(T2))
         }
     }
 
@@ -294,11 +305,15 @@ class NoticeRepositoryAdapterTest : BaseRepositoryTest() {
         )
     }
 
-    private fun text(time: LocalDateTime): String = time.toString().padEnd(MICROS_TEXT_LENGTH, '0')
+    private fun text(time: LocalDateTime): String {
+        val iso = time.toString()
+        return if (iso.length == SECONDS_TEXT_LENGTH) "$iso.000000" else iso.padEnd(MICROS_TEXT_LENGTH, '0')
+    }
 
     private companion object {
         const val MISSING_ID = 999_999L
         const val MICROS = "%Y-%m-%dT%H:%i:%s.%f"
+        const val SECONDS_TEXT_LENGTH = 19
         const val MICROS_TEXT_LENGTH = 26
         val T1: LocalDateTime = LocalDateTime.of(2026, 12, 1, 10, 0, 0, 123_456_000)
         val T2: LocalDateTime = LocalDateTime.of(2026, 12, 2, 11, 30, 0, 654_321_000)

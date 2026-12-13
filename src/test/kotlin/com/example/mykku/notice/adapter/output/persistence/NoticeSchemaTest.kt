@@ -61,14 +61,26 @@ class NoticeSchemaTest : BaseRepositoryTest() {
     }
 
     @Test
-    @DisplayName("테이블 문자셋은 스키마 기본값을 따른 utf8mb4다(이모지 저장)")
-    fun `문자셋`() {
-        val collation = jdbcTemplate.queryForObject(
+    @DisplayName("V41에 문자셋 절이 없어 테이블과 문자 컬럼의 콜레이션은 스키마 기본값(utf8mb4) 그대로다")
+    fun `문자셋은 스키마 기본값`() {
+        val schemaDefault = jdbcTemplate.queryForObject(
+            "SELECT DEFAULT_COLLATION_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = DATABASE()",
+            String::class.java
+        )
+        val table = jdbcTemplate.queryForObject(
             "SELECT TABLE_COLLATION FROM information_schema.TABLES " +
                 "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'notice'",
             String::class.java
         )
 
-        assertThat(collation).startsWith("utf8mb4_")
+        assertThat(schemaDefault).startsWith("utf8mb4_")
+        assertThat(table).isEqualTo(schemaDefault)
+        assertThat(textColumnCollations())
+            .isEqualTo(mapOf("title" to schemaDefault, "content" to schemaDefault, "status" to schemaDefault))
     }
+
+    private fun textColumnCollations(): Map<String, String> = jdbcTemplate.queryForList(
+        "SELECT COLUMN_NAME, COLLATION_NAME FROM information_schema.COLUMNS " +
+            "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'notice' AND COLLATION_NAME IS NOT NULL"
+    ).associate { it["COLUMN_NAME"] as String to it["COLLATION_NAME"] as String }
 }

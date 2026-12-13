@@ -7,6 +7,7 @@ import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.util.KstTime
 import com.example.mykku.notice.adapter.output.persistence.entity.NoticeJpaEntity
 import com.example.mykku.notice.adapter.output.persistence.repository.NoticeJpaRepository
+import com.example.mykku.notice.application.port.input.DeleteNoticeUseCase
 import com.example.mykku.notice.application.usecase.DeleteNoticeUseCaseImpl
 import com.example.mykku.notice.domain.vo.NoticeStatus
 import com.example.mykku.notice.exception.NoticeErrorCode
@@ -24,12 +25,14 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
-import java.time.Duration
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 
@@ -44,6 +47,12 @@ class AdminNoticeApiControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var clock: Clock
+
+    @Autowired
+    private lateinit var deleteNoticeUseCase: DeleteNoticeUseCase
+
+    @Autowired
+    private lateinit var transactionManager: PlatformTransactionManager
 
     private lateinit var adminSessionId: String
 
@@ -73,7 +82,7 @@ class AdminNoticeApiControllerTest : BaseControllerTest() {
             assertJsonBytes(response, expected)
             assertThat(row(id)).containsEntry("title", "점검 안내").containsEntry("content", "첫 줄\n둘째 줄")
                 .containsEntry("status", "DRAFT").containsEntry("is_pinned", true).containsEntry("published_at", null)
-            assertWithinOneMicro(createdAt, row(id)["created_at"])
+                .containsEntry("created_at", micros(createdAt)).containsEntry("updated_at", micros(updatedAt))
         }
 
         @Test
@@ -169,14 +178,20 @@ class AdminNoticeApiControllerTest : BaseControllerTest() {
         }
 
         @Test
-        @DisplayName("PUBLISHED를 다시 게시해도 200이고 게시 시각은 그대로다")
+        @DisplayName("PUBLISHED를 다시 게시해도 200이고 상태·게시 시각은 그대로이며 수정 시각만 지금 시각으로 바뀐다")
         fun `PUBLISHED에서 PUBLISHED - 그대로`() {
             val id = save(NoticeStatus.PUBLISHED, T1)
+            val before = row(id)["updated_at"]
 
             val response = status(id, "PUBLISHED")
 
+            val data = dataOf(response)
             assertThat(response.jsonPath().getString("message")).isEqualTo("공지사항 게시 상태가 변경되었습니다")
+            assertThat(data.path("status").asString()).isEqualTo("PUBLISHED")
+            assertThat(LocalDateTime.parse(data.path("publishedAt").asString())).isEqualTo(T1)
             assertThat(row(id)).containsEntry("status", "PUBLISHED").containsEntry("published_at", text(T1))
+                .containsEntry("updated_at", micros(data.path("updatedAt").asString()))
+            assertThat(row(id)["updated_at"]).isNotEqualTo(before)
         }
     }
 
@@ -197,6 +212,22 @@ class AdminNoticeApiControllerTest : BaseControllerTest() {
 
             assertJsonBytes(response, """{"message":"공지사항이 삭제되었습니다","data":null}""")
             assertThat(noticeJpaRepository.existsById(id)).isFalse()
+        }
+
+        @Test
+        @DisplayName("삭제를 부른 트랜잭션이 롤백되면 행이 남고 삭제 로그를 남기지 않는다(로그는 커밋 뒤에만)")
+        fun `롤백된 삭제는 로그가 없다`() {
+            val id = save(NoticeStatus.DRAFT, null)
+
+            LogCapture(DeleteNoticeUseCaseImpl::class.java).use { capture ->
+                TransactionTemplate(transactionManager).executeWithoutResult { status ->
+                    deleteNoticeUseCase.execute(id)
+                    status.setRollbackOnly()
+                }
+                assertThat(capture.messages(Level.INFO)).isEmpty()
+            }
+
+            assertThat(noticeJpaRepository.existsById(id)).isTrue()
         }
 
         @Test
@@ -276,12 +307,31 @@ class AdminNoticeApiControllerTest : BaseControllerTest() {
                 .containsExactly(id to NoticeStatus.DRAFT)
         }
 
-        @Test
-        @DisplayName("JSON 문자열을 text/plain으로 보내면 415 C203이고 공지가 생기지 않는다")
-        fun `text plain은 415`() {
-            val response = admin().contentType(ContentType.TEXT).body(createJson()).post(NOTICES)
+        @ParameterizedTest(name = "{displayName} [{0} {1}]")
+        @CsvSource(
+            "POST, text/plain", "POST, form", "POST, multipart",
+            "PUT, text/plain", "PUT, form", "PUT, multipart",
+            "PATCH, text/plain", "PATCH, form", "PATCH, multipart"
+        )
+        @DisplayName("JSON이 아닌 단순 요청 형식(text/plain·폼·multipart)은 M1~M3 모두 415 C203이고 아무것도 바뀌지 않는다")
+        fun `JSON이 아닌 형식은 415`(method: String, format: String) {
+            val id = save(NoticeStatus.DRAFT, null)
+
+            val response = simpleRequest(admin(), format).request(method, pathOf(method, id))
 
             ErrorResponseBytes.assertExact(response, CommonErrorCode.UNSUPPORTED_MEDIA_TYPE)
+            assertThat(noticeJpaRepository.findAll().map { it.id to it.status })
+                .containsExactly(id to NoticeStatus.DRAFT)
+            assertThat(row(id)).containsEntry("title", "공지")
+        }
+
+        @ParameterizedTest(name = "{displayName} [{0}]")
+        @ValueSource(strings = ["text/plain", "form", "multipart"])
+        @DisplayName("세션이 없으면 본문 형식을 보기 전에 401 AD202다(JSON이 아니어도 415가 아니다)")
+        fun `세션 없음은 형식보다 먼저 401`(format: String) {
+            val response = simpleRequest(RestAssured.given(), format).post(NOTICES)
+
+            ErrorResponseBytes.assertExact(response, AdminErrorCode.UNAUTHORIZED)
             assertThat(noticeJpaRepository.count()).isZero()
         }
     }
@@ -289,6 +339,18 @@ class AdminNoticeApiControllerTest : BaseControllerTest() {
     private fun admin(): RequestSpecification = RestAssured.given().sessionId(adminSessionId)
 
     private fun json(): RequestSpecification = admin().contentType(ContentType.JSON)
+
+    private fun simpleRequest(spec: RequestSpecification, format: String): RequestSpecification = when (format) {
+        "text/plain" -> spec.contentType(ContentType.TEXT).body(createJson())
+        "form" -> spec.contentType(ContentType.URLENC).formParams(FORM_FIELDS)
+        else -> FORM_FIELDS.entries.fold(spec) { request, (name, value) -> request.multiPart(name, value) }
+    }
+
+    private fun pathOf(method: String, id: Long): String = when (method) {
+        "POST" -> NOTICES
+        "PATCH" -> "$NOTICES/$id/status"
+        else -> "$NOTICES/$id"
+    }
 
     private fun status(id: Long, status: String): Response =
         json().body("""{"status":"$status"}""").request(Method.PATCH, "$NOTICES/$id/status")
@@ -325,11 +387,6 @@ class AdminNoticeApiControllerTest : BaseControllerTest() {
     private fun assertNotFound(response: Response) =
         ErrorResponseBytes.assertExact(response, NoticeErrorCode.NOTICE_NOT_FOUND)
 
-    private fun assertWithinOneMicro(responseValue: String, storedValue: Any?) {
-        val gap = Duration.between(LocalDateTime.parse(storedValue as String), LocalDateTime.parse(responseValue))
-        assertThat(gap.abs()).isLessThan(Duration.ofNanos(1_000))
-    }
-
     private fun row(id: Long): Map<String, Any?> = jdbcTemplate.queryForMap(
         "SELECT title, content, status, is_pinned, DATE_FORMAT(published_at, '$MICROS') AS published_at, " +
             "DATE_FORMAT(created_at, '$MICROS') AS created_at, DATE_FORMAT(updated_at, '$MICROS') AS updated_at " +
@@ -354,5 +411,6 @@ class AdminNoticeApiControllerTest : BaseControllerTest() {
         val T1: LocalDateTime = LocalDateTime.of(2026, 12, 1, 10, 0, 0, 123_456_000)
         val CREATE_FIELDS = listOf("title" to "점검 안내", "content" to "본문", "isPinned" to true, "status" to "DRAFT")
         val UPDATE_FIELDS = listOf("title" to "새 제목", "content" to "새 본문", "isPinned" to true)
+        val FORM_FIELDS = mapOf("title" to "제목", "content" to "본문", "isPinned" to "true", "status" to "PUBLISHED")
     }
 }

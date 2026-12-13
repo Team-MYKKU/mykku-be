@@ -5,6 +5,7 @@ import com.example.mykku.notice.adapter.output.persistence.repository.NoticeJpaR
 import com.example.mykku.notice.application.port.output.NoticeRepository
 import com.example.mykku.notice.domain.entity.Notice
 import com.example.mykku.notice.domain.vo.NoticeId
+import jakarta.persistence.EntityManager
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Repository
@@ -12,11 +13,14 @@ import java.time.LocalDateTime
 
 @Repository
 class NoticeRepositoryAdapter(
-    private val noticeJpaRepository: NoticeJpaRepository
+    private val noticeJpaRepository: NoticeJpaRepository,
+    private val entityManager: EntityManager
 ) : NoticeRepository {
 
     override fun save(notice: Notice): Notice {
-        return noticeJpaRepository.save(NoticeJpaEntity.fromDomain(notice)).toDomain()
+        val saved = noticeJpaRepository.saveAndFlush(NoticeJpaEntity.fromDomain(notice))
+        entityManager.refresh(saved)
+        return saved.toDomain()
     }
 
     override fun findById(id: NoticeId): Notice? {
