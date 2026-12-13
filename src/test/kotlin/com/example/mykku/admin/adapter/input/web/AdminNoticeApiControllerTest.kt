@@ -6,6 +6,7 @@ import com.example.mykku.admin.exception.AdminErrorCode
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.util.KstTime
 import com.example.mykku.notice.adapter.output.persistence.entity.NoticeJpaEntity
+import com.example.mykku.util.NoticeSeedTime.SEED_TIME
 import com.example.mykku.notice.adapter.output.persistence.repository.NoticeJpaRepository
 import com.example.mykku.notice.application.port.input.DeleteNoticeUseCase
 import com.example.mykku.notice.application.usecase.DeleteNoticeUseCaseImpl
@@ -357,7 +358,8 @@ class AdminNoticeApiControllerTest : BaseControllerTest() {
 
     private fun save(status: NoticeStatus, publishedAt: LocalDateTime?, pinned: Boolean = true): Long {
         val entity = NoticeJpaEntity(
-            title = "공지", content = "본문", status = status, isPinned = pinned, publishedAt = publishedAt
+            title = "공지", content = "본문", status = status, isPinned = pinned, publishedAt = publishedAt,
+            createdAt = SEED_TIME, updatedAt = SEED_TIME
         )
         return noticeJpaRepository.save(entity).id!!
     }

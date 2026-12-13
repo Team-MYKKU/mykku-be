@@ -16,6 +16,7 @@ import com.example.mykku.fannote.adapter.output.persistence.entity.FanNoteJpaEnt
 import com.example.mykku.fannote.adapter.output.persistence.repository.FanNoteJpaRepository
 import com.example.mykku.fannote.exception.FanNoteErrorCode
 import com.example.mykku.notice.adapter.output.persistence.entity.NoticeJpaEntity
+import com.example.mykku.util.NoticeSeedTime.SEED_TIME
 import com.example.mykku.notice.adapter.output.persistence.repository.NoticeJpaRepository
 import com.example.mykku.notice.domain.vo.NoticeStatus
 import com.example.mykku.notice.exception.NoticeErrorCode
@@ -116,7 +117,8 @@ class AdminEditViewNotFoundTest : BaseControllerTest() {
     fun `notice editPage - 없는 id면 404 NT001`() {
         noticeJpaRepository.save(
             NoticeJpaEntity(
-                title = "다른 공지", content = "내용", status = NoticeStatus.DRAFT, isPinned = false, publishedAt = null
+                title = "다른 공지", content = "내용", status = NoticeStatus.DRAFT, isPinned = false, publishedAt = null,
+                createdAt = SEED_TIME, updatedAt = SEED_TIME
             )
         )
 

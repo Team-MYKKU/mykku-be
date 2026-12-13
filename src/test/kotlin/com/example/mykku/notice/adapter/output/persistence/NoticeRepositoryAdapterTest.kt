@@ -53,6 +53,15 @@ class NoticeRepositoryAdapterTest : BaseRepositoryTest() {
         }
 
         @Test
+        @DisplayName("작성·수정 시각은 JPA 감사(저장 순간의 LocalDateTime.now())가 아니라 공지가 정한 값(지난 시각 T1) 그대로 저장된다")
+        fun `작성 시각은 공지 값 그대로`() {
+            val saved = noticeRepository.save(draft())
+
+            assertThat(stored(saved.id)).containsEntry("created_at", text(T1)).containsEntry("updated_at", text(T1))
+            assertThat(listOf(saved.createdAt, saved.updatedAt)).containsOnly(T1)
+        }
+
+        @Test
         @DisplayName("게시로 저장하면 게시 시각이 마이크로초까지 그대로 저장된다")
         fun `게시 저장 - 게시 시각`() {
             val saved = noticeRepository.save(Notice.create("게시", "본문", false, NoticeStatus.PUBLISHED, T1))
@@ -197,6 +206,28 @@ class NoticeRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
+    @DisplayName("수정 시각은 뒤로 가지 않는다(잠금 전에 잰 시각이 늦게 쓰여도)")
+    inner class MonotonicUpdatedAt {
+
+        @Test
+        @DisplayName("지금 수정 시각보다 이른 시각으로 수정·게시·비공개를 해도 수정 시각은 그대로이고, 나머지 값은 바뀐다")
+        fun `이른 시각은 수정 시각을 되돌리지 않는다`() {
+            val id = noticeRepository.save(draft(title = "처음")).id
+            noticeRepository.publish(id, T3)
+
+            assertThat(noticeRepository.updateContent(id, "늦게 온 수정", "본문", true, T2)).isEqualTo(1)
+            assertThat(stored(id)).containsEntry("title", "늦게 온 수정").containsEntry("updated_at", text(T3))
+                .containsEntry("published_at", text(T3))
+
+            noticeRepository.unpublish(id, T2)
+            assertThat(stored(id)).containsEntry("status", "DRAFT").containsEntry("updated_at", text(T3))
+            noticeRepository.publish(id, T2)
+            assertThat(stored(id)).containsEntry("status", "PUBLISHED").containsEntry("updated_at", text(T3))
+                .containsEntry("published_at", text(T3))
+        }
+    }
+
+    @Nested
     @DisplayName("없는 id와 삭제")
     inner class Missing {
 
@@ -236,7 +267,7 @@ class NoticeRepositoryAdapterTest : BaseRepositoryTest() {
     inner class FindAllForAdmin {
 
         @Test
-        @DisplayName("상태와 상관없이 id 내림차순(만든 순 최신)으로 나눠 주고, 전체 수·쪽 수·마지막 여부가 맞다")
+        @DisplayName("상태와 상관없이 id 내림차순(만든 순 최신)으로 나눠 주고(본문 없는 요약), 전체 수·쪽 수·마지막 여부가 맞다")
         fun `id 내림차순 페이지`() {
             val notices = listOf(draft(title = "첫"), published("둘", T1), draft(title = "셋"))
             val ids = notices.map { noticeRepository.save(it).id }
@@ -245,11 +276,11 @@ class NoticeRepositoryAdapterTest : BaseRepositoryTest() {
             val first = noticeRepository.findAllForAdmin(PageRequest.of(0, 2))
             val last = noticeRepository.findAllForAdmin(PageRequest.of(1, 2))
 
-            assertThat(first.content.map { it.id }).containsExactly(ids[2], ids[1])
+            assertThat(first.content.map { it.id }).containsExactly(ids[2].value, ids[1].value)
             assertThat(first.content.map { it.status }).containsExactly(NoticeStatus.DRAFT, NoticeStatus.PUBLISHED)
             assertThat(listOf(first.totalElements, first.totalPages.toLong())).containsExactly(3L, 2L)
             assertThat(first.isLast).isFalse()
-            assertThat(last.content.map { it.id }).containsExactly(ids[0])
+            assertThat(last.content.map { it.id }).containsExactly(ids[0].value)
             assertThat(last.isLast).isTrue()
         }
 

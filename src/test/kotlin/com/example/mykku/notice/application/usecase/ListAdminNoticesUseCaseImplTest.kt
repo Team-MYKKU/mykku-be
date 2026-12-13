@@ -8,7 +8,6 @@ import com.example.mykku.notice.application.usecase.NoticeUseCaseFixtures.CREATE
 import com.example.mykku.notice.application.usecase.NoticeUseCaseFixtures.INSTANT
 import com.example.mykku.notice.application.usecase.NoticeUseCaseFixtures.KST_MICROS
 import com.example.mykku.notice.application.usecase.NoticeUseCaseFixtures.NOTICE_ID
-import com.example.mykku.notice.application.usecase.NoticeUseCaseFixtures.stored
 import com.example.mykku.notice.domain.vo.NoticeStatus
 import com.example.mykku.util.DefaultTimeZone
 import com.example.mykku.util.TickingClock
@@ -32,10 +31,10 @@ class ListAdminNoticesUseCaseImplTest {
     private lateinit var noticeRepository: NoticeRepository
 
     @Test
-    @DisplayName("받은 쪽 정보로 목록을 그대로 나눠 담고(본문 없음), 보이는 고정 수는 KST 마이크로초 지금 시각(시계 한 번)으로 센다")
+    @DisplayName("받은 요약 쪽을 그대로 담고(본문 없음), 보이는 고정 수는 KST 마이크로초 지금 시각(시계 한 번)으로 센다")
     fun `목록과 보이는 고정 수`() {
         val clock = TickingClock(INSTANT)
-        val notices = listOf(stored(status = NoticeStatus.DRAFT, publishedAt = null), stored())
+        val notices = listOf(summary(NoticeStatus.DRAFT, null), summary(NoticeStatus.PUBLISHED, CREATED_AT))
         whenever(noticeRepository.findAllForAdmin(PAGEABLE)).thenReturn(PageImpl(notices, PAGEABLE, 5))
         whenever(noticeRepository.countVisiblePinned(KST_MICROS)).thenReturn(4)
 

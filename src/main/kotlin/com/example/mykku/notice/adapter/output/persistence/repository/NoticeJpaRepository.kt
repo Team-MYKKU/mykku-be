@@ -1,6 +1,7 @@
 package com.example.mykku.notice.adapter.output.persistence.repository
 
 import com.example.mykku.notice.adapter.output.persistence.entity.NoticeJpaEntity
+import com.example.mykku.notice.application.dto.AdminNoticeSummaryResult
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
@@ -17,7 +18,8 @@ interface NoticeJpaRepository : JpaRepository<NoticeJpaEntity, Long> {
     @Query(
         """
         UPDATE NoticeJpaEntity n
-        SET n.title = :title, n.content = :content, n.isPinned = :isPinned, n.updatedAt = :now
+        SET n.title = :title, n.content = :content, n.isPinned = :isPinned,
+            n.updatedAt = GREATEST(n.updatedAt, :now)
         WHERE n.id = :id
         """
     )
@@ -35,7 +37,7 @@ interface NoticeJpaRepository : JpaRepository<NoticeJpaEntity, Long> {
         UPDATE NoticeJpaEntity n
         SET n.status = com.example.mykku.notice.domain.vo.NoticeStatus.PUBLISHED,
             n.publishedAt = COALESCE(n.publishedAt, :now),
-            n.updatedAt = :now
+            n.updatedAt = GREATEST(n.updatedAt, :now)
         WHERE n.id = :id
         """
     )
@@ -45,7 +47,8 @@ interface NoticeJpaRepository : JpaRepository<NoticeJpaEntity, Long> {
     @Query(
         """
         UPDATE NoticeJpaEntity n
-        SET n.status = com.example.mykku.notice.domain.vo.NoticeStatus.DRAFT, n.updatedAt = :now
+        SET n.status = com.example.mykku.notice.domain.vo.NoticeStatus.DRAFT,
+            n.updatedAt = GREATEST(n.updatedAt, :now)
         WHERE n.id = :id
         """
     )
@@ -55,11 +58,17 @@ interface NoticeJpaRepository : JpaRepository<NoticeJpaEntity, Long> {
     @Query("DELETE FROM NoticeJpaEntity n WHERE n.id = :id")
     fun deleteNotice(@Param("id") id: Long): Int
 
+    // 목록은 본문(content, 최대 10,000자)을 읽지 않는다.
     @Query(
-        value = "SELECT n FROM NoticeJpaEntity n ORDER BY n.id DESC",
+        value = """
+        SELECT new com.example.mykku.notice.application.dto.AdminNoticeSummaryResult(
+            n.id, n.title, n.status, n.isPinned, n.publishedAt, n.createdAt
+        )
+        FROM NoticeJpaEntity n ORDER BY n.id DESC
+        """,
         countQuery = "SELECT COUNT(n) FROM NoticeJpaEntity n"
     )
-    fun findAllForAdmin(pageable: Pageable): Page<NoticeJpaEntity>
+    fun findAllForAdmin(pageable: Pageable): Page<AdminNoticeSummaryResult>
 
     @Query(
         """

@@ -2,6 +2,7 @@ package com.example.mykku.notice.adapter.output.persistence
 
 import com.example.mykku.notice.adapter.output.persistence.entity.NoticeJpaEntity
 import com.example.mykku.notice.adapter.output.persistence.repository.NoticeJpaRepository
+import com.example.mykku.notice.application.dto.AdminNoticeSummaryResult
 import com.example.mykku.notice.application.port.output.NoticeRepository
 import com.example.mykku.notice.domain.entity.Notice
 import com.example.mykku.notice.domain.vo.NoticeId
@@ -49,8 +50,8 @@ class NoticeRepositoryAdapter(
         return noticeJpaRepository.deleteNotice(id.value)
     }
 
-    override fun findAllForAdmin(pageable: Pageable): Page<Notice> {
-        return noticeJpaRepository.findAllForAdmin(pageable).map { it.toDomain() }
+    override fun findAllForAdmin(pageable: Pageable): Page<AdminNoticeSummaryResult> {
+        return noticeJpaRepository.findAllForAdmin(pageable)
     }
 
     override fun countVisiblePinned(now: LocalDateTime): Long {

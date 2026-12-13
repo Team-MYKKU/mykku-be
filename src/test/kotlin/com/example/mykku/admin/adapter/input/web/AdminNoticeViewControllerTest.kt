@@ -4,6 +4,7 @@ import com.example.mykku.BaseControllerTest
 import com.example.mykku.admin.controller.AdminNoticeViewController
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.notice.adapter.output.persistence.entity.NoticeJpaEntity
+import com.example.mykku.util.NoticeSeedTime.SEED_TIME
 import com.example.mykku.notice.adapter.output.persistence.repository.NoticeJpaRepository
 import com.example.mykku.notice.application.dto.AdminNoticePageResult
 import com.example.mykku.notice.application.dto.AdminNoticeResult
@@ -85,8 +86,11 @@ class AdminNoticeViewControllerTest : BaseControllerTest() {
     }
 
     @ParameterizedTest(name = "{displayName} [page={0}, size={1}]")
-    @CsvSource("-1, 20, C103", "0, 0, C104", "0, 1001, C104")
-    @DisplayName("목록의 page·size는 PageableValidator 규칙으로 검사해 400 JSON C103·C104다")
+    @CsvSource("-1, 20, C103", "0, 0, C104", "0, 1001, C104", "2147484, 1000, C103", "2147483647, 2, C103")
+    @DisplayName(
+        "목록의 page·size는 PageableValidator 규칙으로 검사해 400 JSON C103·C104이고, " +
+            "offset(page×size)이 int 범위를 넘는 page도 500이 아니라 C103이다"
+    )
     fun `목록 page size 검증`(page: String, size: String, code: String) {
         val response = RestAssured.given().sessionId(adminSessionId).queryParam("page", page).queryParam("size", size)
             .`when`().get("/admin/notice")
@@ -115,7 +119,8 @@ class AdminNoticeViewControllerTest : BaseControllerTest() {
 
     private fun save(status: NoticeStatus, publishedAt: LocalDateTime?, pinned: Boolean): Long {
         val entity = NoticeJpaEntity(
-            title = "공지", content = "본문", status = status, isPinned = pinned, publishedAt = publishedAt
+            title = "공지", content = "본문", status = status, isPinned = pinned, publishedAt = publishedAt,
+            createdAt = SEED_TIME, updatedAt = SEED_TIME
         )
         return noticeJpaRepository.save(entity).id!!
     }

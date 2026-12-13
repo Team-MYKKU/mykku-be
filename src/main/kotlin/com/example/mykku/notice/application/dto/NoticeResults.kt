@@ -62,9 +62,9 @@ data class AdminNoticePageResult(
     val isLast: Boolean
 ) {
     companion object {
-        fun of(page: Page<Notice>): AdminNoticePageResult {
+        fun of(page: Page<AdminNoticeSummaryResult>): AdminNoticePageResult {
             return AdminNoticePageResult(
-                content = page.content.map(AdminNoticeSummaryResult::from),
+                content = page.content,
                 page = page.number,
                 size = page.size,
                 totalElements = page.totalElements,

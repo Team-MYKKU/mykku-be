@@ -4,6 +4,7 @@ import com.example.mykku.BaseControllerTest
 import com.example.mykku.admin.dto.notice.NoticeRequestMessages
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.notice.adapter.output.persistence.entity.NoticeJpaEntity
+import com.example.mykku.util.NoticeSeedTime.SEED_TIME
 import com.example.mykku.notice.adapter.output.persistence.repository.NoticeJpaRepository
 import com.example.mykku.notice.domain.vo.NoticeStatus
 import com.example.mykku.util.Jackson2Mappers
@@ -81,6 +82,16 @@ class AdminNoticeApiValidationTest : BaseControllerTest() {
             val stored = noticeJpaRepository.findById(response.jsonPath().getLong("data.id")).orElseThrow()
             assertThat(stored.title).isEqualTo(title)
             assertThat(stored.content).isEqualTo(content)
+        }
+
+        @Test
+        @DisplayName("Jackson이 문자열로 바꿀 수 있는 값(제목에 숫자 1)은 막지 않고 문자열 \"1\"로 저장한다(문서 그대로)")
+        fun `숫자 제목은 문자열로 받는다`() {
+            val response = post(json("title" to 1))
+
+            assertThat(response.statusCode).`as`(response.asString()).isEqualTo(200)
+            val stored = noticeJpaRepository.findById(response.jsonPath().getLong("data.id")).orElseThrow()
+            assertThat(stored.title).isEqualTo("1")
         }
     }
 
@@ -162,7 +173,8 @@ class AdminNoticeApiValidationTest : BaseControllerTest() {
 
     private fun saveNotice(): Long {
         val notice = NoticeJpaEntity(
-            title = ORIGINAL_TITLE, content = "본문", status = NoticeStatus.DRAFT, isPinned = false, publishedAt = null
+            title = ORIGINAL_TITLE, content = "본문", status = NoticeStatus.DRAFT, isPinned = false, publishedAt = null,
+            createdAt = SEED_TIME, updatedAt = SEED_TIME
         )
         return noticeJpaRepository.save(notice).id!!
     }

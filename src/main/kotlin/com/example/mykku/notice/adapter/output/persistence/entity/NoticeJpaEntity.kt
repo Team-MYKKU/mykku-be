@@ -1,6 +1,5 @@
 package com.example.mykku.notice.adapter.output.persistence.entity
 
-import com.example.mykku.common.adapter.persistence.BaseJpaEntity
 import com.example.mykku.notice.domain.entity.Notice
 import com.example.mykku.notice.domain.vo.NoticeId
 import com.example.mykku.notice.domain.vo.NoticeStatus
@@ -35,8 +34,15 @@ class NoticeJpaEntity(
     val isPinned: Boolean,
 
     @Column(name = "published_at")
-    val publishedAt: LocalDateTime?
-) : BaseJpaEntity() {
+    val publishedAt: LocalDateTime?,
+
+    // 공지 시각은 모두 NoticeTime(KST, 시계 한 번)으로 정한다. JPA 감사(JVM 기본 시간대 LocalDateTime.now())를 쓰지 않는다.
+    @Column(name = "created_at", nullable = false, updatable = false)
+    val createdAt: LocalDateTime,
+
+    @Column(name = "updated_at", nullable = false)
+    val updatedAt: LocalDateTime
+) {
 
     fun toDomain(): Notice {
         return Notice.reconstitute(
@@ -59,7 +65,9 @@ class NoticeJpaEntity(
                 content = notice.content,
                 status = notice.status,
                 isPinned = notice.isPinned,
-                publishedAt = notice.publishedAt
+                publishedAt = notice.publishedAt,
+                createdAt = notice.createdAt,
+                updatedAt = notice.updatedAt
             )
         }
     }

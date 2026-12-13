@@ -2,6 +2,7 @@ package com.example.mykku.admin.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.notice.adapter.output.persistence.entity.NoticeJpaEntity
+import com.example.mykku.util.NoticeSeedTime.SEED_TIME
 import com.example.mykku.notice.adapter.output.persistence.repository.NoticeJpaRepository
 import com.example.mykku.notice.domain.vo.NoticeStatus
 import com.example.mykku.notice.exception.NoticeErrorCode
@@ -123,7 +124,8 @@ class AdminNoticeConcurrencyTest : BaseControllerTest() {
     private fun save(status: NoticeStatus): Long {
         val publishedAt = if (status == NoticeStatus.PUBLISHED) FIRST else null
         val entity = NoticeJpaEntity(
-            title = "공지", content = "본문", status = status, isPinned = false, publishedAt = publishedAt
+            title = "공지", content = "본문", status = status, isPinned = false, publishedAt = publishedAt,
+            createdAt = SEED_TIME, updatedAt = SEED_TIME
         )
         return noticeJpaRepository.save(entity).id!!
     }
