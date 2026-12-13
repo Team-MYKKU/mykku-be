@@ -158,6 +158,20 @@ class AdminBoardPinnedFeedApiControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("조건은 화면이 보는 고정 글과 같게, 다른 게시판의 글을 가리키는 어긋난 고정을 '고정 없음'으로 보고 검사한다")
+    fun `조건 검사는 어긋난 고정을 고정 없음으로 본다`() {
+        val elsewhere = saveFeed(otherBoard, "남의 글")
+        jdbcTemplate.update("UPDATE board SET pinned_feed_id = ? WHERE id = ?", elsewhere.id, board.id)
+
+        unpinExpecting(board.id!!, elsewhere.id!!).statusCode(409)
+            .body("code", equalTo(CommonErrorCode.RESOURCE_LOCK_CONFLICT.code))
+        assertThat(pinnedFeedIdOf(board)).isEqualTo(elsewhere.id)
+
+        pinExpecting(board.id!!, first.id!!, expected = "null").statusCode(200)
+        assertThat(pinnedFeedIdOf(board)).isEqualTo(first.id)
+    }
+
+    @Test
     @DisplayName("해제 - 200 data null로 고정을 지우고, 고정이 없어도 200이며, 없는 게시판은 404 BO001이다")
     fun `해제`() {
         pin(board.id!!, first.id!!).statusCode(200)

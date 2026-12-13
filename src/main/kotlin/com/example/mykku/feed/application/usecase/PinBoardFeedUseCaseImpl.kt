@@ -21,7 +21,8 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 class PinBoardFeedUseCaseImpl(
     private val boardRepository: BoardRepository,
-    private val feedRepository: FeedRepository
+    private val feedRepository: FeedRepository,
+    private val pinnedFeedReader: PinnedFeedReader
 ) : PinBoardFeedUseCase {
 
     @Transactional
@@ -42,7 +43,8 @@ class PinBoardFeedUseCaseImpl(
 
     private fun lockBoard(boardId: Long, expected: ExpectedPinnedFeed): Board {
         val board = boardRepository.findByIdForUpdate(BoardId.of(boardId)) ?: throw BoardException.boardNotFound()
-        if (!expected.allows(board.pinnedFeedId)) throw PinnedFeedChangedException(boardId, board.pinnedFeedId)
+        val shownFeedId = pinnedFeedReader.read(board)?.id?.value
+        if (!expected.allows(shownFeedId)) throw PinnedFeedChangedException(boardId, board.pinnedFeedId)
         return board
     }
 
