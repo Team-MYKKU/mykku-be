@@ -108,20 +108,6 @@ class ContestWinnerRepositoryAdapter(
             .map { it.toDomain() }
     }
 
-    override fun existsByContestId(contestId: ContestId): Boolean {
-        val contestJpaEntity = contestJpaRepository.findById(contestId.value).orElse(null)
-            ?: return false
-
-        return contestWinnerJpaRepository.existsByContest(contestJpaEntity)
-    }
-
-    override fun deleteAllByContestId(contestId: ContestId) {
-        val contestJpaEntity = contestJpaRepository.findById(contestId.value).orElse(null)
-            ?: return
-
-        contestWinnerJpaRepository.deleteAllByContest(contestJpaEntity)
-    }
-
     override fun deleteAllByParticipationIds(participationIds: List<ContestParticipationId>) {
         if (participationIds.isEmpty()) return
 

@@ -46,11 +46,6 @@ class ContestRepositoryAdapter(
             .map { it.toDomain() }
     }
 
-    override fun findByExpiredAtAfter(dateTime: LocalDateTime): List<Contest> {
-        return contestJpaRepository.findByExpiredAtAfter(dateTime)
-            .map { it.toDomain() }
-    }
-
     override fun findByStatusAndExpiredAtAfter(status: ContestStatusType, dateTime: LocalDateTime): List<Contest> {
         return contestJpaRepository.findByStatusAndExpiredAtAfter(status, dateTime)
             .map { it.toDomain() }

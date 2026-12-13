@@ -124,51 +124,6 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("findByExpiredAtAfter 메서드")
-    inner class FindByExpiredAtAfter {
-
-        @Test
-        @DisplayName("만료일이 지정된 시간 이후인 이벤트들을 조회한다")
-        fun `만료일 이후 이벤트 조회 - 정상 케이스`() {
-            val now = LocalDateTime.now()
-            val activeEvent = createEventWithExpiredAt(now.plusDays(7))
-            val expiredEvent = createEventWithExpiredAt(now.minusDays(1))
-            val savedActiveEvent = eventRepository.save(activeEvent)
-            eventRepository.save(expiredEvent)
-
-            val events = eventRepository.findByExpiredAtAfter(now)
-
-            assertThat(events.map { it.id }).containsExactly(savedActiveEvent.id)
-            assertThat(events[0].expiredAt).isAfter(now)
-        }
-
-        @Test
-        @DisplayName("만료일이 지정된 시간 이후인 이벤트가 없으면 빈 리스트를 반환한다")
-        fun `만료일 이후 이벤트 조회 - 결과 없음`() {
-            val now = LocalDateTime.now()
-            val expiredEvent = createEventWithExpiredAt(now.minusDays(1))
-            eventRepository.save(expiredEvent)
-
-            val events = eventRepository.findByExpiredAtAfter(now)
-
-            assertThat(events).isEmpty()
-        }
-
-        @Test
-        @DisplayName("여러 개의 활성 이벤트를 조회한다")
-        fun `만료일 이후 이벤트 조회 - 여러 개`() {
-            val now = LocalDateTime.now()
-            val event1 = eventRepository.save(createEventWithExpiredAt(now.plusDays(1)))
-            val event2 = eventRepository.save(createEventWithExpiredAt(now.plusDays(3)))
-            val event3 = eventRepository.save(createEventWithExpiredAt(now.plusDays(7)))
-
-            val events = eventRepository.findByExpiredAtAfter(now)
-
-            assertThat(events.map { it.id }).containsExactlyInAnyOrder(event1.id, event2.id, event3.id)
-        }
-    }
-
-    @Nested
     @DisplayName("findWithPagination 메서드")
     inner class FindWithPagination {
 

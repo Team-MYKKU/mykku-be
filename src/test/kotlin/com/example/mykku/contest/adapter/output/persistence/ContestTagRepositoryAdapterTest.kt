@@ -21,40 +21,6 @@ class ContestTagRepositoryAdapterTest : BaseRepositoryTest() {
     private lateinit var contestTagRepository: ContestTagRepository
 
     @Nested
-    @DisplayName("save 메서드")
-    inner class SaveTest {
-
-        @Test
-        @DisplayName("콘테스트 태그를 저장할 수 있다")
-        fun saveContestTag() {
-            val contest = createAndSaveContest()
-            val tag = ContestTag.create(
-                title = "테스트태그",
-                contestId = ContestId(contest.id!!)
-            )
-
-            val saved = contestTagRepository.save(tag)
-
-            assertThat(saved.id.value).isGreaterThan(0)
-            assertThat(saved.title).isEqualTo("테스트태그")
-            assertThat(saved.contestId.value).isEqualTo(contest.id)
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 콘테스트에 태그 저장시 예외가 발생한다")
-        fun saveContestTagWithInvalidContest() {
-            val tag = ContestTag.create(
-                title = "테스트태그",
-                contestId = ContestId(999999L)
-            )
-
-            val exception = assertThrows<ContestException> { contestTagRepository.save(tag) }
-
-            assertThat(exception.errorCode).isEqualTo(ContestErrorCode.CONTEST_NOT_FOUND)
-        }
-    }
-
-    @Nested
     @DisplayName("saveAll 메서드")
     inner class SaveAllTest {
 

@@ -4,7 +4,6 @@ import com.example.mykku.event.application.dto.CreateEventResult
 import com.example.mykku.event.application.dto.EventDetailResult
 import com.example.mykku.event.application.dto.EventImageResult
 import com.example.mykku.event.application.dto.EventListResult
-import com.example.mykku.event.application.dto.EventPreviewResult
 import com.example.mykku.event.application.dto.EventWinnerAnnouncementResult
 import com.example.mykku.event.application.dto.MyParticipatedEventResult
 import com.example.mykku.event.application.dto.PagedEventsResult
@@ -131,22 +130,6 @@ data class EventDetailResponse(
                 images = result.images.map { EventImageResponse.from(it) },
                 createdAt = result.createdAt,
                 isWinner = result.isWinner
-            )
-        }
-    }
-}
-
-data class EventPreviewResponse(
-    val id: Long,
-    val thumbnailUrl: String,
-    val images: List<String>
-) {
-    companion object {
-        fun from(result: EventPreviewResult): EventPreviewResponse {
-            return EventPreviewResponse(
-                id = result.id,
-                thumbnailUrl = result.thumbnailUrl,
-                images = result.images
             )
         }
     }

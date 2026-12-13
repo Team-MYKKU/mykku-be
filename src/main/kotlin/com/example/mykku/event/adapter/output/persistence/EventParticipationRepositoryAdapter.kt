@@ -33,34 +33,10 @@ class EventParticipationRepositoryAdapter(
         return eventParticipationJpaRepository.save(entity).toDomain()
     }
 
-    override fun findByEventId(eventId: EventId, pageable: Pageable): Page<EventParticipation> {
-        val eventJpaEntity = eventJpaRepository.findById(eventId.value)
-            .orElseThrow { EventException.eventNotFound() }
-        return eventParticipationJpaRepository.findByEvent(eventJpaEntity, pageable)
-            .map { it.toDomain() }
-    }
-
     override fun findEventsByMemberId(memberId: Long, pageable: Pageable): Page<Event> {
         val memberJpaEntity = memberJpaRepository.findById(memberId)
             .orElseThrow { MemberException.memberNotFound() }
         return eventParticipationJpaRepository.findEventsByMember(memberJpaEntity, pageable)
-            .map { it.toDomain() }
-    }
-
-    override fun findByMemberIdAndEventIds(memberId: Long, eventIds: List<EventId>): List<EventParticipation> {
-        if (eventIds.isEmpty()) {
-            return emptyList()
-        }
-
-        val memberJpaEntity = memberJpaRepository.findById(memberId).orElse(null)
-            ?: return emptyList()
-
-        val eventEntities = eventJpaRepository.findAllById(eventIds.map { it.value })
-        if (eventEntities.isEmpty()) {
-            return emptyList()
-        }
-
-        return eventParticipationJpaRepository.findByMemberAndEventIn(memberJpaEntity, eventEntities)
             .map { it.toDomain() }
     }
 
@@ -83,20 +59,6 @@ class EventParticipationRepositoryAdapter(
         if (ids.isEmpty()) return
         eventParticipationJpaRepository.deleteAllByIdIn(ids.map { it.value })
         eventParticipationJpaRepository.flush()
-    }
-
-    override fun existsByMemberIdAndEventId(memberId: Long, eventId: EventId): Boolean {
-        val memberJpaEntity = memberJpaRepository.findById(memberId).orElse(null)
-            ?: return false
-        val eventJpaEntity = eventJpaRepository.findById(eventId.value).orElse(null)
-            ?: return false
-        return eventParticipationJpaRepository.existsByMemberAndEvent(memberJpaEntity, eventJpaEntity)
-    }
-
-    override fun countByEventId(eventId: EventId): Long {
-        val eventJpaEntity = eventJpaRepository.findById(eventId.value).orElse(null)
-            ?: return 0L
-        return eventParticipationJpaRepository.countByEvent(eventJpaEntity)
     }
 
     override fun countByEventIds(eventIds: List<EventId>): Map<Long, Int> {
