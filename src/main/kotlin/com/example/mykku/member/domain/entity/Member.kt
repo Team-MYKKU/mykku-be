@@ -7,18 +7,39 @@ import java.time.LocalDateTime
 
 class Member private constructor(
     val id: MemberPk,
-    var memberId: String?,
-    var nickname: String?,
-    var roleId: Long?,
-    var profileImage: String,
+    memberId: String?,
+    nickname: String?,
+    roleId: Long?,
+    profileImage: String,
     val provider: SocialProvider?,
     val socialId: String?,
     val email: String,
-    var password: String?,
-    var emailVerified: Boolean,
+    password: String?,
+    emailVerified: Boolean,
     val createdAt: LocalDateTime,
-    var updatedAt: LocalDateTime
+    updatedAt: LocalDateTime
 ) {
+    var memberId: String? = memberId
+        private set
+
+    var nickname: String? = nickname
+        private set
+
+    var roleId: Long? = roleId
+        private set
+
+    var profileImage: String = profileImage
+        private set
+
+    var password: String? = password
+        private set
+
+    var emailVerified: Boolean = emailVerified
+        private set
+
+    var updatedAt: LocalDateTime = updatedAt
+        private set
+
     val isProfileComplete: Boolean
         get() = isProfileComplete(memberId, nickname)
 

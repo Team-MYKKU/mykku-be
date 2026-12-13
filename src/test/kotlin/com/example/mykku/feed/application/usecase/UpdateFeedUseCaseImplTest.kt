@@ -86,7 +86,7 @@ class UpdateFeedUseCaseImplTest {
     @Test
     @DisplayName("작성자가 아니면 FEED_FORBIDDEN_ACCESS이고 태그·이미지 변경, 이미지 업로드, 피드 저장을 하지 않는다")
     fun `작성자가 아니면 FD201이고 아무것도 바꾸지 않는다`() {
-        val command = command(OTHER_PK, deleteImageIds = listOf(IMAGE_ID), newImages = listOf(newImage()))
+        val command = command(deleteImageIds = listOf(IMAGE_ID), newImages = listOf(newImage()))
 
         val exception = assertThrows<FeedException> { useCase.execute(command, member(OTHER_PK)) }
 
@@ -109,19 +109,17 @@ class UpdateFeedUseCaseImplTest {
         whenever(feedRepository.update(any())).thenAnswer { it.getArgument<Feed>(0) }
         whenever(boardRepository.findById(BoardId(BOARD_ID))).thenReturn(board())
 
-        useCase.execute(command(OWNER_PK, requested, newImages = emptyList(), tags = null), member(OWNER_PK))
+        useCase.execute(command(requested, newImages = emptyList(), tags = null), member(OWNER_PK))
 
         verify(feedImageRepository).deleteAllByIds(listOf(3L, 1L, 2L))
     }
 
     private fun command(
-        memberPk: Long,
         deleteImageIds: List<Long>,
         newImages: List<MultipartFile>,
         tags: List<String>? = listOf("새태그")
     ) = UpdateFeedCommand(
         feedId = FEED_ID,
-        memberId = memberPk,
         title = "새 제목",
         content = "새 내용",
         tags = tags,

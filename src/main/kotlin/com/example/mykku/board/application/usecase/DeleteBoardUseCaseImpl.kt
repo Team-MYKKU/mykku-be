@@ -1,5 +1,6 @@
 package com.example.mykku.board.application.usecase
 
+import com.example.mykku.board.application.dto.BoardFeedDisposition
 import com.example.mykku.board.application.dto.DeleteBoardCommand
 import com.example.mykku.board.application.port.input.DeleteBoardUseCase
 import com.example.mykku.board.application.port.output.BoardRepository
@@ -19,13 +20,13 @@ class DeleteBoardUseCaseImpl(
 ) : DeleteBoardUseCase {
 
     @Transactional(readOnly = true)
-    override fun validate(command: DeleteBoardCommand) {
+    override fun validate(command: DeleteBoardCommand): BoardFeedDisposition {
         findBoard(command.boardId)
-        if (command.feedCount == 0) return
-        when (command.feedAction) {
+        if (command.feedCount == 0) return BoardFeedDisposition.None
+        return when (command.feedAction) {
             null -> throw BoardException.boardHasFeeds()
-            BoardFeedAction.MOVE -> validateMoveTarget(command.boardId, command.targetBoardId)
-            BoardFeedAction.DELETE -> Unit
+            BoardFeedAction.MOVE -> BoardFeedDisposition.Move(validateMoveTarget(command.boardId, command.targetBoardId))
+            BoardFeedAction.DELETE -> BoardFeedDisposition.Delete
         }
     }
 
@@ -42,10 +43,11 @@ class DeleteBoardUseCaseImpl(
             ?: throw BoardException.boardNotFound()
     }
 
-    private fun validateMoveTarget(boardId: Long, targetBoardId: Long?) {
+    private fun validateMoveTarget(boardId: Long, targetBoardId: Long?): Long {
         if (targetBoardId == null) throw BoardException.moveTargetBoardNotFound()
         if (targetBoardId == boardId) throw BoardException.moveTargetSameBoard()
         if (!boardRepository.existsById(BoardId.of(targetBoardId))) throw BoardException.moveTargetBoardNotFound()
+        return targetBoardId
     }
 
     companion object {

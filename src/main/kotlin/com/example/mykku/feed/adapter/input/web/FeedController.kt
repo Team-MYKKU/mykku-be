@@ -58,7 +58,6 @@ class FeedController(
             title = request.title,
             content = request.content,
             boardId = request.boardId,
-            memberId = member.id.value,
             images = request.images,
             tags = request.tags
         )
@@ -144,7 +143,7 @@ class FeedController(
         @PathVariable feedId: Long,
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<Unit>> {
-        val command = DeleteFeedCommand(feedId = feedId, memberId = member.id.value)
+        val command = DeleteFeedCommand(feedId = feedId)
         deleteFeedUseCase.execute(command, member)
 
         return ResponseEntity.ok(
@@ -166,7 +165,6 @@ class FeedController(
 
         val command = UpdateFeedCommand(
             feedId = feedId,
-            memberId = member.id.value,
             title = request.title,
             content = request.content,
             tags = request.tags,
