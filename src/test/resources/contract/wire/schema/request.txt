@@ -40,7 +40,8 @@ singleMode (생성자 밖 프로퍼티: 검증 전용)
   @AssertTrue(message="지울 글 ID 목록(feedIds)과 조건(createdBefore·keyword) 중 하나만 보내야 합니다")
 
 ## PUT /admin/api/v1/boards/{boardId}/pinned-feed body:json valid
-feedId kotlin=feedId type=Long? default=null jackson-required=false
+expectedPinnedFeedId (생성자 밖 프로퍼티: setter type=Long)
+feedId (생성자 밖 프로퍼티: setter type=Long)
   @NotNull(message="feedId는 필수입니다")
 
 ## POST /admin/api/v1/contests consumes=multipart/form-data model:form valid
