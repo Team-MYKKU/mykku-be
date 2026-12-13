@@ -20,6 +20,7 @@ import com.example.mykku.like.adapter.output.persistence.entity.LikeFeedJpaEntit
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import io.restassured.RestAssured
+import io.restassured.http.ContentType
 import io.restassured.response.ValidatableResponse
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.contains
@@ -130,6 +131,21 @@ class BoardPinnedFeedControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("차단 필터를 적용하지 않는다 - 작성자가 나를 차단했거나 제목·본문에 내 차단 키워드가 있어도 고정 글로는 받는다")
+    fun `작성자가 나를 차단했거나 차단 키워드가 있어도 고정 글은 받는다`() {
+        pinFeed(board, pinned)
+        memberBlockJpaRepository.save(MemberBlockJpaEntity(blocker = author, blocked = viewer))
+        val auth = createAuthHeaders(viewer.id)
+        requestPinned(board.id!!, auth).statusCode(200).body("data.feeds.id", contains(pinned.id!!.toInt()))
+
+        memberBlockJpaRepository.deleteAll()
+        registerBlockedKeyword("공지")
+
+        requestFeeds(board.id!!, auth).statusCode(200).body("data.feeds.id", contains(otherFeedIdOf(board)))
+        requestPinned(board.id!!, auth).statusCode(200).body("data.feeds.id", contains(pinned.id!!.toInt()))
+    }
+
+    @Test
     @DisplayName("없는 게시판은 글 목록과 같은 404 BO001이다")
     fun `없는 게시판은 404 BO001`() {
         requestPinned(999999L).statusCode(404).body("code", equalTo(BoardErrorCode.BOARD_NOT_FOUND.code))
@@ -167,6 +183,13 @@ class BoardPinnedFeedControllerTest : BaseControllerTest() {
             )
         )
         contestTagJpaRepository.save(ContestTagJpaEntity(title = title, contest = contest))
+    }
+
+    private fun registerBlockedKeyword(keyword: String) {
+        RestAssured.given().headers(createAuthHeaders(viewer.id)).contentType(ContentType.JSON)
+            .body(mapOf("keyword" to keyword))
+            .`when`().post("/api/v1/blocks/keywords")
+            .then().statusCode(201)
     }
 
     private fun pinFeed(target: BoardJpaEntity, feed: FeedJpaEntity) {

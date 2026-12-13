@@ -1,10 +1,14 @@
 package com.example.mykku.admin.adapter.input.web
 
+import ch.qos.logback.classic.Level
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.admin.dto.board.BoardOrderRequest
 import com.example.mykku.admin.exception.AdminErrorCode
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
+import com.example.mykku.board.application.usecase.ReorderBoardsUseCaseImpl
 import com.example.mykku.board.exception.BoardOrderMismatchException
 import com.example.mykku.common.exception.CommonErrorCode
+import com.example.mykku.util.LogCapture
 import io.restassured.RestAssured
 import io.restassured.builder.MultiPartSpecBuilder
 import io.restassured.http.ContentType
@@ -78,12 +82,26 @@ class AdminBoardOrderApiControllerTest : BaseControllerTest() {
     fun `순서 저장 - boardIds 없음과 null 원소는 400 C101`() {
         reorder("{}").statusCode(400)
             .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
-            .body("message", equalTo("boardIds는 필수입니다"))
+            .body("message", equalTo(BoardOrderRequest.BOARD_IDS_REQUIRED_MESSAGE))
         reorder("""{"boardIds":[${third.id},null,${first.id},${second.id}]}""").statusCode(400)
             .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
-            .body("message", equalTo("boardIds에 빈 값(null)이 있습니다"))
+            .body("message", equalTo(BoardOrderRequest.BOARD_IDS_NULL_MESSAGE))
 
         assertThat(appBoardIds()).containsExactly(first.id, second.id, third.id)
+    }
+
+    @Test
+    @DisplayName("저장에 성공하면 커밋 뒤 INFO 로그에 보낸 순서를 남기고, 400으로 막힌 요청은 로그를 남기지 않는다")
+    fun `순서 저장 - 성공만 INFO 로그를 남긴다`() {
+        val requested = listOf(third.id!!, first.id!!, second.id!!)
+
+        val messages = LogCapture(ReorderBoardsUseCaseImpl::class.java).use { logs ->
+            reorder("""{"boardIds":[${third.id},${first.id}]}""").statusCode(400)
+            reorder("""{"boardIds":[${requested.joinToString(",")}]}""").statusCode(200)
+            logs.messages(Level.INFO)
+        }
+
+        assertThat(messages).containsExactly("admin reorder boards boardIds=$requested")
     }
 
     @Test

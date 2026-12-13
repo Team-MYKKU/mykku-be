@@ -1,9 +1,13 @@
 package com.example.mykku.admin.adapter.input.web
 
+import ch.qos.logback.classic.Level
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.admin.config.AdminOfficialAccountProperties
+import com.example.mykku.admin.dto.feed.OfficialFeedLimits
+import com.example.mykku.admin.dto.feed.OfficialFeedUpdateRequest
 import com.example.mykku.admin.exception.AdminErrorCode
 import com.example.mykku.admin.exception.OfficialAccountProblem
+import com.example.mykku.admin.service.AdminOfficialFeedService
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.board.exception.BoardErrorCode
 import com.example.mykku.common.exception.CommonErrorCode
@@ -12,9 +16,12 @@ import com.example.mykku.contest.adapter.output.persistence.entity.ContestTagJpa
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestJpaRepository
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestTagJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.FeedTagJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.entity.FeedTagJpaEntity
 import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.util.LogCapture
 import com.example.mykku.util.MultipartParts
 import io.restassured.RestAssured
 import io.restassured.builder.MultiPartSpecBuilder
@@ -38,6 +45,9 @@ class AdminOfficialFeedApiControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var feedJpaRepository: FeedJpaRepository
+
+    @Autowired
+    private lateinit var feedTagJpaRepository: FeedTagJpaRepository
 
     @Autowired
     private lateinit var contestJpaRepository: ContestJpaRepository
@@ -97,13 +107,19 @@ class AdminOfficialFeedApiControllerTest : BaseControllerTest() {
         val tooLong = "가".repeat(1001)
         val eightTags = (1..8).joinToString(",") { "\"태그$it\"" }
 
-        create(board.id!!, """{"title":" ","content":"본문"}""").statusCode(400).body("message", equalTo("제목은 필수입니다"))
-        create(board.id!!, """{"title":"제목","content":"$tooLong"}""").statusCode(400)
-            .body("message", equalTo("내용은 1000자 이하여야 합니다"))
-        create(board.id!!, """{"title":"제목","content":"본문","tags":[$eightTags]}""").statusCode(400)
-            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code)).body("message", equalTo("태그는 7개 이하여야 합니다"))
-        create(board.id!!, """{"title":"제목","content":"본문","tags":["공지",null]}""").statusCode(400)
-            .body("message", equalTo("tags에 빈 값(null)이 있습니다"))
+        assertInvalid(create(board.id!!, """{"title":" ","content":"본문"}"""), OfficialFeedLimits.TITLE_REQUIRED_MESSAGE)
+        assertInvalid(
+            create(board.id!!, """{"title":"제목","content":"$tooLong"}"""),
+            OfficialFeedLimits.CONTENT_SIZE_MESSAGE
+        )
+        assertInvalid(
+            create(board.id!!, """{"title":"제목","content":"본문","tags":[$eightTags]}"""),
+            OfficialFeedLimits.TAG_COUNT_MESSAGE
+        )
+        assertInvalid(
+            create(board.id!!, """{"title":"제목","content":"본문","tags":["공지",null]}"""),
+            OfficialFeedLimits.TAG_NULL_MESSAGE
+        )
         create(board.id!!, """{"title":"제목","content":"본문"}""", 11).statusCode(400)
             .body("code", equalTo(FeedErrorCode.FEED_IMAGE_LIMIT_EXCEEDED.code))
 
@@ -144,11 +160,13 @@ class AdminOfficialFeedApiControllerTest : BaseControllerTest() {
         officialAccountProperties.memberId = " "
         try {
             assertOfficialProblem(OfficialAccountProblem.NOT_CONFIGURED)
-            update(feed.id!!, """{"title":"새 제목"}""").statusCode(400)
+            update(feed.id!!, """{"title":"새 제목"}""", 1).statusCode(400)
+                .body("code", equalTo(AdminErrorCode.INVALID_REQUEST.code))
                 .body("message", equalTo(OfficialAccountProblem.NOT_CONFIGURED.message))
         } finally {
             officialAccountProperties.memberId = configured
         }
+        assertThat(testImageUploadService.uploadedUrls).isEmpty()
     }
 
     @Test
@@ -187,9 +205,7 @@ class AdminOfficialFeedApiControllerTest : BaseControllerTest() {
         val feed = saveFeed(saveOfficialMember())
 
         update(999999L, """{"title":"새 제목"}""").statusCode(404).body("code", equalTo(FeedErrorCode.FEED_NOT_FOUND.code))
-        update(feed.id!!, """{"title":" "}""").statusCode(400)
-            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
-            .body("message", equalTo("제목과 내용은 보낼 때 비워 둘 수 없습니다"))
+        assertInvalid(update(feed.id!!, """{"title":" "}"""), OfficialFeedUpdateRequest.BLANK_TEXT_MESSAGE)
     }
 
     @Test
@@ -216,6 +232,63 @@ class AdminOfficialFeedApiControllerTest : BaseControllerTest() {
             .then().statusCode(401).body("code", equalTo(AdminErrorCode.UNAUTHORIZED.code))
         multipart(null, """{"title":"제목"}""", 0).patch("/admin/api/v1/feeds/${feed.id}")
             .then().statusCode(401).body("code", equalTo(AdminErrorCode.UNAUTHORIZED.code))
+    }
+
+    @Test
+    @DisplayName("수정 - 제목만 보내면 본문·태그·이미지는 그대로 두고 제목만 바꾼다(앱 수정 규칙)")
+    fun `수정 - 보내지 않은 항목은 그대로다`() {
+        val feed = saveFeed(saveOfficialMember())
+        val imageUrls = createAndSaveFeedImages(feed, "a.jpg", "b.jpg")
+        listOf("공지", "안내").forEach { feedTagJpaRepository.save(FeedTagJpaEntity(feed = feed, title = it)) }
+
+        update(feed.id!!, """{"title":"새 제목"}""").statusCode(200)
+            .body("data.title", equalTo("새 제목"))
+            .body("data.content", equalTo("원래 본문"))
+            .body("data.tags.title", contains("공지", "안내"))
+            .body("data.images.url", contains(*imageUrls.toTypedArray()))
+
+        val stored = feedJpaRepository.findById(feed.id!!).get()
+        assertThat(stored.content).isEqualTo("원래 본문")
+        assertThat(feedTagJpaRepository.findByFeedOrderByIdAsc(stored).map { it.title }).containsExactly("공지", "안내")
+    }
+
+    @Test
+    @DisplayName("수정 - 작성자가 탈퇴한 글(작성자 없음)도 공식 계정 글이 아니라 403 FD201이고 이미지를 올리지 않는다")
+    fun `수정 - 탈퇴 회원 글은 403`() {
+        saveOfficialMember()
+        val leaver = createAndSaveMember(memberId = "leaver", email = "leaver@example.com", socialId = "leaver")
+        val feed = saveFeed(leaver)
+        withdraw(leaver)
+
+        update(feed.id!!, """{"title":"바꾼 제목"}""", 1).statusCode(403)
+            .body("code", equalTo(FeedErrorCode.FEED_FORBIDDEN_ACCESS.code))
+
+        assertThat(testImageUploadService.uploadedUrls).isEmpty()
+    }
+
+    @Test
+    @DisplayName("작성·수정에 성공하면 INFO 로그에 글 ID·게시판 ID·공식 계정 회원 PK를 남긴다")
+    fun `작성·수정 로그`() {
+        val official = saveOfficialMember()
+        var feedId = 0L
+
+        val messages = LogCapture(AdminOfficialFeedService::class.java).use { logs ->
+            feedId = create(board.id!!, """{"title":"공지","content":"본문"}""").statusCode(200)
+                .extract().jsonPath().getLong("data.id")
+            update(feedId, """{"title":"새 공지"}""").statusCode(200)
+            logs.messages(Level.INFO)
+        }
+
+        assertThat(messages).containsExactly(
+            "admin create official feed id=$feedId, boardId=${board.id}, memberPk=${official.id}",
+            "admin update official feed id=$feedId, memberPk=${official.id}"
+        )
+    }
+
+    private fun assertInvalid(response: ValidatableResponse, message: String) {
+        response.statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+            .body("message", equalTo(message))
     }
 
     private fun assertOfficialProblem(problem: OfficialAccountProblem) {

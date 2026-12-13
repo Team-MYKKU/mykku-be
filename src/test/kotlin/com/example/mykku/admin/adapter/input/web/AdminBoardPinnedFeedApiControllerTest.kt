@@ -1,6 +1,8 @@
 package com.example.mykku.admin.adapter.input.web
 
+import ch.qos.logback.classic.Level
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.admin.dto.board.PinFeedRequest
 import com.example.mykku.admin.exception.AdminErrorCode
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.board.exception.BoardErrorCode
@@ -8,12 +10,16 @@ import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.feed.application.dto.GetAdminBoardFeedQuery
+import com.example.mykku.feed.application.dto.PinBoardFeedCommand
 import com.example.mykku.feed.application.dto.ListAdminBoardFeedsQuery
 import com.example.mykku.feed.application.port.input.GetAdminBoardFeedUseCase
 import com.example.mykku.feed.application.port.input.ListAdminBoardFeedsUseCase
+import com.example.mykku.feed.application.port.input.PinBoardFeedUseCase
+import com.example.mykku.feed.application.usecase.PinBoardFeedUseCaseImpl
 import com.example.mykku.feed.domain.vo.BoardFeedFilter
 import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.feed.exception.FeedsNotInBoardException
+import com.example.mykku.util.LogCapture
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import io.restassured.response.ValidatableResponse
@@ -27,6 +33,8 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.data.domain.PageRequest
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.support.TransactionTemplate
 
 @DisplayName("어드민 게시판 고정 글 지정·해제 API 통합 테스트")
 class AdminBoardPinnedFeedApiControllerTest : BaseControllerTest() {
@@ -39,6 +47,12 @@ class AdminBoardPinnedFeedApiControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var getAdminBoardFeedUseCase: GetAdminBoardFeedUseCase
+
+    @Autowired
+    private lateinit var pinBoardFeedUseCase: PinBoardFeedUseCase
+
+    @Autowired
+    private lateinit var transactionManager: PlatformTransactionManager
 
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
@@ -94,7 +108,7 @@ class AdminBoardPinnedFeedApiControllerTest : BaseControllerTest() {
         pin(999999L, first.id!!).statusCode(404).body("code", equalTo(BoardErrorCode.BOARD_NOT_FOUND.code))
         request("{}").put(path(board.id!!)).then().statusCode(400)
             .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
-            .body("message", equalTo("feedId는 필수입니다"))
+            .body("message", equalTo(PinFeedRequest.FEED_ID_REQUIRED_MESSAGE))
 
         assertThat(pinnedFeedIdOf(board)).isNull()
     }
@@ -109,6 +123,27 @@ class AdminBoardPinnedFeedApiControllerTest : BaseControllerTest() {
 
         unpin(board.id!!).statusCode(200)
         unpin(999999L).statusCode(404).body("code", equalTo(BoardErrorCode.BOARD_NOT_FOUND.code))
+    }
+
+    @Test
+    @DisplayName("지정·교체·해제는 커밋 뒤 INFO 로그에 게시판 ID·글 ID·앞 고정 글 ID를 남기고, 되돌린 지정은 로그를 남기지 않는다")
+    fun `지정·해제 로그는 커밋 뒤에만 남긴다`() {
+        val messages = LogCapture(PinBoardFeedUseCaseImpl::class.java).use { logs ->
+            TransactionTemplate(transactionManager).executeWithoutResult { status ->
+                pinBoardFeedUseCase.pin(PinBoardFeedCommand(board.id!!, second.id!!))
+                status.setRollbackOnly()
+            }
+            pin(board.id!!, first.id!!).statusCode(200)
+            pin(board.id!!, second.id!!).statusCode(200)
+            unpin(board.id!!).statusCode(200)
+            logs.messages(Level.INFO)
+        }
+
+        assertThat(messages).containsExactly(
+            "admin pin feed boardId=${board.id}, feedId=${first.id}, previousFeedId=null",
+            "admin pin feed boardId=${board.id}, feedId=${second.id}, previousFeedId=${first.id}",
+            "admin unpin feed boardId=${board.id}, previousFeedId=${second.id}"
+        )
     }
 
     @Test
