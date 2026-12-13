@@ -44,8 +44,8 @@ class PinBoardFeedUseCaseImpl(
     private fun lockBoard(boardId: Long, expected: ExpectedPinnedFeed): Board {
         val board = boardRepository.findByIdForUpdate(BoardId.of(boardId)) ?: throw BoardException.boardNotFound()
         val shownFeedId = pinnedFeedReader.read(board)?.id?.value
-        if (!expected.allows(shownFeedId)) throw PinnedFeedChangedException(boardId, board.pinnedFeedId)
-        return board
+        if (expected.allows(shownFeedId)) return board
+        throw PinnedFeedChangedException(boardId, expected, shownFeedId, board.pinnedFeedId)
     }
 
     companion object {

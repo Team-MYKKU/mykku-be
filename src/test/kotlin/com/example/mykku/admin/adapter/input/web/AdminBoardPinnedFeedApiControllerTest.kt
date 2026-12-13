@@ -4,6 +4,7 @@ import ch.qos.logback.classic.Level
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.admin.dto.board.PinFeedRequest
 import com.example.mykku.admin.exception.AdminErrorCode
+import com.example.mykku.admin.exception.AdminExceptionHandler
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.board.exception.BoardErrorCode
 import com.example.mykku.common.exception.CommonErrorCode
@@ -163,8 +164,14 @@ class AdminBoardPinnedFeedApiControllerTest : BaseControllerTest() {
         val elsewhere = saveFeed(otherBoard, "남의 글")
         jdbcTemplate.update("UPDATE board SET pinned_feed_id = ? WHERE id = ?", elsewhere.id, board.id)
 
-        unpinExpecting(board.id!!, elsewhere.id!!).statusCode(409)
-            .body("code", equalTo(CommonErrorCode.RESOURCE_LOCK_CONFLICT.code))
+        val warnings = LogCapture(AdminExceptionHandler::class.java).use { logs ->
+            unpinExpecting(board.id!!, elsewhere.id!!).statusCode(409)
+                .body("code", equalTo(CommonErrorCode.RESOURCE_LOCK_CONFLICT.code))
+            logs.messages(Level.WARN)
+        }
+        assertThat(warnings.single()).endsWith(
+            "boardId=${board.id}, expected=Exactly(feedId=${elsewhere.id}), shown=null, stored=${elsewhere.id}"
+        )
         assertThat(pinnedFeedIdOf(board)).isEqualTo(elsewhere.id)
 
         pinExpecting(board.id!!, first.id!!, expected = "null").statusCode(200)
