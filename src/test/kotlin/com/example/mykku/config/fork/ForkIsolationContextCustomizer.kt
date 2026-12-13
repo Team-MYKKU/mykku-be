@@ -27,7 +27,6 @@ object ForkIsolationContextCustomizer : ContextCustomizer {
         }
         val fork = TestFork.acquire(context.environment)
         context.environment.propertySources.addFirst(MapPropertySource(PROPERTY_SOURCE_NAME, propertiesOf(fork)))
-        context.addBeanFactoryPostProcessor(ForkRedisDatabase(context.environment, fork.slot))
     }
 
     private fun propertiesOf(fork: ForkDatabase): Map<String, Any> = mapOf(

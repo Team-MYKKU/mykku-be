@@ -5,6 +5,8 @@ import org.redisson.api.RedissonClient
 import org.redisson.config.Config
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import java.time.Duration
@@ -16,6 +18,7 @@ import java.time.Duration
  * 기본값이 있는 인자 때문에 생성자가 둘이라 @Autowired로 주입 생성자를 고른다.
  */
 @Configuration
+@EnableConfigurationProperties(RedisOptionalProperties::class)
 class RedisConfig @Autowired constructor(
     @Value("\${spring.data.redis.host}")
     private val host: String,
@@ -26,17 +29,7 @@ class RedisConfig @Autowired constructor(
     @Value("\${spring.data.redis.ssl.enabled}")
     private val enabled: Boolean,
 
-    @Value("\${spring.data.redis.username:}")
-    private val username: String? = null,
-
-    @Value("\${spring.data.redis.password:}")
-    private val password: String? = null,
-
-    @Value("\${spring.data.redis.database:#{null}}")
-    private val database: Int? = null,
-
-    @Value("\${spring.data.redis.timeout:#{null}}")
-    private val timeout: Duration? = null,
+    private val optional: RedisOptionalProperties = RedisOptionalProperties(),
 ) {
 
     @Bean
@@ -45,10 +38,10 @@ class RedisConfig @Autowired constructor(
     internal fun config(): Config {
         val config = Config()
         val server = config.useSingleServer().setAddress(buildAddress())
-        username?.takeIf { it.isNotEmpty() }?.let { server.setUsername(it) }
-        password?.takeIf { it.isNotEmpty() }?.let { server.setPassword(it) }
-        database?.let { server.setDatabase(it) }
-        timeout?.let { server.setTimeout(Math.toIntExact(it.toMillis())) }
+        optional.username?.takeIf { it.isNotEmpty() }?.let { server.setUsername(it) }
+        optional.password?.takeIf { it.isNotEmpty() }?.let { server.setPassword(it) }
+        optional.database?.let { server.setDatabase(it) }
+        optional.timeout?.let { server.setTimeout(Math.toIntExact(it.toMillis())) }
         return config
     }
 
@@ -57,3 +50,14 @@ class RedisConfig @Autowired constructor(
         return "$protocol://${host}:${port}"
     }
 }
+
+/**
+ * spring.data.redis의 선택 값. @Value와 달리 바인딩은 SpEL(#{...})을 평가하지 않아 비밀번호를 글자 그대로 받는다.
+ */
+@ConfigurationProperties("spring.data.redis")
+data class RedisOptionalProperties(
+    val username: String? = null,
+    val password: String? = null,
+    val database: Int? = null,
+    val timeout: Duration? = null,
+)

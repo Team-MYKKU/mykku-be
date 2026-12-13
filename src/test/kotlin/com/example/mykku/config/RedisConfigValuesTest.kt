@@ -15,17 +15,18 @@ class RedisConfigValuesTest : BaseRepositoryTest() {
 
     @Test
     fun `host·port·ssl만 있으면 redis 주소에 DB 0, 인증 없음, 기본 코덱과 timeout을 쓴다`() {
+        val ssl = environment.getRequiredProperty("spring.data.redis.ssl.enabled", Boolean::class.java)
         val client = RedisConfig(
             environment.getRequiredProperty("spring.data.redis.host"),
             environment.getRequiredProperty("spring.data.redis.port"),
-            false
+            ssl
         ).redissonClient()
         try {
             val server = client.config.useSingleServer()
             val host = environment.getRequiredProperty("spring.data.redis.host")
             val port = environment.getRequiredProperty("spring.data.redis.port")
 
-            assertThat(server.address).isEqualTo("redis://$host:$port")
+            assertThat(server.address).isEqualTo("${if (ssl) "rediss" else "redis"}://$host:$port")
             assertThat(server.database).isZero()
             assertThat(server.username).isNull()
             assertThat(server.password).isNull()
