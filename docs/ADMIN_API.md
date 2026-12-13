@@ -26,6 +26,7 @@
 - ID가 빠지거나, 같은 ID가 두 번 있거나, 없는 게시판 ID가 섞이면 400 C101 `게시판 순서에는 지금 있는 게시판 ID를 빠짐없이 한 번씩만 보내야 합니다`이고 아무것도 바꾸지 않는다. 화면을 연 뒤 게시판이 추가·삭제되면 이렇게 실패하니 새로고침한 뒤 다시 저장한다.
 - `boardIds`가 없으면 400 C101 `boardIds는 필수입니다`, 원소에 `null`이 있으면 400 C101 `boardIds에 빈 값(null)이 있습니다`다.
 - 저장하면 서버 INFO 로그 `admin reorder boards boardIds=[...]`를 남긴다.
+- 순서는 `display_order`만 바꾸는 UPDATE로 저장하므로, 같은 때 들어온 게시판 이름·로고 수정과 서로 덮어쓰지 않는다. 화면을 연 뒤 지워진 게시판은 위의 400으로 막히고, 검사를 지난 뒤 지워졌다면 그 게시판만 빼고 저장된다.
 
 ## 공식 계정 글 작성·수정
 
@@ -61,7 +62,8 @@
 - 다른 게시판의 글이면 400 `{"code":"C101","message":"이 게시판의 글만 고정할 수 있습니다","invalidFeedIds":[123]}`이고 앞 고정은 그대로다. 없는 글은 404 FD001, 없는 게시판은 404 BO001, `feedId`가 없으면 400 C101 `feedId는 필수입니다`다.
 - 해제는 `DELETE`다. 200이고 `message`는 `고정 글이 해제되었습니다`, `data`는 `null`이다. 고정 글이 없어도 200이고, 없는 게시판은 404 BO001이다.
 - 고정 글을 지우면(앱 삭제·어드민 단건·일괄 삭제·게시판 글째 삭제) 고정도 함께 풀린다. 게시판을 지우며 글을 옮기면 원래 게시판의 고정은 풀리고, 받는 게시판의 고정은 그대로다.
-- 서버 INFO 로그 `admin pin feed boardId={게시판 ID}, feedId={글 ID}, previousFeedId={앞 고정 글 ID 또는 null}`·`admin unpin feed boardId={게시판 ID}, previousFeedId={...}`를 남긴다.
+- 서버 INFO 로그 `admin pin feed boardId={게시판 ID}, feedId={글 ID}, previousFeedId={앞 고정 글 ID 또는 null}`·`admin unpin feed boardId={게시판 ID}, previousFeedId={...}`를 커밋 뒤에 남긴다.
+- 고정하려는 글이 같은 순간에 지워지면 드물게 409(C302 또는 C301)가 온다. 글은 지워지고 고정은 남지 않으니 새로고침해서 확인한다.
 
 ## 응답 관례 (현행)
 
