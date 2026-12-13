@@ -38,20 +38,7 @@ data class AdminNoticeSummaryResult(
     val isPinned: Boolean,
     val publishedAt: LocalDateTime?,
     val createdAt: LocalDateTime
-) {
-    companion object {
-        fun from(notice: Notice): AdminNoticeSummaryResult {
-            return AdminNoticeSummaryResult(
-                id = notice.id.value,
-                title = notice.title,
-                status = notice.status,
-                isPinned = notice.isPinned,
-                publishedAt = notice.publishedAt,
-                createdAt = notice.createdAt
-            )
-        }
-    }
-}
+)
 
 data class AdminNoticePageResult(
     val content: List<AdminNoticeSummaryResult>,
