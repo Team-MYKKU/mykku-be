@@ -3,7 +3,7 @@ package com.example.mykku.dailymessage.application.usecase
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
-import com.example.mykku.dailymessage.application.dto.CreateCommentCommand
+import com.example.mykku.dailymessage.application.dto.CreateDailyMessageCommentCommand
 import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
 import com.example.mykku.dailymessage.application.port.output.DailyMessageRepository
 import com.example.mykku.dailymessage.domain.entity.DailyMessage
@@ -30,7 +30,7 @@ import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
 @DisplayName("하루덕담 댓글 작성 활동 이벤트 발행 단위 테스트")
-class CreateCommentActivityPublishTest {
+class CreateDailyMessageCommentActivityPublishTest {
 
     @Mock
     private lateinit var dailyMessageRepository: DailyMessageRepository
@@ -48,7 +48,7 @@ class CreateCommentActivityPublishTest {
     private lateinit var memberRepository: MemberRepository
 
     @InjectMocks
-    private lateinit var useCase: CreateCommentUseCaseImpl
+    private lateinit var useCase: CreateDailyMessageCommentUseCaseImpl
 
     @Test
     @DisplayName("하루덕담 댓글을 작성하면 COMMENT_CREATE 이벤트를 발행한다")
@@ -58,7 +58,7 @@ class CreateCommentActivityPublishTest {
         whenever(dailyMessageCommentRepository.save(any())).thenReturn(stubSavedComment())
 
         useCase.execute(
-            CreateCommentCommand(
+            CreateDailyMessageCommentCommand(
                 dailyMessageId = 3L,
                 memberId = 1L,
                 content = "댓글",
@@ -79,7 +79,7 @@ class CreateCommentActivityPublishTest {
         ).thenReturn(stubComment(id = 7L, parentCommentId = null))
         whenever(dailyMessageCommentRepository.save(any())).thenReturn(stubComment(id = 9L, parentCommentId = 7L))
 
-        useCase.execute(CreateCommentCommand(dailyMessageId = 3L, memberId = 1L, content = "답글", parentCommentId = 7L))
+        useCase.execute(CreateDailyMessageCommentCommand(dailyMessageId = 3L, memberId = 1L, content = "답글", parentCommentId = 7L))
 
         verify(activityEventPublisher, times(1)).publish(ActivityEvent(1L, ActivityType.COMMENT_CREATE))
         verifyNoMoreInteractions(activityEventPublisher)

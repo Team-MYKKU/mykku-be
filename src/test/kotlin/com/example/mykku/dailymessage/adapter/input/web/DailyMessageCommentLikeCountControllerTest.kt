@@ -132,7 +132,7 @@ class DailyMessageCommentLikeCountControllerTest : BaseControllerTest() {
     private fun requestUpdate(commentId: Long, member: MemberJpaEntity): ValidatableResponse = RestAssured.given()
         .headers(createAuthHeaders(member.id))
         .contentType(ContentType.JSON)
-        .body(UpdateCommentRequest(content = UPDATED_CONTENT))
+        .body(UpdateDailyMessageCommentRequest(content = UPDATED_CONTENT))
         .`when`()
         .put("/api/v1/daily-messages/comments/{commentId}", commentId)
         .then()

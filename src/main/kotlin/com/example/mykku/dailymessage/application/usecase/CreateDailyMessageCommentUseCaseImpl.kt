@@ -4,8 +4,8 @@ import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
 import com.example.mykku.comment.application.dto.CommentResult
-import com.example.mykku.dailymessage.application.dto.CreateCommentCommand
-import com.example.mykku.dailymessage.application.port.input.CreateCommentUseCase
+import com.example.mykku.dailymessage.application.dto.CreateDailyMessageCommentCommand
+import com.example.mykku.dailymessage.application.port.input.CreateDailyMessageCommentUseCase
 import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
 import com.example.mykku.dailymessage.application.port.output.DailyMessageRepository
 import com.example.mykku.dailymessage.domain.entity.DailyMessageComment
@@ -20,15 +20,15 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 @Transactional
-class CreateCommentUseCaseImpl(
+class CreateDailyMessageCommentUseCaseImpl(
     private val dailyMessageRepository: DailyMessageRepository,
     private val dailyMessageCommentRepository: DailyMessageCommentRepository,
     private val activityEventPublisher: ActivityEventPublisher,
     private val dailyMessageCommentResultReader: DailyMessageCommentResultReader,
     private val memberRepository: MemberRepository
-) : CreateCommentUseCase {
+) : CreateDailyMessageCommentUseCase {
 
-    override fun execute(command: CreateCommentCommand): CommentResult {
+    override fun execute(command: CreateDailyMessageCommentCommand): CommentResult {
         validateProfileCompleted(command.memberId)
         validateDailyMessageExists(command.dailyMessageId)
         validateParentCommentExists(command)
@@ -51,7 +51,7 @@ class CreateCommentUseCaseImpl(
             ?: throw DailyMessageException.dailyMessageNotFound()
     }
 
-    private fun validateParentCommentExists(command: CreateCommentCommand) {
+    private fun validateParentCommentExists(command: CreateDailyMessageCommentCommand) {
         val parentCommentId = command.parentCommentId ?: return
 
         val parentComment = dailyMessageCommentRepository.findByIdAndDailyMessageId(
@@ -64,7 +64,7 @@ class CreateCommentUseCaseImpl(
         }
     }
 
-    private fun newComment(command: CreateCommentCommand): DailyMessageComment {
+    private fun newComment(command: CreateDailyMessageCommentCommand): DailyMessageComment {
         return DailyMessageComment.create(
             dailyMessageId = command.dailyMessageId,
             memberId = command.memberId,

@@ -69,7 +69,7 @@ class DailyMessageCommentBlockFilterResponseControllerTest : BaseControllerTest(
     fun `updateComment - 현재 동작 - 차단 관계가 있는 작성자의 덕담 댓글 수정 응답 본문 바이트`() {
         val response = request()
             .contentType(ContentType.JSON)
-            .body(UpdateCommentRequest(content = "수정한 덕담 댓글"))
+            .body(UpdateDailyMessageCommentRequest(content = "수정한 덕담 댓글"))
             .put("/api/v1/daily-messages/comments/{commentId}", myComment.id)
 
         assertBody(
@@ -86,7 +86,7 @@ class DailyMessageCommentBlockFilterResponseControllerTest : BaseControllerTest(
     fun `createComment - 현재 동작 - 차단 관계가 있는 작성자의 덕담 댓글 작성 응답 본문 바이트`() {
         val response = request()
             .contentType(ContentType.JSON)
-            .body(CreateCommentRequest(content = "새 덕담 댓글"))
+            .body(CreateDailyMessageCommentRequest(content = "새 덕담 댓글"))
             .post("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessage.id)
 
         assertBody(

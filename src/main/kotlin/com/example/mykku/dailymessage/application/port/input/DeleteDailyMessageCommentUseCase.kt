@@ -1,5 +1,5 @@
 package com.example.mykku.dailymessage.application.port.input
 
-interface DeleteCommentUseCase {
+interface DeleteDailyMessageCommentUseCase {
     fun execute(commentId: Long, memberId: Long)
 }
