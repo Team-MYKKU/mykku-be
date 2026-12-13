@@ -214,7 +214,7 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
       val content: String,
       val authorId: String,
       val createdAt: LocalDateTime
-  ) : BaseEntity() {
+  ) : BaseJpaEntity() {
       fun toDomain(): Feed = Feed(
           id = FeedId(id),
           title = title,
