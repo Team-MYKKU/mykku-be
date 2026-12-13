@@ -17,6 +17,52 @@
 - 부여할 때마다 서버 INFO 로그 `admin assign role roleId={칭호 ID}, memberPk={회원 PK}, acquired={true|false}`를 남긴다. `acquired=false`는 이미 가진 칭호라 새로 만들지 않았다는 뜻이다.
 - 이 API를 부르는 어드민 화면은 없고, 부여를 되돌리는 API도 없다.
 
+## 게시판 순서 — `PUT /admin/api/v1/boards/order`
+
+앱 게시판 목록(`GET /api/v1/boards`)과 어드민 게시판 목록 화면은 표시 순서(`board.display_order`) 오름차순이고, 표시 순서가 같으면 게시판 ID 오름차순이다. 새 게시판은 그때의 가장 큰 표시 순서 + 1(맨 뒤)을 받는다.
+
+- 요청은 JSON `{"boardIds": [3, 1, 2]}`이다. 지금 있는 게시판 ID를 빠짐없이, 한 번씩, 보일 순서대로 보낸다. 한 트랜잭션에서 보낸 순서대로 1부터 다시 매긴다.
+- 성공하면 200이고 `message`는 `게시판 순서가 저장되었습니다`, `data.boards`는 저장한 순서의 게시판 목록(`id`·`title`·`logo`)이다.
+- ID가 빠지거나, 같은 ID가 두 번 있거나, 없는 게시판 ID가 섞이면 400 C101 `게시판 순서에는 지금 있는 게시판 ID를 빠짐없이 한 번씩만 보내야 합니다`이고 아무것도 바꾸지 않는다. 화면을 연 뒤 게시판이 추가·삭제되면 이렇게 실패하니 새로고침한 뒤 다시 저장한다.
+- `boardIds`가 없으면 400 C101 `boardIds는 필수입니다`, 원소에 `null`이 있으면 400 C101 `boardIds에 빈 값(null)이 있습니다`다.
+- 저장하면 서버 INFO 로그 `admin reorder boards boardIds=[...]`를 남긴다.
+
+## 공식 계정 글 작성·수정
+
+어드민은 회원 계정이 아니라서, 어드민이 쓰는 글은 설정 `admin.official-account.member-id`(회원 아이디 문자열, 앱 응답과 어드민 회원 화면에 보이는 아이디)로 정한 공식 계정 회원의 글로 저장된다.
+
+- 요청마다 그 아이디로 회원을 찾는다. 설정이 비어 있으면 400 AD101 `공식 계정 아이디(admin.official-account.member-id)가 설정되지 않았습니다`, 그 아이디의 회원이 없으면 400 AD101 `설정한 공식 계정 아이디의 회원을 찾을 수 없습니다`, 닉네임이 없어 프로필이 미완성이면 400 AD101 `공식 계정 회원의 프로필(닉네임)이 아직 완성되지 않았습니다`다. 셋 다 이미지를 올리기 전에 막는다.
+- 공식 계정이 아이디를 바꾸면 설정도 함께 바꿔야 한다. 바꾸기 전까지는 위 '회원 없음'으로 막히고, 그사이 다른 회원이 그 아이디를 가져가면 그 회원의 글로 저장된다.
+
+### 작성 — `POST /admin/api/v1/boards/{boardId}/feeds`
+
+- 앱 글 작성(`POST /api/v1/feeds`)과 같은 multipart다. `request` 파트(JSON)는 `title`(필수, 255자 이하)·`content`(필수, 1000자 이하)·`tags`(7개 이하, 앞뒤 공백을 지우고 중복을 합친다)이고, `images` 파트는 0~10장이다. 게시판은 경로의 `{boardId}`다.
+- 성공하면 200이고 `message`는 `공식 계정 글이 작성되었습니다`, `data`는 앱 글 작성 응답과 같은 모양이다.
+- 태그가 진행 중인 콘테스트의 태그와 맞아도 콘테스트 참여 기록을 만들지 않는다(공식 계정은 수상 후보가 되지 않는다). 태그는 그대로 저장하고, 활동 이벤트(글 작성)는 앱 작성과 같이 발행한다.
+- 없는 게시판은 404 BO001, 이미지가 11장 이상이면 400 FD102, 검증 실패는 400 C101(`제목은 필수입니다` 등)이다.
+- 서버 INFO 로그 `admin create official feed id={글 ID}, boardId={게시판 ID}, memberPk={공식 계정 회원 PK}`를 남긴다.
+
+### 수정 — `PATCH /admin/api/v1/feeds/{feedId}`
+
+- 앱 글 수정(`PATCH /api/v1/feeds/{feedId}`)과 같은 multipart다. `request` 파트(JSON)는 `title`·`content`·`tags`·`deleteImageIds`이고 모두 생략할 수 있으며, `images` 파트는 더할 새 이미지다.
+  - 보내지 않은 항목은 그대로 둔다. `tags`를 보내면 그 목록으로 통째로 바꾼다.
+  - `deleteImageIds`는 이 글의 이미지 ID이고, 지우고 남는 이미지와 새 이미지를 합쳐 10장 이하여야 한다(넘으면 400 FD102, 이 글의 이미지가 아닌 ID는 400 FD103).
+  - `title`·`content`를 보낼 때 빈 값이면 400 C101 `제목과 내용은 보낼 때 비워 둘 수 없습니다`다.
+- 작성자가 지금 설정한 공식 계정인 글만 고칠 수 있다. 다른 회원의 글(탈퇴 회원 글 포함)은 이미지를 올리기 전에 403 FD201로 막는다. 없는 글은 404 FD001이다.
+- 성공하면 200이고 `message`는 `공식 계정 글이 수정되었습니다`, `data`는 앱 글 수정 응답과 같은 모양이다.
+- 서버 INFO 로그 `admin update official feed id={글 ID}, memberPk={공식 계정 회원 PK}`를 남긴다.
+- 삭제는 다른 글과 같이 `DELETE /admin/api/v1/feeds/{feedId}`다.
+
+## 고정 글 — `PUT·DELETE /admin/api/v1/boards/{boardId}/pinned-feed`
+
+게시판마다 고정 글은 최대 1개다(`board.pinned_feed_id`). 그 게시판의 아무 글이나 고정할 수 있고, 앱은 `GET /api/v1/boards/{boardId}/feeds/pinned`(REST Docs)로 받는다. 고정 글도 앱 글 목록·인기 글·상세에는 원래 자리에 그대로 나온다.
+
+- 지정은 `PUT`에 JSON `{"feedId": 123}`이다. 성공하면 200이고 `message`는 `고정 글이 지정되었습니다`, `data`는 `{"boardId": ..., "feedId": ...}`다. 이미 고정 글이 있으면 바꾼다.
+- 다른 게시판의 글이면 400 `{"code":"C101","message":"이 게시판의 글만 고정할 수 있습니다","invalidFeedIds":[123]}`이고 앞 고정은 그대로다. 없는 글은 404 FD001, 없는 게시판은 404 BO001, `feedId`가 없으면 400 C101 `feedId는 필수입니다`다.
+- 해제는 `DELETE`다. 200이고 `message`는 `고정 글이 해제되었습니다`, `data`는 `null`이다. 고정 글이 없어도 200이고, 없는 게시판은 404 BO001이다.
+- 고정 글을 지우면(앱 삭제·어드민 단건·일괄 삭제·게시판 글째 삭제) 고정도 함께 풀린다. 게시판을 지우며 글을 옮기면 원래 게시판의 고정은 풀리고, 받는 게시판의 고정은 그대로다.
+- 서버 INFO 로그 `admin pin feed boardId={게시판 ID}, feedId={글 ID}, previousFeedId={앞 고정 글 ID 또는 null}`·`admin unpin feed boardId={게시판 ID}, previousFeedId={...}`를 남긴다.
+
 ## 응답 관례 (현행)
 
 어드민 API는 엔드포인트마다 생성 상태 코드, 데이터 없는 응답의 `data` 값, 수상자 지정 메서드가 다르다. 아래 표가 지금 동작이다. 성공 응답 본문은 모두 `{"message": ..., "data": ...}` 모양이다.
@@ -34,12 +80,13 @@
 | `POST /admin/api/v1/contests` | 200 | 공모전이 성공적으로 생성되었습니다. |
 | `POST /admin/api/v1/events` | 200 | 이벤트가 성공적으로 생성되었습니다. |
 | `POST /admin/api/v1/fannotes` | 200 | 팬노트가 생성되었습니다 |
+| `POST /admin/api/v1/boards/{boardId}/feeds` | 200 | 공식 계정 글이 작성되었습니다 |
 
 데일리 메시지 생성 응답의 `data`는 `id`·`title`·`content`·`date`·`createdAt` 순서이고, `createdAt`은 저장한 행의 생성 시각이다.
 
 ### 삭제
 
-DELETE 메서드로 지우는 아래 9개 API는 모두 200이다. 칭호 삭제만 `data`가 빈 객체 `{}`이고 나머지는 `null`이다. 앱 API 문서(`/docs/index.html` 개요)는 반환할 데이터가 없는 API의 `data`를 `{}`로 정했지만, 어드민 DELETE는 칭호 삭제를 빼고 `null`이다.
+DELETE 메서드로 지우는 아래 10개 API는 모두 200이다. 칭호 삭제만 `data`가 빈 객체 `{}`이고 나머지는 `null`이다. 앱 API 문서(`/docs/index.html` 개요)는 반환할 데이터가 없는 API의 `data`를 `{}`로 정했지만, 어드민 DELETE는 칭호 삭제를 빼고 `null`이다.
 
 | 엔드포인트 | `data` | `message` |
 |------------|--------|-----------|
@@ -52,6 +99,7 @@ DELETE 메서드로 지우는 아래 9개 API는 모두 200이다. 칭호 삭제
 | `DELETE /admin/api/v1/feeds/{feedId}` | `null` | 게시글이 삭제되었습니다 |
 | `DELETE /admin/api/v1/feed-comments/{commentId}` | `null` | 댓글이 삭제되었습니다 |
 | `DELETE /admin/api/v1/daily-message-comments/{commentId}` | `null` | 하루 덕담 댓글이 삭제되었습니다 |
+| `DELETE /admin/api/v1/boards/{boardId}/pinned-feed` | `null` | 고정 글이 해제되었습니다 |
 
 게시판 글 일괄 삭제(`POST /admin/api/v1/boards/{boardId}/feeds/bulk-delete`)는 DELETE 메서드가 아니고, 200에 지운 수·남은 수(`deletedCount`·`remainingCount`)를 `data`로 준다.
 
