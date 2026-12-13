@@ -35,17 +35,22 @@ class MemberArgumentResolverTokenFailureTest : BaseControllerTest() {
 
     @ParameterizedTest(name = "{0}")
     @EnumSource(TokenCase::class)
-    @DisplayName("필수 인증 - 401 AU201이고 SQL이 0번이다")
-    fun `필수 인증은 401 AU201이고 SQL이 0번이다`(case: TokenCase) {
+    @DisplayName("필수 인증 - 401 AU201이고 SQL이 0번이며 DB 커넥션도 얻지 않는다")
+    fun `필수 인증은 401 AU201이고 SQL이 0번이며 DB 커넥션도 얻지 않는다`(case: TokenCase) {
         val member = createAndSaveMember(memberId = "requiredfail", email = "requiredfail@example.com")
         val authorization = case.authorization(jwtTestTokens, member.id)
 
         lateinit var response: ExtractableResponse<Response>
-        val statements = statistics.statements { response = get("/api/v1/members/me", authorization) }
+        var statements = 0L
+        // 커넥션을 얻으면 DB 장애나 풀 고갈 때 401이 아니라 500이 된다. 트랜잭션만 열어도 여기서 잡힌다
+        val connections = statistics.connections {
+            statements = statistics.statements { response = get("/api/v1/members/me", authorization) }
+        }
 
         assertThat(response.statusCode()).isEqualTo(401)
         assertThat(response.path<String>("code")).isEqualTo(AuthErrorCode.UNAUTHORIZED.code)
         assertThat(statements).isZero()
+        assertThat(connections).isZero()
     }
 
     @ParameterizedTest(name = "{0}")

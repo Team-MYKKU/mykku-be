@@ -53,7 +53,8 @@ class VerificationCodeKeyFormatControllerTest : BaseControllerTest() {
         val sent = recordingEmailSender.sentCodes.last { it.to == email && it.purpose == purpose }
         val bucket = redissonClient.getBucket<String>(literalKey(purpose))
         assertThat(bucket.get()).isEqualTo(sent.code)
-        assertThat(bucket.remainTimeToLive()).isBetween(1L, Duration.ofMinutes(3).toMillis())
+        // 하한은 3분보다 짧은 TTL을 잡되 느린 실행에도 흔들리지 않을 만큼 둔다
+        assertThat(bucket.remainTimeToLive()).isBetween(Duration.ofMinutes(2).toMillis(), Duration.ofMinutes(3).toMillis())
         assertThat(redissonClient.keys.getKeysByPattern("email:verification:*").toList())
             .containsExactly(literalKey(purpose))
     }
