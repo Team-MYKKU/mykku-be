@@ -3,6 +3,7 @@ package com.example.mykku.admin.adapter.input.web
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.admin.dto.dailymessage.DailyMessageCreateRequest
 import com.example.mykku.admin.exception.AdminErrorCode
+import com.example.mykku.admin.service.AdminDailyMessageService
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageJpaRepository
@@ -16,13 +17,20 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
+import java.time.Duration
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 @DisplayName("AdminDailyMessageApiController 통합 테스트")
 class AdminDailyMessageApiControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var dailyMessageJpaRepository: DailyMessageJpaRepository
+
+    @Autowired
+    private lateinit var adminDailyMessageService: AdminDailyMessageService
 
     private lateinit var adminSessionId: String
 
@@ -66,6 +74,54 @@ class AdminDailyMessageApiControllerTest : BaseControllerTest() {
             .body("data", notNullValue())
             .body("data.title", equalTo("오늘의 메시지"))
             .body("data.content", equalTo("오늘도 덕질 파이팅!"))
+    }
+
+    @Test
+    @DisplayName("데일리 메시지 생성 - 응답 본문은 필드 순서까지 그대로이고 createdAt은 저장된 생성 시각이다")
+    fun `create - 응답 본문 바이트`() {
+        val request = DailyMessageCreateRequest(
+            title = "오늘의 메시지",
+            content = "오늘도 덕질 파이팅!",
+            date = LocalDate.of(2025, 1, 22)
+        )
+
+        val body = RestAssured.given()
+            .sessionId(adminSessionId)
+            .contentType(ContentType.JSON)
+            .body(request)
+            .`when`()
+            .post("/admin/api/v1/dailymessages")
+            .then()
+            .statusCode(200)
+            .extract().asString()
+
+        // createdAt은 저장 전 메모리 값(나노초)이 그대로 나가고, DB는 마이크로초로 반올림해 저장한다
+        val saved = dailyMessageJpaRepository.findAll().single()
+        val createdAt = Regex(""""createdAt":"([^"]+)"""").find(body)!!.groupValues[1]
+        assertThat(body.replace(createdAt, "<createdAt>")).isEqualTo(
+            """{"message":"데일리 메시지가 생성되었습니다","data":{"id":${saved.id},"title":"오늘의 메시지",""" +
+                """"content":"오늘도 덕질 파이팅!","date":"2025-01-22","createdAt":"<createdAt>"}}"""
+        )
+        assertThat(Duration.between(LocalDateTime.parse(createdAt), saved.createdAt).abs())
+            .isLessThanOrEqualTo(Duration.ofNanos(500))
+    }
+
+    @Test
+    @DisplayName("데일리 메시지 목록 - 항목마다 저장된 값과 생성 시각을 그대로 준다")
+    fun `findAll - 저장된 값 그대로`() {
+        val older = createDailyMessage(title = "첫째", content = "내용1", date = LocalDate.of(2025, 1, 1))
+        val newer = createDailyMessage(title = "둘째", content = "내용2", date = LocalDate.of(2025, 1, 2))
+
+        val page = adminDailyMessageService.findAll(PageRequest.of(0, 20, Sort.by(Sort.Direction.ASC, "id")))
+
+        val expected = listOf(older, newer).map { saved ->
+            dailyMessageJpaRepository.findById(saved.id!!).get().let {
+                listOf(it.id, it.title, it.content, it.date, it.createdAt)
+            }
+        }
+        assertThat(page.content.map { listOf(it.id, it.title, it.content, it.date, it.createdAt) })
+            .isEqualTo(expected)
+        assertThat(page.totalElements).isEqualTo(2)
     }
 
     @Test
