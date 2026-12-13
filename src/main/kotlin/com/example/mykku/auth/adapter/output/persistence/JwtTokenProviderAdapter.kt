@@ -88,11 +88,6 @@ class JwtTokenProviderAdapter(
         return claims.subject.toLong()
     }
 
-    override fun getEmailFromToken(token: String): String {
-        val claims = parseToken(token)
-        return claims.get("email", String::class.java)
-    }
-
     override fun isAccessToken(token: String): Boolean {
         return hasTokenType(token, ACCESS_TOKEN_TYPE)
     }

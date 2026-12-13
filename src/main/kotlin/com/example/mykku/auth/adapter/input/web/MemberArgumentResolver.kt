@@ -1,9 +1,8 @@
 package com.example.mykku.auth.adapter.input.web
 
-import com.example.mykku.auth.adapter.output.persistence.JwtTokenProviderAdapter
+import com.example.mykku.auth.application.port.input.AuthenticateMemberUseCase
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.auth.exception.AuthException
-import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
 import com.example.mykku.member.domain.entity.Member
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.core.MethodParameter
@@ -15,8 +14,7 @@ import org.springframework.web.method.support.ModelAndViewContainer
 
 @Component
 class MemberArgumentResolver(
-    private val jwtTokenProvider: JwtTokenProviderAdapter,
-    private val memberJpaRepository: MemberJpaRepository
+    private val authenticateMemberUseCase: AuthenticateMemberUseCase
 ) : HandlerMethodArgumentResolver {
 
     companion object {
@@ -41,16 +39,8 @@ class MemberArgumentResolver(
         val token = extractToken(request)
             ?: return handleNullableParameter(parameter)
 
-        if (!jwtTokenProvider.validateToken(token) || !jwtTokenProvider.isAccessToken(token)) {
-            return handleNullableParameter(parameter)
-        }
-
-        val memberId = jwtTokenProvider.getMemberIdFromToken(token)
-
-        val memberJpaEntity = memberJpaRepository.findById(memberId).orElse(null)
-            ?: return handleNullableParameter(parameter)
-
-        return memberJpaEntity.toDomain()
+        return authenticateMemberUseCase.authenticate(token)
+            ?: handleNullableParameter(parameter)
     }
 
     private fun handleNullableParameter(parameter: MethodParameter): Any? {
