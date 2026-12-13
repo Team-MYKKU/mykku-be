@@ -33,7 +33,11 @@ class BoardRepositoryAdapter(
     }
 
     override fun findAll(): List<Board> {
-        return boardJpaRepository.findAll(Sort.by(Sort.Direction.ASC, "id")).map { it.toDomain() }
+        return boardJpaRepository.findAll(DISPLAY_ORDER).map { it.toDomain() }
+    }
+
+    override fun maxDisplayOrder(): Int {
+        return boardJpaRepository.findMaxDisplayOrder() ?: 0
     }
 
     override fun delete(board: Board) {
@@ -42,5 +46,9 @@ class BoardRepositoryAdapter(
 
     override fun existsById(id: BoardId): Boolean {
         return boardJpaRepository.existsById(id.value)
+    }
+
+    private companion object {
+        val DISPLAY_ORDER: Sort = Sort.by(Sort.Order.asc("displayOrder"), Sort.Order.asc("id"))
     }
 }

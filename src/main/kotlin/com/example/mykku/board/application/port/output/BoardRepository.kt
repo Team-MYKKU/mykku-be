@@ -8,6 +8,7 @@ interface BoardRepository {
     fun findById(id: BoardId): Board?
     fun findByIds(ids: List<BoardId>): List<Board>
     fun findAll(): List<Board>
+    fun maxDisplayOrder(): Int
     fun delete(board: Board)
     fun existsById(id: BoardId): Boolean
 }

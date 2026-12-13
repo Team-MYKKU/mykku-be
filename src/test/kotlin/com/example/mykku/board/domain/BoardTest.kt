@@ -20,7 +20,8 @@ class BoardTest {
         fun `Board 생성 - 정상 케이스`() {
             val board = Board.create(
                 title = "테스트 게시판",
-                logo = "https://example.com/logo.png"
+                logo = "https://example.com/logo.png",
+                displayOrder = 1
             )
 
             assertThat(board.title).isEqualTo("테스트 게시판")
@@ -32,7 +33,8 @@ class BoardTest {
         fun `Board 생성 - id 초기값`() {
             val board = Board.create(
                 title = "테스트 게시판",
-                logo = "https://example.com/logo.png"
+                logo = "https://example.com/logo.png",
+                displayOrder = 1
             )
 
             assertThat(board.id).isEqualTo(BoardId(0L))
@@ -45,7 +47,8 @@ class BoardTest {
 
             val board = Board.create(
                 title = "테스트 게시판",
-                logo = "https://example.com/logo.png"
+                logo = "https://example.com/logo.png",
+                displayOrder = 1
             )
 
             val afterCreate = LocalDateTime.now()
@@ -59,10 +62,21 @@ class BoardTest {
         fun `Board 생성 - 시간 동일 검증`() {
             val board = Board.create(
                 title = "테스트 게시판",
-                logo = "https://example.com/logo.png"
+                logo = "https://example.com/logo.png",
+                displayOrder = 1
             )
 
             assertThat(board.createdAt).isEqualTo(board.updatedAt)
+        }
+
+        @Test
+        @DisplayName("생성할 때 받은 표시 순서를 그대로 갖고, placeAt으로 바꿀 수 있다")
+        fun `Board 생성 - 표시 순서`() {
+            val board = Board.create(title = "테스트 게시판", logo = "https://example.com/logo.png", displayOrder = 4)
+
+            board.placeAt(2)
+
+            assertThat(board.displayOrder).isEqualTo(2)
         }
     }
 

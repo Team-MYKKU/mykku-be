@@ -21,7 +21,10 @@ class BoardJpaEntity(
     var title: String,
 
     @Column(name = "logo")
-    var logo: String
+    var logo: String,
+
+    @Column(name = "display_order", nullable = false)
+    var displayOrder: Int = 0
 ) : BaseJpaEntity() {
 
     fun toDomain(): Board = Board.reconstitute(
@@ -29,19 +32,22 @@ class BoardJpaEntity(
         title = title,
         logo = logo,
         createdAt = createdAt,
-        updatedAt = updatedAt
+        updatedAt = updatedAt,
+        displayOrder = displayOrder
     )
 
     fun updateFromDomain(board: Board) {
         this.title = board.title
         this.logo = board.logo
+        this.displayOrder = board.displayOrder
     }
 
     companion object {
         fun fromDomain(board: Board): BoardJpaEntity = BoardJpaEntity(
             id = if (board.id.value == 0L) null else board.id.value,
             title = board.title,
-            logo = board.logo
+            logo = board.logo,
+            displayOrder = board.displayOrder
         )
     }
 }
