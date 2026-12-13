@@ -124,7 +124,7 @@ class AdminBoardOrderPinFormScreenTest : BaseAdminScreenTest() {
         assertThat(ready).contains("id=\"official-member-id\">$OFFICIAL_ID<", "id=\"official-nickname\">공식<")
             .contains("(회원 PK ${OfficialAccountFixture.MEMBER_PK})")
         assertOpen(ready)
-        assertThat(TEXTAREA.find(ready)!!.groupValues[1]).isEqualTo("\n")
+        assertThat(textareaOf(ready)).isEqualTo("\n")
     }
 
     @Test
@@ -164,7 +164,7 @@ class AdminBoardOrderPinFormScreenTest : BaseAdminScreenTest() {
 
         assertThat(html).contains("value=\"기존 공지\"", "id=\"existing-images\"", checkbox(imageIdOf(feed)))
             .doesNotContain("id=\"not-official-feed\"")
-        assertThat(TEXTAREA.find(html)!!.groupValues[1]).isEqualTo("\n\n첫 줄은 비었다 &lt;b&gt;")
+        assertThat(textareaOf(html)).isEqualTo("\n\n첫 줄은 비었다 &lt;b&gt;")
         assertOpen(html)
         assertThat(otherHtml).contains("id=\"not-official-feed\"")
         assertThat(FIELDSET.find(otherHtml)!!.value).contains("disabled=\"disabled\"", "data-blocked=\"true\"")
@@ -206,6 +206,8 @@ class AdminBoardOrderPinFormScreenTest : BaseAdminScreenTest() {
     }
 
     private fun detailPath(feed: FeedJpaEntity): String = "/admin/board/${board.id}/feeds/${feed.id}"
+
+    private fun textareaOf(html: String): String = TEXTAREA.find(html.replace("\r\n", "\n"))!!.groupValues[1]
 
     private companion object {
         const val OFFICIAL_ID = OfficialAccountFixture.MEMBER_ID
