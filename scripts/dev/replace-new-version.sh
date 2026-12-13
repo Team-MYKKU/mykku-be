@@ -6,7 +6,8 @@
 #   2. 실행 중이던 이미지(태그·ID), 그 컨테이너의 정상 여부, flyway_schema_history 상태를 기록한다
 #   3. 기존 컨테이너를 내리고 새 컨테이너를 올린다
 #   4. 컨테이너 안 liveness가 연속 2번 200이면 성공이다. 외부 HTTPS 결과는 경고로만 남긴다
-#   5. 실패(재시작 반복, 시간 초과, compose 오류)면 로그를 남긴다.
+#   5. 성공하면 지금·직전 이미지와 latest만 남기고 다른 sha 태그를 지운다
+#   6. 실패(재시작 반복, 시간 초과, compose 오류)면 로그를 남긴다.
 #      직전 컨테이너가 배포 전에 정상이었고 새 마이그레이션 기록이 없을 때만 직전 이미지로 되돌린다.
 #      되돌려도 exit 1로 끝낸다
 #
@@ -212,6 +213,19 @@ record_image_tag() {
     echo "Recorded IMAGE_TAG=$1 in $ENV_FILE"
 }
 
+# 지금 이미지와 직전 이미지만 남기고 다른 sha 태그를 지운다. latest는 사용처를 확인하기 전까지 남긴다.
+# 컨테이너가 쓰는 이미지는 rmi가 거부하므로 실패는 넘긴다
+remove_old_images() {
+    timeout 30 docker images "$IMAGE_REPO" --format '{{.Tag}}' 2>/dev/null | while read -r OLD_TAG; do
+        case "$OLD_TAG" in
+            ""|"<none>"|latest|"$IMAGE_TAG"|"$PREV_TAG") continue ;;
+        esac
+        echo "Removing old image ${IMAGE_REPO}:${OLD_TAG}"
+        timeout 60 docker rmi "${IMAGE_REPO}:${OLD_TAG}" >/dev/null 2>&1 || echo "  (지우지 못했다: ${OLD_TAG})"
+    done
+    return 0
+}
+
 record_history() {
     printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" >> "$DEPLOY_HISTORY_FILE" 2>/dev/null || true
 }
@@ -345,8 +359,9 @@ fi
 record_image_tag "$IMAGE_TAG"
 record_history "OK $IMAGE_TAG prev=${PREV_TAG:-none}"
 
-echo "Cleaning up old images..."
-docker image prune -f --filter "until=24h" || true
+echo "Cleaning up old images (keep ${IMAGE_TAG} ${PREV_TAG:-}, latest)..."
+remove_old_images
+timeout 120 docker image prune -f || true
 
 echo "=== Deployment Complete ==="
 echo "Container status:"
