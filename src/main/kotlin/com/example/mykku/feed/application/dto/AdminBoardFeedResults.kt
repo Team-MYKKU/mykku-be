@@ -99,6 +99,21 @@ data class AdminFeedImageResult(
     val url: String
 )
 
+data class AdminFeedEditBoard(
+    val id: Long,
+    val title: String
+)
+
+data class AdminFeedEditResult(
+    val id: Long,
+    val board: AdminFeedEditBoard,
+    val title: String,
+    val content: String,
+    val tags: List<String>,
+    val images: List<AdminFeedImageResult>,
+    val authorPk: Long?
+)
+
 data class AdminFeedDetailResult(
     val id: Long,
     val boardId: Long,

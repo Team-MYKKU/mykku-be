@@ -8,6 +8,7 @@ import com.example.mykku.common.util.PageableValidator
 import com.example.mykku.feed.application.dto.GetAdminBoardFeedQuery
 import com.example.mykku.feed.application.dto.ListAdminBoardFeedsQuery
 import com.example.mykku.feed.application.port.input.GetAdminBoardFeedUseCase
+import com.example.mykku.feed.application.port.input.GetAdminFeedEditFormUseCase
 import com.example.mykku.feed.application.port.input.ListAdminBoardFeedsUseCase
 import com.example.mykku.feed.domain.vo.BoardFeedFilter
 import org.springframework.format.annotation.DateTimeFormat
@@ -24,6 +25,7 @@ import java.time.LocalDateTime
 class AdminBoardFeedViewController(
     private val listAdminBoardFeedsUseCase: ListAdminBoardFeedsUseCase,
     private val getAdminBoardFeedUseCase: GetAdminBoardFeedUseCase,
+    private val getAdminFeedEditFormUseCase: GetAdminFeedEditFormUseCase,
     private val getBoardUseCase: GetBoardUseCase,
     private val adminOfficialAccount: AdminOfficialAccount
 ) {
@@ -69,9 +71,9 @@ class AdminBoardFeedViewController(
 
     @GetMapping("/{feedId}/edit")
     fun editFormPage(@PathVariable boardId: Long, @PathVariable feedId: Long, model: Model): String {
-        val feed = getAdminBoardFeedUseCase.execute(GetAdminBoardFeedQuery(boardId, feedId))
+        val feed = getAdminFeedEditFormUseCase.execute(GetAdminBoardFeedQuery(boardId, feedId))
         val officialAccount = adminOfficialAccount.status()
-        model.addAttribute("board", getBoardUseCase.getBoard(BoardId.of(boardId)))
+        model.addAttribute("board", feed.board)
         model.addAttribute("feed", feed)
         model.addAttribute("officialAccount", officialAccount)
         model.addAttribute("officialFeed", officialAccount.isAuthorOf(feed.authorPk))
