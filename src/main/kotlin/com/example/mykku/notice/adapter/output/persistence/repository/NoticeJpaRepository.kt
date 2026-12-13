@@ -1,6 +1,8 @@
 package com.example.mykku.notice.adapter.output.persistence.repository
 
 import com.example.mykku.notice.adapter.output.persistence.entity.NoticeJpaEntity
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
@@ -52,4 +54,20 @@ interface NoticeJpaRepository : JpaRepository<NoticeJpaEntity, Long> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("DELETE FROM NoticeJpaEntity n WHERE n.id = :id")
     fun deleteNotice(@Param("id") id: Long): Int
+
+    @Query(
+        value = "SELECT n FROM NoticeJpaEntity n ORDER BY n.id DESC",
+        countQuery = "SELECT COUNT(n) FROM NoticeJpaEntity n"
+    )
+    fun findAllForAdmin(pageable: Pageable): Page<NoticeJpaEntity>
+
+    @Query(
+        """
+        SELECT COUNT(n) FROM NoticeJpaEntity n
+        WHERE n.status = com.example.mykku.notice.domain.vo.NoticeStatus.PUBLISHED
+          AND n.publishedAt <= :now
+          AND n.isPinned = true
+        """
+    )
+    fun countVisiblePinned(@Param("now") now: LocalDateTime): Long
 }

@@ -5,6 +5,8 @@ import com.example.mykku.notice.adapter.output.persistence.repository.NoticeJpaR
 import com.example.mykku.notice.application.port.output.NoticeRepository
 import com.example.mykku.notice.domain.entity.Notice
 import com.example.mykku.notice.domain.vo.NoticeId
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Repository
 import java.time.LocalDateTime
 
@@ -41,5 +43,13 @@ class NoticeRepositoryAdapter(
 
     override fun deleteById(id: NoticeId): Int {
         return noticeJpaRepository.deleteNotice(id.value)
+    }
+
+    override fun findAllForAdmin(pageable: Pageable): Page<Notice> {
+        return noticeJpaRepository.findAllForAdmin(pageable).map { it.toDomain() }
+    }
+
+    override fun countVisiblePinned(now: LocalDateTime): Long {
+        return noticeJpaRepository.countVisiblePinned(now)
     }
 }

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.data.domain.PageRequest
 import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDateTime
 
@@ -219,8 +220,65 @@ class NoticeRepositoryAdapterTest : BaseRepositoryTest() {
         }
     }
 
+    @Nested
+    @DisplayName("findAllForAdmin")
+    inner class FindAllForAdmin {
+
+        @Test
+        @DisplayName("상태와 상관없이 id 내림차순(만든 순 최신)으로 나눠 주고, 전체 수·쪽 수·마지막 여부가 맞다")
+        fun `id 내림차순 페이지`() {
+            val notices = listOf(draft(title = "첫"), published("둘", T1), draft(title = "셋"))
+            val ids = notices.map { noticeRepository.save(it).id }
+            flushAndClear()
+
+            val first = noticeRepository.findAllForAdmin(PageRequest.of(0, 2))
+            val last = noticeRepository.findAllForAdmin(PageRequest.of(1, 2))
+
+            assertThat(first.content.map { it.id }).containsExactly(ids[2], ids[1])
+            assertThat(first.content.map { it.status }).containsExactly(NoticeStatus.DRAFT, NoticeStatus.PUBLISHED)
+            assertThat(listOf(first.totalElements, first.totalPages.toLong())).containsExactly(3L, 2L)
+            assertThat(first.isLast).isFalse()
+            assertThat(last.content.map { it.id }).containsExactly(ids[0])
+            assertThat(last.isLast).isTrue()
+        }
+
+        @Test
+        @DisplayName("공지가 없으면 빈 쪽이고 전체 수 0이다")
+        fun `빈 목록`() {
+            val page = noticeRepository.findAllForAdmin(PageRequest.of(0, 20))
+
+            assertThat(page.content).isEmpty()
+            assertThat(page.totalElements).isZero()
+        }
+    }
+
+    @Nested
+    @DisplayName("countVisiblePinned")
+    inner class CountVisiblePinned {
+
+        @Test
+        @DisplayName("게시 상태이고 게시 시각이 지금 이하(같은 순간 포함)인 고정 공지만 센다")
+        fun `보이는 고정 공지만 센다`() {
+            listOf(NOW, NOW.minusNanos(1_000)).forEach { noticeRepository.save(published("보임", it, pinned = true)) }
+            noticeRepository.save(published("1µs 뒤", NOW.plusNanos(1_000), pinned = true))
+            noticeRepository.save(published("고정 아님", NOW.minusDays(1), pinned = false))
+            val unpublished = noticeRepository.save(published("내린 고정", NOW.minusDays(1), pinned = true)).id
+            noticeRepository.unpublish(unpublished, NOW)
+            noticeRepository.save(draft(title = "비공개 고정", pinned = true))
+            flushAndClear()
+
+            assertThat(noticeRepository.countVisiblePinned(NOW)).isEqualTo(2)
+            assertThat(noticeRepository.countVisiblePinned(NOW.plusNanos(1_000))).isEqualTo(3)
+            assertThat(noticeRepository.countVisiblePinned(NOW.minusNanos(1_000))).isEqualTo(1)
+        }
+    }
+
     private fun draft(title: String = "공지", content: String = "본문", pinned: Boolean = false): Notice {
         return Notice.create(title, content, pinned, NoticeStatus.DRAFT, T1)
+    }
+
+    private fun published(title: String, publishedAt: LocalDateTime, pinned: Boolean = false): Notice {
+        return Notice.create(title, "본문", pinned, NoticeStatus.PUBLISHED, publishedAt)
     }
 
     private fun savePublished(publishedAt: LocalDateTime): NoticeId {
@@ -245,5 +303,6 @@ class NoticeRepositoryAdapterTest : BaseRepositoryTest() {
         val T1: LocalDateTime = LocalDateTime.of(2026, 12, 1, 10, 0, 0, 123_456_000)
         val T2: LocalDateTime = LocalDateTime.of(2026, 12, 2, 11, 30, 0, 654_321_000)
         val T3: LocalDateTime = LocalDateTime.of(2026, 12, 3, 9, 15, 0, 5_000)
+        val NOW: LocalDateTime = LocalDateTime.of(2026, 12, 13, 21, 0, 0, 500_000)
     }
 }

@@ -15,6 +15,10 @@ import com.example.mykku.event.exception.EventErrorCode
 import com.example.mykku.fannote.adapter.output.persistence.entity.FanNoteJpaEntity
 import com.example.mykku.fannote.adapter.output.persistence.repository.FanNoteJpaRepository
 import com.example.mykku.fannote.exception.FanNoteErrorCode
+import com.example.mykku.notice.adapter.output.persistence.entity.NoticeJpaEntity
+import com.example.mykku.notice.adapter.output.persistence.repository.NoticeJpaRepository
+import com.example.mykku.notice.domain.vo.NoticeStatus
+import com.example.mykku.notice.exception.NoticeErrorCode
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import org.hamcrest.Matchers.equalTo
@@ -39,6 +43,9 @@ class AdminEditViewNotFoundTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var dailyMessageJpaRepository: DailyMessageJpaRepository
+
+    @Autowired
+    private lateinit var noticeJpaRepository: NoticeJpaRepository
 
     private lateinit var adminSessionId: String
 
@@ -102,6 +109,18 @@ class AdminEditViewNotFoundTest : BaseControllerTest() {
         )
 
         assertNotFoundJson("/admin/dailymessage/$MISSING_ID/edit", DailyMessageErrorCode.DAILY_MESSAGE_NOT_FOUND)
+    }
+
+    @Test
+    @DisplayName("다른 공지사항이 있어도 없는 id의 공지사항 수정 화면은 404 JSON NT001이다")
+    fun `notice editPage - 없는 id면 404 NT001`() {
+        noticeJpaRepository.save(
+            NoticeJpaEntity(
+                title = "다른 공지", content = "내용", status = NoticeStatus.DRAFT, isPinned = false, publishedAt = null
+            )
+        )
+
+        assertNotFoundJson("/admin/notice/$MISSING_ID/edit", NoticeErrorCode.NOTICE_NOT_FOUND)
     }
 
     private fun saveOtherEvent() {
