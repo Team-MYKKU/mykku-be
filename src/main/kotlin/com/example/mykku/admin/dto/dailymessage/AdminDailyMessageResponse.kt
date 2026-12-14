@@ -12,13 +12,13 @@ data class AdminDailyMessageResponse(
     val createdAt: LocalDateTime
 ) {
     companion object {
-        fun from(result: DailyMessageSummaryResult, createdAt: LocalDateTime): AdminDailyMessageResponse {
+        fun from(result: DailyMessageSummaryResult): AdminDailyMessageResponse {
             return AdminDailyMessageResponse(
                 id = result.id,
                 title = result.title,
                 content = result.content,
                 date = result.date,
-                createdAt = createdAt
+                createdAt = result.createdAt
             )
         }
     }

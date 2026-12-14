@@ -88,69 +88,6 @@ class NotificationSettingTest {
     }
 
     @Nested
-    @DisplayName("enable 메서드")
-    inner class Enable {
-
-        @Test
-        @DisplayName("비활성화된 알림 설정을 활성화할 수 있다")
-        fun `활성화 - 정상 케이스`() {
-            val setting = NotificationSetting.create(
-                memberId = 1L,
-                notificationType = NotificationType.FEED_LIKE,
-                isEnabled = false
-            )
-            assertThat(setting.isEnabled).isFalse()
-
-            setting.enable()
-
-            assertThat(setting.isEnabled).isTrue()
-        }
-
-        @Test
-        @DisplayName("이미 활성화된 알림 설정을 다시 활성화해도 true 상태를 유지한다")
-        fun `활성화 - 중복 호출`() {
-            val setting = createNotificationSetting()
-            assertThat(setting.isEnabled).isTrue()
-
-            setting.enable()
-            setting.enable()
-
-            assertThat(setting.isEnabled).isTrue()
-        }
-    }
-
-    @Nested
-    @DisplayName("disable 메서드")
-    inner class Disable {
-
-        @Test
-        @DisplayName("활성화된 알림 설정을 비활성화할 수 있다")
-        fun `비활성화 - 정상 케이스`() {
-            val setting = createNotificationSetting()
-            assertThat(setting.isEnabled).isTrue()
-
-            setting.disable()
-
-            assertThat(setting.isEnabled).isFalse()
-        }
-
-        @Test
-        @DisplayName("이미 비활성화된 알림 설정을 다시 비활성화해도 false 상태를 유지한다")
-        fun `비활성화 - 중복 호출`() {
-            val setting = NotificationSetting.create(
-                memberId = 1L,
-                notificationType = NotificationType.FEED_LIKE,
-                isEnabled = false
-            )
-
-            setting.disable()
-            setting.disable()
-
-            assertThat(setting.isEnabled).isFalse()
-        }
-    }
-
-    @Nested
     @DisplayName("updateEnabled 메서드")
     inner class UpdateEnabled {
 
@@ -322,7 +259,7 @@ class NotificationSettingTest {
                 updatedAt = now
             )
 
-            setting.enable()
+            setting.updateEnabled(true)
 
             assertThat(setting.isEnabled).isTrue()
             assertThat(setting.id?.value).isEqualTo(1L)
@@ -341,7 +278,7 @@ class NotificationSettingTest {
                 updatedAt = now
             )
 
-            setting.disable()
+            setting.updateEnabled(false)
 
             assertThat(setting.isEnabled).isFalse()
         }

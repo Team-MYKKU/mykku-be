@@ -229,7 +229,7 @@ class FcmTokenControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("message", equalTo("FCM 토큰이 삭제되었습니다."))
 
-        assertThat(fcmTokenJpaRepository.existsByMemberIdAndDeviceId(member.id, "device_001")).isFalse()
+        assertThat(fcmTokenJpaRepository.findByMemberIdAndDeviceId(member.id, "device_001")).isEmpty()
     }
 
     @Test

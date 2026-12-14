@@ -6,7 +6,6 @@ import com.example.mykku.notification.adapter.output.persistence.repository.Noti
 import com.example.mykku.notification.application.port.output.NotificationRepository
 import com.example.mykku.notification.domain.entity.Notification
 import com.example.mykku.notification.domain.vo.NotificationId
-import com.example.mykku.notification.domain.vo.NotificationType
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Repository
@@ -55,44 +54,17 @@ class NotificationRepositoryAdapter(
             .map { it.toDomain() }
     }
 
-    override fun findAllByReceiverIdAndType(receiverId: Long, type: NotificationType, pageable: Pageable): Page<Notification> {
-        return notificationJpaRepository.findAllByReceiverIdAndType(receiverId, type, pageable)
-            .map { it.toDomain() }
-    }
-
-    override fun findAllByReceiverIdAndTypeIn(receiverId: Long, types: List<NotificationType>, pageable: Pageable): Page<Notification> {
-        return notificationJpaRepository.findAllByReceiverIdAndTypeIn(receiverId, types, pageable)
-            .map { it.toDomain() }
-    }
-
-    override fun findAllByReceiverIdAndIsReadAndTypeIn(receiverId: Long, isRead: Boolean, types: List<NotificationType>, pageable: Pageable): Page<Notification> {
-        return notificationJpaRepository.findAllByReceiverIdAndIsReadAndTypeIn(receiverId, isRead, types, pageable)
-            .map { it.toDomain() }
-    }
-
     override fun countByReceiverIdAndIsRead(receiverId: Long, isRead: Boolean): Long {
         return notificationJpaRepository.countByReceiverIdAndIsRead(receiverId, isRead)
-    }
-
-    override fun countByReceiverIdAndIsReadAndTypeIn(receiverId: Long, isRead: Boolean, types: List<NotificationType>): Long {
-        return notificationJpaRepository.countByReceiverIdAndIsReadAndTypeIn(receiverId, isRead, types)
     }
 
     override fun markAllAsReadByReceiverId(receiverId: Long): Int {
         return notificationJpaRepository.markAllAsReadByReceiverId(receiverId)
     }
 
-    override fun markAllAsReadByReceiverIdAndTypeIn(receiverId: Long, types: List<NotificationType>): Int {
-        return notificationJpaRepository.markAllAsReadByReceiverIdAndTypeIn(receiverId, types)
-    }
-
     override fun delete(notification: Notification) {
         notification.id?.let { id ->
             notificationJpaRepository.deleteById(id.value)
         }
-    }
-
-    override fun deleteAllByReceiverId(receiverId: Long) {
-        notificationJpaRepository.deleteAllByReceiverId(receiverId)
     }
 }
