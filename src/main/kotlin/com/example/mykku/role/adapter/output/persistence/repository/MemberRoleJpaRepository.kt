@@ -25,12 +25,18 @@ interface MemberRoleJpaRepository : JpaRepository<MemberRoleJpaEntity, Long> {
     @Query("SELECT mr FROM MemberRoleJpaEntity mr JOIN FETCH mr.role WHERE mr.memberId = :memberId")
     fun findByMemberIdWithRole(memberId: Long): List<MemberRoleJpaEntity>
 
+    /**
+     * 새로 넣으면 1, 이미 있으면 2를 돌려준다.
+     * Connector/J 기본값(useAffectedRows=false)은 값이 그대로인 중복 행도 1로 센다. 그래서 중복일 때 updated_at이
+     * 반드시 바뀌도록 이전 값 + 1µs와 now 중 큰 값을 쓴다. 시계가 멈춰 있거나 뒤로 가도 결과가 갈리지 않는다.
+     */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(
         value = """
             INSERT INTO member_role (member_id, role_id, created_at, updated_at)
             VALUES (:memberId, :roleId, :now, :now)
-            ON DUPLICATE KEY UPDATE updated_at = :now
+            ON DUPLICATE KEY UPDATE
+                updated_at = GREATEST(updated_at + INTERVAL 1 MICROSECOND, CAST(:now AS DATETIME(6)))
         """,
         nativeQuery = true
     )

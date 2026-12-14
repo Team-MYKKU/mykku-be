@@ -137,7 +137,7 @@ class ClockControlledPersistenceTest : BaseRepositoryTest() {
     }
 
     @Test
-    @DisplayName("주의(현재 동작): 같은 µs 값으로 다시 부여하면 영향 행 수가 1로 와 saveIfAbsent가 새로 획득(true)으로 본다")
+    @DisplayName("같은 시계 값으로 다시 부여해도 saveIfAbsent는 false다. updated_at은 이전 값 + 1µs로 바뀐다")
     fun `member_role 같은 시각 중복`() {
         val roleId = RoleId(createAndSaveRole(name = "native_same", description = "시계").id!!)
         val member = createAndSaveMember()
@@ -146,11 +146,26 @@ class ClockControlledPersistenceTest : BaseRepositoryTest() {
         val first = memberRoleRepository.saveIfAbsent(member.id, roleId)
         val second = memberRoleRepository.saveIfAbsent(member.id, roleId)
 
-        // Connector/J 기본(useAffectedRows=false)은 값이 그대로인 중복 행도 1로 센다. 운영 시스템 시계에서는
-        // 두 문장이 같은 µs일 때만 생기고, 옛 NOW(6)도 조건이 같다. 그래서 진행 시계 테스트로 판정을 본다.
+        // Connector/J 기본(useAffectedRows=false)은 값이 그대로인 중복 행도 1로 센다. 쿼리가 updated_at을
+        // 반드시 바꾸므로 중복은 2가 되어 새 획득과 갈린다.
         assertThat(first).isTrue()
-        assertThat(second).isTrue()
-        assertThat(memberRoleTimes(member.id, roleId)).isEqualTo(T1 to T1)
+        assertThat(second).isFalse()
+        assertThat(memberRoleTimes(member.id, roleId)).isEqualTo(T1 to T1.plusNanos(1_000))
+    }
+
+    @Test
+    @DisplayName("시계가 뒤로 가도 다시 부여는 false이고 updated_at은 줄어들지 않는다")
+    fun `member_role 시계 역행 중복`() {
+        val roleId = RoleId(createAndSaveRole(name = "native_back", description = "시계").id!!)
+        val member = createAndSaveMember()
+        CLOCK.set(T2)
+        memberRoleRepository.saveIfAbsent(member.id, roleId)
+        CLOCK.set(T1)
+
+        val second = memberRoleRepository.saveIfAbsent(member.id, roleId)
+
+        assertThat(second).isFalse()
+        assertThat(memberRoleTimes(member.id, roleId)).isEqualTo(T2 to T2.plusNanos(1_000))
     }
 
     @Test

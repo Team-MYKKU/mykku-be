@@ -17,11 +17,11 @@ import java.time.LocalDateTime
 
 /**
  * 네이티브 쿼리 4개(member 2개, member_activity_count, member_role)가 쓰는 시각의 현재 동작 (MAINT-87 기준).
- * - 문장마다 시각을 새로 읽고, 한 문장 안에서는 created_at·updated_at에 같은 값을 쓴다.
+ * - 한 문장 안에서는 created_at·updated_at에 같은 값을 쓴다. 문장마다 새로 읽는지는 ClockControlledPersistenceTest가 본다.
  * - 값은 µs 이하이고, 테스트 JVM 시각과 같은 시간대다(창 ±1µs). 테스트 DB 세션 시간대는 +09:00, JVM은 KST다.
  * - 다시 부여(중복 키)하면 updated_at만 바뀌고 created_at은 남는다. 두 번째 saveIfAbsent는 false다.
  */
-@DisplayName("네이티브 쿼리 시각 현재 동작 - 문장마다 새 시각, 한 문장 안에서는 한 값, JVM 시각과 같은 시간대 (MAINT-87)")
+@DisplayName("네이티브 쿼리 시각 현재 동작 - 한 문장 안에서는 한 값, JVM 시각과 같은 시간대, 중복은 updated_at만 (MAINT-87)")
 class NativeNowCurrentBehaviorTest : BaseRepositoryTest() {
 
     @Autowired private lateinit var memberRepository: MemberRepository
@@ -56,16 +56,17 @@ class NativeNowCurrentBehaviorTest : BaseRepositoryTest() {
     }
 
     @Test
-    @DisplayName("member_role: 칭호를 차례로 여러 개 부여하면 문장마다 다른 시각이 남는다")
+    @DisplayName("member_role: 칭호를 차례로 여러 개 부여하면 행마다 created_at == updated_at이 호출 창 안에 남는다")
     fun `member_role 여러 칭호`() {
         val member = createAndSaveMember(email = "nn_roles@test.com", socialId = "nn_roles")
         val roleIds = (1..3).map { RoleId(createAndSaveRole(name = "nn_roles_$it").id!!) }
 
-        roleIds.forEach { memberRoleRepository.saveIfAbsent(member.id, it) }
-
-        val createdAts = roleIds.map { memberRoleTimes(member.id, it).first }
-        assertThat(createdAts).doesNotHaveDuplicates()
-        assertThat(createdAts).isSorted()
+        // 실제 시계는 서로 다른 값을 보장하지 않는다. 문장마다 새로 읽는지는 ClockControlledPersistenceTest가 본다.
+        roleIds.forEach {
+            val before = LocalDateTime.now()
+            memberRoleRepository.saveIfAbsent(member.id, it)
+            assertInsertWithin(memberRoleTimes(member.id, it), before, LocalDateTime.now())
+        }
     }
 
     @Test
