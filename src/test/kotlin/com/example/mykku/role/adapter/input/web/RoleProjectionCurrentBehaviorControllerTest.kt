@@ -68,7 +68,10 @@ class RoleProjectionCurrentBehaviorControllerTest : BaseControllerTest() {
         saveAward(fixture.author, fixture.feed)
 
         get("/api/v1/boards/{boardId}/feeds", fixture.author, fixture.boardId)
-            .body("data.feeds.id", containsInAnyOrder(*listOf(fixture.feed, fixture.otherFeed, fixture.plainFeed).ids()))
+            .body(
+                "data.feeds.id",
+                containsInAnyOrder(*listOf(fixture.feed, fixture.otherFeed, fixture.plainFeed).ids())
+            )
             .body(feedRole(fixture.feed), equalTo(roleMap(fixture.describedRole)))
             .body(feedRole(fixture.otherFeed), equalTo(roleMap(fixture.bareRole)))
             .hasNullRole(feedAuthor(fixture.plainFeed))
