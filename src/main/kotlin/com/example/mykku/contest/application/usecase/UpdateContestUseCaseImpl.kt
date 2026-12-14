@@ -1,5 +1,6 @@
 package com.example.mykku.contest.application.usecase
 
+import com.example.mykku.common.domain.OrderedImageReplacement
 import com.example.mykku.contest.application.dto.UpdateContestCommand
 import com.example.mykku.contest.application.port.input.UpdateContestUseCase
 import com.example.mykku.contest.application.port.output.ContestImageRepository
@@ -28,23 +29,20 @@ class UpdateContestUseCaseImpl(
         val tags = ContestTag.normalizeAndValidate(command.tags)
         val currentTags = contestTagRepository.findByContestIds(listOf(contest.id)).map { it.title }
         val existingUrls = contestImageRepository.findByContestIds(listOf(contest.id)).map { it.url }
-        validateImages(existingUrls, command)
+        val replacement = OrderedImageReplacement.of(
+            existingUrls = existingUrls,
+            keepUrls = command.keepImageUrls,
+            newUrls = command.newImageUrls,
+            maxCount = Contest.IMAGE_MAX_COUNT,
+            invalidKeepUrls = { ContestException.invalidKeepImageUrls() },
+            limitExceeded = { ContestException.contestImageLimitExceeded() }
+        )
         val previousThumbnailUrl = contest.thumbnailUrl
         contest.update(command.content, command.thumbnailUrl, tagsChanged = currentTags.toSet() != tags.toSet())
         contestRepository.save(contest)
-        replaceImages(contest, command.keepImageUrls + command.newImageUrls)
+        replaceImages(contest, replacement.orderedUrls)
         replaceTags(contest, currentTags, tags)
-        logReplacedImages(contest, previousThumbnailUrl, existingUrls - command.keepImageUrls.toSet())
-    }
-
-    private fun validateImages(existingUrls: List<String>, command: UpdateContestCommand) {
-        val keep = command.keepImageUrls
-        if (keep.size != keep.toSet().size || !existingUrls.containsAll(keep)) {
-            throw ContestException.invalidKeepImageUrls()
-        }
-        if (keep.size + command.newImageUrls.size > Contest.IMAGE_MAX_COUNT) {
-            throw ContestException.contestImageLimitExceeded()
-        }
+        logReplacedImages(contest, previousThumbnailUrl, replacement.removedUrls)
     }
 
     private fun replaceImages(contest: Contest, urls: List<String>) {
