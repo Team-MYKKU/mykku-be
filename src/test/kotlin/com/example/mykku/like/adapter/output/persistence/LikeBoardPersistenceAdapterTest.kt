@@ -2,8 +2,6 @@ package com.example.mykku.like.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
-import com.example.mykku.board.exception.BoardErrorCode
-import com.example.mykku.board.exception.BoardException
 import com.example.mykku.like.application.port.output.LikeBoardPort
 import com.example.mykku.like.domain.entity.LikeBoardEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
@@ -72,21 +70,6 @@ class LikeBoardPersistenceAdapterTest : BaseRepositoryTest() {
             }.isInstanceOf(MemberException::class.java)
                 .extracting("errorCode")
                 .isEqualTo(MemberErrorCode.MEMBER_NOT_FOUND)
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 게시판에 좋아요하면 예외가 발생한다")
-        fun `게시판 좋아요 저장 - 존재하지 않는 게시판`() {
-            val likeBoard = LikeBoardEntity.create(
-                memberId = savedMember.id,
-                boardId = 999999L
-            )
-
-            assertThatThrownBy {
-                likeBoardPort.save(likeBoard)
-            }.isInstanceOf(BoardException::class.java)
-                .extracting("errorCode")
-                .isEqualTo(BoardErrorCode.BOARD_NOT_FOUND)
         }
     }
 

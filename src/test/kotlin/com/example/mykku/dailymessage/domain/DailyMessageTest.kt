@@ -20,7 +20,7 @@ class DailyMessageTest {
     inner class Create {
 
         @Test
-        @DisplayName("정상적으로 일상 메시지를 생성한다")
+        @DisplayName("정상적으로 하루 덕담을 생성한다")
         fun `일상 메시지 생성 - 정상 케이스`() {
             val dailyMessage = DailyMessage.create(
                 title = "테스트 제목",
@@ -35,7 +35,7 @@ class DailyMessageTest {
         }
 
         @Test
-        @DisplayName("일상 메시지 생성시 createdAt과 updatedAt이 설정된다")
+        @DisplayName("하루 덕담 생성시 createdAt과 updatedAt이 설정된다")
         fun `일상 메시지 생성 - 시간 설정 검증`() {
             val dailyMessage = DailyMessage.create(
                 title = "테스트 제목",
@@ -96,7 +96,7 @@ class DailyMessageTest {
     inner class Update {
 
         @Test
-        @DisplayName("일상 메시지를 수정할 수 있다")
+        @DisplayName("하루 덕담을 수정할 수 있다")
         fun `일상 메시지 수정 - 정상 케이스`() {
             val dailyMessage = createDailyMessage()
 

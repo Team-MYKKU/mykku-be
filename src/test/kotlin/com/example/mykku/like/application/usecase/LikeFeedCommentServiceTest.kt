@@ -1,6 +1,10 @@
 package com.example.mykku.like.application.usecase
 
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
+import com.example.mykku.feed.application.port.output.FeedCommentRepository
+import com.example.mykku.feed.domain.vo.FeedCommentId
+import com.example.mykku.feed.exception.FeedErrorCode
+import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.like.application.dto.LikeFeedCommentCommand
 import com.example.mykku.like.application.dto.LikeFeedCommentResult
 import com.example.mykku.like.application.dto.UnlikeFeedCommentCommand
@@ -18,6 +22,7 @@ import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
@@ -33,6 +38,9 @@ class LikeFeedCommentServiceTest {
     private lateinit var likeFeedCommentPort: LikeFeedCommentPort
 
     @Mock
+    private lateinit var feedCommentRepository: FeedCommentRepository
+
+    @Mock
     private lateinit var activityEventPublisher: ActivityEventPublisher
 
     @InjectMocks
@@ -42,6 +50,7 @@ class LikeFeedCommentServiceTest {
     @DisplayName("피드 댓글 좋아요 - 좋아요가 없으면 저장한다")
     fun `likeFeedComment - 좋아요가 없으면 회원 ID와 댓글 ID를 담아 save하고 저장된 id를 돌려준다`() {
         whenever(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)).thenReturn(false)
+        whenever(feedCommentRepository.findById(FeedCommentId.of(COMMENT_ID))).thenReturn(mock())
         whenever(likeFeedCommentPort.save(any())).thenReturn(savedLike())
 
         val result = likeFeedCommentService.likeFeedComment(likeCommand())
@@ -63,6 +72,23 @@ class LikeFeedCommentServiceTest {
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_FEED_COMMENT_ALREADY_LIKED)
         verify(likeFeedCommentPort, never()).save(any())
         verifyNoInteractions(activityEventPublisher)
+        verifyNoInteractions(feedCommentRepository)
+    }
+
+    @Test
+    @DisplayName("피드 댓글 좋아요 - 없는 댓글")
+    fun `likeFeedComment - 중복이 아니고 댓글이 없으면 FEED_COMMENT_NOT_FOUND이고 save와 이벤트 발행을 하지 않는다`() {
+        whenever(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)).thenReturn(false)
+
+        val exception = assertThrows<FeedException> {
+            likeFeedCommentService.likeFeedComment(
+                LikeFeedCommentCommand(memberId = MEMBER_ID, feedCommentId = COMMENT_ID)
+            )
+        }
+
+        assertThat(exception.errorCode).isEqualTo(FeedErrorCode.FEED_COMMENT_NOT_FOUND)
+        verify(likeFeedCommentPort, never()).save(any())
+        verifyNoInteractions(activityEventPublisher)
     }
 
     @Test
@@ -74,6 +100,7 @@ class LikeFeedCommentServiceTest {
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_FEED_COMMENT_NOT_FOUND)
         verify(likeFeedCommentPort, never()).deleteByMemberIdAndFeedCommentId(any(), any())
+        verifyNoInteractions(feedCommentRepository)
     }
 
     @Test
@@ -85,6 +112,7 @@ class LikeFeedCommentServiceTest {
 
         verify(likeFeedCommentPort).deleteByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)
         verifyNoMoreInteractions(likeFeedCommentPort)
+        verifyNoInteractions(feedCommentRepository)
     }
 
     private fun likeCommand() = LikeFeedCommentCommand(memberId = MEMBER_ID, feedCommentId = COMMENT_ID)

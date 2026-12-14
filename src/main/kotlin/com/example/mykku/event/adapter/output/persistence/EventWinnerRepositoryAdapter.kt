@@ -21,16 +21,6 @@ class EventWinnerRepositoryAdapter(
     private val eventParticipationJpaRepository: EventParticipationJpaRepository
 ) : EventWinnerRepository {
 
-    override fun save(winner: EventWinner): EventWinner {
-        val eventJpaEntity = eventJpaRepository.findById(winner.eventId.value)
-            .orElseThrow { EventException.eventNotFound() }
-        val participationJpaEntity = eventParticipationJpaRepository.findById(winner.participationId.value)
-            .orElseThrow { EventException.eventParticipationNotFound() }
-
-        val jpaEntity = EventWinnerJpaEntity.fromDomain(winner, eventJpaEntity, participationJpaEntity)
-        return eventWinnerJpaRepository.save(jpaEntity).toDomain()
-    }
-
     override fun saveAll(winners: List<EventWinner>): List<EventWinner> {
         if (winners.isEmpty()) return emptyList()
 
@@ -74,13 +64,6 @@ class EventWinnerRepositoryAdapter(
         if (eventJpaEntities.isEmpty()) return emptyList()
 
         return eventWinnerJpaRepository.findByMemberIdAndEventIn(memberId, eventJpaEntities).map { it.toDomain() }
-    }
-
-    override fun deleteAllByEventId(eventId: EventId) {
-        val eventJpaEntity = eventJpaRepository.findById(eventId.value).orElse(null)
-            ?: return
-        eventWinnerJpaRepository.deleteAllByEvent(eventJpaEntity)
-        eventWinnerJpaRepository.flush()
     }
 
     override fun deleteAllByParticipationIds(participationIds: List<EventParticipationId>) {

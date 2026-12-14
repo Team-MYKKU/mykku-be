@@ -15,13 +15,15 @@ class LimitRedisConfig {
     fun limitRedisClient(redissonClient: RedissonClient): LimitRedisClient =
         LimitRedisClient(Redisson.create(config(redissonClient.config.useSingleServer())))
 
-    private fun config(shared: SingleServerConfig): Config = Config().apply {
+    internal fun config(shared: SingleServerConfig): Config = Config().apply {
         threads = THREADS
         nettyThreads = NETTY_THREADS
         isLazyInitialization = true
         useSingleServer()
             .setAddress(shared.address)
             .setDatabase(shared.database)
+            .setUsername(shared.username)
+            .setPassword(shared.password)
             .setTimeout(COMMAND_TIMEOUT_MILLIS)
             .setConnectTimeout(CONNECT_TIMEOUT_MILLIS)
             .setRetryAttempts(0)

@@ -41,9 +41,11 @@ class EmailAuthController(
     fun signup(
         @Valid @RequestBody request: SignupRequest
     ): ResponseEntity<ApiResponse<LoginResponse>> {
-        val loginResponse = emailAuthService.signup(
-            email = request.email,
-            password = request.password
+        val loginResponse = LoginResponse.from(
+            emailAuthService.signup(
+                email = request.email,
+                password = request.password
+            )
         )
         return ResponseEntity.ok(ApiResponse("회원가입이 완료되었습니다", loginResponse))
     }
@@ -52,9 +54,11 @@ class EmailAuthController(
     fun login(
         @Valid @RequestBody request: EmailLoginRequest
     ): ResponseEntity<ApiResponse<LoginResponse>> {
-        val loginResponse = emailAuthService.login(
-            email = request.email,
-            password = request.password
+        val loginResponse = LoginResponse.from(
+            emailAuthService.login(
+                email = request.email,
+                password = request.password
+            )
         )
         return ResponseEntity.ok(ApiResponse("로그인 성공", loginResponse))
     }

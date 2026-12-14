@@ -69,7 +69,7 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
             val savedComment = dailyMessageCommentRepository.save(comment)
 
             assertThat(savedComment.id.value).isNotEqualTo(0L)
-            assertThat(savedComment.dailyMessageId).isEqualTo(savedDailyMessage.id.value)
+            assertThat(savedComment.dailyMessageId).isEqualTo(savedDailyMessage.id)
             assertThat(savedComment.memberId).isEqualTo(savedMember.id)
             assertThat(savedComment.content).isEqualTo(comment.content)
         }
@@ -83,7 +83,7 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
             val savedReply = dailyMessageCommentRepository.save(replyComment)
 
             assertThat(savedReply.id.value).isNotEqualTo(0L)
-            assertThat(savedReply.parentCommentId).isEqualTo(parentComment.id.value)
+            assertThat(savedReply.parentCommentId).isEqualTo(parentComment.id)
         }
 
         @Test
@@ -100,7 +100,7 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
             val foundComment = dailyMessageCommentRepository.findById(comment.id)
             assertThat(foundComment).isNotNull
             assertThat(foundComment!!.content).isEqualTo("수정된 내용")
-            assertThat(foundComment.dailyMessageId).isEqualTo(savedDailyMessage.id.value)
+            assertThat(foundComment.dailyMessageId).isEqualTo(savedDailyMessage.id)
         }
     }
 
@@ -134,7 +134,7 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
     inner class FindByIdAndDailyMessageId {
 
         @Test
-        @DisplayName("댓글 ID와 일상 메시지 ID로 댓글을 조회한다")
+        @DisplayName("댓글 ID와 하루 덕담 ID로 댓글을 조회한다")
         fun `조회 - 정상 케이스`() {
             val comment = dailyMessageCommentRepository.save(createComment())
 
@@ -145,11 +145,11 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(foundComment).isNotNull
             assertThat(foundComment!!.id).isEqualTo(comment.id)
-            assertThat(foundComment.dailyMessageId).isEqualTo(savedDailyMessage.id.value)
+            assertThat(foundComment.dailyMessageId).isEqualTo(savedDailyMessage.id)
         }
 
         @Test
-        @DisplayName("일상 메시지 ID가 다르면 null을 반환한다")
+        @DisplayName("하루 덕담 ID가 다르면 null을 반환한다")
         fun `조회 - 일상 메시지 ID 불일치`() {
             val comment = dailyMessageCommentRepository.save(createComment())
 
@@ -178,7 +178,7 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
     inner class FindByDailyMessageIdAndParentCommentIsNull {
 
         @Test
-        @DisplayName("일상 메시지의 부모 댓글만 조회한다")
+        @DisplayName("하루 덕담의 부모 댓글만 조회한다")
         fun `조회 - 부모 댓글만`() {
             val parentComment1 = dailyMessageCommentRepository.save(createComment(content = "부모댓글1"))
             val parentComment2 = dailyMessageCommentRepository.save(createComment(content = "부모댓글2"))
@@ -216,7 +216,7 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
         }
 
         @Test
-        @DisplayName("다른 일상 메시지의 댓글은 조회되지 않는다")
+        @DisplayName("다른 하루 덕담의 댓글은 조회되지 않는다")
         fun `조회 - 다른 일상 메시지 댓글 제외`() {
             dailyMessageCommentRepository.save(createComment(content = "현재 메시지 댓글"))
 
@@ -229,7 +229,7 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
             )
             dailyMessageCommentRepository.save(
                 DailyMessageComment.create(
-                    dailyMessageId = otherDailyMessage.id.value,
+                    dailyMessageId = otherDailyMessage.id,
                     memberId = savedMember.id,
                     content = "다른 메시지 댓글"
                 )
@@ -310,7 +310,7 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
             val result = dailyMessageCommentRepository.findByParentCommentIds(listOf(parent1.id.value))
 
             assertThat(result).hasSize(2)
-            assertThat(result.all { it.parentCommentId == parent1.id.value }).isTrue()
+            assertThat(result.all { it.parentCommentId == parent1.id }).isTrue()
         }
 
         @Test
@@ -377,7 +377,7 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
                 DailyMessageCommentJpaEntity(content = "탈퇴자 댓글", dailyMessage = dailyMessage, member = null)
             )
             dailyMessageCommentRepository.save(
-                DailyMessageComment.create(savedDailyMessage.id.value, excluded.id, "제외 회원 댓글")
+                DailyMessageComment.create(savedDailyMessage.id, excluded.id, "제외 회원 댓글")
             )
 
             val result = dailyMessageCommentRepository.findByDailyMessageIdAndParentCommentIsNull(
@@ -396,10 +396,10 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
         parentCommentId: Long? = null
     ): DailyMessageComment {
         return DailyMessageComment.create(
-            dailyMessageId = savedDailyMessage.id.value,
+            dailyMessageId = savedDailyMessage.id,
             memberId = savedMember.id,
             content = content,
-            parentCommentId = parentCommentId
+            parentCommentId = parentCommentId?.let(DailyMessageCommentId::of)
         )
     }
 

@@ -1,7 +1,7 @@
 package com.example.mykku.dailymessage.application.usecase
 
 import com.example.mykku.comment.application.dto.CommentPageResult
-import com.example.mykku.dailymessage.application.port.input.GetCommentsUseCase
+import com.example.mykku.dailymessage.application.port.input.GetDailyMessageCommentsUseCase
 import com.example.mykku.dailymessage.application.port.output.DailyMessageBlockFilterPort
 import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
 import com.example.mykku.dailymessage.application.port.output.DailyMessageRepository
@@ -13,12 +13,12 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 @Transactional(readOnly = true)
-class GetCommentsUseCaseImpl(
+class GetDailyMessageCommentsUseCaseImpl(
     private val dailyMessageRepository: DailyMessageRepository,
     private val dailyMessageCommentRepository: DailyMessageCommentRepository,
     private val dailyMessageCommentResultReader: DailyMessageCommentResultReader,
     private val dailyMessageBlockFilterPort: DailyMessageBlockFilterPort
-) : GetCommentsUseCase {
+) : GetDailyMessageCommentsUseCase {
 
     override fun execute(dailyMessageId: Long, memberId: Long?, pageable: Pageable): CommentPageResult {
         val id = DailyMessageId.of(dailyMessageId)

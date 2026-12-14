@@ -1,5 +1,8 @@
 package com.example.mykku.like.application.usecase
 
+import com.example.mykku.board.application.port.output.BoardRepository
+import com.example.mykku.board.domain.vo.BoardId
+import com.example.mykku.board.exception.BoardException
 import com.example.mykku.like.application.dto.GetLikedBoardsQuery
 import com.example.mykku.like.application.dto.LikeBoardCommand
 import com.example.mykku.like.application.dto.LikeBoardInfoResult
@@ -17,12 +20,14 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class LikeBoardService(
-    private val likeBoardPort: LikeBoardPort
+    private val likeBoardPort: LikeBoardPort,
+    private val boardRepository: BoardRepository
 ) : LikeBoardUseCase {
 
     @Transactional
     override fun likeBoard(command: LikeBoardCommand): LikeBoardResult {
         validateNotAlreadyLiked(command.memberId, command.boardId)
+        validateBoardExists(command.boardId)
 
         val likeBoard = LikeBoardEntity.create(
             memberId = command.memberId,
@@ -52,12 +57,17 @@ class LikeBoardService(
             Sort.by(Sort.Direction.DESC, "createdAt")
         )
         return likeBoardPort.findAllByMemberIdWithBoardInfo(query.memberId, pageable)
+            .map { LikeBoardInfoResult(id = it.id, title = it.title, logo = it.logo) }
     }
 
     private fun validateNotAlreadyLiked(memberId: Long, boardId: Long) {
         if (likeBoardPort.existsByMemberIdAndBoardId(memberId, boardId)) {
             throw LikeException.likeBoardAlreadyLiked()
         }
+    }
+
+    private fun validateBoardExists(boardId: Long) {
+        boardRepository.findById(BoardId.of(boardId)) ?: throw BoardException.boardNotFound()
     }
 
     private fun validateAlreadyLiked(memberId: Long, boardId: Long) {

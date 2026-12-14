@@ -12,9 +12,6 @@ class FanNoteException(
         fun fanNoteNotFound(): FanNoteException =
             FanNoteException(FanNoteErrorCode.FAN_NOTE_NOT_FOUND)
 
-        fun fanNotePageNotFound(): FanNoteException =
-            FanNoteException(FanNoteErrorCode.FAN_NOTE_PAGE_NOT_FOUND)
-
         fun invalidKeepImageUrls(): FanNoteException =
             FanNoteException(FanNoteErrorCode.INVALID_KEEP_IMAGE_URLS)
 

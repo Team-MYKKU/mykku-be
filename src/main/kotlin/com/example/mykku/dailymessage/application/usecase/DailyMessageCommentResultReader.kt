@@ -34,7 +34,7 @@ class DailyMessageCommentResultReader(
     ): List<CommentResult> {
         val replies = loadReplies(comments).filterNot { it.isWrittenByAny(hiddenMemberIds) }
         val likes = loadLikes(viewerId, (comments + replies).map { it.id.value })
-        val repliesByParentId = replies.groupBy { it.parentCommentId!! }
+        val repliesByParentId = replies.groupBy { it.parentCommentId!!.value }
             .mapValues { (_, values) -> values.map { it.toSnapshot() } }
         return commentResultAssembler.assemble(comments.map { it.toSnapshot() }, repliesByParentId, likes)
     }

@@ -15,14 +15,6 @@ class NotificationSetting private constructor(
     val isEnabled: Boolean
         get() = _isEnabled
 
-    fun enable() {
-        _isEnabled = true
-    }
-
-    fun disable() {
-        _isEnabled = false
-    }
-
     fun updateEnabled(enabled: Boolean) {
         _isEnabled = enabled
     }

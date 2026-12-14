@@ -194,7 +194,6 @@ class CreateFeedUseCaseImplTest {
         title = "제목",
         content = "내용",
         boardId = BOARD_ID,
-        memberId = MEMBER_PK,
         images = images,
         tags = tags
     )

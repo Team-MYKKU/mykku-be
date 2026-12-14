@@ -167,7 +167,7 @@ class DailyMessageCommentOwnershipControllerTest : BaseControllerTest() {
         RestAssured.given()
             .headers(createAuthHeaders(member.id))
             .contentType(ContentType.JSON)
-            .body(UpdateCommentRequest(content = content))
+            .body(UpdateDailyMessageCommentRequest(content = content))
         .`when`()
             .put("/api/v1/daily-messages/comments/{commentId}", commentId)
         .then()

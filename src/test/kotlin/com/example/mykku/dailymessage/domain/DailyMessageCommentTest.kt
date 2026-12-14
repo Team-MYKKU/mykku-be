@@ -2,6 +2,7 @@ package com.example.mykku.dailymessage.domain
 
 import com.example.mykku.dailymessage.domain.entity.DailyMessageComment
 import com.example.mykku.dailymessage.domain.vo.DailyMessageCommentId
+import com.example.mykku.dailymessage.domain.vo.DailyMessageId
 import com.example.mykku.dailymessage.exception.DailyMessageErrorCode
 import com.example.mykku.dailymessage.exception.DailyMessageException
 import java.time.LocalDateTime
@@ -22,13 +23,13 @@ class DailyMessageCommentTest {
         @DisplayName("정상적으로 댓글을 생성한다")
         fun `댓글 생성 - 정상 케이스`() {
             val comment = DailyMessageComment.create(
-                dailyMessageId = 1L,
+                dailyMessageId = DailyMessageId.of(1L),
                 memberId = 1L,
                 content = "테스트 댓글"
             )
 
             assertThat(comment.id.value).isEqualTo(0L)
-            assertThat(comment.dailyMessageId).isEqualTo(1L)
+            assertThat(comment.dailyMessageId).isEqualTo(DailyMessageId.of(1L))
             assertThat(comment.memberId).isEqualTo(1L)
             assertThat(comment.content).isEqualTo("테스트 댓글")
             assertThat(comment.parentCommentId).isNull()
@@ -38,7 +39,7 @@ class DailyMessageCommentTest {
         @DisplayName("댓글 생성시 likeCount가 0이다")
         fun `댓글 생성 - 기본값 설정 검증`() {
             val comment = DailyMessageComment.create(
-                dailyMessageId = 1L,
+                dailyMessageId = DailyMessageId.of(1L),
                 memberId = 1L,
                 content = "테스트 댓글"
             )
@@ -50,7 +51,7 @@ class DailyMessageCommentTest {
         @DisplayName("댓글 생성시 createdAt과 updatedAt이 설정된다")
         fun `댓글 생성 - 시간 설정 검증`() {
             val comment = DailyMessageComment.create(
-                dailyMessageId = 1L,
+                dailyMessageId = DailyMessageId.of(1L),
                 memberId = 1L,
                 content = "테스트 댓글"
             )
@@ -64,14 +65,14 @@ class DailyMessageCommentTest {
         @DisplayName("대댓글을 생성할 수 있다")
         fun `댓글 생성 - 대댓글`() {
             val comment = DailyMessageComment.create(
-                dailyMessageId = 1L,
+                dailyMessageId = DailyMessageId.of(1L),
                 memberId = 1L,
                 content = "대댓글 내용",
-                parentCommentId = 10L
+                parentCommentId = DailyMessageCommentId.of(10L)
             )
 
             assertThat(comment.parentCommentId).isNotNull()
-            assertThat(comment.parentCommentId).isEqualTo(10L)
+            assertThat(comment.parentCommentId).isEqualTo(DailyMessageCommentId.of(10L))
         }
 
         @Test
@@ -81,7 +82,7 @@ class DailyMessageCommentTest {
 
             val exception = assertThrows<DailyMessageException> {
                 DailyMessageComment.create(
-                    dailyMessageId = 1L,
+                    dailyMessageId = DailyMessageId.of(1L),
                     memberId = 1L,
                     content = longContent
                 )
@@ -96,7 +97,7 @@ class DailyMessageCommentTest {
             val exactContent = "a".repeat(DailyMessageComment.CONTENT_MAX_LENGTH)
 
             val comment = DailyMessageComment.create(
-                dailyMessageId = 1L,
+                dailyMessageId = DailyMessageId.of(1L),
                 memberId = 1L,
                 content = exactContent
             )
@@ -108,7 +109,7 @@ class DailyMessageCommentTest {
         @DisplayName("빈 컨텐츠로도 생성할 수 있다")
         fun `댓글 생성 - 빈 컨텐츠`() {
             val comment = DailyMessageComment.create(
-                dailyMessageId = 1L,
+                dailyMessageId = DailyMessageId.of(1L),
                 memberId = 1L,
                 content = ""
             )
@@ -217,7 +218,7 @@ class DailyMessageCommentTest {
             val writtenAt = LocalDateTime.of(2026, 1, 1, 9, 0)
             val comment = DailyMessageComment.reconstitute(
                 id = DailyMessageCommentId(1L),
-                dailyMessageId = 10L,
+                dailyMessageId = DailyMessageId.of(10L),
                 memberId = null,
                 content = "탈퇴자 댓글",
                 likeCount = 0,
@@ -240,7 +241,7 @@ class DailyMessageCommentTest {
             val now = LocalDateTime.now()
             val comment = DailyMessageComment.reconstitute(
                 id = DailyMessageCommentId(1L),
-                dailyMessageId = 10L,
+                dailyMessageId = DailyMessageId.of(10L),
                 memberId = 1L,
                 content = "댓글 내용",
                 likeCount = 5,
@@ -250,7 +251,7 @@ class DailyMessageCommentTest {
             )
 
             assertThat(comment.id.value).isEqualTo(1L)
-            assertThat(comment.dailyMessageId).isEqualTo(10L)
+            assertThat(comment.dailyMessageId).isEqualTo(DailyMessageId.of(10L))
             assertThat(comment.memberId).isEqualTo(1L)
             assertThat(comment.content).isEqualTo("댓글 내용")
             assertThat(comment.likeCount).isEqualTo(5)
@@ -265,16 +266,16 @@ class DailyMessageCommentTest {
             val now = LocalDateTime.now()
             val comment = DailyMessageComment.reconstitute(
                 id = DailyMessageCommentId(2L),
-                dailyMessageId = 10L,
+                dailyMessageId = DailyMessageId.of(10L),
                 memberId = 1L,
                 content = "대댓글 내용",
                 likeCount = 0,
-                parentCommentId = 1L,
+                parentCommentId = DailyMessageCommentId.of(1L),
                 createdAt = now,
                 updatedAt = now
             )
 
-            assertThat(comment.parentCommentId).isEqualTo(1L)
+            assertThat(comment.parentCommentId).isEqualTo(DailyMessageCommentId.of(1L))
         }
 
         @Test
@@ -285,7 +286,7 @@ class DailyMessageCommentTest {
 
             val comment = DailyMessageComment.reconstitute(
                 id = DailyMessageCommentId(1L),
-                dailyMessageId = 10L,
+                dailyMessageId = DailyMessageId.of(10L),
                 memberId = 1L,
                 content = longContent,
                 likeCount = 0,
@@ -311,7 +312,7 @@ class DailyMessageCommentTest {
 
     private fun createComment(): DailyMessageComment {
         return DailyMessageComment.create(
-            dailyMessageId = 1L,
+            dailyMessageId = DailyMessageId.of(1L),
             memberId = 1L,
             content = "테스트 댓글"
         )

@@ -5,7 +5,6 @@ import com.example.mykku.notification.adapter.output.persistence.entity.Notifica
 import com.example.mykku.notification.adapter.output.persistence.repository.NotificationSettingJpaRepository
 import com.example.mykku.notification.application.port.output.NotificationSettingRepository
 import com.example.mykku.notification.domain.entity.NotificationSetting
-import com.example.mykku.notification.domain.vo.NotificationSettingId
 import com.example.mykku.notification.domain.vo.NotificationType
 import org.springframework.stereotype.Repository
 
@@ -35,12 +34,6 @@ class NotificationSettingRepositoryAdapter(
         return settings.map { save(it) }
     }
 
-    override fun findById(id: NotificationSettingId): NotificationSetting? {
-        return notificationSettingJpaRepository.findById(id.value)
-            .map { it.toDomain() }
-            .orElse(null)
-    }
-
     override fun findAllByMemberId(memberId: Long): List<NotificationSetting> {
         return notificationSettingJpaRepository.findAllByMemberId(memberId).map { it.toDomain() }
     }
@@ -49,19 +42,5 @@ class NotificationSettingRepositoryAdapter(
         return notificationSettingJpaRepository.findByMemberIdAndNotificationType(memberId, notificationType)
             .map { it.toDomain() }
             .orElse(null)
-    }
-
-    override fun existsByMemberIdAndNotificationType(memberId: Long, notificationType: NotificationType): Boolean {
-        return notificationSettingJpaRepository.existsByMemberIdAndNotificationType(memberId, notificationType)
-    }
-
-    override fun delete(setting: NotificationSetting) {
-        setting.id?.let { id ->
-            notificationSettingJpaRepository.deleteById(id.value)
-        }
-    }
-
-    override fun deleteAllByMemberId(memberId: Long) {
-        notificationSettingJpaRepository.deleteAllByMemberId(memberId)
     }
 }

@@ -298,7 +298,8 @@ class MemberContestControllerTest : BaseControllerTest() {
         val contest = saveAnnouncedContest(title = "두 피드로 참여한 콘테스트")
         saveWinner(participate(member, contest), winnerRank = 2)
         participate(member, contest)
-        assertThat(contestParticipationJpaRepository.countByContest(contest)).isEqualTo(2)
+        assertThat(contestParticipationJpaRepository.countGroupedByContestIdIn(listOf(contest.id!!)).single().getCountValue())
+            .isEqualTo(2)
 
         requestMyContests(member.id, page = 0, size = 20)
             .statusCode(200)

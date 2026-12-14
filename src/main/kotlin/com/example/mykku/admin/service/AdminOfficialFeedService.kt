@@ -22,14 +22,14 @@ class AdminOfficialFeedService(
     fun create(boardId: Long, request: OfficialFeedCreateRequest, images: List<MultipartFile>): CreateFeedResult {
         val member = adminOfficialAccount.requireMember()
         if (images.size > Feed.IMAGE_MAX_COUNT) throw FeedException.feedImageLimitExceeded()
-        val result = createFeedUseCase.execute(request.toCommand(boardId, member, images), member)
+        val result = createFeedUseCase.execute(request.toCommand(boardId, images), member)
         log.info("admin create official feed id={}, boardId={}, memberPk={}", result.id, boardId, member.id.value)
         return result
     }
 
     fun update(feedId: Long, request: OfficialFeedUpdateRequest, images: List<MultipartFile>): FeedDetailResult {
         val member = adminOfficialAccount.requireMember()
-        val result = updateFeedUseCase.execute(request.toCommand(feedId, member, images), member)
+        val result = updateFeedUseCase.execute(request.toCommand(feedId, images), member)
         log.info("admin update official feed id={}, memberPk={}", feedId, member.id.value)
         return result
     }

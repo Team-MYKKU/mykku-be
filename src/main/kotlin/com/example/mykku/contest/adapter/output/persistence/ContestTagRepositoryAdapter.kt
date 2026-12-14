@@ -15,13 +15,6 @@ class ContestTagRepositoryAdapter(
     private val contestJpaRepository: ContestJpaRepository
 ) : ContestTagRepository {
 
-    override fun save(contestTag: ContestTag): ContestTag {
-        val contestJpaEntity = contestJpaRepository.findById(contestTag.contestId.value)
-            .orElseThrow { ContestException.contestNotFound() }
-        val jpaEntity = ContestTagJpaEntity.fromDomain(contestTag, contestJpaEntity)
-        return contestTagJpaRepository.save(jpaEntity).toDomain()
-    }
-
     override fun saveAll(contestTags: List<ContestTag>): List<ContestTag> {
         if (contestTags.isEmpty()) return emptyList()
 

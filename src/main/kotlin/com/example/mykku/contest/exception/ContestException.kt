@@ -19,14 +19,9 @@ class ContestException(
 
         fun tagInvalidFormat(): ContestException = ContestException(ContestErrorCode.TAG_INVALID_FORMAT)
 
-
         fun contestWinnerNotFound(): ContestException = ContestException(ContestErrorCode.CONTEST_WINNER_NOT_FOUND)
 
-        fun alreadyParticipatedWithFeed(): ContestException = ContestException(ContestErrorCode.ALREADY_PARTICIPATED_WITH_FEED)
-
         fun invalidWinnerRank(): ContestException = ContestException(ContestErrorCode.INVALID_WINNER_RANK)
-
-        fun invalidWinnerCount(): ContestException = ContestException(ContestErrorCode.INVALID_WINNER_COUNT)
 
         fun duplicateWinnerRank(): ContestException = ContestException(ContestErrorCode.DUPLICATE_WINNER_RANK)
 

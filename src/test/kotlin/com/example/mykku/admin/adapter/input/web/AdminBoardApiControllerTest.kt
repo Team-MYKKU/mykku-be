@@ -16,10 +16,13 @@ import io.restassured.specification.MultiPartSpecification
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.notNullValue
+import org.hamcrest.Matchers.nullValue
 import org.hamcrest.Matchers.startsWith
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 
@@ -150,6 +153,31 @@ class AdminBoardApiControllerTest : BaseControllerTest() {
 
         assertThat(boardJpaRepository.existsById(board.id!!)).isFalse()
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM like_board", Int::class.java)).isZero()
+        assertThat(awaitDeletedImageUrls()).containsExactly(board.logo)
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(
+        strings = [
+            "?feedAction=MOVE",
+            "?feedAction=MOVE&targetBoardId=999999",
+            "?feedAction=MOVE&targetBoardId=SELF",
+            "?feedAction=DELETE",
+            "?feedAction=DELETE&targetBoardId=999999"
+        ]
+    )
+    @DisplayName("게시판 삭제 - 글이 없으면 처리 방식과 대상 게시판을 확인하지 않고 200으로 지운다")
+    fun `delete - 글이 없으면 처리 방식과 대상을 보지 않는다`(query: String) {
+        val board = createAndSaveBoard()
+        val other = createAndSaveBoard(title = "남는 게시판", logo = "https://test-bucket.s3.amazonaws.com/other.png")
+
+        deleteBoard(board.id!!, query.replace("SELF", board.id.toString()))
+            .statusCode(200)
+            .body("message", equalTo("게시판이 삭제되었습니다"))
+            .body("data", nullValue())
+
+        assertThat(boardJpaRepository.existsById(board.id!!)).isFalse()
+        assertThat(boardJpaRepository.existsById(other.id!!)).isTrue()
         assertThat(awaitDeletedImageUrls()).containsExactly(board.logo)
     }
 

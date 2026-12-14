@@ -13,7 +13,6 @@ interface ContestRepository {
     fun save(contest: Contest): Contest
     fun findById(id: ContestId): Contest?
     fun findByStatus(status: ContestStatusType): List<Contest>
-    fun findByExpiredAtAfter(dateTime: LocalDateTime): List<Contest>
     fun findByStatusAndExpiredAtAfter(status: ContestStatusType, dateTime: LocalDateTime): List<Contest>
     fun findAllByIds(ids: List<ContestId>): List<Contest>
     fun findWithPagination(

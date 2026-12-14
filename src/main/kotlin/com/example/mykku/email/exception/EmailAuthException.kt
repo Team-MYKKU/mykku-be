@@ -23,8 +23,5 @@ class EmailAuthException(
 
         fun invalidEmailOrPassword(): EmailAuthException =
             EmailAuthException(EmailAuthErrorCode.INVALID_EMAIL_OR_PASSWORD)
-
-        fun tooManyRequests(): EmailAuthException =
-            EmailAuthException(EmailAuthErrorCode.TOO_MANY_REQUESTS)
     }
 }

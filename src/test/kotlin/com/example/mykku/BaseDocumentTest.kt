@@ -22,12 +22,12 @@ import com.example.mykku.contest.application.port.input.GetMyAwardsPreviewUseCas
 import com.example.mykku.contest.application.port.input.GetMyWinnerStatusUseCase
 import com.example.mykku.contest.application.port.input.ListContestsUseCase
 import com.example.mykku.contest.application.port.input.UpdateAcceptanceSpeechUseCase
-import com.example.mykku.dailymessage.application.port.input.CreateCommentUseCase
-import com.example.mykku.dailymessage.application.port.input.DeleteCommentUseCase
-import com.example.mykku.dailymessage.application.port.input.GetCommentsUseCase
+import com.example.mykku.dailymessage.application.port.input.CreateDailyMessageCommentUseCase
+import com.example.mykku.dailymessage.application.port.input.DeleteDailyMessageCommentUseCase
+import com.example.mykku.dailymessage.application.port.input.GetDailyMessageCommentsUseCase
 import com.example.mykku.dailymessage.application.port.input.GetDailyMessageUseCase
 import com.example.mykku.dailymessage.application.port.input.GetDailyMessagesUseCase
-import com.example.mykku.dailymessage.application.port.input.UpdateCommentUseCase
+import com.example.mykku.dailymessage.application.port.input.UpdateDailyMessageCommentUseCase
 import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.OriginalRequestEncoding
 import com.example.mykku.docs.RequestResponseLogBuffer
@@ -314,16 +314,16 @@ abstract class BaseDocumentTest : SnippetIdentifierSource, RequestResponseLogSou
     protected lateinit var getDailyMessageUseCase: GetDailyMessageUseCase
 
     @MockitoBean
-    protected lateinit var getCommentsUseCase: GetCommentsUseCase
+    protected lateinit var getCommentsUseCase: GetDailyMessageCommentsUseCase
 
     @MockitoBean
-    protected lateinit var createCommentUseCase: CreateCommentUseCase
+    protected lateinit var createCommentUseCase: CreateDailyMessageCommentUseCase
 
     @MockitoBean
-    protected lateinit var updateCommentUseCase: UpdateCommentUseCase
+    protected lateinit var updateCommentUseCase: UpdateDailyMessageCommentUseCase
 
     @MockitoBean
-    protected lateinit var deleteCommentUseCase: DeleteCommentUseCase
+    protected lateinit var deleteCommentUseCase: DeleteDailyMessageCommentUseCase
 
     @MockitoBean
     protected lateinit var blockMemberUseCase: BlockMemberUseCase

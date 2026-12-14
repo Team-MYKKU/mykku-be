@@ -1,17 +1,17 @@
 package com.example.mykku.dailymessage.adapter.input.web
 
-import com.example.mykku.dailymessage.application.dto.CreateCommentCommand
-import com.example.mykku.dailymessage.application.dto.UpdateCommentCommand
+import com.example.mykku.dailymessage.application.dto.CreateDailyMessageCommentCommand
+import com.example.mykku.dailymessage.application.dto.UpdateDailyMessageCommentCommand
 
-data class CreateCommentRequest(
+data class CreateDailyMessageCommentRequest(
     val content: String,
     val parentCommentId: Long? = null
 ) {
     fun toCommand(
         dailyMessageId: Long,
         memberId: Long
-    ): CreateCommentCommand {
-        return CreateCommentCommand(
+    ): CreateDailyMessageCommentCommand {
+        return CreateDailyMessageCommentCommand(
             dailyMessageId = dailyMessageId,
             memberId = memberId,
             content = content,
@@ -20,11 +20,11 @@ data class CreateCommentRequest(
     }
 }
 
-data class UpdateCommentRequest(
+data class UpdateDailyMessageCommentRequest(
     val content: String
 ) {
-    fun toCommand(commentId: Long, memberId: Long): UpdateCommentCommand {
-        return UpdateCommentCommand(
+    fun toCommand(commentId: Long, memberId: Long): UpdateDailyMessageCommentCommand {
+        return UpdateDailyMessageCommentCommand(
             commentId = commentId,
             memberId = memberId,
             content = content

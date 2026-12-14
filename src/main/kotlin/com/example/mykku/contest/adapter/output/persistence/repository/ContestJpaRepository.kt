@@ -13,8 +13,6 @@ import java.time.LocalDateTime
 
 @Repository
 interface ContestJpaRepository : JpaRepository<ContestJpaEntity, Long> {
-    fun findByExpiredAtAfter(dateTime: LocalDateTime): List<ContestJpaEntity>
-
     fun findByStatusAndExpiredAtAfter(status: ContestStatusType, dateTime: LocalDateTime): List<ContestJpaEntity>
 
     fun findByExpiredAtAfterOrderByCreatedAtDesc(dateTime: LocalDateTime, pageable: Pageable): Page<ContestJpaEntity>

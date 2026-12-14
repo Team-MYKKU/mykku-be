@@ -1,5 +1,9 @@
 package com.example.mykku.like.application.usecase
 
+import com.example.mykku.board.application.port.output.BoardRepository
+import com.example.mykku.board.domain.vo.BoardId
+import com.example.mykku.board.exception.BoardErrorCode
+import com.example.mykku.board.exception.BoardException
 import com.example.mykku.like.application.dto.LikeBoardCommand
 import com.example.mykku.like.application.dto.LikeBoardResult
 import com.example.mykku.like.application.dto.UnlikeBoardCommand
@@ -17,8 +21,10 @@ import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
 import java.time.LocalDateTime
@@ -30,6 +36,9 @@ class LikeBoardServiceTest {
     @Mock
     private lateinit var likeBoardPort: LikeBoardPort
 
+    @Mock
+    private lateinit var boardRepository: BoardRepository
+
     @InjectMocks
     private lateinit var likeBoardService: LikeBoardService
 
@@ -37,6 +46,7 @@ class LikeBoardServiceTest {
     @DisplayName("게시판 즐겨찾기 - 즐겨찾기가 없으면 저장한다")
     fun `likeBoard - 즐겨찾기가 없으면 회원 ID와 게시판 ID를 담아 save하고 저장된 id를 돌려준다`() {
         whenever(likeBoardPort.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(false)
+        whenever(boardRepository.findById(BoardId.of(BOARD_ID))).thenReturn(mock())
         whenever(likeBoardPort.save(any())).thenReturn(savedLike())
 
         val result = likeBoardService.likeBoard(LikeBoardCommand(memberId = MEMBER_ID, boardId = BOARD_ID))
@@ -57,6 +67,20 @@ class LikeBoardServiceTest {
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_BOARD_ALREADY_LIKED)
         verify(likeBoardPort, never()).save(any())
+        verifyNoInteractions(boardRepository)
+    }
+
+    @Test
+    @DisplayName("게시판 즐겨찾기 - 없는 게시판")
+    fun `likeBoard - 중복이 아니고 게시판이 없으면 BOARD_NOT_FOUND이고 save를 부르지 않는다`() {
+        whenever(likeBoardPort.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(false)
+
+        val exception = assertThrows<BoardException> {
+            likeBoardService.likeBoard(LikeBoardCommand(memberId = MEMBER_ID, boardId = BOARD_ID))
+        }
+
+        assertThat(exception.errorCode).isEqualTo(BoardErrorCode.BOARD_NOT_FOUND)
+        verify(likeBoardPort, never()).save(any())
     }
 
     @Test
@@ -70,6 +94,7 @@ class LikeBoardServiceTest {
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_BOARD_NOT_FOUND)
         verify(likeBoardPort, never()).deleteByMemberIdAndBoardId(any(), any())
+        verifyNoInteractions(boardRepository)
     }
 
     @Test
@@ -81,6 +106,7 @@ class LikeBoardServiceTest {
 
         verify(likeBoardPort).deleteByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)
         verifyNoMoreInteractions(likeBoardPort)
+        verifyNoInteractions(boardRepository)
     }
 
     private fun savedLike(): LikeBoardEntity =

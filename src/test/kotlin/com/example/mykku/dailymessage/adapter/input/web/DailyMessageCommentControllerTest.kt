@@ -5,8 +5,8 @@ import com.example.mykku.block.adapter.output.persistence.entity.MemberBlockJpaE
 import com.example.mykku.block.adapter.output.persistence.repository.MemberBlockJpaRepository
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageCommentJpaEntity
-import com.example.mykku.dailymessage.adapter.input.web.CreateCommentRequest
-import com.example.mykku.dailymessage.adapter.input.web.UpdateCommentRequest
+import com.example.mykku.dailymessage.adapter.input.web.CreateDailyMessageCommentRequest
+import com.example.mykku.dailymessage.adapter.input.web.UpdateDailyMessageCommentRequest
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageCommentJpaRepository
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageJpaRepository
 import com.example.mykku.dailymessage.exception.DailyMessageErrorCode
@@ -64,7 +64,7 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
             )
         )
         val authHeader = getBearerToken(member.id)
-        val request = CreateCommentRequest(content = "좋은 글이네요!")
+        val request = CreateDailyMessageCommentRequest(content = "좋은 글이네요!")
 
         // when & then
         RestAssured.given()
@@ -98,7 +98,7 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
                 date = LocalDate.now()
             )
         )
-        val request = CreateCommentRequest(content = "좋은 글이네요!")
+        val request = CreateDailyMessageCommentRequest(content = "좋은 글이네요!")
 
         // when & then
         RestAssured.given()
@@ -133,7 +133,7 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
             )
         )
         val authHeader = getBearerToken(member.id)
-        val request = CreateCommentRequest(content = "좋은 글이네요!")
+        val request = CreateDailyMessageCommentRequest(content = "좋은 글이네요!")
 
         // when & then
         RestAssured.given()
@@ -170,7 +170,7 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
             )
         )
         val authHeader = getBearerToken(member.id)
-        val request = CreateCommentRequest(content = "좋은 글이네요!")
+        val request = CreateDailyMessageCommentRequest(content = "좋은 글이네요!")
 
         // when & then
         RestAssured.given()
@@ -233,7 +233,7 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
             )
         )
         val authHeader = getBearerToken(member.id)
-        val request = UpdateCommentRequest(content = "수정된 댓글")
+        val request = UpdateDailyMessageCommentRequest(content = "수정된 댓글")
 
         // when & then
         RestAssured.given()
@@ -258,7 +258,7 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
     @DisplayName("댓글 수정 - 인증되지 않은 사용자")
     fun `updateComment - 인증되지 않은 사용자는 댓글을 수정할 수 없다`() {
         // given
-        val request = UpdateCommentRequest(content = "수정된 댓글")
+        val request = UpdateDailyMessageCommentRequest(content = "수정된 댓글")
 
         // when & then
         RestAssured.given()
@@ -693,7 +693,7 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
         RestAssured.given()
             .headers(createAuthHeaders(author.id))
             .contentType(ContentType.JSON)
-            .body(UpdateCommentRequest(content = "수정된 댓글"))
+            .body(UpdateDailyMessageCommentRequest(content = "수정된 댓글"))
             .`when`()
             .put("/api/v1/daily-messages/comments/{commentId}", comment.id)
             .then()
@@ -800,7 +800,7 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
             )
         )
         val authHeader = getBearerToken(member.id)
-        val request = CreateCommentRequest(content = "답글의 답글", parentCommentId = reply.id)
+        val request = CreateDailyMessageCommentRequest(content = "답글의 답글", parentCommentId = reply.id)
 
         RestAssured.given()
             .header("Authorization", authHeader)
