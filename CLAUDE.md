@@ -73,6 +73,15 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
 - **예외**:
   - **@CurrentMember 어노테이션을 통한 Member 파라미터 수신은 허용**
   - 예: `fun createFolder(@CurrentMember member: Member, ...)`
+  - **`domain/vo`의 enum은 요청·응답에 그대로 쓴다** (`@RequestParam`, Request·Response DTO 필드)
+    - 예: `@RequestParam(defaultValue = "ACTIVE") status: ContestStatusFilter`, `val type: NotificationType`
+    - 상수 이름이 곧 API 값이다. 상수 이름 변경·삭제·선언 순서 변경은 API 규약 변경이다(응답 스키마 골든의 enum 목록이 바뀐다)
+    - 응답에 나가는 enum은 쓰지 않는 상수(예: `ContestStatusType.ALL`·`WINNER_SELECTING`)도 지우지 않는다
+    - 별도 web enum 미러는 두지 않는다. API 값과 도메인 값을 다르게 가져가야 할 때만 web enum을 만들고 Command·Query로 바꿀 때 exhaustive `when`으로 대응시킨다
+- **관리자 전용 DTO 위치**: 어드민 화면·API만 쓰는 Request·Response DTO는 `admin/dto/<도메인>/`에 둔다
+  - 예: `admin/dto/contest/SetContestWinnersRequest.kt`, `admin/dto/event/CreateEventResponse.kt`
+  - 앱과 어드민이 함께 쓰는 DTO(예: 당첨 공지 응답, 이미지 응답)는 도메인 `adapter/input/web/`에 둔다
+  - 도메인 예외 응답 DTO(예: `InvalidWinnerMemberIdsResponse`)는 도메인 `exception/`에 두고 도메인 ExceptionHandler가 만든다
 - **예시**:
   ```kotlin
   @RestController
@@ -343,6 +352,9 @@ src/main/kotlin/com/example/mykku/
 │   │   └── *.kt                            # 도메인 모델
 │   └── exception/                          # 도메인별 예외
 ├── admin/                                  # Admin 모듈 (기존 구조 유지)
+│   ├── controller/                         # 어드민 화면·API 컨트롤러
+│   ├── dto/<domain>/                       # 관리자 전용 Request/Response DTO
+│   └── service/                            # 어드민 화면용 서비스
 ├── common/
 │   ├── domain/                             # 공통 Entity 기반 클래스
 │   ├── exception/                          # 공통 예외 처리 구조
