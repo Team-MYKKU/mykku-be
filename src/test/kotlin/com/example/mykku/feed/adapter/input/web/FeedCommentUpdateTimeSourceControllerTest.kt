@@ -1,6 +1,7 @@
 package com.example.mykku.feed.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.feed.adapter.output.persistence.FeedCommentJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
@@ -37,7 +38,8 @@ class FeedCommentUpdateTimeSourceControllerTest : BaseControllerTest() {
             FeedJpaEntity(title = "시각 피드", content = "내용", member = author, board = createAndSaveBoard())
         )
         val comment = feedCommentJpaRepository.save(FeedCommentJpaEntity(content = "기존 댓글", feed = feed, member = author))
-        jdbcTemplate.update(UPDATE_COMMENT_TIMES, STORED_CREATED_AT, STORED_UPDATED_AT, comment.id)
+        val commentId = requirePersistedId(comment.id, "FeedCommentJpaEntity")
+        jdbcTemplate.update(UPDATE_COMMENT_TIMES, STORED_CREATED_AT, STORED_UPDATED_AT, commentId)
 
         val before = LocalDateTime.now()
         val response = RestAssured.given()
@@ -45,7 +47,7 @@ class FeedCommentUpdateTimeSourceControllerTest : BaseControllerTest() {
             .contentType(ContentType.JSON)
             .body(mapOf("content" to "수정한 댓글"))
             .`when`()
-            .put("/api/v1/feeds/comments/{commentId}", comment.id)
+            .put("/api/v1/feeds/comments/{commentId}", commentId)
             .then()
             .statusCode(200)
             .extract()
@@ -55,7 +57,7 @@ class FeedCommentUpdateTimeSourceControllerTest : BaseControllerTest() {
         val respondedUpdatedAt = LocalDateTime.parse(response.getString("data.updatedAt"))
         assertThat(LocalDateTime.parse(response.getString("data.createdAt"))).isEqualTo(STORED_CREATED_AT)
         assertThat(respondedUpdatedAt).isBetween(before, after)
-        assertThat(storedUpdatedAt(comment.id!!)).isAfter(STORED_UPDATED_AT)
+        assertThat(storedUpdatedAt(commentId)).isAfter(STORED_UPDATED_AT)
     }
 
     private fun storedUpdatedAt(commentId: Long): LocalDateTime =
