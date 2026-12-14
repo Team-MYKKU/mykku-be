@@ -37,9 +37,7 @@ class MemberGenrePreferenceJpaEntity(
         return MemberGenrePreference.reconstitute(
             id = PreferenceId.of(id),
             memberId = member.id,
-            genreType = genreType,
-            createdAt = createdAt,
-            updatedAt = updatedAt
+            genreType = genreType
         )
     }
 

@@ -36,9 +36,7 @@ class FanNotePageJpaEntity(
             id = FanNotePageId.of(id!!),
             fanNoteId = fanNote.id!!,
             pageNumber = pageNumber,
-            imageUrl = imageUrl,
-            createdAt = createdAt,
-            updatedAt = updatedAt
+            imageUrl = imageUrl
         )
     }
 

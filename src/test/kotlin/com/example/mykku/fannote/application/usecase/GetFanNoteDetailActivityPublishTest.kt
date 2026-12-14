@@ -80,8 +80,6 @@ class GetFanNoteDetailActivityPublishTest {
             subtitle = null,
             content = null,
             productionDate = LocalDate.now(),
-            coverImageUrl = null,
-            createdAt = LocalDateTime.now(),
-            updatedAt = LocalDateTime.now()
+            coverImageUrl = null
         )
 }

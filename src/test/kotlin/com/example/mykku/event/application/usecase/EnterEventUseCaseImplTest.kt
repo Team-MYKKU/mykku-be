@@ -275,8 +275,7 @@ class EnterEventUseCaseImplTest {
             email = "entrant@example.com",
             password = null,
             emailVerified = true,
-            createdAt = LocalDateTime.parse(PERIOD_START),
-            updatedAt = LocalDateTime.parse(PERIOD_START)
+            createdAt = LocalDateTime.parse(PERIOD_START)
         )
     }
 

@@ -278,8 +278,7 @@ class SendNotificationServiceTest {
             email = "sender@example.com",
             password = null,
             emailVerified = true,
-            createdAt = FIXED_TIME,
-            updatedAt = FIXED_TIME
+            createdAt = FIXED_TIME
         )
 
     private companion object {

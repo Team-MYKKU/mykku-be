@@ -115,8 +115,7 @@ class GetNotificationsServiceTest {
             email = "member$id@example.com",
             password = null,
             emailVerified = false,
-            createdAt = AT,
-            updatedAt = AT
+            createdAt = AT
         )
 
     private companion object {

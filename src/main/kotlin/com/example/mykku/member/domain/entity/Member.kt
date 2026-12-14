@@ -17,8 +17,7 @@ class Member private constructor(
     val email: String,
     password: String?,
     emailVerified: Boolean,
-    val createdAt: LocalDateTime,
-    updatedAt: LocalDateTime
+    val createdAt: LocalDateTime
 ) {
     var memberId: String? = memberId
         private set
@@ -36,9 +35,6 @@ class Member private constructor(
         private set
 
     var emailVerified: Boolean = emailVerified
-        private set
-
-    var updatedAt: LocalDateTime = updatedAt
         private set
 
     val isProfileComplete: Boolean
@@ -92,8 +88,7 @@ class Member private constructor(
                 email = email,
                 password = password,
                 emailVerified = false,
-                createdAt = now,
-                updatedAt = now
+                createdAt = now
             )
         }
 
@@ -115,8 +110,7 @@ class Member private constructor(
                 email = email,
                 password = null,
                 emailVerified = true,
-                createdAt = now,
-                updatedAt = now
+                createdAt = now
             )
         }
 
@@ -131,8 +125,7 @@ class Member private constructor(
             email: String,
             password: String?,
             emailVerified: Boolean,
-            createdAt: LocalDateTime,
-            updatedAt: LocalDateTime
+            createdAt: LocalDateTime
         ): Member {
             return Member(
                 id = MemberPk.of(id),
@@ -145,8 +138,7 @@ class Member private constructor(
                 email = email,
                 password = password,
                 emailVerified = emailVerified,
-                createdAt = createdAt,
-                updatedAt = updatedAt
+                createdAt = createdAt
             )
         }
 
@@ -165,13 +157,11 @@ class Member private constructor(
         validateNickname(newNickname)
         this.memberId = newMemberId
         this.nickname = newNickname
-        this.updatedAt = DomainClock.now()
     }
 
     fun changeMemberId(newMemberId: String) {
         validateMemberId(newMemberId)
         this.memberId = newMemberId
-        this.updatedAt = DomainClock.now()
     }
 
     fun updateProfile(newNickname: String?, newProfileImage: String?) {
@@ -182,21 +172,17 @@ class Member private constructor(
         newProfileImage?.let {
             this.profileImage = it
         }
-        this.updatedAt = DomainClock.now()
     }
 
     fun changePassword(newEncodedPassword: String) {
         this.password = newEncodedPassword
-        this.updatedAt = DomainClock.now()
     }
 
     fun assignRole(roleId: Long) {
         this.roleId = roleId
-        this.updatedAt = DomainClock.now()
     }
 
     fun verifyEmail() {
         this.emailVerified = true
-        this.updatedAt = DomainClock.now()
     }
 }

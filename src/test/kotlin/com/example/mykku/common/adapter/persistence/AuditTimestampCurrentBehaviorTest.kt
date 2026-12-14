@@ -28,8 +28,8 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
- * 덕질노트·덕질노트 페이지·취향 3종의 created_at·updated_at은 도메인 값이 아니라 JPA 감사 값이다.
- * 도메인 create/update가 채우는 시각은 저장되지 않는다. 이 테스트는 DB에 남는 감사 값의 현재 동작을 고정한다.
+ * 덕질노트·덕질노트 페이지·취향 3종의 created_at·updated_at은 JPA 감사 값이다. 도메인은 이 시각을 갖지 않는다(P33-3b).
+ * 이 테스트는 DB에 남는 감사 값의 현재 동작을 고정한다.
  */
 @DisplayName("덕질노트·취향 감사 시각 현재 동작 테스트")
 class AuditTimestampCurrentBehaviorTest : BaseRepositoryTest() {
@@ -50,9 +50,9 @@ class AuditTimestampCurrentBehaviorTest : BaseRepositoryTest() {
     inner class FanNoteCase {
 
         @Test
-        @DisplayName("삽입하면 도메인 시각이 아니라 감사 시각이 created_at·updated_at에 같은 값으로 남는다")
+        @DisplayName("삽입하면 감사 시각이 created_at·updated_at에 같은 값으로 남는다")
         fun `삽입`() {
-            val fanNote = FanNote.reconstitute(FanNoteId(0), TITLE, null, null, PRODUCTION_DATE, null, PAST, PAST_LATER)
+            val fanNote = FanNote.reconstitute(FanNoteId(0), TITLE, null, null, PRODUCTION_DATE, null)
             val id = fanNoteRepository.save(fanNote).id.value
             flushAndClear()
 
@@ -91,7 +91,7 @@ class AuditTimestampCurrentBehaviorTest : BaseRepositoryTest() {
     inner class FanNotePageCase {
 
         @Test
-        @DisplayName("save·saveAll 삽입 모두 도메인 시각이 아니라 감사 시각이 같은 값으로 남는다")
+        @DisplayName("save·saveAll 삽입 모두 감사 시각이 같은 값으로 남는다")
         fun `삽입`() {
             val fanNoteId = saveFanNote().id.value
             val viaSave = fanNotePageRepository.save(pastPage(fanNoteId, 1)).id.value
@@ -103,7 +103,7 @@ class AuditTimestampCurrentBehaviorTest : BaseRepositoryTest() {
         }
 
         private fun pastPage(fanNoteId: Long, pageNumber: Int) =
-            FanNotePage.reconstitute(FanNotePageId(0), fanNoteId, pageNumber, IMAGE_URL, PAST, PAST_LATER)
+            FanNotePage.reconstitute(FanNotePageId(0), fanNoteId, pageNumber, IMAGE_URL)
 
         @Test
         @DisplayName("필드가 바뀐 수정은 updated_at만 갱신하고 created_at은 그대로다")
@@ -145,18 +145,18 @@ class AuditTimestampCurrentBehaviorTest : BaseRepositoryTest() {
     inner class PreferenceCase {
 
         @Test
-        @DisplayName("삽입하면 도메인 시각이 아니라 감사 시각이 같은 값으로, 초 단위(TIMESTAMP)로 남는다")
+        @DisplayName("삽입하면 감사 시각이 같은 값으로, 초 단위(TIMESTAMP)로 남는다")
         fun `삽입`() {
             val memberId = createAndSaveMember(memberId = "audit1", email = "audit1@example.com", socialId = "a1").id!!
             val id = PreferenceId(0)
             genrePreferenceRepository.saveAll(
-                listOf(MemberGenrePreference.reconstitute(id, memberId, GenreType.KPOP, PAST, PAST_LATER))
+                listOf(MemberGenrePreference.reconstitute(id, memberId, GenreType.KPOP))
             )
             goodsPreferenceRepository.saveAll(
-                listOf(MemberGoodsPreference.reconstitute(id, memberId, GoodsType.entries[0], PAST, PAST_LATER))
+                listOf(MemberGoodsPreference.reconstitute(id, memberId, GoodsType.entries[0]))
             )
             moodPreferenceRepository.saveAll(
-                listOf(MemberMoodPreference.reconstitute(id, memberId, MoodType.entries[0], PAST, PAST_LATER))
+                listOf(MemberMoodPreference.reconstitute(id, memberId, MoodType.entries[0]))
             )
             flushAndClear()
             listOf("member_genre_preference", "member_goods_preference", "member_mood_preference").forEach { table ->
