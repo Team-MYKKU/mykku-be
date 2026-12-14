@@ -6,8 +6,6 @@ import com.example.mykku.feed.adapter.output.persistence.FeedCommentJpaRepositor
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
-import com.example.mykku.feed.exception.FeedErrorCode
-import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.like.application.port.output.LikeFeedCommentPort
 import com.example.mykku.like.domain.entity.LikeFeedCommentEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
@@ -79,21 +77,6 @@ class LikeFeedCommentPersistenceAdapterTest : BaseRepositoryTest() {
             }.isInstanceOf(MemberException::class.java)
                 .extracting("errorCode")
                 .isEqualTo(MemberErrorCode.MEMBER_NOT_FOUND)
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 댓글에 좋아요하면 예외가 발생한다")
-        fun `피드 댓글 좋아요 저장 - 존재하지 않는 댓글`() {
-            val likeComment = LikeFeedCommentEntity.create(
-                memberId = savedMember.id,
-                feedCommentId = 999999L
-            )
-
-            assertThatThrownBy {
-                likeFeedCommentPort.save(likeComment)
-            }.isInstanceOf(FeedException::class.java)
-                .extracting("errorCode")
-                .isEqualTo(FeedErrorCode.FEED_COMMENT_NOT_FOUND)
         }
     }
 

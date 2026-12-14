@@ -59,12 +59,10 @@ class FeedCommentRepositoryAdapter(
         excludedMemberIds: Set<Long>,
         pageable: Pageable
     ): Page<FeedComment> {
-        val feed = feedJpaRepository.findById(feedId.value).orElse(null)
-            ?: return Page.empty(pageable)
         val page = if (excludedMemberIds.isEmpty()) {
-            feedCommentJpaRepository.findByFeedAndParentCommentIsNull(feed, pageable)
+            feedCommentJpaRepository.findTopLevelByFeedId(feedId.value, pageable)
         } else {
-            feedCommentJpaRepository.findTopLevelByFeedExcludingMembers(feed, excludedMemberIds, pageable)
+            feedCommentJpaRepository.findTopLevelByFeedIdExcludingMembers(feedId.value, excludedMemberIds, pageable)
         }
         return page.map { it.toDomain() }
     }
@@ -85,9 +83,7 @@ class FeedCommentRepositoryAdapter(
 
     override fun findByParentCommentIds(parentCommentIds: List<FeedCommentId>): List<FeedComment> {
         if (parentCommentIds.isEmpty()) return emptyList()
-        val parentComments = feedCommentJpaRepository.findAllById(parentCommentIds.map { it.value })
-        if (parentComments.isEmpty()) return emptyList()
-        return feedCommentJpaRepository.findByParentCommentIn(parentComments.toList()).map { it.toDomain() }
+        return feedCommentJpaRepository.findByParentCommentIdIn(parentCommentIds.map { it.value }).map { it.toDomain() }
     }
 
     override fun countByFeedId(feedId: FeedId, excludedMemberIds: Set<Long>): Long {
@@ -107,13 +103,11 @@ class FeedCommentRepositoryAdapter(
     }
 
     override fun findIdsByFeedId(feedId: FeedId): List<Long> {
-        val feed = feedJpaRepository.findById(feedId.value).orElse(null) ?: return emptyList()
-        return feedCommentJpaRepository.findIdsByFeed(feed)
+        return feedCommentJpaRepository.findIdsByFeedId(feedId.value)
     }
 
     override fun findAllByFeedId(feedId: FeedId): List<FeedComment> {
-        val feed = feedJpaRepository.findById(feedId.value).orElse(null) ?: return emptyList()
-        return feedCommentJpaRepository.findAllByFeed(feed).map { it.toDomain() }
+        return feedCommentJpaRepository.findAllByFeedId(feedId.value).map { it.toDomain() }
     }
 
     override fun delete(feedComment: FeedComment) {

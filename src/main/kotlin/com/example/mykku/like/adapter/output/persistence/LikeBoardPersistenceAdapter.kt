@@ -1,10 +1,9 @@
 package com.example.mykku.like.adapter.output.persistence
 
 import com.example.mykku.board.adapter.output.persistence.BoardJpaRepository
-import com.example.mykku.board.exception.BoardException
 import com.example.mykku.like.adapter.output.persistence.entity.LikeBoardJpaEntity
-import com.example.mykku.like.application.dto.LikeBoardInfoResult
 import com.example.mykku.like.application.port.output.LikeBoardPort
+import com.example.mykku.like.application.port.output.LikedBoard
 import com.example.mykku.like.domain.entity.LikeBoardEntity
 import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
 import com.example.mykku.member.exception.MemberException
@@ -23,8 +22,8 @@ class LikeBoardPersistenceAdapter(
     override fun save(likeBoard: LikeBoardEntity): LikeBoardEntity {
         val member = memberJpaRepository.findByIdOrNull(likeBoard.memberId)
             ?: throw MemberException.memberNotFound()
-        val board = boardJpaRepository.findByIdOrNull(likeBoard.boardId)
-            ?: throw BoardException.boardNotFound()
+        // 게시판 존재는 LikeBoardService가 같은 트랜잭션에서 먼저 읽어 확인한다
+        val board = boardJpaRepository.getReferenceById(likeBoard.boardId)
 
         val jpaEntity = LikeBoardJpaEntity.fromDomain(likeBoard, member, board)
         return likeBoardJpaRepository.save(jpaEntity).toDomain()
@@ -43,10 +42,10 @@ class LikeBoardPersistenceAdapter(
             .map { it.toDomain() }
     }
 
-    override fun findAllByMemberIdWithBoardInfo(memberId: Long, pageable: Pageable): Page<LikeBoardInfoResult> {
+    override fun findAllByMemberIdWithBoardInfo(memberId: Long, pageable: Pageable): Page<LikedBoard> {
         return likeBoardJpaRepository.findAllByMemberId(memberId, pageable)
             .map { jpaEntity ->
-                LikeBoardInfoResult(
+                LikedBoard(
                     id = jpaEntity.id!!,
                     title = jpaEntity.board.title,
                     logo = jpaEntity.board.logo

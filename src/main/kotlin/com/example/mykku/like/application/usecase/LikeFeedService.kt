@@ -3,6 +3,9 @@ package com.example.mykku.like.application.usecase
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
+import com.example.mykku.feed.application.port.output.FeedRepository
+import com.example.mykku.feed.domain.vo.FeedId
+import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.like.application.dto.LikeFeedCommand
 import com.example.mykku.like.application.dto.LikeFeedResult
 import com.example.mykku.like.application.dto.UnlikeFeedCommand
@@ -16,12 +19,14 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 class LikeFeedService(
     private val likeFeedPort: LikeFeedPort,
+    private val feedRepository: FeedRepository,
     private val activityEventPublisher: ActivityEventPublisher
 ) : LikeFeedUseCase {
 
     @Transactional
     override fun likeFeed(command: LikeFeedCommand): LikeFeedResult {
         validateNotAlreadyLiked(command.memberId, command.feedId)
+        validateFeedExists(command.feedId)
 
         val likeFeed = LikeFeedEntity.create(
             memberId = command.memberId,
@@ -66,6 +71,10 @@ class LikeFeedService(
         if (likeFeedPort.existsByMemberIdAndFeedId(memberId, feedId)) {
             throw LikeException.likeFeedAlreadyLiked()
         }
+    }
+
+    private fun validateFeedExists(feedId: Long) {
+        feedRepository.findById(FeedId.of(feedId)) ?: throw FeedException.feedNotFound()
     }
 
     private fun validateAlreadyLiked(memberId: Long, feedId: Long) {
