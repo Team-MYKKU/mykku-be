@@ -22,7 +22,7 @@ class GetFeedCommentsUseCaseImpl(
     override fun execute(query: GetFeedCommentsQuery): CommentPageResult {
         val feed = feedRepository.findByIdOrThrow(FeedId.of(query.feedId))
         val hiddenMemberIds = feedBlockFilterPort.getHiddenMemberIds(query.memberId)
-        val page = feedCommentRepository.findByFeedIdAndParentCommentIsNull(feed.id!!, hiddenMemberIds, query.pageable)
+        val page = feedCommentRepository.findByFeedIdAndParentCommentIsNull(feed.requireId(), hiddenMemberIds, query.pageable)
         val comments = feedCommentResultReader.readAll(page.content, query.memberId, hiddenMemberIds)
         return CommentPageResult.of(page, comments)
     }

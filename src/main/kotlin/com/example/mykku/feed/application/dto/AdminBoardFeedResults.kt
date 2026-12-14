@@ -40,7 +40,7 @@ data class AdminPinnedFeedResult(
     val title: String
 ) {
     companion object {
-        fun of(feed: Feed?): AdminPinnedFeedResult? = feed?.let { AdminPinnedFeedResult(it.id!!.value, it.title) }
+        fun of(feed: Feed?): AdminPinnedFeedResult? = feed?.let { AdminPinnedFeedResult(it.requireId().value, it.title) }
     }
 }
 

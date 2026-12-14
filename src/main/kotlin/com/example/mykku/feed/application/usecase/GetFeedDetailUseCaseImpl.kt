@@ -43,8 +43,8 @@ class GetFeedDetailUseCaseImpl(
     override fun execute(query: GetFeedDetailQuery): FeedDetailResult {
         val feed = feedRepository.findByIdOrThrow(FeedId.of(query.feedId))
 
-        val feedImages = feedImageRepository.findByFeedId(feed.id!!)
-        val feedTags = feedTagRepository.findByFeedId(feed.id!!)
+        val feedImages = feedImageRepository.findByFeedId(feed.requireId())
+        val feedTags = feedTagRepository.findByFeedId(feed.requireId())
 
         val board = boardRepository.findById(BoardId(feed.boardId))
             ?: throw BoardException.boardNotFound()
@@ -62,10 +62,10 @@ class GetFeedDetailUseCaseImpl(
 
         val contestTagTitles = getContestTagTitles(feedTags.map { it.title })
 
-        val isLiked = query.memberId?.let { likeFeedPort.existsByMemberIdAndFeedId(it, feed.id!!.value) } ?: false
+        val isLiked = query.memberId?.let { likeFeedPort.existsByMemberIdAndFeedId(it, feed.requireId().value) } ?: false
 
         return FeedDetailResult(
-            id = feed.id!!.value,
+            id = feed.requireId().value,
             author = authorResult,
             boardId = feed.boardId,
             boardTitle = board.title,
@@ -73,11 +73,11 @@ class GetFeedDetailUseCaseImpl(
             updatedAt = feed.updatedAt,
             title = feed.title,
             content = feed.content,
-            images = feedImages.map { FeedImageResult(it.id!!.value, it.url, it.width, it.height) },
+            images = feedImages.map { FeedImageResult(it.requireId().value, it.url, it.width, it.height) },
             tags = feedTags.map { TagResult(it.title, contestTagTitles.contains(it.title)) },
-            likeCount = likeFeedPort.countByFeedId(feed.id!!.value),
+            likeCount = likeFeedPort.countByFeedId(feed.requireId().value),
             isLiked = isLiked,
-            commentCount = countVisibleComments(feed.id!!, query.memberId)
+            commentCount = countVisibleComments(feed.requireId(), query.memberId)
         )
     }
 

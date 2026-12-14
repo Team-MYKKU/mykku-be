@@ -21,7 +21,7 @@ class AdminFeedCommentReader(
         val comments = feedCommentRepository.findAllByFeedId(feedId)
         if (comments.isEmpty()) return emptyList()
         val authors = loadAuthors(comments.mapNotNull { it.memberId })
-        val likeCounts = likeFeedCommentPort.countByFeedCommentIdIn(comments.map { it.id!!.value })
+        val likeCounts = likeFeedCommentPort.countByFeedCommentIdIn(comments.map { it.requireId().value })
         return AdminFeedCommentTree.flatten(comments).map { toResult(it, authors, likeCounts) }
     }
 
@@ -37,12 +37,12 @@ class AdminFeedCommentReader(
     ): AdminFeedCommentResult {
         val comment = node.comment
         return AdminFeedCommentResult(
-            id = comment.id!!.value,
+            id = comment.requireId().value,
             depth = node.depth,
             descendantCount = node.descendantCount,
             content = comment.content,
             author = AdminFeedAuthorResult.of(comment.memberId?.let { authors[it] }),
-            likeCount = likeCounts[comment.id!!.value] ?: 0,
+            likeCount = likeCounts[comment.requireId().value] ?: 0,
             createdAt = comment.createdAt
         )
     }

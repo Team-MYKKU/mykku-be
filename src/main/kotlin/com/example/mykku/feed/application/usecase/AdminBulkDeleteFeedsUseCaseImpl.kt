@@ -44,7 +44,7 @@ class AdminBulkDeleteFeedsUseCaseImpl(
         val requested = command.feedIds.distinct()
         val feeds = feedRepository.findAllByIds(requested.map { FeedId.of(it) })
             .filter { it.boardId == command.boardId }
-        val invalid = requested - feeds.map { it.id!!.value }.toSet()
+        val invalid = requested - feeds.map { it.requireId().value }.toSet()
         if (invalid.isNotEmpty()) throw FeedsNotInBoardException(invalid)
         return feeds
     }
@@ -77,7 +77,7 @@ class AdminBulkDeleteFeedsUseCaseImpl(
             byFilter?.maxFeedId,
             result.deletedCount,
             result.remainingCount,
-            feeds.map { it.id!!.value }
+            feeds.map { it.requireId().value }
         )
     }
 
