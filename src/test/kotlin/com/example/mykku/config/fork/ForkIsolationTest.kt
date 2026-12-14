@@ -11,7 +11,6 @@ import org.redisson.api.RedissonClient
 import org.redisson.config.Config
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.core.env.Environment
-import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory
 import org.springframework.jdbc.core.JdbcTemplate
 import java.sql.DriverManager
 import java.util.UUID
@@ -31,9 +30,6 @@ class ForkIsolationTest : BaseRepositoryTest() {
 
     @Autowired
     private lateinit var environment: Environment
-
-    @Autowired
-    private lateinit var lettuceConnectionFactory: LettuceConnectionFactory
 
     private val fork: ForkDatabase
         get() = requireNotNull(TestFork.current()) { "테스트 컨텍스트가 fork 슬롯을 잡지 않았습니다" }
@@ -59,13 +55,12 @@ class ForkIsolationTest : BaseRepositoryTest() {
     }
 
     @Test
-    fun `Redisson과 Spring Data Redis는 fork 슬롯 번호의 DB를 쓴다`() {
+    fun `Redisson은 fork 슬롯 번호의 DB를 쓴다`() {
         val key = "fork-isolation:${UUID.randomUUID()}"
         redissonClient.getBucket<String>(key).set("written")
         val otherDatabase = clientOn(0)
         try {
             assertThat(redissonClient.config.useSingleServer().database).isEqualTo(fork.slot)
-            assertThat(lettuceConnectionFactory.database).isEqualTo(fork.slot)
             assertThat(otherDatabase.getBucket<String>(key).isExists).isFalse()
         } finally {
             otherDatabase.shutdown()

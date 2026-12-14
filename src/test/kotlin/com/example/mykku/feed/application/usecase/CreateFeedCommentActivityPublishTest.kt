@@ -65,7 +65,7 @@ class CreateFeedCommentActivityPublishTest {
 
     @Test
     @DisplayName("작성 내용·피드 id·인자로 받은 회원의 PK로 저장하고 readOne 결과를 그대로 돌려준다")
-    fun `execute - command의 memberId가 아니라 인자로 받은 회원의 PK로 저장하고 readOne 결과를 돌려준다`() {
+    fun `execute - 인자로 받은 회원의 PK로 저장하고 readOne 결과를 돌려준다`() {
         val expected = stubCreation()
 
         val result = useCase.execute(command(parentCommentId = null), member())
@@ -142,7 +142,6 @@ class CreateFeedCommentActivityPublishTest {
 
     private fun command(parentCommentId: Long?): CreateFeedCommentCommand = CreateFeedCommentCommand(
         feedId = FEED_ID,
-        memberId = COMMAND_MEMBER_ID,
         content = CONTENT,
         parentCommentId = parentCommentId
     )
@@ -204,7 +203,6 @@ class CreateFeedCommentActivityPublishTest {
     companion object {
         private const val FEED_ID = 2L
         private const val MEMBER_PK = 1L
-        private const val COMMAND_MEMBER_ID = 99L
         private const val PARENT_COMMENT_ID = 7L
         private const val SAVED_COMMENT_ID = 5L
         private const val CONTENT = "댓글"

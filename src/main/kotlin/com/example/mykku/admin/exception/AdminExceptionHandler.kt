@@ -3,6 +3,7 @@ package com.example.mykku.admin.exception
 import com.example.mykku.admin.dto.feed.FeedsNotInBoardResponse
 import com.example.mykku.common.exception.ErrorResponse
 import com.example.mykku.common.exception.ExceptionLoggingSupport
+import com.example.mykku.common.exception.toErrorResponseEntity
 import com.example.mykku.feed.exception.FeedsNotInBoardException
 import com.example.mykku.feed.exception.PinnedFeedChangedException
 import org.slf4j.LoggerFactory
@@ -23,20 +24,14 @@ class AdminExceptionHandler {
     fun handleAdminException(e: AdminException): ResponseEntity<ErrorResponse> {
         ExceptionLoggingSupport.logException(logger, e)
 
-        return ResponseEntity
-            .status(e.errorCode.status)
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(ErrorResponse(e.errorCode.code, e.errorCode.message))
+        return e.errorCode.toErrorResponseEntity()
     }
 
     @ExceptionHandler(OfficialAccountException::class)
     fun handleOfficialAccountException(e: OfficialAccountException): ResponseEntity<ErrorResponse> {
         ExceptionLoggingSupport.logException(logger, e)
 
-        return ResponseEntity
-            .status(e.errorCode.status)
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(ErrorResponse(e.errorCode.code, e.problem.message))
+        return e.errorCode.toErrorResponseEntity(e.problem.message)
     }
 
     @ExceptionHandler(FeedsNotInBoardException::class)
@@ -53,9 +48,6 @@ class AdminExceptionHandler {
     fun handlePinnedFeedChanged(e: PinnedFeedChangedException): ResponseEntity<ErrorResponse> {
         ExceptionLoggingSupport.logException(logger, e)
 
-        return ResponseEntity
-            .status(e.errorCode.status)
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(ErrorResponse(e.errorCode.code, PinnedFeedChangedException.MESSAGE))
+        return e.errorCode.toErrorResponseEntity(PinnedFeedChangedException.MESSAGE)
     }
 }

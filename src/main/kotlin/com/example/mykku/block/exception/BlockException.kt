@@ -9,7 +9,6 @@ class BlockException(
 ) : BaseDomainException(errorCode, additionalMessage, cause) {
 
     companion object {
-
         fun memberBlockNotFound(): BlockException =
             BlockException(BlockErrorCode.MEMBER_BLOCK_NOT_FOUND)
 
@@ -18,9 +17,6 @@ class BlockException(
 
         fun cannotBlockSelf(): BlockException =
             BlockException(BlockErrorCode.CANNOT_BLOCK_SELF)
-
-        fun memberToBlockNotFound(): BlockException =
-            BlockException(BlockErrorCode.MEMBER_TO_BLOCK_NOT_FOUND)
 
         fun keywordBlockNotFound(): BlockException =
             BlockException(BlockErrorCode.KEYWORD_BLOCK_NOT_FOUND)

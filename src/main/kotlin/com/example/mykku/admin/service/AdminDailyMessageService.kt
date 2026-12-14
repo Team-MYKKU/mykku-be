@@ -33,27 +33,11 @@ class AdminDailyMessageService(
             date = request.date
         )
 
-        val result = createDailyMessageUseCase.execute(command)
-        return AdminDailyMessageResponse(
-            id = result.id,
-            title = result.title,
-            content = result.content,
-            date = result.date,
-            createdAt = result.createdAt
-        )
+        return AdminDailyMessageResponse.from(createDailyMessageUseCase.execute(command))
     }
 
     fun findAll(pageable: Pageable): Page<AdminDailyMessageResponse> {
-        return getAllDailyMessagesUseCase.execute(pageable)
-            .map { result ->
-                AdminDailyMessageResponse(
-                    id = result.id,
-                    title = result.title,
-                    content = result.content,
-                    date = result.date,
-                    createdAt = result.createdAt
-                )
-            }
+        return getAllDailyMessagesUseCase.execute(pageable).map(AdminDailyMessageResponse::from)
     }
 
     @Transactional

@@ -20,7 +20,7 @@ class AdminDeleteDailyMessageCommentUseCaseImpl(
         log.info(
             "admin delete daily message comment id={}, dailyMessageId={}, memberId={}",
             commentId,
-            comment.dailyMessageId,
+            comment.dailyMessageId.value,
             comment.memberId
         )
         collectDescendantLevels(comment.id.value).reversed()

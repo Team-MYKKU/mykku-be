@@ -2,7 +2,6 @@ package com.example.mykku.admin.dto.feed
 
 import com.example.mykku.feed.application.dto.UpdateFeedCommand
 import com.example.mykku.feed.domain.entity.Feed
-import com.example.mykku.member.domain.entity.Member
 import com.fasterxml.jackson.annotation.JsonIgnore
 import jakarta.validation.constraints.AssertTrue
 import jakarta.validation.constraints.Size
@@ -35,9 +34,8 @@ data class OfficialFeedUpdateRequest(
     val isDeleteImageIdsWithoutNull: Boolean
         get() = deleteImageIds.orEmpty().none { it == null }
 
-    fun toCommand(feedId: Long, member: Member, images: List<MultipartFile>): UpdateFeedCommand = UpdateFeedCommand(
+    fun toCommand(feedId: Long, images: List<MultipartFile>): UpdateFeedCommand = UpdateFeedCommand(
         feedId = feedId,
-        memberId = member.id.value,
         title = title,
         content = content,
         tags = tags?.filterNotNull(),

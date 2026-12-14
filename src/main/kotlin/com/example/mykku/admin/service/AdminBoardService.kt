@@ -4,6 +4,7 @@ import com.example.mykku.admin.dto.board.BoardCreateRequest
 import com.example.mykku.admin.dto.board.BoardUpdateRequest
 import com.example.mykku.board.application.dto.BoardResult
 import com.example.mykku.board.application.dto.CreateBoardCommand
+import com.example.mykku.board.application.dto.BoardFeedDisposition
 import com.example.mykku.board.application.dto.DeleteBoardCommand
 import com.example.mykku.board.application.dto.UpdateBoardCommand
 import com.example.mykku.board.application.port.input.CreateBoardUseCase
@@ -57,9 +58,10 @@ class AdminBoardService(
     @Transactional
     fun delete(boardId: Long, feedAction: BoardFeedAction?, targetBoardId: Long?) {
         val feedCount = countFeedsByBoardsUseCase.execute(listOf(boardId))[boardId] ?: 0
-        deleteBoardUseCase.validate(DeleteBoardCommand(boardId, feedCount, feedAction, targetBoardId))
-        if (feedCount > 0) {
-            handleFeeds(boardId, feedAction!!, targetBoardId)
+        when (val disposition = deleteBoardUseCase.validate(DeleteBoardCommand(boardId, feedCount, feedAction, targetBoardId))) {
+            BoardFeedDisposition.None -> Unit
+            BoardFeedDisposition.Delete -> deleteFeedsByBoardUseCase.execute(boardId)
+            is BoardFeedDisposition.Move -> moveFeedsToBoardUseCase.execute(boardId, disposition.targetBoardId)
         }
         deleteBoardUseCase.execute(boardId)
     }
@@ -74,13 +76,6 @@ class AdminBoardService(
 
     fun countFeeds(boardIds: List<Long>): Map<Long, Int> {
         return countFeedsByBoardsUseCase.execute(boardIds)
-    }
-
-    private fun handleFeeds(boardId: Long, feedAction: BoardFeedAction, targetBoardId: Long?) {
-        when (feedAction) {
-            BoardFeedAction.MOVE -> moveFeedsToBoardUseCase.execute(boardId, targetBoardId!!)
-            BoardFeedAction.DELETE -> deleteFeedsByBoardUseCase.execute(boardId)
-        }
     }
 
     companion object {

@@ -2,6 +2,7 @@ package com.example.mykku.email.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.auth.application.port.output.TokenProvider
+import com.example.mykku.util.JwtTestTokens
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import io.restassured.response.Response
@@ -45,7 +46,7 @@ class EmailLoginRequestEmailCaseTest : BaseControllerTest() {
         assertThat(response.path<String>("data.member.email")).isEqualTo(requestEmail)
         assertThat(response.path<Boolean>("data.isExistingUser")).isTrue()
         val accessToken = response.path<String>("data.accessToken")
-        assertThat(tokenProvider.getEmailFromToken(accessToken)).isEqualTo(requestEmail)
+        assertThat(JwtTestTokens.emailClaimOf(accessToken)).isEqualTo(requestEmail)
         assertThat(tokenProvider.getMemberIdFromToken(accessToken)).isEqualTo(memberPk)
         assertThat(tokenProvider.getMemberIdFromToken(response.path("data.refreshToken"))).isEqualTo(memberPk)
     }

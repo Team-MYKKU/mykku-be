@@ -31,10 +31,10 @@ class MobileLoginUseCaseImplTest {
     private val apple = FakeMemberInfoPort(SocialProvider.APPLE)
 
     @Test
-    fun `제공자를 고른 뒤 accessToken으로 회원 정보를 받아 회원 조회·생성과 토큰 조립에 넘기고 그 결과를 돌려준다`() {
+    fun `제공자를 고른 뒤 명령의 토큰으로 회원 정보를 받아 회원 조회·생성과 토큰 조립에 넘기고 그 결과를 돌려준다`() {
         whenever(socialMemberLoginService.loginOrSignUp(google.memberInfo)).thenReturn(LOGIN_RESULT)
 
-        val result = useCase().login(MobileLoginCommand(SocialProvider.GOOGLE, "access", "id"))
+        val result = useCase().login(MobileLoginCommand(SocialProvider.GOOGLE, "access"))
 
         assertThat(result).isSameAs(LOGIN_RESULT)
         assertThat(google.tokens).containsExactly("access")
@@ -42,10 +42,10 @@ class MobileLoginUseCaseImplTest {
     }
 
     @Test
-    fun `Apple은 accessToken이 아니라 idToken으로 회원 정보를 받는다`() {
+    fun `Apple도 명령의 토큰 하나로 회원 정보를 받는다`() {
         whenever(socialMemberLoginService.loginOrSignUp(apple.memberInfo)).thenReturn(LOGIN_RESULT)
 
-        useCase().login(MobileLoginCommand(SocialProvider.APPLE, "access", "id"))
+        useCase().login(MobileLoginCommand(SocialProvider.APPLE, "id"))
 
         assertThat(apple.tokens).containsExactly("id")
         assertThat(google.tokens).isEmpty()
@@ -54,20 +54,10 @@ class MobileLoginUseCaseImplTest {
     @Test
     fun `지원하는 포트가 없는 제공자는 AU101이고 외부 검증과 회원 조회·생성을 하지 않는다`() {
         val exception = assertThrows<AuthException> {
-            useCase().login(MobileLoginCommand(SocialProvider.KAKAO, "access", null))
+            useCase().login(MobileLoginCommand(SocialProvider.KAKAO, "access"))
         }
 
         assertThat(exception.errorCode).isEqualTo(AuthErrorCode.OAUTH_USER_INFO_FAILED)
-        assertNoLogin()
-    }
-
-    @Test
-    fun `포트가 있어도 제공자에 맞는 토큰이 없으면 AU203이고 외부 검증과 회원 조회·생성을 하지 않는다`() {
-        val exception = assertThrows<AuthException> {
-            useCase().login(MobileLoginCommand(SocialProvider.APPLE, "access", null))
-        }
-
-        assertThat(exception.errorCode).isEqualTo(AuthErrorCode.OAUTH_INVALID_TOKEN)
         assertNoLogin()
     }
 
@@ -76,7 +66,7 @@ class MobileLoginUseCaseImplTest {
         google.failure = AuthException.oauthAccessDenied()
 
         val exception = assertThrows<AuthException> {
-            useCase().login(MobileLoginCommand(SocialProvider.GOOGLE, "access", null))
+            useCase().login(MobileLoginCommand(SocialProvider.GOOGLE, "access"))
         }
 
         assertThat(exception.errorCode).isEqualTo(AuthErrorCode.OAUTH_ACCESS_DENIED)

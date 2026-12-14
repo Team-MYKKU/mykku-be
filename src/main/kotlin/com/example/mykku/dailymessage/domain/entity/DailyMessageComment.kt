@@ -1,16 +1,17 @@
 package com.example.mykku.dailymessage.domain.entity
 
 import com.example.mykku.dailymessage.domain.vo.DailyMessageCommentId
+import com.example.mykku.dailymessage.domain.vo.DailyMessageId
 import com.example.mykku.dailymessage.exception.DailyMessageException
 import java.time.LocalDateTime
 
 class DailyMessageComment private constructor(
     val id: DailyMessageCommentId,
-    val dailyMessageId: Long,
+    val dailyMessageId: DailyMessageId,
     val memberId: Long?,
     val content: String,
     val likeCount: Int,
-    val parentCommentId: Long?,
+    val parentCommentId: DailyMessageCommentId?,
     val createdAt: LocalDateTime,
     val updatedAt: LocalDateTime
 ) {
@@ -18,10 +19,10 @@ class DailyMessageComment private constructor(
         const val CONTENT_MAX_LENGTH = 1000
 
         fun create(
-            dailyMessageId: Long,
+            dailyMessageId: DailyMessageId,
             memberId: Long,
             content: String,
-            parentCommentId: Long? = null
+            parentCommentId: DailyMessageCommentId? = null
         ): DailyMessageComment {
             validateContent(content)
             val now = LocalDateTime.now()
@@ -39,11 +40,11 @@ class DailyMessageComment private constructor(
 
         fun reconstitute(
             id: DailyMessageCommentId,
-            dailyMessageId: Long,
+            dailyMessageId: DailyMessageId,
             memberId: Long?,
             content: String,
             likeCount: Int,
-            parentCommentId: Long?,
+            parentCommentId: DailyMessageCommentId?,
             createdAt: LocalDateTime,
             updatedAt: LocalDateTime
         ): DailyMessageComment {

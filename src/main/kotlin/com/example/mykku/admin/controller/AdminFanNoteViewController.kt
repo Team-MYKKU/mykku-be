@@ -28,7 +28,7 @@ class AdminFanNoteViewController(
     }
 
     @GetMapping("/create")
-    fun createForm(model: Model): String {
+    fun createForm(): String {
         return "admin/fannote/create"
     }
 

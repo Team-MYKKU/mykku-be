@@ -35,51 +35,6 @@ class EventImageRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("save 메서드")
-    inner class Save {
-
-        @Test
-        @DisplayName("이벤트 이미지를 저장하고 ID가 생성된다")
-        fun `이벤트 이미지 저장 - 정상 케이스`() {
-            val eventImage = createEventImage(EventId(savedEvent.id!!))
-
-            val savedImage = eventImageRepository.save(eventImage)
-
-            assertThat(savedImage.id.value).isGreaterThan(0)
-            assertThat(savedImage.url).isEqualTo(eventImage.url)
-            assertThat(savedImage.orderIndex).isEqualTo(eventImage.orderIndex)
-            assertThat(savedImage.eventId.value).isEqualTo(savedEvent.id)
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 이벤트에 이미지를 저장하면 예외가 발생한다")
-        fun `이벤트 이미지 저장 - 존재하지 않는 이벤트`() {
-            val nonExistentEventId = EventId(999999L)
-            val eventImage = createEventImage(nonExistentEventId)
-
-            assertThatThrownBy {
-                eventImageRepository.save(eventImage)
-            }.isInstanceOf(EventException::class.java)
-                .extracting("errorCode")
-                .isEqualTo(EventErrorCode.EVENT_NOT_FOUND)
-        }
-
-        @Test
-        @DisplayName("orderIndex가 0인 이미지를 저장할 수 있다")
-        fun `이벤트 이미지 저장 - orderIndex 0`() {
-            val eventImage = EventImage.create(
-                url = "https://example.com/image.jpg",
-                orderIndex = 0,
-                eventId = EventId(savedEvent.id!!)
-            )
-
-            val savedImage = eventImageRepository.save(eventImage)
-
-            assertThat(savedImage.orderIndex).isEqualTo(0)
-        }
-    }
-
-    @Nested
     @DisplayName("saveAll 메서드")
     inner class SaveAll {
 

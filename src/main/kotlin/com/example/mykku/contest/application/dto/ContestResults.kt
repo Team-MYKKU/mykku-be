@@ -74,12 +74,6 @@ data class ContestDetailResult(
     val createdAt: LocalDateTime
 )
 
-data class ContestPreviewResult(
-    val id: Long,
-    val title: String,
-    val thumbnailUrl: String
-)
-
 data class SetContestWinnersResult(
     val contestId: Long,
     val contestTitle: String,

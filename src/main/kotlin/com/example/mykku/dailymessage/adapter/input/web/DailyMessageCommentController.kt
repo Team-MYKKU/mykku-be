@@ -5,10 +5,10 @@ import com.example.mykku.comment.adapter.input.web.dto.CommentPageResponse
 import com.example.mykku.comment.adapter.input.web.dto.CommentResponse
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.common.util.PageableValidator
-import com.example.mykku.dailymessage.application.port.input.CreateCommentUseCase
-import com.example.mykku.dailymessage.application.port.input.DeleteCommentUseCase
-import com.example.mykku.dailymessage.application.port.input.GetCommentsUseCase
-import com.example.mykku.dailymessage.application.port.input.UpdateCommentUseCase
+import com.example.mykku.dailymessage.application.port.input.CreateDailyMessageCommentUseCase
+import com.example.mykku.dailymessage.application.port.input.DeleteDailyMessageCommentUseCase
+import com.example.mykku.dailymessage.application.port.input.GetDailyMessageCommentsUseCase
+import com.example.mykku.dailymessage.application.port.input.UpdateDailyMessageCommentUseCase
 import com.example.mykku.member.domain.entity.Member
 import org.springframework.data.domain.Sort
 import org.springframework.http.ResponseEntity
@@ -25,10 +25,10 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping("/api/v1/daily-messages")
 class DailyMessageCommentController(
-    private val getCommentsUseCase: GetCommentsUseCase,
-    private val createCommentUseCase: CreateCommentUseCase,
-    private val updateCommentUseCase: UpdateCommentUseCase,
-    private val deleteCommentUseCase: DeleteCommentUseCase
+    private val getCommentsUseCase: GetDailyMessageCommentsUseCase,
+    private val createCommentUseCase: CreateDailyMessageCommentUseCase,
+    private val updateCommentUseCase: UpdateDailyMessageCommentUseCase,
+    private val deleteCommentUseCase: DeleteDailyMessageCommentUseCase
 ) {
     @GetMapping("/{dailyMessageId}/comments")
     fun getComments(
@@ -56,7 +56,7 @@ class DailyMessageCommentController(
     @PostMapping("/{dailyMessageId}/comments")
     fun createComment(
         @PathVariable dailyMessageId: Long,
-        @RequestBody request: CreateCommentRequest,
+        @RequestBody request: CreateDailyMessageCommentRequest,
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<CommentResponse>> {
         val command = request.toCommand(
@@ -76,7 +76,7 @@ class DailyMessageCommentController(
     @PutMapping("/comments/{commentId}")
     fun updateComment(
         @PathVariable commentId: Long,
-        @RequestBody request: UpdateCommentRequest,
+        @RequestBody request: UpdateDailyMessageCommentRequest,
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<CommentResponse>> {
         val command = request.toCommand(commentId, member.id.value)

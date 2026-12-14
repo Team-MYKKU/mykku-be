@@ -80,29 +80,6 @@ class ContestParticipationRepositoryAdapter(
             .map { it.toDomain() }
     }
 
-    override fun findByMemberIdAndContestIds(memberId: Long, contestIds: List<ContestId>): List<ContestParticipation> {
-        if (contestIds.isEmpty()) return emptyList()
-
-        val memberJpaEntity = memberJpaRepository.findById(memberId).orElse(null)
-            ?: return emptyList()
-
-        val contestJpaEntities = contestJpaRepository.findAllById(contestIds.map { it.value })
-        if (contestJpaEntities.isEmpty()) return emptyList()
-
-        return contestParticipationJpaRepository.findByMemberAndContestIn(memberJpaEntity, contestJpaEntities)
-            .map { it.toDomain() }
-    }
-
-    override fun existsByMemberIdAndContestId(memberId: Long, contestId: ContestId): Boolean {
-        val memberJpaEntity = memberJpaRepository.findById(memberId).orElse(null)
-            ?: return false
-
-        val contestJpaEntity = contestJpaRepository.findById(contestId.value).orElse(null)
-            ?: return false
-
-        return contestParticipationJpaRepository.existsByMemberAndContest(memberJpaEntity, contestJpaEntity)
-    }
-
     override fun existsByMemberIdAndContestIdAndFeedId(memberId: Long, contestId: ContestId, feedId: Long): Boolean {
         val memberJpaEntity = memberJpaRepository.findById(memberId).orElse(null)
             ?: return false
@@ -118,13 +95,6 @@ class ContestParticipationRepositoryAdapter(
             contestJpaEntity,
             feedJpaEntity
         )
-    }
-
-    override fun countByContestId(contestId: ContestId): Long {
-        val contestJpaEntity = contestJpaRepository.findById(contestId.value).orElse(null)
-            ?: return 0L
-
-        return contestParticipationJpaRepository.countByContest(contestJpaEntity)
     }
 
     override fun deleteAll(participations: List<ContestParticipation>) {

@@ -5,8 +5,6 @@ import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMes
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageCommentJpaRepository
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageJpaRepository
-import com.example.mykku.dailymessage.exception.DailyMessageErrorCode
-import com.example.mykku.dailymessage.exception.DailyMessageException
 import com.example.mykku.like.application.port.output.LikeDailyMessageCommentPort
 import com.example.mykku.like.domain.entity.LikeDailyMessageCommentEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
@@ -77,21 +75,6 @@ class LikeDailyMessageCommentPersistenceAdapterTest : BaseRepositoryTest() {
             }.isInstanceOf(MemberException::class.java)
                 .extracting("errorCode")
                 .isEqualTo(MemberErrorCode.MEMBER_NOT_FOUND)
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 댓글에 좋아요하면 예외가 발생한다")
-        fun `하루덕담 댓글 좋아요 저장 - 존재하지 않는 댓글`() {
-            val likeComment = LikeDailyMessageCommentEntity.create(
-                memberId = savedMember.id,
-                dailyMessageCommentId = 999999L
-            )
-
-            assertThatThrownBy {
-                likeDailyMessageCommentPort.save(likeComment)
-            }.isInstanceOf(DailyMessageException::class.java)
-                .extracting("errorCode")
-                .isEqualTo(DailyMessageErrorCode.DAILY_MESSAGE_COMMENT_NOT_FOUND)
         }
     }
 

@@ -3,6 +3,9 @@ package com.example.mykku.like.application.usecase
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
+import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
+import com.example.mykku.dailymessage.domain.vo.DailyMessageCommentId
+import com.example.mykku.dailymessage.exception.DailyMessageException
 import com.example.mykku.like.application.dto.LikeDailyMessageCommentCommand
 import com.example.mykku.like.application.dto.LikeDailyMessageCommentResult
 import com.example.mykku.like.application.dto.UnlikeDailyMessageCommentCommand
@@ -16,12 +19,14 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 class LikeDailyMessageCommentService(
     private val likeDailyMessageCommentPort: LikeDailyMessageCommentPort,
+    private val dailyMessageCommentRepository: DailyMessageCommentRepository,
     private val activityEventPublisher: ActivityEventPublisher
 ) : LikeDailyMessageCommentUseCase {
 
     @Transactional
     override fun likeDailyMessageComment(command: LikeDailyMessageCommentCommand): LikeDailyMessageCommentResult {
         validateNotAlreadyLiked(command.memberId, command.dailyMessageCommentId)
+        validateDailyMessageCommentExists(command.dailyMessageCommentId)
 
         val likeDailyMessageComment = LikeDailyMessageCommentEntity.create(
             memberId = command.memberId,
@@ -52,6 +57,11 @@ class LikeDailyMessageCommentService(
         if (likeDailyMessageCommentPort.existsByMemberIdAndDailyMessageCommentId(memberId, dailyMessageCommentId)) {
             throw LikeException.likeDailyMessageCommentAlreadyLiked()
         }
+    }
+
+    private fun validateDailyMessageCommentExists(dailyMessageCommentId: Long) {
+        dailyMessageCommentRepository.findById(DailyMessageCommentId.of(dailyMessageCommentId))
+            ?: throw DailyMessageException.dailyMessageCommentNotFound()
     }
 
     private fun validateAlreadyLiked(memberId: Long, dailyMessageCommentId: Long) {

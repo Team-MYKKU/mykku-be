@@ -70,9 +70,6 @@ class ContestJpaEntity(
     }
 
     companion object {
-        const val IMAGE_MAX_COUNT = 10
-        const val TAG_MAX_COUNT = 7
-
         fun fromDomain(contest: Contest): ContestJpaEntity {
             return ContestJpaEntity(
                 id = if (contest.id.value == 0L) null else contest.id.value,

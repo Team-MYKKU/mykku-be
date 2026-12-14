@@ -16,7 +16,9 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import java.time.Duration
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 @DisplayName("AdminDailyMessageApiController 통합 테스트")
 class AdminDailyMessageApiControllerTest : BaseControllerTest() {
@@ -66,6 +68,36 @@ class AdminDailyMessageApiControllerTest : BaseControllerTest() {
             .body("data", notNullValue())
             .body("data.title", equalTo("오늘의 메시지"))
             .body("data.content", equalTo("오늘도 덕질 파이팅!"))
+    }
+
+    @Test
+    @DisplayName("데일리 메시지 생성 - 응답 본문은 필드 순서까지 그대로이고 createdAt은 저장된 생성 시각이다")
+    fun `create - 응답 본문 바이트`() {
+        val request = DailyMessageCreateRequest(
+            title = "오늘의 메시지",
+            content = "오늘도 덕질 파이팅!",
+            date = LocalDate.of(2025, 1, 22)
+        )
+
+        val body = RestAssured.given()
+            .sessionId(adminSessionId)
+            .contentType(ContentType.JSON)
+            .body(request)
+            .`when`()
+            .post("/admin/api/v1/dailymessages")
+            .then()
+            .statusCode(200)
+            .extract().asString()
+
+        // createdAt은 저장 전 메모리 값(나노초)이 그대로 나가고, DB는 마이크로초로 반올림해 저장한다
+        val saved = dailyMessageJpaRepository.findAll().single()
+        val createdAt = Regex(""""createdAt":"([^"]+)"""").find(body)!!.groupValues[1]
+        assertThat(body.replace(createdAt, "<createdAt>")).isEqualTo(
+            """{"message":"데일리 메시지가 생성되었습니다","data":{"id":${saved.id},"title":"오늘의 메시지",""" +
+                """"content":"오늘도 덕질 파이팅!","date":"2025-01-22","createdAt":"<createdAt>"}}"""
+        )
+        assertThat(Duration.between(LocalDateTime.parse(createdAt), saved.createdAt).abs())
+            .isLessThanOrEqualTo(Duration.ofNanos(500))
     }
 
     @Test

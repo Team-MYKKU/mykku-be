@@ -14,10 +14,7 @@ interface ContestParticipationRepository {
     fun findByContestId(contestId: ContestId, pageable: Pageable): Page<ContestParticipation>
     fun findByFeedId(feedId: Long): List<ContestParticipation>
     fun findContestsByMemberId(memberId: Long, pageable: Pageable): Page<Contest>
-    fun findByMemberIdAndContestIds(memberId: Long, contestIds: List<ContestId>): List<ContestParticipation>
-    fun existsByMemberIdAndContestId(memberId: Long, contestId: ContestId): Boolean
     fun existsByMemberIdAndContestIdAndFeedId(memberId: Long, contestId: ContestId, feedId: Long): Boolean
-    fun countByContestId(contestId: ContestId): Long
     fun deleteAll(participations: List<ContestParticipation>)
     fun countByContestIds(contestIds: List<ContestId>): Map<Long, Int>
 }

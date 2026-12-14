@@ -3,6 +3,12 @@ package com.example.mykku.like.application.usecase
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
+import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
+import com.example.mykku.dailymessage.domain.vo.DailyMessageCommentId
+import com.example.mykku.feed.application.port.output.FeedCommentRepository
+import com.example.mykku.feed.application.port.output.FeedRepository
+import com.example.mykku.feed.domain.vo.FeedCommentId
+import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.like.application.dto.LikeDailyMessageCommentCommand
 import com.example.mykku.like.application.dto.LikeFeedCommand
 import com.example.mykku.like.application.dto.LikeFeedCommentCommand
@@ -19,6 +25,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -40,11 +47,21 @@ class LikeActivityPublishTest {
     @Mock
     private lateinit var activityEventPublisher: ActivityEventPublisher
 
+    @Mock
+    private lateinit var feedRepository: FeedRepository
+
+    @Mock
+    private lateinit var feedCommentRepository: FeedCommentRepository
+
+    @Mock
+    private lateinit var dailyMessageCommentRepository: DailyMessageCommentRepository
+
     @Test
     @DisplayName("피드 좋아요는 LIKE_PRESS 이벤트를 발행한다")
     fun likeFeedPublishes() {
-        val service = LikeFeedService(likeFeedPort, activityEventPublisher)
+        val service = LikeFeedService(likeFeedPort, feedRepository, activityEventPublisher)
         whenever(likeFeedPort.existsByMemberIdAndFeedId(1L, 2L)).thenReturn(false)
+        whenever(feedRepository.findById(FeedId.of(2L))).thenReturn(mock())
         whenever(likeFeedPort.save(any())).thenReturn(savedLikeFeed())
 
         service.likeFeed(LikeFeedCommand(memberId = 1L, feedId = 2L))
@@ -55,7 +72,7 @@ class LikeActivityPublishTest {
     @Test
     @DisplayName("피드 좋아요 취소는 이벤트를 발행하지 않는다")
     fun unlikeFeedDoesNotPublish() {
-        val service = LikeFeedService(likeFeedPort, activityEventPublisher)
+        val service = LikeFeedService(likeFeedPort, feedRepository, activityEventPublisher)
         whenever(likeFeedPort.existsByMemberIdAndFeedId(1L, 2L)).thenReturn(true)
 
         service.unlikeFeed(UnlikeFeedCommand(memberId = 1L, feedId = 2L))
@@ -66,8 +83,9 @@ class LikeActivityPublishTest {
     @Test
     @DisplayName("피드 댓글 좋아요는 LIKE_PRESS 이벤트를 발행한다")
     fun likeFeedCommentPublishes() {
-        val service = LikeFeedCommentService(likeFeedCommentPort, activityEventPublisher)
+        val service = LikeFeedCommentService(likeFeedCommentPort, feedCommentRepository, activityEventPublisher)
         whenever(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(1L, 3L)).thenReturn(false)
+        whenever(feedCommentRepository.findById(FeedCommentId.of(3L))).thenReturn(mock())
         whenever(likeFeedCommentPort.save(any())).thenReturn(savedLikeFeedComment())
 
         service.likeFeedComment(LikeFeedCommentCommand(memberId = 1L, feedCommentId = 3L))
@@ -78,8 +96,13 @@ class LikeActivityPublishTest {
     @Test
     @DisplayName("하루덕담 댓글 좋아요는 LIKE_PRESS 이벤트를 발행한다")
     fun likeDailyMessageCommentPublishes() {
-        val service = LikeDailyMessageCommentService(likeDailyMessageCommentPort, activityEventPublisher)
+        val service = LikeDailyMessageCommentService(
+            likeDailyMessageCommentPort,
+            dailyMessageCommentRepository,
+            activityEventPublisher
+        )
         whenever(likeDailyMessageCommentPort.existsByMemberIdAndDailyMessageCommentId(1L, 4L)).thenReturn(false)
+        whenever(dailyMessageCommentRepository.findById(DailyMessageCommentId.of(4L))).thenReturn(mock())
         whenever(likeDailyMessageCommentPort.save(any())).thenReturn(savedLikeDailyMessageComment())
 
         service.likeDailyMessageComment(
