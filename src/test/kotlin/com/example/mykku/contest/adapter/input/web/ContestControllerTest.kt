@@ -8,6 +8,7 @@ import com.example.mykku.contest.domain.vo.ContestStatusType
 import io.restassured.RestAssured
 import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.notNullValue
+import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -118,6 +119,28 @@ class ContestControllerTest : BaseControllerTest() {
             .then()
             .statusCode(200)
             .body("data.status", equalTo("WINNER_SELECTED"))
+    }
+
+    @Test
+    @DisplayName("현재 동작: 공개 목록은 수상자를 선정한 공모전이어도 winnerStatus PENDING, winnerRank null이다")
+    fun `getContests - 수상자 선정 공모전도 공개 목록 winnerStatus는 PENDING이고 winnerRank는 null이다`() {
+        val member = createAndSaveMember()
+        createAndSaveContest(
+            title = "수상자 선정 공모전",
+            startedAt = LocalDateTime.now().minusDays(10),
+            expiredAt = LocalDateTime.now().minusDays(1),
+            status = ContestStatusType.WINNER_SELECTED
+        )
+
+        RestAssured.given()
+            .header("Authorization", getBearerToken(member.id))
+            .param("status", "ALL")
+            .`when`()
+            .get("/api/v1/contests")
+            .then()
+            .statusCode(200)
+            .body("data.content[0].winnerStatus", equalTo("PENDING"))
+            .body("data.content[0].winnerRank", nullValue())
     }
 
     @Test
