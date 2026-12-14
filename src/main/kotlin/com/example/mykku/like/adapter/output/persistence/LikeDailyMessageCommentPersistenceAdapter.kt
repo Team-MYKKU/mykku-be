@@ -2,7 +2,6 @@ package com.example.mykku.like.adapter.output.persistence
 
 import com.example.mykku.common.adapter.persistence.toCountMap
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageCommentJpaRepository
-import com.example.mykku.dailymessage.exception.DailyMessageException
 import com.example.mykku.like.adapter.output.persistence.entity.LikeDailyMessageCommentJpaEntity
 import com.example.mykku.like.application.port.output.LikeDailyMessageCommentPort
 import com.example.mykku.like.domain.entity.LikeDailyMessageCommentEntity
@@ -21,8 +20,9 @@ class LikeDailyMessageCommentPersistenceAdapter(
     override fun save(likeDailyMessageComment: LikeDailyMessageCommentEntity): LikeDailyMessageCommentEntity {
         val member = memberJpaRepository.findByIdOrNull(likeDailyMessageComment.memberId)
             ?: throw MemberException.memberNotFound()
-        val dailyMessageComment = dailyMessageCommentJpaRepository.findByIdOrNull(likeDailyMessageComment.dailyMessageCommentId)
-            ?: throw DailyMessageException.dailyMessageCommentNotFound()
+        // 댓글 존재는 LikeDailyMessageCommentService가 같은 트랜잭션에서 먼저 읽어 확인한다
+        val dailyMessageComment =
+            dailyMessageCommentJpaRepository.getReferenceById(likeDailyMessageComment.dailyMessageCommentId)
 
         val jpaEntity = LikeDailyMessageCommentJpaEntity.fromDomain(likeDailyMessageComment, member, dailyMessageComment)
         return likeDailyMessageCommentJpaRepository.save(jpaEntity).toDomain()

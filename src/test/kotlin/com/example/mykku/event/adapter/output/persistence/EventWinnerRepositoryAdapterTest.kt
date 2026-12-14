@@ -12,11 +12,8 @@ import com.example.mykku.event.domain.entity.EventWinner
 import com.example.mykku.event.domain.vo.EventId
 import com.example.mykku.event.domain.vo.EventParticipationId
 import com.example.mykku.event.domain.vo.EventStatusType
-import com.example.mykku.event.exception.EventErrorCode
-import com.example.mykku.event.exception.EventException
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -42,64 +39,6 @@ class EventWinnerRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
-
-    @Nested
-    @DisplayName("save 메서드")
-    inner class SaveTest {
-
-        @Test
-        @DisplayName("이벤트 당첨자를 저장할 수 있다")
-        fun saveEventWinner() {
-            val member = createAndSaveMember()
-            val event = createAndSaveEvent()
-            val participation = createAndSaveParticipation(event, member)
-
-            val winner = EventWinner.create(
-                eventId = EventId(event.id!!),
-                participationId = EventParticipationId(participation.id!!)
-            )
-
-            val saved = eventWinnerRepository.save(winner)
-
-            assertThat(saved.id.value).isGreaterThan(0)
-            assertThat(saved.eventId.value).isEqualTo(event.id)
-            assertThat(saved.participationId.value).isEqualTo(participation.id)
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 이벤트에 당첨자 저장시 예외가 발생한다")
-        fun saveWinnerWithInvalidEvent() {
-            val member = createAndSaveMember()
-            val event = createAndSaveEvent()
-            val participation = createAndSaveParticipation(event, member)
-
-            val winner = EventWinner.create(
-                eventId = EventId(999999L),
-                participationId = EventParticipationId(participation.id!!)
-            )
-
-            assertThatThrownBy { eventWinnerRepository.save(winner) }
-                .isInstanceOf(EventException::class.java)
-                .extracting("errorCode")
-                .isEqualTo(EventErrorCode.EVENT_NOT_FOUND)
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 참여에 당첨자 저장시 예외가 발생한다")
-        fun saveWinnerWithInvalidParticipation() {
-            val event = createAndSaveEvent()
-
-            val winner = EventWinner.create(
-                eventId = EventId(event.id!!),
-                participationId = EventParticipationId(999999L)
-            )
-
-            assertThatThrownBy { eventWinnerRepository.save(winner) }
-                .isInstanceOf(EventException::class.java)
-                .extracting("errorCode")
-                .isEqualTo(EventErrorCode.EVENT_PARTICIPATION_NOT_FOUND)
-        }
-    }
 
     @Nested
     @DisplayName("saveAll 메서드")
@@ -271,29 +210,6 @@ class EventWinnerRepositoryAdapterTest : BaseRepositoryTest() {
             val winners = eventWinnerRepository.findByMemberIdAndEventIds(awards.member.id, eventIds)
 
             assertThat(winners.map { it.id.value }).containsExactlyInAnyOrder(sharedWin.id!!, oldestWin.id!!)
-        }
-    }
-
-    @Nested
-    @DisplayName("deleteAllByEventId 메서드")
-    inner class DeleteAllByEventIdTest {
-
-        @Test
-        @DisplayName("이벤트의 모든 당첨자를 삭제할 수 있다")
-        fun deleteAllByEventId() {
-            val member = createAndSaveMember()
-            val event = createAndSaveEvent()
-            createAndSaveWinner(event, createAndSaveParticipation(event, member))
-
-            eventWinnerRepository.deleteAllByEventId(EventId(event.id!!))
-
-            assertThat(eventWinnerRepository.findByEventId(EventId(event.id!!))).isEmpty()
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 이벤트 ID로 삭제해도 예외가 발생하지 않는다")
-        fun deleteAllByEventIdNotFound() {
-            eventWinnerRepository.deleteAllByEventId(EventId(999999L))
         }
     }
 

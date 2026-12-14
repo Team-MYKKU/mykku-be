@@ -3,7 +3,6 @@ package com.example.mykku.contest.adapter.input.web
 import com.example.mykku.contest.application.dto.ContestDetailResult
 import com.example.mykku.contest.application.dto.ContestImageResult
 import com.example.mykku.contest.application.dto.ContestListResult
-import com.example.mykku.contest.application.dto.ContestPreviewResult
 import com.example.mykku.contest.application.dto.ContestWinnerAnnouncementResult
 import com.example.mykku.contest.application.dto.ContestWinnerDetailResult
 import com.example.mykku.contest.application.dto.ContestWinnerPreviewResult
@@ -151,22 +150,6 @@ data class ContestDetailResponse(
                 images = result.images.map { ContestImageResponse.from(it) },
                 tags = result.tags,
                 createdAt = result.createdAt
-            )
-        }
-    }
-}
-
-data class ContestPreviewResponse(
-    val id: Long,
-    val title: String,
-    val thumbnailUrl: String
-) {
-    companion object {
-        fun from(result: ContestPreviewResult): ContestPreviewResponse {
-            return ContestPreviewResponse(
-                id = result.id,
-                title = result.title,
-                thumbnailUrl = result.thumbnailUrl
             )
         }
     }

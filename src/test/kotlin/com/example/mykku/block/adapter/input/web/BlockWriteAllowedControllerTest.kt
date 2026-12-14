@@ -4,7 +4,7 @@ import com.example.mykku.BaseControllerTest
 import com.example.mykku.block.adapter.output.persistence.entity.MemberBlockJpaEntity
 import com.example.mykku.block.adapter.output.persistence.repository.MemberBlockJpaRepository
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
-import com.example.mykku.dailymessage.adapter.input.web.CreateCommentRequest
+import com.example.mykku.dailymessage.adapter.input.web.CreateDailyMessageCommentRequest
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageCommentJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageCommentJpaRepository
@@ -155,7 +155,7 @@ class BlockWriteAllowedControllerTest : BaseControllerTest() {
     private fun writeAllAsBlocked(): BlockedWrites {
         val comment = postJson(FEED_COMMENTS, feed.id!!, CreateFeedCommentRequest("차단당한 회원의 댓글"))
         val reply = postJson(FEED_COMMENTS, feed.id!!, CreateFeedCommentRequest("차단당한 회원의 답글", blockerComment.id))
-        val dailyReplyRequest = CreateCommentRequest("차단당한 회원의 덕담 답글", blockerDailyComment.id)
+        val dailyReplyRequest = CreateDailyMessageCommentRequest("차단당한 회원의 덕담 답글", blockerDailyComment.id)
         val dailyReply = postJson(DAILY_COMMENTS, dailyMessage.id!!, dailyReplyRequest)
         like("/api/v1/likes/feeds/{feedId}", feed.id!!)
         like("/api/v1/likes/feed-comments/{feedCommentId}", blockerComment.id!!)

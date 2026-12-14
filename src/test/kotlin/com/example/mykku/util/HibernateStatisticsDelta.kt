@@ -10,6 +10,9 @@ class HibernateStatisticsDelta(entityManagerFactory: EntityManagerFactory) {
 
     fun statements(action: () -> Unit): Long = measure(action).statements
 
+    // 세션이 JDBC 커넥션을 얻은 횟수다. SQL 없이 트랜잭션만 열어도 1이 된다
+    fun connections(action: () -> Unit): Long = measure(action).connections
+
     fun work(action: () -> Unit): Work =
         measure(action).let { Work(it.statements, it.entityLoads, it.rows.values.sum()) }
 
@@ -32,6 +35,7 @@ class HibernateStatisticsDelta(entityManagerFactory: EntityManagerFactory) {
         val queries = statistics.queries.associateWith { statistics.getQueryStatistics(it) }
         return Snapshot(
             statements = statistics.prepareStatementCount,
+            connections = statistics.connectCount,
             entityLoads = statistics.entityLoadCount,
             executions = queries.mapValues { it.value.executionCount },
             rows = queries.mapValues { it.value.executionRowCount }
@@ -42,6 +46,7 @@ class HibernateStatisticsDelta(entityManagerFactory: EntityManagerFactory) {
 
     private data class Snapshot(
         val statements: Long,
+        val connections: Long,
         val entityLoads: Long,
         val executions: Map<String, Long>,
         val rows: Map<String, Long>
@@ -49,6 +54,7 @@ class HibernateStatisticsDelta(entityManagerFactory: EntityManagerFactory) {
 
         operator fun minus(before: Snapshot): Snapshot = Snapshot(
             statements - before.statements,
+            connections - before.connections,
             entityLoads - before.entityLoads,
             delta(executions, before.executions),
             delta(rows, before.rows)

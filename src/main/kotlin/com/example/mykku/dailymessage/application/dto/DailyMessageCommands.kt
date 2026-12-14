@@ -15,14 +15,14 @@ data class UpdateDailyMessageCommand(
     val date: LocalDate
 )
 
-data class CreateCommentCommand(
+data class CreateDailyMessageCommentCommand(
     val dailyMessageId: Long,
     val memberId: Long,
     val content: String,
     val parentCommentId: Long?
 )
 
-data class UpdateCommentCommand(
+data class UpdateDailyMessageCommentCommand(
     val commentId: Long,
     val memberId: Long,
     val content: String

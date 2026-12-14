@@ -4,8 +4,8 @@ import com.example.mykku.BaseControllerTest
 import com.example.mykku.block.adapter.output.persistence.entity.MemberBlockJpaEntity
 import com.example.mykku.block.adapter.output.persistence.repository.MemberBlockJpaRepository
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
-import com.example.mykku.dailymessage.adapter.input.web.CreateCommentRequest
-import com.example.mykku.dailymessage.adapter.input.web.UpdateCommentRequest
+import com.example.mykku.dailymessage.adapter.input.web.CreateDailyMessageCommentRequest
+import com.example.mykku.dailymessage.adapter.input.web.UpdateDailyMessageCommentRequest
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageCommentJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageCommentJpaRepository
@@ -138,8 +138,8 @@ class BlockFilterQueryCountControllerTest : BaseControllerTest() {
         QueryCase("피드 수정", 2) { patchFeed() },
         QueryCase("피드 댓글 작성", 2) { json(CreateFeedCommentRequest("새 댓글")).post(FEED_COMMENTS, feed.id) },
         QueryCase("피드 댓글 수정", 2) { json(UpdateFeedCommentRequest("수정")).put(FEED_COMMENT, comment.id) },
-        QueryCase("덕담 댓글 작성", 2) { json(CreateCommentRequest("새 댓글")).post(DAILY_COMMENTS, dailyMessage.id) },
-        QueryCase("덕담 댓글 수정", 2) { json(UpdateCommentRequest("수정")).put(DAILY_COMMENT, dailyComment.id) }
+        QueryCase("덕담 댓글 작성", 2) { json(CreateDailyMessageCommentRequest("새 댓글")).post(DAILY_COMMENTS, dailyMessage.id) },
+        QueryCase("덕담 댓글 수정", 2) { json(UpdateDailyMessageCommentRequest("수정")).put(DAILY_COMMENT, dailyComment.id) }
     )
 
     private fun assertCounts(cases: List<QueryCase>) {

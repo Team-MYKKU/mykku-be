@@ -2,6 +2,7 @@ package com.example.mykku.admin.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.admin.exception.AdminErrorCode
+import com.example.mykku.auth.support.RootLogCapture
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageCommentJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageCommentJpaRepository
@@ -45,6 +46,24 @@ class AdminDailyMessageCommentApiControllerTest : BaseControllerTest() {
         assertThat(dailyMessageCommentJpaRepository.findAll().map { it.id }).containsExactly(other.id)
         assertThat(count("SELECT COUNT(*) FROM like_daily_message_comment")).isZero()
         assertThat(dailyMessageJpaRepository.existsById(dailyMessage.id!!)).isTrue()
+    }
+
+    @Test
+    @DisplayName("하루덕담 댓글을 지우면 삭제 로그에 댓글·덕담·작성자 ID를 숫자로 남긴다")
+    fun `deleteDailyMessageComment - 삭제 로그`() {
+        val author = createAndSaveMember()
+        val dailyMessage = saveDailyMessage()
+        val comment = saveComment(dailyMessage, author, null)
+
+        val lines = RootLogCapture().use { logs ->
+            deleteComment(getAdminSessionId(), comment.id!!).statusCode(200)
+            logs.lines()
+        }
+
+        assertThat(lines).contains(
+            "admin delete daily message comment id=${comment.id}, " +
+                "dailyMessageId=${dailyMessage.id}, memberId=${author.id}"
+        )
     }
 
     @Test

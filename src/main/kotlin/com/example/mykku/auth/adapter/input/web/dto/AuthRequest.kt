@@ -30,11 +30,13 @@ data class MobileLoginRequest(
     }
 
     fun toCommand(): MobileLoginCommand {
-        return MobileLoginCommand(
-            provider = provider,
-            accessToken = accessToken,
-            idToken = idToken
-        )
+        // init이 제공자에 맞는 토큰이 비어 있지 않음을 확인했다. EMAIL은 init에서 AU102로 끝난다
+        val token = when (provider) {
+            SocialProvider.GOOGLE, SocialProvider.KAKAO, SocialProvider.NAVER -> accessToken!!
+            SocialProvider.APPLE -> idToken!!
+            SocialProvider.EMAIL -> throw AuthException.mobileLoginNotSupported()
+        }
+        return MobileLoginCommand(provider = provider, token = token)
     }
 }
 

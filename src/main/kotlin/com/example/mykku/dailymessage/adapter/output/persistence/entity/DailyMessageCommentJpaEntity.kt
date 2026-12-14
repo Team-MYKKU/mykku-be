@@ -3,6 +3,7 @@ package com.example.mykku.dailymessage.adapter.output.persistence.entity
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
 import com.example.mykku.dailymessage.domain.entity.DailyMessageComment
 import com.example.mykku.dailymessage.domain.vo.DailyMessageCommentId
+import com.example.mykku.dailymessage.domain.vo.DailyMessageId
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
@@ -43,11 +44,11 @@ class DailyMessageCommentJpaEntity(
     fun toDomain(): DailyMessageComment {
         return DailyMessageComment.reconstitute(
             id = DailyMessageCommentId.of(id!!),
-            dailyMessageId = dailyMessage.id!!,
+            dailyMessageId = DailyMessageId.of(dailyMessage.id!!),
             memberId = member?.id,
             content = content,
             likeCount = likeCount,
-            parentCommentId = parentComment?.id,
+            parentCommentId = parentComment?.id?.let(DailyMessageCommentId::of),
             createdAt = createdAt,
             updatedAt = updatedAt
         )

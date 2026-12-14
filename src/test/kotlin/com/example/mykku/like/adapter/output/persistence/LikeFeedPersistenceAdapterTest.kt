@@ -4,8 +4,6 @@ import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
-import com.example.mykku.feed.exception.FeedErrorCode
-import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.like.application.port.output.LikeFeedPort
 import com.example.mykku.like.domain.entity.LikeFeedEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
@@ -72,21 +70,6 @@ class LikeFeedPersistenceAdapterTest : BaseRepositoryTest() {
             }.isInstanceOf(MemberException::class.java)
                 .extracting("errorCode")
                 .isEqualTo(MemberErrorCode.MEMBER_NOT_FOUND)
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 피드에 좋아요하면 예외가 발생한다")
-        fun `피드 좋아요 저장 - 존재하지 않는 피드`() {
-            val likeFeed = LikeFeedEntity.create(
-                memberId = savedMember.id,
-                feedId = 999999L
-            )
-
-            assertThatThrownBy {
-                likeFeedPort.save(likeFeed)
-            }.isInstanceOf(FeedException::class.java)
-                .extracting("errorCode")
-                .isEqualTo(FeedErrorCode.FEED_NOT_FOUND)
         }
     }
 

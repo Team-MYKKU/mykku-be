@@ -15,13 +15,6 @@ class ContestImageRepositoryAdapter(
     private val contestJpaRepository: ContestJpaRepository
 ) : ContestImageRepository {
 
-    override fun save(contestImage: ContestImage): ContestImage {
-        val contestJpaEntity = contestJpaRepository.findById(contestImage.contestId.value)
-            .orElseThrow { ContestException.contestNotFound() }
-        val jpaEntity = ContestImageJpaEntity.fromDomain(contestImage, contestJpaEntity)
-        return contestImageJpaRepository.save(jpaEntity).toDomain()
-    }
-
     override fun saveAll(contestImages: List<ContestImage>): List<ContestImage> {
         if (contestImages.isEmpty()) return emptyList()
 

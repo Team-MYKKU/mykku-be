@@ -48,7 +48,8 @@ services:
       - proxy-network
 
   mykku-app:
-    image: ${DOCKER_USERNAME}/mykku-be:${IMAGE_TAG:-latest}
+    # 배포 스크립트가 IMAGE_TAG를 넘기고, 성공하면 ~/app/.env에 기록한다. latest로 대신 뜨지 않게 비면 실패한다
+    image: ${DOCKER_USERNAME}/mykku-be:${IMAGE_TAG:?IMAGE_TAG is required (see ~/app/.env)}
     container_name: mykku-app
     restart: unless-stopped
     expose:

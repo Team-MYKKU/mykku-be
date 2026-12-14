@@ -3,11 +3,10 @@ package com.example.mykku.email
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
-import com.example.mykku.auth.adapter.input.web.dto.LoginResponse
-import com.example.mykku.auth.adapter.output.persistence.JwtTokenProviderAdapter
 import com.example.mykku.auth.application.dto.CredentialChange
 import com.example.mykku.auth.application.dto.LoginResult
 import com.example.mykku.auth.application.port.output.SessionObservationPort
+import com.example.mykku.auth.application.port.output.TokenProvider
 import com.example.mykku.common.redis.RedisCallBudget
 import com.example.mykku.email.domain.VerificationPurpose
 import com.example.mykku.email.domain.VerificationPurpose.PASSWORD_RESET
@@ -36,7 +35,7 @@ class EmailAuthService(
     private val redisVerificationCodeManager: RedisVerificationCodeManager,
     private val memberRepository: MemberRepository,
     private val passwordEncoder: PasswordEncoder,
-    private val jwtTokenProvider: JwtTokenProviderAdapter,
+    private val tokenProvider: TokenProvider,
     private val activityEventPublisher: ActivityEventPublisher,
     private val sendLimiter: VerificationSendLimiter,
     private val attemptLimiter: VerificationAttemptLimiter,
@@ -119,7 +118,7 @@ class EmailAuthService(
     }
 
     @Transactional
-    fun signup(email: String, password: String): LoginResponse {
+    fun signup(email: String, password: String): LoginResult {
         if (memberRepository.existsByEmail(email)) {
             throw EmailAuthException.emailAlreadyExists()
         }
@@ -128,9 +127,9 @@ class EmailAuthService(
         activityEventPublisher.publish(ActivityEvent(savedMember.id.value, ActivityType.FIRST_LOGIN))
         signupVerificationMarker.signedUp(email)
 
-        val result = jwtTokenProvider.createLoginResult(savedMember, email, false)
+        val result = tokenProvider.createLoginResult(savedMember, email, false)
         observeSessionStart(savedMember, result)
-        return LoginResponse.from(result)
+        return result
     }
 
     private fun createEmailMember(email: String, password: String): Member {
@@ -143,7 +142,7 @@ class EmailAuthService(
     }
 
     @Transactional(readOnly = true)
-    fun login(email: String, password: String): LoginResponse {
+    fun login(email: String, password: String): LoginResult {
         val member = memberRepository.findByEmail(email)
             ?: throw EmailAuthException.invalidEmailOrPassword()
 
@@ -151,9 +150,9 @@ class EmailAuthService(
             throw EmailAuthException.invalidEmailOrPassword()
         }
 
-        val result = jwtTokenProvider.createLoginResult(member, email, true)
+        val result = tokenProvider.createLoginResult(member, email, true)
         observeSessionStart(member, result)
-        return LoginResponse.from(result)
+        return result
     }
 
     private fun observeSessionStart(member: Member, result: LoginResult) {

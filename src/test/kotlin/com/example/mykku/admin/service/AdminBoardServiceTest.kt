@@ -2,8 +2,10 @@ package com.example.mykku.admin.service
 
 import com.example.mykku.admin.dto.board.BoardCreateRequest
 import com.example.mykku.admin.dto.board.BoardUpdateRequest
+import com.example.mykku.board.application.dto.BoardFeedDisposition
 import com.example.mykku.board.application.dto.BoardResult
 import com.example.mykku.board.application.dto.CreateBoardCommand
+import com.example.mykku.board.application.dto.DeleteBoardCommand
 import com.example.mykku.board.application.dto.UpdateBoardCommand
 import com.example.mykku.board.application.port.input.CreateBoardUseCase
 import com.example.mykku.board.application.port.input.DeleteBoardUseCase
@@ -128,6 +130,8 @@ class AdminBoardServiceTest {
     @DisplayName("글이 없는 게시판은 글 처리 UseCase를 부르지 않고 지운다")
     fun `게시판 삭제 - 글 없음`() {
         whenever(countFeedsByBoardsUseCase.execute(listOf(1L))).thenReturn(emptyMap())
+        whenever(deleteBoardUseCase.validate(DeleteBoardCommand(1L, 0, BoardFeedAction.DELETE, null)))
+            .thenReturn(BoardFeedDisposition.None)
 
         adminBoardService.delete(1L, BoardFeedAction.DELETE, null)
 
@@ -140,6 +144,10 @@ class AdminBoardServiceTest {
     @DisplayName("MOVE는 글을 옮긴 뒤, DELETE는 글을 지운 뒤 게시판을 지운다")
     fun `게시판 삭제 - MOVE와 DELETE`() {
         whenever(countFeedsByBoardsUseCase.execute(any())).thenReturn(mapOf(1L to 2, 3L to 1))
+        whenever(deleteBoardUseCase.validate(DeleteBoardCommand(1L, 2, BoardFeedAction.MOVE, 2L)))
+            .thenReturn(BoardFeedDisposition.Move(2L))
+        whenever(deleteBoardUseCase.validate(DeleteBoardCommand(3L, 1, BoardFeedAction.DELETE, null)))
+            .thenReturn(BoardFeedDisposition.Delete)
 
         adminBoardService.delete(1L, BoardFeedAction.MOVE, 2L)
         adminBoardService.delete(3L, BoardFeedAction.DELETE, null)

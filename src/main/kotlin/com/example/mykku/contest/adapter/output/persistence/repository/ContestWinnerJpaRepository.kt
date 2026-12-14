@@ -15,8 +15,6 @@ import org.springframework.stereotype.Repository
 interface ContestWinnerJpaRepository : JpaRepository<ContestWinnerJpaEntity, Long> {
     fun findByContest(contest: ContestJpaEntity): List<ContestWinnerJpaEntity>
     fun findByContestIn(contests: List<ContestJpaEntity>): List<ContestWinnerJpaEntity>
-    fun existsByContest(contest: ContestJpaEntity): Boolean
-    fun deleteAllByContest(contest: ContestJpaEntity)
     fun deleteAllByParticipationIn(participations: List<ContestParticipationJpaEntity>)
 
     @Query(

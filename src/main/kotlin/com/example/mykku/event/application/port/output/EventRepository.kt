@@ -14,7 +14,6 @@ interface EventRepository {
     fun findById(id: EventId): Event?
     fun findAllByIds(ids: List<EventId>): List<Event>
     fun findTypesByIds(ids: List<EventId>): Map<Long, EventType>
-    fun findByExpiredAtAfter(dateTime: LocalDateTime): List<Event>
     fun findWithPagination(
         filter: EventListFilter,
         sortType: EventSortType,

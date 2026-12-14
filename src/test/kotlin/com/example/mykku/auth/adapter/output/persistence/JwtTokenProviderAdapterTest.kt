@@ -132,7 +132,7 @@ class JwtTokenProviderAdapterTest {
 
         assertThat(adapter.isAccessToken(result.accessToken)).isTrue()
         assertThat(adapter.getMemberIdFromToken(result.accessToken)).isEqualTo(MEMBER_PK)
-        assertThat(adapter.getEmailFromToken(result.accessToken)).isEqualTo(LOGIN_EMAIL)
+        assertThat(JwtTestTokens.emailClaimOf(result.accessToken)).isEqualTo(LOGIN_EMAIL)
         assertThat(adapter.isRefreshToken(result.refreshToken)).isTrue()
         assertThat(adapter.getMemberIdFromToken(result.refreshToken)).isEqualTo(MEMBER_PK)
     }

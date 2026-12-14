@@ -13,10 +13,6 @@ import org.springframework.stereotype.Repository
 
 @Repository
 interface EventParticipationJpaRepository : JpaRepository<EventParticipationJpaEntity, Long> {
-    fun existsByMemberAndEvent(member: MemberJpaEntity, event: EventJpaEntity): Boolean
-    fun findByEvent(event: EventJpaEntity, pageable: Pageable): Page<EventParticipationJpaEntity>
-    fun countByEvent(event: EventJpaEntity): Long
-    fun findByMemberAndEventIn(member: MemberJpaEntity, events: List<EventJpaEntity>): List<EventParticipationJpaEntity>
     fun findAllByIdIn(ids: List<Long>): List<EventParticipationJpaEntity>
     fun findAllByEventOrderByIdAsc(event: EventJpaEntity): List<EventParticipationJpaEntity>
     fun deleteAllByIdIn(ids: List<Long>)

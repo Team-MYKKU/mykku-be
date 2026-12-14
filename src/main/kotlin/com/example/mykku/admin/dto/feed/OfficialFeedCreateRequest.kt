@@ -2,7 +2,6 @@ package com.example.mykku.admin.dto.feed
 
 import com.example.mykku.feed.application.dto.CreateFeedCommand
 import com.example.mykku.feed.domain.entity.Feed
-import com.example.mykku.member.domain.entity.Member
 import com.fasterxml.jackson.annotation.JsonIgnore
 import jakarta.validation.constraints.AssertTrue
 import jakarta.validation.constraints.NotBlank
@@ -26,11 +25,10 @@ data class OfficialFeedCreateRequest(
     val isTagsWithoutNull: Boolean
         get() = tags.none { it == null }
 
-    fun toCommand(boardId: Long, member: Member, images: List<MultipartFile>): CreateFeedCommand = CreateFeedCommand(
+    fun toCommand(boardId: Long, images: List<MultipartFile>): CreateFeedCommand = CreateFeedCommand(
         title = title,
         content = content,
         boardId = boardId,
-        memberId = member.id.value,
         images = images,
         tags = tags.filterNotNull(),
         recordContestParticipation = false

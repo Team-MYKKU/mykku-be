@@ -5,7 +5,6 @@ import com.example.mykku.notification.adapter.output.persistence.entity.FcmToken
 import com.example.mykku.notification.adapter.output.persistence.repository.FcmTokenJpaRepository
 import com.example.mykku.notification.application.port.output.FcmTokenRepository
 import com.example.mykku.notification.domain.entity.FcmToken
-import com.example.mykku.notification.domain.vo.FcmTokenId
 import org.springframework.stereotype.Repository
 
 @Repository
@@ -30,12 +29,6 @@ class FcmTokenRepositoryAdapter(
         return fcmTokenJpaRepository.save(entity).toDomain()
     }
 
-    override fun findById(id: FcmTokenId): FcmToken? {
-        return fcmTokenJpaRepository.findById(id.value)
-            .map { it.toDomain() }
-            .orElse(null)
-    }
-
     override fun findAllByMemberId(memberId: Long): List<FcmToken> {
         return fcmTokenJpaRepository.findAllByMemberId(memberId).map { it.toDomain() }
     }
@@ -52,22 +45,8 @@ class FcmTokenRepositoryAdapter(
             .orElse(null)
     }
 
-    override fun existsByMemberIdAndDeviceId(memberId: Long, deviceId: String): Boolean {
-        return fcmTokenJpaRepository.existsByMemberIdAndDeviceId(memberId, deviceId)
-    }
-
-    override fun delete(fcmToken: FcmToken) {
-        fcmToken.id?.let { id ->
-            fcmTokenJpaRepository.deleteById(id.value)
-        }
-    }
-
     override fun deleteByMemberIdAndDeviceId(memberId: Long, deviceId: String) {
         fcmTokenJpaRepository.deleteByMemberIdAndDeviceId(memberId, deviceId)
-    }
-
-    override fun deleteAllByMemberId(memberId: Long) {
-        fcmTokenJpaRepository.deleteAllByMemberId(memberId)
     }
 
     override fun deleteByToken(token: String) {

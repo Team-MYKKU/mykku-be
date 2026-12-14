@@ -21,43 +21,6 @@ class ContestImageRepositoryAdapterTest : BaseRepositoryTest() {
     private lateinit var contestImageRepository: ContestImageRepository
 
     @Nested
-    @DisplayName("save 메서드")
-    inner class SaveTest {
-
-        @Test
-        @DisplayName("콘테스트 이미지를 저장할 수 있다")
-        fun saveContestImage() {
-            val contest = createAndSaveContest()
-            val image = ContestImage.create(
-                url = "https://example.com/image.jpg",
-                orderIndex = 0,
-                contestId = ContestId(contest.id!!)
-            )
-
-            val saved = contestImageRepository.save(image)
-
-            assertThat(saved.id.value).isGreaterThan(0)
-            assertThat(saved.url).isEqualTo("https://example.com/image.jpg")
-            assertThat(saved.orderIndex).isEqualTo(0)
-            assertThat(saved.contestId.value).isEqualTo(contest.id)
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 콘테스트에 이미지 저장시 예외가 발생한다")
-        fun saveContestImageWithInvalidContest() {
-            val image = ContestImage.create(
-                url = "https://example.com/image.jpg",
-                orderIndex = 0,
-                contestId = ContestId(999999L)
-            )
-
-            val exception = assertThrows<ContestException> { contestImageRepository.save(image) }
-
-            assertThat(exception.errorCode).isEqualTo(ContestErrorCode.CONTEST_NOT_FOUND)
-        }
-    }
-
-    @Nested
     @DisplayName("saveAll 메서드")
     inner class SaveAllTest {
 

@@ -258,78 +258,6 @@ class ContestParticipationRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("findByMemberIdAndContestIds 메서드")
-    inner class FindByMemberIdAndContestIdsTest {
-
-        @Test
-        @DisplayName("회원 ID와 콘테스트 ID 목록으로 참여를 조회할 수 있다")
-        fun findByMemberIdAndContestIds() {
-            val member = createAndSaveMember()
-            val contest1 = createAndSaveContest(title = "콘테스트1")
-            val contest2 = createAndSaveContest(title = "콘테스트2")
-            val feed1 = createAndSaveFeed(title = "피드1", member = member)
-            val feed2 = createAndSaveFeed(title = "피드2", member = member)
-            createAndSaveParticipation(contest1, member, feed1)
-            createAndSaveParticipation(contest2, member, feed2)
-
-            val participations = contestParticipationRepository.findByMemberIdAndContestIds(
-                member.id,
-                listOf(ContestId(contest1.id!!), ContestId(contest2.id!!))
-            )
-
-            assertThat(participations).hasSize(2)
-        }
-
-        @Test
-        @DisplayName("빈 콘테스트 ID 목록으로 조회하면 빈 리스트를 반환한다")
-        fun findByMemberIdAndContestIdsEmpty() {
-            val member = createAndSaveMember()
-
-            val participations = contestParticipationRepository.findByMemberIdAndContestIds(
-                member.id,
-                emptyList()
-            )
-
-            assertThat(participations).isEmpty()
-        }
-    }
-
-    @Nested
-    @DisplayName("existsByMemberIdAndContestId 메서드")
-    inner class ExistsByMemberIdAndContestIdTest {
-
-        @Test
-        @DisplayName("회원이 콘테스트에 참여했는지 확인할 수 있다")
-        fun existsByMemberIdAndContestId() {
-            val member = createAndSaveMember()
-            val contest = createAndSaveContest()
-            val feed = createAndSaveFeed(member = member)
-            createAndSaveParticipation(contest, member, feed)
-
-            val exists = contestParticipationRepository.existsByMemberIdAndContestId(
-                member.id,
-                ContestId(contest.id!!)
-            )
-
-            assertThat(exists).isTrue()
-        }
-
-        @Test
-        @DisplayName("참여하지 않은 경우 false를 반환한다")
-        fun existsByMemberIdAndContestIdNotFound() {
-            val member = createAndSaveMember()
-            val contest = createAndSaveContest()
-
-            val exists = contestParticipationRepository.existsByMemberIdAndContestId(
-                member.id,
-                ContestId(contest.id!!)
-            )
-
-            assertThat(exists).isFalse()
-        }
-    }
-
-    @Nested
     @DisplayName("existsByMemberIdAndContestIdAndFeedId 메서드")
     inner class ExistsByMemberIdAndContestIdAndFeedIdTest {
 
@@ -368,35 +296,6 @@ class ContestParticipationRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("countByContestId 메서드")
-    inner class CountByContestIdTest {
-
-        @Test
-        @DisplayName("콘테스트의 참여 수를 조회할 수 있다")
-        fun countByContestId() {
-            val member1 = createAndSaveMember(memberId = "member1", email = "member1@test.com", socialId = "member1_s")
-            val member2 = createAndSaveMember(memberId = "member2", email = "member2@test.com", socialId = "member2_s")
-            val contest = createAndSaveContest()
-            val feed1 = createAndSaveFeed(title = "피드1", member = member1)
-            val feed2 = createAndSaveFeed(title = "피드2", member = member2)
-            createAndSaveParticipation(contest, member1, feed1)
-            createAndSaveParticipation(contest, member2, feed2)
-
-            val count = contestParticipationRepository.countByContestId(ContestId(contest.id!!))
-
-            assertThat(count).isEqualTo(2)
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 콘테스트의 참여 수는 0을 반환한다")
-        fun countByContestIdNotFound() {
-            val count = contestParticipationRepository.countByContestId(ContestId(999999L))
-
-            assertThat(count).isEqualTo(0)
-        }
-    }
-
-    @Nested
     @DisplayName("deleteAll 메서드")
     inner class DeleteAllTest {
 
@@ -417,8 +316,8 @@ class ContestParticipationRepositoryAdapterTest : BaseRepositoryTest() {
 
             contestParticipationRepository.deleteAll(participations)
 
-            val count = contestParticipationRepository.countByContestId(ContestId(contest.id!!))
-            assertThat(count).isEqualTo(0)
+            val counts = contestParticipationRepository.countByContestIds(listOf(ContestId(contest.id!!)))
+            assertThat(counts).doesNotContainKey(contest.id!!)
         }
 
         @Test

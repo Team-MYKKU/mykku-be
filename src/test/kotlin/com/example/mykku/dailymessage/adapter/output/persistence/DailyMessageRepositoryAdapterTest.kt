@@ -25,7 +25,7 @@ class DailyMessageRepositoryAdapterTest : BaseRepositoryTest() {
     inner class Save {
 
         @Test
-        @DisplayName("일상 메시지를 저장하면 ID가 부여된다")
+        @DisplayName("하루 덕담을 저장하면 ID가 부여된다")
         fun `저장 - 정상 케이스`() {
             val dailyMessage = createDailyMessage()
 
@@ -38,7 +38,7 @@ class DailyMessageRepositoryAdapterTest : BaseRepositoryTest() {
         }
 
         @Test
-        @DisplayName("기존 일상 메시지를 수정하여 저장할 수 있다")
+        @DisplayName("기존 하루 덕담을 수정하여 저장할 수 있다")
         fun `저장 - 수정 케이스`() {
             val dailyMessage = createDailyMessage()
             val savedMessage = dailyMessageRepository.save(dailyMessage)
@@ -70,7 +70,7 @@ class DailyMessageRepositoryAdapterTest : BaseRepositoryTest() {
     inner class FindById {
 
         @Test
-        @DisplayName("ID로 일상 메시지를 조회한다")
+        @DisplayName("ID로 하루 덕담을 조회한다")
         fun `조회 - 정상 케이스`() {
             val dailyMessage = createDailyMessage()
             val savedMessage = dailyMessageRepository.save(dailyMessage)
@@ -227,7 +227,7 @@ class DailyMessageRepositoryAdapterTest : BaseRepositoryTest() {
     inner class FindAll {
 
         @Test
-        @DisplayName("모든 일상 메시지를 페이지네이션하여 조회한다")
+        @DisplayName("모든 하루 덕담을 페이지네이션하여 조회한다")
         fun `조회 - 정상 케이스`() {
             val savedIds = (1..5).map { i ->
                 dailyMessageRepository.save(createDailyMessage(date = LocalDate.of(2025, 1, i))).id
@@ -285,7 +285,7 @@ class DailyMessageRepositoryAdapterTest : BaseRepositoryTest() {
     inner class DeleteById {
 
         @Test
-        @DisplayName("ID로 일상 메시지를 삭제한다")
+        @DisplayName("ID로 하루 덕담을 삭제한다")
         fun `삭제 - 정상 케이스`() {
             val dailyMessage = createDailyMessage()
             val savedMessage = dailyMessageRepository.save(dailyMessage)
