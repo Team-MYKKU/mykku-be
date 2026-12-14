@@ -292,7 +292,7 @@ class AuthControllerTest : BaseControllerTest() {
     private fun assertUsableAccessToken(accessToken: String, member: MemberJpaEntity) {
         assertThat(tokenProvider.isAccessToken(accessToken)).isTrue()
         assertThat(tokenProvider.getMemberIdFromToken(accessToken)).isEqualTo(member.id)
-        assertThat(tokenProvider.getEmailFromToken(accessToken)).isEqualTo(member.email)
+        assertThat(JwtTestTokens.emailClaimOf(accessToken)).isEqualTo(member.email)
         RestAssured.given()
             .header("Authorization", JwtTestTokens.bearer(accessToken))
             .`when`()

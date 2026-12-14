@@ -1,8 +1,8 @@
 package com.example.mykku.email.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
-import com.example.mykku.auth.adapter.input.web.dto.LoginResponse
-import com.example.mykku.auth.adapter.input.web.dto.MemberInfo
+import com.example.mykku.auth.application.dto.LoginResult
+import com.example.mykku.auth.application.dto.MemberInfoResult
 import com.example.mykku.common.domain.PasswordPolicy
 import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.RestDocumentationResponse
@@ -278,12 +278,12 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 password = "password123!"
             )
 
-            val loginResponse = LoginResponse(
+            val loginResult = LoginResult(
                 accessToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
                 refreshToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.refresh...",
                 accessTokenExpiresIn = 86400000,
                 refreshTokenExpiresIn = 1209600000,
-                member = MemberInfo(
+                member = MemberInfoResult(
                     memberId = null,
                     email = request.email,
                     nickname = null,
@@ -293,7 +293,7 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 isProfileComplete = false
             )
 
-            `when`(emailAuthService.signup(any(), any())).thenReturn(loginResponse)
+            `when`(emailAuthService.signup(any(), any())).thenReturn(loginResult)
 
             val documentFilter = document("email-auth/signup", 200)
                 .request(request().applyConfig(apiConfig))
@@ -394,12 +394,12 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 password = "password123!"
             )
 
-            val loginResponse = LoginResponse(
+            val loginResult = LoginResult(
                 accessToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
                 refreshToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.refresh...",
                 accessTokenExpiresIn = 86400000,
                 refreshTokenExpiresIn = 1209600000,
-                member = MemberInfo(
+                member = MemberInfoResult(
                     memberId = "userId",
                     email = request.email,
                     nickname = "테스트유저",
@@ -409,7 +409,7 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                 isProfileComplete = true
             )
 
-            `when`(emailAuthService.login(any(), any())).thenReturn(loginResponse)
+            `when`(emailAuthService.login(any(), any())).thenReturn(loginResult)
 
             val documentFilter = document("email-auth/login", 200)
                 .request(request().applyConfig(apiConfig))
