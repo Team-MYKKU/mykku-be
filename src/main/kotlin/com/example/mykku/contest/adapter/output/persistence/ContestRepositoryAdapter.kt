@@ -76,11 +76,10 @@ class ContestRepositoryAdapter(
         pageable: Pageable
     ): Page<ContestJpaEntity> {
         return when (sortType) {
-            ContestSortType.LATEST ->
+            ContestSortType.LATEST, ContestSortType.POPULAR ->
                 contestJpaRepository.findByExpiredAtAfterOrderByCreatedAtDesc(currentTime, pageable)
             ContestSortType.OLDEST ->
                 contestJpaRepository.findByExpiredAtAfterOrderByCreatedAtAsc(currentTime, pageable)
-            ContestSortType.POPULAR -> contestJpaRepository.findActiveContestsByPopular(currentTime, pageable)
         }
     }
 

@@ -71,9 +71,9 @@ class EventRepositoryAdapter(
         pageable: Pageable
     ): Page<EventJpaEntity> {
         return when (sortType) {
-            EventSortType.LATEST -> eventJpaRepository.findByExpiredAtAfterOrderByCreatedAtDesc(currentTime, pageable)
+            EventSortType.LATEST, EventSortType.POPULAR ->
+                eventJpaRepository.findByExpiredAtAfterOrderByCreatedAtDesc(currentTime, pageable)
             EventSortType.OLDEST -> eventJpaRepository.findByExpiredAtAfterOrderByCreatedAtAsc(currentTime, pageable)
-            EventSortType.POPULAR -> eventJpaRepository.findActiveEventsByPopular(currentTime, pageable)
         }
     }
 

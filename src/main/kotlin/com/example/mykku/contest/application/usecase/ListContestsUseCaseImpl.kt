@@ -9,6 +9,7 @@ import com.example.mykku.contest.application.port.output.ContestRepository
 import com.example.mykku.contest.application.port.output.ContestTagRepository
 import com.example.mykku.contest.domain.entity.Contest
 import com.example.mykku.contest.domain.entity.ContestTag
+import com.example.mykku.contest.domain.vo.ContestWinnerStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
@@ -52,7 +53,9 @@ class ListContestsUseCaseImpl(
             expiredAt = contest.expiredAt,
             status = contest.resolveStatus(now),
             thumbnailUrl = contest.thumbnailUrl,
-            tags = tags.map { it.title }
+            tags = tags.map { it.title },
+            winnerStatus = ContestWinnerStatus.PENDING,
+            winnerRank = null
         )
     }
 }

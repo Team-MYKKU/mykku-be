@@ -77,8 +77,8 @@ class Event private constructor(
         return a.truncatedTo(ChronoUnit.SECONDS) == b.truncatedTo(ChronoUnit.SECONDS)
     }
 
-    fun updateStatus(status: EventStatusType) {
-        _status = status
+    fun markWinnerSelected() {
+        _status = EventStatusType.WINNER_SELECTED
     }
 
     fun resolveStatus(now: LocalDateTime): EventStatusType {

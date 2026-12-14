@@ -23,7 +23,7 @@ class GetContestUseCaseImpl(
 ) : GetContestUseCase {
 
     @Transactional(readOnly = true)
-    override fun execute(contestId: Long, memberId: Long): ContestDetailResult {
+    override fun execute(contestId: Long): ContestDetailResult {
         val contest = contestRepository.findById(ContestId.of(contestId))
             ?: throw ContestException.contestNotFound()
 

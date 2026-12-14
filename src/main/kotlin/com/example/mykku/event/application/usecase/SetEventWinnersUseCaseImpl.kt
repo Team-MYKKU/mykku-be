@@ -11,7 +11,6 @@ import com.example.mykku.event.domain.entity.Event
 import com.example.mykku.event.domain.entity.EventParticipation
 import com.example.mykku.event.domain.entity.EventWinner
 import com.example.mykku.event.domain.vo.EventId
-import com.example.mykku.event.domain.vo.EventStatusType
 import com.example.mykku.event.domain.vo.EventWinnerEntryStatus
 import com.example.mykku.event.exception.EventException
 import com.example.mykku.event.exception.InvalidWinnerMemberIdsException
@@ -114,7 +113,7 @@ class SetEventWinnersUseCaseImpl(
             EventWinner.create(eventId = event.id, participationId = it.id)
         }
         eventWinnerRepository.saveAll(newWinners)
-        event.updateStatus(EventStatusType.WINNER_SELECTED)
+        event.markWinnerSelected()
         eventRepository.save(event)
     }
 
