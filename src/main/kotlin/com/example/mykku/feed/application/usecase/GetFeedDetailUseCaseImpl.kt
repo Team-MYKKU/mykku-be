@@ -62,7 +62,8 @@ class GetFeedDetailUseCaseImpl(
 
         val contestTagTitles = getContestTagTitles(feedTags.map { it.title })
 
-        val isLiked = query.memberId?.let { likeFeedPort.existsByMemberIdAndFeedId(it, feed.requireId().value) } ?: false
+        val isLiked = query.memberId
+            ?.let { likeFeedPort.existsByMemberIdAndFeedId(it, feed.requireId().value) } ?: false
 
         return FeedDetailResult(
             id = feed.requireId().value,

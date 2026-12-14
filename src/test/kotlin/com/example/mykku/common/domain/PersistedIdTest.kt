@@ -33,7 +33,10 @@ class PersistedIdTest {
         listOf(
             { Feed.create(title = "제목", content = "내용", boardId = 1L, memberId = 1L).requireId() },
             { FeedComment.create(content = "댓글", feedId = feedId, memberId = 1L).requireId() },
-            { FeedImage.create(url = "https://example.com/a.png", width = 10, height = 10, feedId = feedId).requireId() },
+            {
+                FeedImage.create(url = "https://example.com/a.png", width = 10, height = 10, feedId = feedId)
+                    .requireId()
+            },
             { FeedTag.create(title = "태그", feedId = feedId).requireId() }
         ).forEach { read ->
             assertThatThrownBy { read() }.isExactlyInstanceOf(IllegalStateException::class.java)

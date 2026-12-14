@@ -41,8 +41,10 @@ class UpdateFeedCommentTimeSourceTest {
         "현재 동작: 응답은 save가 돌려준 값(감사 시각)이 아니라 도메인 수정 사본(updatedAt = now())으로 만든다"
     )
     fun `execute - readOne에는 save 결과가 아닌 도메인 수정 사본을 넘긴다`() {
-        whenever(feedCommentRepository.findByIdOrThrow(FeedCommentId.of(COMMENT_ID))).thenReturn(comment(STORED_UPDATED_AT))
-        whenever(feedCommentRepository.save(any(), FeedId(eq(FEED_ID)), eq(MEMBER_PK))).thenReturn(comment(AUDITED_UPDATED_AT))
+        whenever(feedCommentRepository.findByIdOrThrow(FeedCommentId.of(COMMENT_ID)))
+            .thenReturn(comment(STORED_UPDATED_AT))
+        whenever(feedCommentRepository.save(any(), FeedId(eq(FEED_ID)), eq(MEMBER_PK)))
+            .thenReturn(comment(AUDITED_UPDATED_AT))
         whenever(feedCommentResultReader.readOne(any(), eq(MEMBER_PK))).thenReturn(RESULT)
 
         val before = LocalDateTime.now()

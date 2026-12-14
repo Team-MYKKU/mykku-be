@@ -37,7 +37,9 @@ class FeedCommentUpdateTimeSourceControllerTest : BaseControllerTest() {
         val feed = feedJpaRepository.save(
             FeedJpaEntity(title = "시각 피드", content = "내용", member = author, board = createAndSaveBoard())
         )
-        val comment = feedCommentJpaRepository.save(FeedCommentJpaEntity(content = "기존 댓글", feed = feed, member = author))
+        val comment = feedCommentJpaRepository.save(
+            FeedCommentJpaEntity(content = "기존 댓글", feed = feed, member = author)
+        )
         val commentId = requirePersistedId(comment.id, "FeedCommentJpaEntity")
         jdbcTemplate.update(UPDATE_COMMENT_TIMES, STORED_CREATED_AT, STORED_UPDATED_AT, commentId)
 
