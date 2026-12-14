@@ -8,9 +8,12 @@ import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.contest.application.port.output.ContestRepository
 import com.example.mykku.contest.domain.vo.ContestListFilter
 import com.example.mykku.contest.domain.vo.ContestSortType
+import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
+import com.example.mykku.event.adapter.output.persistence.repository.EventJpaRepository
 import com.example.mykku.event.application.port.output.EventRepository
 import com.example.mykku.event.domain.vo.EventListFilter
 import com.example.mykku.event.domain.vo.EventSortType
+import com.example.mykku.event.domain.vo.EventStatusType
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -28,10 +31,14 @@ class ContestEventPopularSqlTest : BaseRepositoryTest() {
     @Autowired
     private lateinit var eventRepository: EventRepository
 
+    @Autowired
+    private lateinit var eventJpaRepository: EventJpaRepository
+
     @Test
     @DisplayName("현재 동작: 콘테스트 ACTIVE 목록의 POPULAR와 LATEST는 같은 SELECT·COUNT SQL을 실행한다")
     fun `contest - POPULAR와 LATEST는 같은 SQL이다`() {
-        createAndSaveContest(expiredAt = NOW.plusDays(1))
+        repeat(2) { createAndSaveContest(expiredAt = NOW.plusDays(1)) }
+        flushAndClear()
         val popular = captureSql {
             contestRepository.findWithPagination(ContestListFilter.ACTIVE, ContestSortType.POPULAR, PAGE, NOW)
         }
@@ -39,13 +46,16 @@ class ContestEventPopularSqlTest : BaseRepositoryTest() {
             contestRepository.findWithPagination(ContestListFilter.ACTIVE, ContestSortType.LATEST, PAGE, NOW)
         }
 
-        assertThat(popular).isNotEmpty().allMatch { CONTEST_TABLE.containsMatchIn(it) }
+        assertThat(popular).allMatch { CONTEST_TABLE.containsMatchIn(it) }
+        assertThat(popular).anyMatch { COUNT.containsMatchIn(it) }.anyMatch { !COUNT.containsMatchIn(it) }
         assertThat(popular).isEqualTo(latest)
     }
 
     @Test
     @DisplayName("현재 동작: 이벤트 ACTIVE 목록의 POPULAR와 LATEST는 같은 SELECT·COUNT SQL을 실행한다")
     fun `event - POPULAR와 LATEST는 같은 SQL이다`() {
+        repeat(2) { saveActiveEvent() }
+        flushAndClear()
         val popular = captureSql {
             eventRepository.findWithPagination(EventListFilter.ACTIVE, EventSortType.POPULAR, PAGE, NOW)
         }
@@ -53,8 +63,21 @@ class ContestEventPopularSqlTest : BaseRepositoryTest() {
             eventRepository.findWithPagination(EventListFilter.ACTIVE, EventSortType.LATEST, PAGE, NOW)
         }
 
-        assertThat(popular).isNotEmpty().allMatch { EVENT_TABLE.containsMatchIn(it) }
+        assertThat(popular).allMatch { EVENT_TABLE.containsMatchIn(it) }
+        assertThat(popular).anyMatch { COUNT.containsMatchIn(it) }.anyMatch { !COUNT.containsMatchIn(it) }
         assertThat(popular).isEqualTo(latest)
+    }
+
+    private fun saveActiveEvent() {
+        eventJpaRepository.save(
+            EventJpaEntity(
+                title = "POPULAR SQL 이벤트",
+                startedAt = NOW.minusDays(1),
+                expiredAt = NOW.plusDays(1),
+                status = EventStatusType.ACTIVE,
+                thumbnailUrl = "https://example.com/thumbnail.jpg"
+            )
+        )
     }
 
     private fun captureSql(action: () -> Unit): List<String> {
@@ -79,6 +102,7 @@ class ContestEventPopularSqlTest : BaseRepositoryTest() {
         val NORMALIZE = Regex("\\s+")
         val CONTEST_TABLE = Regex("\\bfrom contest\\b")
         val EVENT_TABLE = Regex("\\bfrom event\\b")
+        val COUNT = Regex("\\bselect count\\(", RegexOption.IGNORE_CASE)
         val PAGE: PageRequest = PageRequest.of(0, 1)
         val NOW: LocalDateTime = LocalDateTime.of(2026, 1, 15, 9, 0)
     }

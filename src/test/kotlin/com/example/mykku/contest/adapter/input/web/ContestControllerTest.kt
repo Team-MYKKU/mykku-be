@@ -7,6 +7,7 @@ import com.example.mykku.contest.adapter.output.persistence.repository.ContestJp
 import com.example.mykku.contest.domain.vo.ContestStatusType
 import io.restassured.RestAssured
 import org.hamcrest.Matchers.equalTo
+import org.hamcrest.Matchers.hasKey
 import org.hamcrest.Matchers.notNullValue
 import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.DisplayName
@@ -140,6 +141,7 @@ class ContestControllerTest : BaseControllerTest() {
             .then()
             .statusCode(200)
             .body("data.content[0].winnerStatus", equalTo("PENDING"))
+            .body("data.content[0]", hasKey("winnerRank"))
             .body("data.content[0].winnerRank", nullValue())
     }
 
