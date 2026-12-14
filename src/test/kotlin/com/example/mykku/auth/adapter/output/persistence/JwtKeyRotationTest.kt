@@ -4,14 +4,15 @@ import com.example.mykku.auth.adapter.input.web.MemberArgumentResolver
 import com.example.mykku.auth.application.dto.RefreshTokenCommand
 import com.example.mykku.auth.application.port.output.MemberAuthPort
 import com.example.mykku.auth.application.port.output.SessionObservationPort
+import com.example.mykku.auth.application.usecase.AuthenticateMemberUseCaseImpl
 import com.example.mykku.auth.application.usecase.RefreshTokenUseCaseImpl
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.auth.config.JwtProperties
 import com.example.mykku.auth.config.JwtProperties.PreviousKey
 import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.auth.exception.AuthException
-import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
 import com.example.mykku.member.domain.entity.Member
+import com.example.mykku.util.JwtTestTokens
 import io.jsonwebtoken.Jwts
 import io.jsonwebtoken.security.Keys
 import org.assertj.core.api.Assertions.assertThat
@@ -52,7 +53,7 @@ class JwtKeyRotationTest {
         assertThat(adapter.isAccessToken(access)).isTrue()
         assertThat(adapter.isRefreshToken(access)).isFalse()
         assertThat(adapter.getMemberIdFromToken(access)).isEqualTo(MEMBER_PK)
-        assertThat(adapter.getEmailFromToken(access)).isEqualTo(EMAIL)
+        assertThat(JwtTestTokens.emailClaimOf(access)).isEqualTo(EMAIL)
         assertThat(adapter.validateToken(refresh)).isTrue()
         assertThat(adapter.isRefreshToken(refresh)).isTrue()
         assertThat(adapter.isAccessToken(refresh)).isFalse()
@@ -135,7 +136,7 @@ class JwtKeyRotationTest {
     @Test
     fun `유예 뒤 이전 키 토큰은 필수 인증 AU201, 선택 인증 비로그인, 토큰 갱신 AU202로 다른 키 토큰과 같게 처리한다`() {
         val adapter = rotatedAdapter(clockAt(ROTATED_AT.plus(Duration.ofDays(400))))
-        val resolver = MemberArgumentResolver(adapter, mock<MemberJpaRepository>())
+        val resolver = MemberArgumentResolver(AuthenticateMemberUseCaseImpl(adapter, mock<MemberAuthPort>()))
         val access = signedBy(OLD_SECRET, ACCESS)
 
         assertThatThrownBy { resolve(resolver, access, required = true) }
