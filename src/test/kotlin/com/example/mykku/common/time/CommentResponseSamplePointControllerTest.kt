@@ -18,7 +18,9 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.JdbcTemplate
 import java.time.Clock
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -44,6 +46,8 @@ class CommentResponseSamplePointControllerTest : BaseControllerTest() {
     @Autowired
     private lateinit var dailyMessageCommentJpaRepository: DailyMessageCommentJpaRepository
 
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
     private lateinit var author: MemberJpaEntity
 
     @BeforeEach
@@ -52,51 +56,75 @@ class CommentResponseSamplePointControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("피드 댓글 수정 PUT 응답 updatedAt은 도메인 시계 값 T1 그대로이고, 저장된 updated_at은 감사 시각이다")
+    @DisplayName("피드 댓글 수정 PUT 응답 updatedAt은 도메인 시계 값 T1 그대로이고, 저장된 updated_at은 PUT 동안의 감사 시각으로 바뀐다")
     fun `피드 댓글 수정 응답은 도메인 시각`() {
         val comment = saveFeedComment()
+        seedUpdatedAt("feed_comment", comment.id!!)
+        val before = LocalDateTime.now()
 
         val response = DomainClock.withClock(T1_CLOCK) { putFeedComment(comment.id!!) }
 
+        val after = LocalDateTime.now()
         assertThat(response.statusCode).isEqualTo(200)
         assertThat(response.path<String>("data.updatedAt")).isEqualTo(T1_JSON)
-        assertStoredUpdatedAtIsAudit(feedCommentJpaRepository.findById(comment.id!!).orElseThrow().updatedAt)
+        assertWithinAuditWindow(storedUpdatedAt("feed_comment", comment.id!!), before, after)
     }
 
     @Test
-    @DisplayName("덕담 댓글 수정 PUT 응답 updatedAt은 도메인 시계 값 T1 그대로이고, 저장된 updated_at은 감사 시각이다")
+    @DisplayName("덕담 댓글 수정 PUT 응답 updatedAt은 도메인 시계 값 T1 그대로이고, 저장된 updated_at은 PUT 동안의 감사 시각으로 바뀐다")
     fun `덕담 댓글 수정 응답은 도메인 시각`() {
         val comment = saveDailyMessageComment()
+        seedUpdatedAt("daily_message_comment", comment.id!!)
+        val before = LocalDateTime.now()
 
         val response = DomainClock.withClock(T1_CLOCK) { putDailyMessageComment(comment.id!!) }
 
+        val after = LocalDateTime.now()
         assertThat(response.statusCode).isEqualTo(200)
         assertThat(response.path<String>("data.updatedAt")).isEqualTo(T1_JSON)
-        assertStoredUpdatedAtIsAudit(dailyMessageCommentJpaRepository.findById(comment.id!!).orElseThrow().updatedAt)
+        assertWithinAuditWindow(storedUpdatedAt("daily_message_comment", comment.id!!), before, after)
     }
 
     @Test
-    @DisplayName("피드·덕담 댓글 생성 응답은 도메인 시계가 아니라 저장 직후 감사 값이고 createdAt == updatedAt이다")
+    @DisplayName("피드·덕담 댓글 생성 응답은 도메인 시계가 아니라 삽입 때의 감사 값(저장된 created_at과 1µs 안, 소수 7자리 이상)이고 createdAt == updatedAt이다")
     fun `댓글 생성 응답은 감사 시각`() {
         val feed = saveFeed()
         val dailyMessage = saveDailyMessage()
         val before = LocalDateTime.now()
 
         val responses = DomainClock.withClock(T1_CLOCK) {
-            listOf(postFeedComment(feed), postDailyMessageComment(dailyMessage))
+            listOf(
+                "feed_comment" to postFeedComment(feed),
+                "daily_message_comment" to postDailyMessageComment(dailyMessage)
+            )
         }
 
-        responses.forEach { response ->
+        val after = LocalDateTime.now()
+        responses.forEach { (table, response) ->
             assertThat(response.statusCode).isEqualTo(200)
-            val createdAt = LocalDateTime.parse(response.path<String>("data.createdAt"))
-            assertThat(response.path<String>("data.updatedAt")).isEqualTo(response.path<String>("data.createdAt"))
-            assertThat(createdAt).isAfterOrEqualTo(before)
+            val raw = response.path<String>("data.createdAt")
+            val createdAt = LocalDateTime.parse(raw)
+            assertThat(response.path<String>("data.updatedAt")).isEqualTo(raw)
+            assertThat(raw.substringAfter('.').length).isGreaterThanOrEqualTo(7)
+            assertThat(createdAt).isBetween(before, after)
+            val stored = jdbcTemplate.queryForObject(
+                "SELECT created_at FROM $table WHERE id = ?", LocalDateTime::class.java, response.path<Int>("data.id")
+            )!!
+            assertThat(Duration.between(createdAt, stored).abs()).isLessThan(Duration.ofNanos(1_000))
         }
     }
 
-    private fun assertStoredUpdatedAtIsAudit(stored: LocalDateTime) {
-        assertThat(stored).isNotEqualTo(T1)
-        assertThat(stored).isAfter(T1.plusYears(1))
+    private fun seedUpdatedAt(table: String, id: Long) {
+        jdbcTemplate.update("UPDATE $table SET updated_at = ? WHERE id = ?", SEEDED, id)
+        assertThat(storedUpdatedAt(table, id)).isEqualTo(SEEDED)
+    }
+
+    private fun storedUpdatedAt(table: String, id: Long): LocalDateTime =
+        jdbcTemplate.queryForObject("SELECT updated_at FROM $table WHERE id = ?", LocalDateTime::class.java, id)!!
+
+    // DATETIME(6)는 µs로 반올림·절삭되므로 창 양끝을 1µs씩 넓힌다.
+    private fun assertWithinAuditWindow(stored: LocalDateTime, before: LocalDateTime, after: LocalDateTime) {
+        assertThat(stored).isBetween(before.minusNanos(1_000), after.plusNanos(1_000))
     }
 
     private fun saveFeed(): FeedJpaEntity =
@@ -136,6 +164,7 @@ class CommentResponseSamplePointControllerTest : BaseControllerTest() {
 
     companion object {
         private val T1: LocalDateTime = LocalDateTime.of(2020, 1, 1, 12, 34, 56, 123_456_789)
+        private val SEEDED: LocalDateTime = LocalDateTime.of(2019, 6, 1, 0, 0)
         private const val T1_JSON = "2020-01-01T12:34:56.123456789"
         private val T1_CLOCK: Clock = Clock.fixed(T1.atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault())
     }
