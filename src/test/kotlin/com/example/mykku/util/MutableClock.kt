@@ -6,25 +6,35 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-/** 테스트가 직접 옮기는 시계. 읽을 때마다 같은 값을 주고, set·advance로만 바뀐다. 시간대는 JVM 기본값이다. */
-class MutableClock(private var current: Instant = Instant.now()) : Clock() {
+/**
+ * 테스트가 직접 옮기는 시계. 읽을 때마다 같은 값을 주고, set·advance로만 바뀐다. 기본 시간대는 JVM 기본값이다.
+ * withZone은 같은 순간을 공유하면서 요청한 시간대로 보는 시계를 돌려준다.
+ */
+class MutableClock private constructor(
+    private val state: State,
+    private val zone: ZoneId
+) : Clock() {
 
-    override fun getZone(): ZoneId = ZoneId.systemDefault()
+    constructor(start: Instant = Instant.now()) : this(State(start), ZoneId.systemDefault())
 
-    override fun withZone(zone: ZoneId?): Clock = this
+    private class State(var current: Instant)
 
-    override fun instant(): Instant = current
+    override fun getZone(): ZoneId = zone
+
+    override fun withZone(zone: ZoneId): Clock = MutableClock(state, zone)
+
+    override fun instant(): Instant = state.current
 
     fun set(dateTime: LocalDateTime) {
-        current = dateTime.atZone(zone).toInstant()
+        state.current = dateTime.atZone(zone).toInstant()
     }
 
     fun advance(duration: Duration) {
-        current = current.plus(duration)
+        state.current = state.current.plus(duration)
     }
 
     fun reset() {
-        current = Instant.now()
+        state.current = Instant.now()
     }
 
     companion object {
