@@ -35,7 +35,9 @@ class EventWinnerJpaEntity(
         return EventWinner.reconstitute(
             id = EventWinnerId.of(requirePersistedId(id, "EventWinnerJpaEntity")),
             eventId = EventId.of(requirePersistedId(event.id, "EventJpaEntity")),
-            participationId = EventParticipationId.of(requirePersistedId(participation.id, "EventParticipationJpaEntity")),
+            participationId = EventParticipationId.of(
+                requirePersistedId(participation.id, "EventParticipationJpaEntity")
+            ),
             createdAt = createdAt,
             updatedAt = updatedAt
         )

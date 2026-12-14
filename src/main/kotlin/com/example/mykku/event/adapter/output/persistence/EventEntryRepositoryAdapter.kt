@@ -44,6 +44,12 @@ class EventEntryRepositoryAdapter(
 
     override fun findEntrants(eventId: EventId, pageable: Pageable): Page<EventEntrantItem> {
         return eventEntryJpaRepository.findByEventIdOrderByIdAsc(eventId.value, pageable)
-            .map { EventEntrantItem(entryId = requirePersistedId(it.id, "EventEntryJpaEntity"), memberId = it.memberId, enteredAt = it.createdAt) }
+            .map {
+                EventEntrantItem(
+                    entryId = requirePersistedId(it.id, "EventEntryJpaEntity"),
+                    memberId = it.memberId,
+                    enteredAt = it.createdAt
+                )
+            }
     }
 }

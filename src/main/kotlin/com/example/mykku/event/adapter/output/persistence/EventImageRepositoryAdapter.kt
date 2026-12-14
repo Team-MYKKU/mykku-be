@@ -22,7 +22,8 @@ class EventImageRepositoryAdapter(
         }
 
         val eventIds = eventImages.map { it.eventId.value }.distinct()
-        val eventEntities = eventJpaRepository.findAllById(eventIds).associateBy { requirePersistedId(it.id, "EventJpaEntity") }
+        val eventEntities = eventJpaRepository.findAllById(eventIds)
+            .associateBy { requirePersistedId(it.id, "EventJpaEntity") }
 
         val entities = eventImages.map { eventImage ->
             val eventJpaEntity = eventEntities[eventImage.eventId.value]

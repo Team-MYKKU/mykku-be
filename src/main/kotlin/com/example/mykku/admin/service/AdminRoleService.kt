@@ -39,7 +39,11 @@ class AdminRoleService(
             description = request.description
         )
         val savedRole = roleJpaRepository.save(role)
-        return RoleResponse(id = requirePersistedId(savedRole.id, "RoleJpaEntity"), name = savedRole.name, description = savedRole.description)
+        return RoleResponse(
+            id = requirePersistedId(savedRole.id, "RoleJpaEntity"),
+            name = savedRole.name,
+            description = savedRole.description
+        )
     }
 
     @Transactional
@@ -52,7 +56,11 @@ class AdminRoleService(
         role.name = request.name
         role.description = request.description
         val savedRole = roleJpaRepository.save(role)
-        return RoleResponse(id = requirePersistedId(savedRole.id, "RoleJpaEntity"), name = savedRole.name, description = savedRole.description)
+        return RoleResponse(
+            id = requirePersistedId(savedRole.id, "RoleJpaEntity"),
+            name = savedRole.name,
+            description = savedRole.description
+        )
     }
 
     @Transactional

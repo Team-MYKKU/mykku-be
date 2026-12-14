@@ -54,7 +54,9 @@ class ContestWinnerJpaEntity(
             description = description,
             acceptanceSpeech = acceptanceSpeech,
             contestId = ContestId.of(requirePersistedId(contest.id, "ContestJpaEntity")),
-            participationId = ContestParticipationId.of(requirePersistedId(participation.id, "ContestParticipationJpaEntity")),
+            participationId = ContestParticipationId.of(
+                requirePersistedId(participation.id, "ContestParticipationJpaEntity")
+            ),
             createdAt = createdAt,
             updatedAt = updatedAt
         )
