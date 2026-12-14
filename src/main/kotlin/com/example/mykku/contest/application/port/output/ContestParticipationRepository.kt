@@ -11,6 +11,7 @@ interface ContestParticipationRepository {
     fun save(participation: ContestParticipation): ContestParticipation
     fun findById(id: ContestParticipationId): ContestParticipation?
     fun findAllByIdIn(ids: List<ContestParticipationId>): List<ContestParticipation>
+    /** 콘테스트가 없으면 빈 페이지다. 콘테스트 존재 확인(CN001)은 호출하는 UseCase가 먼저 한다. */
     fun findByContestId(contestId: ContestId, pageable: Pageable): Page<ContestParticipation>
     fun findByFeedId(feedId: Long): List<ContestParticipation>
     fun findContestsByMemberId(memberId: Long, pageable: Pageable): Page<Contest>

@@ -15,6 +15,7 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import org.hibernate.annotations.DynamicUpdate
+import java.time.LocalDateTime
 
 @Entity
 @DynamicUpdate
@@ -59,8 +60,13 @@ class ContestWinnerJpaEntity(
         )
     }
 
+    /**
+     * 소감을 바꾸고 updated_at도 지금 시각으로 바꾼다.
+     * 같은 소감이어도 행이 dirty가 되어 `UPDATE ... SET updated_at` 이 나간다(예전 merge 저장과 같은 SQL).
+     */
     fun updateAcceptanceSpeech(speech: String) {
         this.acceptanceSpeech = speech
+        this.updatedAt = LocalDateTime.now()
     }
 
     companion object {

@@ -1,8 +1,6 @@
 package com.example.mykku.contest.adapter.output.persistence.repository
 
 import com.example.mykku.common.adapter.persistence.IdCountRow
-import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
-import com.example.mykku.contest.adapter.output.persistence.entity.ContestParticipationJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestWinnerJpaEntity
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -13,17 +11,17 @@ import org.springframework.stereotype.Repository
 
 @Repository
 interface ContestWinnerJpaRepository : JpaRepository<ContestWinnerJpaEntity, Long> {
-    fun findByContest(contest: ContestJpaEntity): List<ContestWinnerJpaEntity>
-    fun findByContestIn(contests: List<ContestJpaEntity>): List<ContestWinnerJpaEntity>
-    fun deleteAllByParticipationIn(participations: List<ContestParticipationJpaEntity>)
+    fun findByContest_Id(contestId: Long): List<ContestWinnerJpaEntity>
+    fun findByContest_IdIn(contestIds: List<Long>): List<ContestWinnerJpaEntity>
+    fun deleteAllByParticipation_IdIn(participationIds: List<Long>)
 
     @Query(
         "SELECT w FROM ContestWinnerJpaEntity w " +
         "JOIN w.participation p " +
-        "WHERE w.contest = :contest AND p.member.id = :memberId"
+        "WHERE w.contest.id = :contestId AND p.member.id = :memberId"
     )
-    fun findByContestAndMemberId(
-        @Param("contest") contest: ContestJpaEntity,
+    fun findByContestIdAndMemberId(
+        @Param("contestId") contestId: Long,
         @Param("memberId") memberId: Long
     ): ContestWinnerJpaEntity?
 
@@ -51,11 +49,11 @@ interface ContestWinnerJpaRepository : JpaRepository<ContestWinnerJpaEntity, Lon
     @Query(
         "SELECT w FROM ContestWinnerJpaEntity w " +
         "JOIN w.participation p " +
-        "WHERE p.member.id = :memberId AND w.contest IN :contests"
+        "WHERE p.member.id = :memberId AND w.contest.id IN :contestIds"
     )
-    fun findByMemberIdAndContestIn(
+    fun findByMemberIdAndContestIdIn(
         @Param("memberId") memberId: Long,
-        @Param("contests") contests: List<ContestJpaEntity>
+        @Param("contestIds") contestIds: List<Long>
     ): List<ContestWinnerJpaEntity>
 
     @Query(

@@ -34,10 +34,7 @@ class ContestTagRepositoryAdapter(
     override fun findByContestIds(contestIds: List<ContestId>): List<ContestTag> {
         if (contestIds.isEmpty()) return emptyList()
 
-        val contestJpaEntities = contestJpaRepository.findAllById(contestIds.map { it.value })
-        if (contestJpaEntities.isEmpty()) return emptyList()
-
-        return contestTagJpaRepository.findByContestIn(contestJpaEntities)
+        return contestTagJpaRepository.findByContest_IdIn(contestIds.map { it.value })
             .map { it.toDomain() }
     }
 
@@ -49,8 +46,7 @@ class ContestTagRepositoryAdapter(
     }
 
     override fun deleteAllByContestId(contestId: ContestId) {
-        val contestJpaEntity = contestJpaRepository.findById(contestId.value).orElse(null) ?: return
-        contestTagJpaRepository.deleteAllByContest(contestJpaEntity)
+        contestTagJpaRepository.deleteAllByContest_Id(contestId.value)
         contestTagJpaRepository.flush()
     }
 }

@@ -35,7 +35,7 @@ import org.springframework.data.domain.PageRequest
 import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDateTime
 
-@DisplayName("콘테스트 자식 어댑터 SQL 현재 동작 테스트")
+@DisplayName("콘테스트 자식 어댑터 SQL 테스트")
 class ContestChildQuerySqlTest : BaseRepositoryTest() {
 
     @Autowired private lateinit var imageRepository: ContestImageRepository
@@ -78,27 +78,28 @@ class ContestChildQuerySqlTest : BaseRepositoryTest() {
     }
 
     @Test
-    @DisplayName("현재 동작: 이미지 findByContestIds는 contest_image를 contest_id IN으로 한 번 읽는다")
+    @DisplayName("이미지 findByContestIds는 contest_image를 contest_id IN으로 한 번 읽는다")
     fun `image findByContestIds`() {
         val sql = captureSql { assertThat(imageRepository.findByContestIds(ids())).hasSize(3) }
 
-        assertThat(childSql(sql, "contest_image")).containsExactly(SELECT_IMAGE + " where cije1_0.contest_id in (?,?)")
+        assertThat(onlyChildSql(sql, "contest_image"))
+            .containsExactly(SELECT_IMAGE + " where cije1_0.contest_id in (?,?)")
     }
 
     @Test
-    @DisplayName("현재 동작: 태그 findByContestIds는 contest_tag를 contest_id IN으로 한 번 읽는다")
+    @DisplayName("태그 findByContestIds는 contest_tag를 contest_id IN으로 한 번 읽는다")
     fun `tag findByContestIds`() {
         val sql = captureSql { assertThat(tagRepository.findByContestIds(ids())).hasSize(3) }
 
-        assertThat(childSql(sql, "contest_tag")).containsExactly(SELECT_TAG + " where ctje1_0.contest_id in (?,?)")
+        assertThat(onlyChildSql(sql, "contest_tag")).containsExactly(SELECT_TAG + " where ctje1_0.contest_id in (?,?)")
     }
 
     @Test
-    @DisplayName("현재 동작: 이미지 deleteAllByContestId는 그 콘테스트 이미지를 읽은 뒤 행마다 DELETE한다")
+    @DisplayName("이미지 deleteAllByContestId는 그 콘테스트 이미지를 읽은 뒤 행마다 DELETE한다")
     fun `image deleteAllByContestId`() {
         val sql = captureSql { imageRepository.deleteAllByContestId(ContestId(c1.id!!)) }
 
-        assertThat(childSql(sql, "contest_image")).containsExactly(
+        assertThat(onlyChildSql(sql, "contest_image")).containsExactly(
             SELECT_IMAGE + " where cije1_0.contest_id=?",
             "delete from contest_image where id=?",
             "delete from contest_image where id=?"
@@ -107,11 +108,11 @@ class ContestChildQuerySqlTest : BaseRepositoryTest() {
     }
 
     @Test
-    @DisplayName("현재 동작: 태그 deleteAllByContestId는 그 콘테스트 태그를 읽은 뒤 행마다 DELETE한다")
+    @DisplayName("태그 deleteAllByContestId는 그 콘테스트 태그를 읽은 뒤 행마다 DELETE한다")
     fun `tag deleteAllByContestId`() {
         val sql = captureSql { tagRepository.deleteAllByContestId(ContestId(c1.id!!)) }
 
-        assertThat(childSql(sql, "contest_tag")).containsExactly(
+        assertThat(onlyChildSql(sql, "contest_tag")).containsExactly(
             SELECT_TAG + " where ctje1_0.contest_id=?",
             "delete from contest_tag where id=?",
             "delete from contest_tag where id=?"
@@ -120,35 +121,35 @@ class ContestChildQuerySqlTest : BaseRepositoryTest() {
     }
 
     @Test
-    @DisplayName("현재 동작: 참여 findByContestId(페이지)는 contest_id = 조건의 목록과 COUNT를 실행한다")
+    @DisplayName("참여 findByContestId(페이지)는 contest_id = 조건의 목록과 COUNT를 실행한다")
     fun `participation findByContestId`() {
         val sql = captureSql {
             assertThat(participationRepository.findByContestId(ContestId(c1.id!!), PAGE).totalElements).isEqualTo(2)
         }
 
-        assertThat(childSql(sql, "contest_participation")).containsExactly(
+        assertThat(onlyChildSql(sql, "contest_participation")).containsExactly(
             SELECT_PARTICIPATION + " where cpje1_0.contest_id=? limit ?",
             "select count(*) from contest_participation cpje1_0 where cpje1_0.contest_id=?"
         )
     }
 
     @Test
-    @DisplayName("현재 동작: 참여 findByFeedId는 contest_participation을 feed_id = 조건으로 읽는다")
+    @DisplayName("참여 findByFeedId는 contest_participation을 feed_id = 조건으로 읽는다")
     fun `participation findByFeedId`() {
         val sql = captureSql { assertThat(participationRepository.findByFeedId(p1.feed.id!!)).hasSize(1) }
 
-        assertThat(childSql(sql, "contest_participation"))
+        assertThat(onlyChildSql(sql, "contest_participation"))
             .containsExactly(SELECT_PARTICIPATION + " where cpje1_0.feed_id=?")
     }
 
     @Test
-    @DisplayName("현재 동작: 내 참여 콘테스트 목록은 contest를 조인해 참여 시각 내림차순으로 읽고 COUNT를 실행한다")
+    @DisplayName("내 참여 콘테스트 목록은 contest를 조인해 참여 시각 내림차순으로 읽고 COUNT를 실행한다")
     fun `participation findContestsByMemberId`() {
         val sql = captureSql {
             assertThat(participationRepository.findContestsByMemberId(m1.id!!, PAGE).totalElements).isEqualTo(2)
         }
 
-        assertThat(childSql(sql, "contest_participation")).containsExactly(
+        assertThat(onlyChildSql(sql, "contest_participation")).containsExactly(
             "select c1_0.id,c1_0.created_at,c1_0.description,c1_0.expired_at,c1_0.started_at,c1_0.status," +
                 "c1_0.sub_title,c1_0.thumbnail_url,c1_0.title,c1_0.updated_at from contest_participation cpje1_0 " +
                 "join contest c1_0 on c1_0.id=cpje1_0.contest_id where cpje1_0.member_id=? " +
@@ -158,7 +159,7 @@ class ContestChildQuerySqlTest : BaseRepositoryTest() {
     }
 
     @Test
-    @DisplayName("현재 동작: 참여 존재 확인은 회원·콘테스트·피드 FK 세 조건으로 한 행만 읽는다")
+    @DisplayName("참여 존재 확인은 회원·콘테스트·피드 FK 세 조건으로 한 행만 읽는다")
     fun `participation exists`() {
         val sql = captureSql {
             assertThat(
@@ -166,62 +167,62 @@ class ContestChildQuerySqlTest : BaseRepositoryTest() {
             ).isTrue()
         }
 
-        assertThat(childSql(sql, "contest_participation")).containsExactly(
+        assertThat(onlyChildSql(sql, "contest_participation")).containsExactly(
             "select cpje1_0.id from contest_participation cpje1_0 " +
                 "where cpje1_0.member_id=? and cpje1_0.contest_id=? and cpje1_0.feed_id=? limit ?"
         )
     }
 
     @Test
-    @DisplayName("현재 동작: 수상 findByContestId는 contest_winner를 contest_id = 조건으로 읽는다")
+    @DisplayName("수상 findByContestId는 contest_winner를 contest_id = 조건으로 읽는다")
     fun `winner findByContestId`() {
         val sql = captureSql { assertThat(winnerRepository.findByContestId(ContestId(c1.id!!))).hasSize(2) }
 
-        assertThat(childSql(sql, "contest_winner")).containsExactly(SELECT_WINNER + " where cwje1_0.contest_id=?")
+        assertThat(onlyChildSql(sql, "contest_winner")).containsExactly(SELECT_WINNER + " where cwje1_0.contest_id=?")
     }
 
     @Test
-    @DisplayName("현재 동작: 수상 findByContestIdAndMemberId는 참여를 조인해 contest_id·member_id로 읽는다")
+    @DisplayName("수상 findByContestIdAndMemberId는 참여를 조인해 contest_id·member_id로 읽는다")
     fun `winner findByContestIdAndMemberId`() {
         val sql = captureSql {
             assertThat(winnerRepository.findByContestIdAndMemberId(ContestId(c1.id!!), m1.id!!)).isNotNull()
         }
 
-        assertThat(childSql(sql, "contest_winner")).containsExactly(
+        assertThat(onlyChildSql(sql, "contest_winner")).containsExactly(
             SELECT_WINNER + " join contest_participation p1_0 on p1_0.id=cwje1_0.participation_id " +
                 "where cwje1_0.contest_id=? and p1_0.member_id=?"
         )
     }
 
     @Test
-    @DisplayName("현재 동작: 수상 findByContestIds는 contest_winner를 contest_id IN으로 읽는다")
+    @DisplayName("수상 findByContestIds는 contest_winner를 contest_id IN으로 읽는다")
     fun `winner findByContestIds`() {
         val sql = captureSql { assertThat(winnerRepository.findByContestIds(ids())).hasSize(3) }
 
-        assertThat(childSql(sql, "contest_winner"))
+        assertThat(onlyChildSql(sql, "contest_winner"))
             .containsExactly(SELECT_WINNER + " where cwje1_0.contest_id in (?,?)")
     }
 
     @Test
-    @DisplayName("현재 동작: 수상 findByMemberIdAndContestIds는 참여를 조인해 member_id와 contest_id IN으로 읽는다")
+    @DisplayName("수상 findByMemberIdAndContestIds는 참여를 조인해 member_id와 contest_id IN으로 읽는다")
     fun `winner findByMemberIdAndContestIds`() {
         val sql = captureSql { assertThat(winnerRepository.findByMemberIdAndContestIds(m1.id!!, ids())).hasSize(2) }
 
-        assertThat(childSql(sql, "contest_winner")).containsExactly(
+        assertThat(onlyChildSql(sql, "contest_winner")).containsExactly(
             SELECT_WINNER + " join contest_participation p1_0 on p1_0.id=cwje1_0.participation_id " +
                 "where p1_0.member_id=? and cwje1_0.contest_id in (?,?)"
         )
     }
 
     @Test
-    @DisplayName("현재 동작: 수상 deleteAllByParticipationIds는 participation_id IN으로 읽은 뒤 행마다 DELETE한다")
+    @DisplayName("수상 deleteAllByParticipationIds는 participation_id IN으로 읽은 뒤 행마다 DELETE한다")
     fun `winner deleteAllByParticipationIds`() {
         val sql = captureSql {
             winnerRepository.deleteAllByParticipationIds(listOf(p1.id!!, p2.id!!).map { ContestParticipationId(it) })
             flushAndClear()
         }
 
-        assertThat(childSql(sql, "contest_winner")).containsExactly(
+        assertThat(onlyChildSql(sql, "contest_winner")).containsExactly(
             SELECT_WINNER + " where cwje1_0.participation_id in (?,?)",
             "delete from contest_winner where id=?",
             "delete from contest_winner where id=?"
@@ -230,7 +231,7 @@ class ContestChildQuerySqlTest : BaseRepositoryTest() {
     }
 
     @Test
-    @DisplayName("현재 동작: 같은 수상 소감을 다시 보내도 updated_at만 바꾸는 UPDATE가 나가고 created_at은 그대로다")
+    @DisplayName("같은 수상 소감을 다시 보내도 updated_at만 바꾸는 UPDATE가 나가고 created_at은 그대로다")
     fun `수상 소감 - 같은 값이면 updated_at만 갱신한다`() {
         val createdAt = backdate(w1.id!!)
 
@@ -242,11 +243,12 @@ class ContestChildQuerySqlTest : BaseRepositoryTest() {
 
         assertThat(sql.filter { it.startsWith("update ") })
             .containsExactly("update contest_winner set updated_at=? where id=?")
+        assertThat(sql.map { primaryTable(it) }).doesNotContain("contest")
         assertTimestamps(w1.id!!, createdAt, speech = "")
     }
 
     @Test
-    @DisplayName("현재 동작: 수상 소감을 바꾸면 acceptance_speech와 updated_at을 바꾸는 UPDATE가 한 번 나간다")
+    @DisplayName("수상 소감을 바꾸면 acceptance_speech와 updated_at을 바꾸는 UPDATE가 한 번 나간다")
     fun `수상 소감 - 바뀐 값이면 소감과 updated_at을 갱신한다`() {
         val createdAt = backdate(w1.id!!)
 
@@ -258,6 +260,7 @@ class ContestChildQuerySqlTest : BaseRepositoryTest() {
 
         assertThat(sql.filter { it.startsWith("update ") })
             .containsExactly("update contest_winner set acceptance_speech=?,updated_at=? where id=?")
+        assertThat(sql.map { primaryTable(it) }).doesNotContain("contest")
         assertTimestamps(w1.id!!, createdAt, speech = "감사합니다")
     }
 
@@ -282,9 +285,13 @@ class ContestChildQuerySqlTest : BaseRepositoryTest() {
         assertThat(row["updated_at"] as LocalDateTime).isAfter(OLD)
     }
 
-    /** 주 테이블(첫 FROM, UPDATE, DELETE FROM 대상)이 그 테이블인 SQL만 남긴다. */
-    private fun childSql(sql: List<String>, table: String): List<String> =
-        sql.filter { PRIMARY_TABLE.find(it)?.groupValues?.get(1) == table }
+    /** 모든 SQL의 주 테이블(첫 FROM, UPDATE, DELETE FROM 대상)이 그 자식 테이블이어야 한다. 부모 선조회가 없다. */
+    private fun onlyChildSql(sql: List<String>, table: String): List<String> {
+        assertThat(sql.map { primaryTable(it) }).containsOnly(table)
+        return sql
+    }
+
+    private fun primaryTable(sql: String): String? = PRIMARY_TABLE.find(sql)?.groupValues?.get(1)
 
     private fun participate(contest: ContestJpaEntity, member: MemberJpaEntity): ContestParticipationJpaEntity {
         val board = createAndSaveBoard()

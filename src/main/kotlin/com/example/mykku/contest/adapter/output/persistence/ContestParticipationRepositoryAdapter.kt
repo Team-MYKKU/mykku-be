@@ -57,43 +57,25 @@ class ContestParticipationRepositoryAdapter(
     }
 
     override fun findByContestId(contestId: ContestId, pageable: Pageable): Page<ContestParticipation> {
-        val contestJpaEntity = contestJpaRepository.findById(contestId.value)
-            .orElseThrow { ContestException.contestNotFound() }
-
-        return contestParticipationJpaRepository.findByContest(contestJpaEntity, pageable)
+        return contestParticipationJpaRepository.findByContest_Id(contestId.value, pageable)
             .map { it.toDomain() }
     }
 
     override fun findByFeedId(feedId: Long): List<ContestParticipation> {
-        val feedJpaEntity = feedJpaRepository.findById(feedId).orElse(null)
-            ?: return emptyList()
-
-        return contestParticipationJpaRepository.findByFeed(feedJpaEntity)
+        return contestParticipationJpaRepository.findByFeed_Id(feedId)
             .map { it.toDomain() }
     }
 
     override fun findContestsByMemberId(memberId: Long, pageable: Pageable): Page<Contest> {
-        val memberJpaEntity = memberJpaRepository.findById(memberId).orElse(null)
-            ?: return Page.empty(pageable)
-
-        return contestParticipationJpaRepository.findContestsByMember(memberJpaEntity, pageable)
+        return contestParticipationJpaRepository.findContestsByMemberId(memberId, pageable)
             .map { it.toDomain() }
     }
 
     override fun existsByMemberIdAndContestIdAndFeedId(memberId: Long, contestId: ContestId, feedId: Long): Boolean {
-        val memberJpaEntity = memberJpaRepository.findById(memberId).orElse(null)
-            ?: return false
-
-        val contestJpaEntity = contestJpaRepository.findById(contestId.value).orElse(null)
-            ?: return false
-
-        val feedJpaEntity = feedJpaRepository.findById(feedId).orElse(null)
-            ?: return false
-
-        return contestParticipationJpaRepository.existsByMemberAndContestAndFeed(
-            memberJpaEntity,
-            contestJpaEntity,
-            feedJpaEntity
+        return contestParticipationJpaRepository.existsByMember_IdAndContest_IdAndFeed_Id(
+            memberId,
+            contestId.value,
+            feedId
         )
     }
 

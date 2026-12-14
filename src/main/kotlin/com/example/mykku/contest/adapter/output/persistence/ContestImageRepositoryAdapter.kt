@@ -34,16 +34,12 @@ class ContestImageRepositoryAdapter(
     override fun findByContestIds(contestIds: List<ContestId>): List<ContestImage> {
         if (contestIds.isEmpty()) return emptyList()
 
-        val contestJpaEntities = contestJpaRepository.findAllById(contestIds.map { it.value })
-        if (contestJpaEntities.isEmpty()) return emptyList()
-
-        return contestImageJpaRepository.findByContestIn(contestJpaEntities)
+        return contestImageJpaRepository.findByContest_IdIn(contestIds.map { it.value })
             .map { it.toDomain() }
     }
 
     override fun deleteAllByContestId(contestId: ContestId) {
-        val contestJpaEntity = contestJpaRepository.findById(contestId.value).orElse(null) ?: return
-        contestImageJpaRepository.deleteAllByContest(contestJpaEntity)
+        contestImageJpaRepository.deleteAllByContest_Id(contestId.value)
         contestImageJpaRepository.flush()
     }
 }
