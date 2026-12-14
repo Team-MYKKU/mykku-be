@@ -1,5 +1,6 @@
 package com.example.mykku.like.domain.entity
 
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.like.domain.vo.LikeDailyMessageCommentId
 import java.time.LocalDateTime
 
@@ -41,4 +42,6 @@ class LikeDailyMessageCommentEntity private constructor(
             )
         }
     }
+
+    fun requireId(): LikeDailyMessageCommentId = requirePersistedId(id, "LikeDailyMessageCommentEntity")
 }
