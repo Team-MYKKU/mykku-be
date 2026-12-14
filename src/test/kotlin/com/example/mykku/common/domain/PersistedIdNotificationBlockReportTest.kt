@@ -20,7 +20,10 @@ class PersistedIdNotificationBlockReportTest {
     @DisplayName("저장 전(create) 알림·FCM 토큰·알림 설정·회원 차단·키워드 차단·신고의 requireId()는 IllegalStateException을 던진다")
     fun `requireId - 저장 전 객체는 IllegalStateException`() {
         listOf(
-            { Notification.create(type = NotificationType.FEED_LIKE, senderId = 2L, receiverId = 1L, content = "알림").requireId() },
+            {
+                Notification.create(type = NotificationType.FEED_LIKE, senderId = 2L, receiverId = 1L, content = "알림")
+                    .requireId()
+            },
             { FcmToken.create(memberId = 1L, token = "token", deviceId = "device").requireId() },
             { NotificationSetting.create(memberId = 1L, notificationType = NotificationType.FEED_LIKE).requireId() },
             { MemberBlock.create(blockerId = 1L, blockedId = 2L).requireId() },
