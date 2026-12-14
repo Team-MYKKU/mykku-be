@@ -1,4 +1,4 @@
-base ff0d0742906ff342e9140a657fe9d3a247723271
+base d8ffed1639c7f24ae6179f15438854e8b22546e6
 0fb35278cdaa94f77b1062032e6b16b1f25385cede3580351f0eadb1bdce7b3e  docs/snippets/auth/logout/200/request-fields.adoc
 ffb9e76d9fb250f8f31b2dd22d0dbc8c71323d3dff6b69f718bb5705ee090bc5  docs/snippets/auth/logout/200/request-headers.adoc
 28b332f02c34c04b5f4b0625f09e6b4d3e914bf655461e57afa927a9d311977b  docs/snippets/auth/logout/200/response-fields.adoc
