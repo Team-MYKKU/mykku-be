@@ -45,7 +45,7 @@ class ExceptionHandlerStructureTest : BaseControllerTest() {
     }
 
     @Test
-    fun `컨트롤러 안의 지역 예외 핸들러는 그대로다`() {
+    fun `컨트롤러 안의 지역 예외 핸들러는 없다`() {
         val lines = projectControllers()
             .flatMap { describe(it, "local") }
             .sorted()
@@ -146,6 +146,7 @@ class ExceptionHandlerStructureTest : BaseControllerTest() {
             DailyMessageExceptionHandler HIGHEST applies=all (DailyMessageException) ErrorResponse
             EmailAuthExceptionHandler HIGHEST applies=all (EmailAuthException) ErrorResponse
             EventExceptionHandler HIGHEST applies=all (EventException) ErrorResponse
+            EventExceptionHandler HIGHEST applies=all (InvalidWinnerMemberIdsException) InvalidWinnerMemberIdsResponse
             FanNoteExceptionHandler HIGHEST applies=all (FanNoteException) ErrorResponse
             FeedExceptionHandler HIGHEST applies=all (FeedException) ErrorResponse
             ImageExceptionHandler HIGHEST applies=all (ImageException) ErrorResponse
@@ -157,8 +158,6 @@ class ExceptionHandlerStructureTest : BaseControllerTest() {
             RoleExceptionHandler HIGHEST applies=all (RoleException) ErrorResponse
         """
 
-        const val EXPECTED_LOCAL = """
-            AdminEventApiController local (InvalidWinnerMemberIdsException) InvalidWinnerMemberIdsResponse
-        """
+        const val EXPECTED_LOCAL = ""
     }
 }

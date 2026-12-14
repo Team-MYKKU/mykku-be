@@ -1,8 +1,8 @@
 package com.example.mykku.admin.service
 
+import com.example.mykku.admin.dto.event.CreateEventResponse
 import com.example.mykku.admin.dto.event.EventCreateRequest
 import com.example.mykku.admin.dto.event.EventUpdateRequest
-import com.example.mykku.event.adapter.input.web.CreateEventResponse
 import com.example.mykku.event.application.dto.CreateEventCommand
 import com.example.mykku.event.application.dto.EventImageCommand
 import com.example.mykku.event.application.dto.EventListQuery

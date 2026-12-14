@@ -1,4 +1,4 @@
-package com.example.mykku.event.adapter.input.web
+package com.example.mykku.admin.dto.event
 
 import com.example.mykku.event.application.dto.SetEventWinnersCommand
 import jakarta.validation.constraints.Size

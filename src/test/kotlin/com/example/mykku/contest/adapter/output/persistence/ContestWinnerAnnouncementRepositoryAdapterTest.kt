@@ -24,7 +24,7 @@ class ContestWinnerAnnouncementRepositoryAdapterTest : BaseRepositoryTest() {
     private lateinit var contestWinnerAnnouncementJpaRepository: ContestWinnerAnnouncementJpaRepository
 
     @Nested
-    @DisplayName("save 메서드")
+    @DisplayName("upsertByContestId 메서드")
     inner class SaveTest {
 
         @Test
@@ -32,7 +32,7 @@ class ContestWinnerAnnouncementRepositoryAdapterTest : BaseRepositoryTest() {
         fun `공지 저장 - 처음 저장하면 새 행을 만든다`() {
             val contest = createAndSaveContest()
 
-            val saved = contestWinnerAnnouncementRepository.save(announcementOf(contest, "수상자 발표", "축하합니다", MARCH_1))
+            val saved = upsert(contest, "수상자 발표", "축하합니다", MARCH_1)
             flushAndClear()
 
             val stored = storedOf(contest)
@@ -46,10 +46,10 @@ class ContestWinnerAnnouncementRepositoryAdapterTest : BaseRepositoryTest() {
         @DisplayName("같은 콘테스트에 새 공지로 다시 저장하면 행을 더 만들지 않고 같은 id 행의 제목·내용·발표일을 바꾼다")
         fun `공지 저장 - 다시 저장하면 같은 행을 갱신한다`() {
             val contest = createAndSaveContest()
-            val first = contestWinnerAnnouncementRepository.save(announcementOf(contest, "수상자 발표", "축하합니다", MARCH_1))
+            val first = upsert(contest, "수상자 발표", "축하합니다", MARCH_1)
             flushAndClear()
 
-            val second = contestWinnerAnnouncementRepository.save(announcementOf(contest, "발표 정정", "다시 축하합니다", MARCH_2))
+            val second = upsert(contest, "발표 정정", "다시 축하합니다", MARCH_2)
             flushAndClear()
 
             val stored = storedOf(contest)
@@ -65,10 +65,10 @@ class ContestWinnerAnnouncementRepositoryAdapterTest : BaseRepositoryTest() {
         fun `공지 저장 - 다른 콘테스트의 공지는 바꾸지 않는다`() {
             val contest = createAndSaveContest(title = "먼저 발표한 콘테스트")
             val other = createAndSaveContest(title = "나중에 발표한 콘테스트")
-            val first = contestWinnerAnnouncementRepository.save(announcementOf(contest, "수상자 발표", "축하합니다", MARCH_1))
+            val first = upsert(contest, "수상자 발표", "축하합니다", MARCH_1)
             flushAndClear()
 
-            val second = contestWinnerAnnouncementRepository.save(announcementOf(other, "다른 발표", "다른 내용", MARCH_2))
+            val second = upsert(other, "다른 발표", "다른 내용", MARCH_2)
             flushAndClear()
 
             assertThat(second.id).isNotEqualTo(first.id)
@@ -78,13 +78,18 @@ class ContestWinnerAnnouncementRepositoryAdapterTest : BaseRepositoryTest() {
         }
     }
 
-    private fun announcementOf(
+    private fun upsert(
         contest: ContestJpaEntity,
         title: String,
         content: String,
         announcedAt: LocalDate
     ): ContestWinnerAnnouncement {
-        return ContestWinnerAnnouncement.create(ContestId(contest.id!!), title, content, announcedAt)
+        return contestWinnerAnnouncementRepository.upsertByContestId(
+            ContestId(contest.id!!),
+            title,
+            content,
+            announcedAt
+        )
     }
 
     private fun storedOf(contest: ContestJpaEntity): List<ContestWinnerAnnouncementJpaEntity> {

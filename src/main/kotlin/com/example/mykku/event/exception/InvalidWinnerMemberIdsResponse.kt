@@ -1,4 +1,4 @@
-package com.example.mykku.admin.dto.event
+package com.example.mykku.event.exception
 
 data class InvalidWinnerMemberIdsResponse(
     val code: String,

@@ -3,12 +3,12 @@ package com.example.mykku.admin.controller
 import com.example.mykku.admin.dto.contest.ContestCreateRequest
 import com.example.mykku.admin.dto.contest.ContestUpdateRequest
 import com.example.mykku.admin.dto.contest.ContestWinnerAnnouncementUpsertRequest
+import com.example.mykku.admin.dto.contest.CreateContestResponse
+import com.example.mykku.admin.dto.contest.SetContestWinnersRequest
+import com.example.mykku.admin.dto.contest.SetContestWinnersResponse
 import com.example.mykku.admin.service.AdminContestService
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.contest.adapter.input.web.ContestWinnerAnnouncementResponse
-import com.example.mykku.contest.adapter.input.web.CreateContestResponse
-import com.example.mykku.contest.adapter.input.web.SetContestWinnersRequest
-import com.example.mykku.contest.adapter.input.web.SetContestWinnersResponse
 import com.example.mykku.contest.application.port.input.DeleteContestUseCase
 import com.example.mykku.contest.application.port.input.SetContestWinnersUseCase
 import com.example.mykku.contest.application.port.input.UpsertContestWinnerAnnouncementUseCase

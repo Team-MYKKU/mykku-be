@@ -1,5 +1,9 @@
 package com.example.mykku.admin.adapter.input.web
 
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestJpaRepository
@@ -15,6 +19,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDateTime
@@ -66,6 +71,22 @@ class AdminWinnerAnnouncementUpsertCurrentBehaviorTest : BaseControllerTest() {
 
     @ParameterizedTest
     @EnumSource(Target::class)
+    @DisplayName("재저장은 공지 테이블 SELECT를 1번만 실행한다(UseCase·어댑터 중복 조회 제거, P32-4)")
+    fun `재저장 공지 SELECT 1회`(target: Target) {
+        val adminSessionId = getAdminSessionId()
+        val (id, _) = saveParent(target)
+        put(target, adminSessionId, id, "초안", "초안 본문", "2025-10-10")
+
+        val sql = captureSql { put(target, adminSessionId, id, "수정본", "수정 본문", "2025-10-11") }
+
+        assertThat(sql.filter { it.startsWith("select") && Regex("\\bfrom ${target.table}\\b").containsMatchIn(it) })
+            .hasSize(1)
+        assertThat(sql.filter { it.startsWith("update ${target.table}") }).hasSize(1)
+        assertThat(sql.filter { it.startsWith("insert into ${target.table}") }).isEmpty()
+    }
+
+    @ParameterizedTest
+    @EnumSource(Target::class)
     @DisplayName("현재 동작: 동시 최초 저장 2건은 500 없이 200 또는 409 C302이고 공지 행은 1개다")
     fun `동시 최초 저장`(target: Target) {
         val adminSessionId = getAdminSessionId()
@@ -88,6 +109,23 @@ class AdminWinnerAnnouncementUpsertCurrentBehaviorTest : BaseControllerTest() {
         assertThat(responses.map { it.statusCode() }).allMatch { it == 200 || it == 409 }.contains(200)
         responses.filter { it.statusCode() == 409 }.forEach { assertThat(it.path<String>("code")).isEqualTo("C302") }
         assertThat(countOf(target, id)).isEqualTo(1)
+    }
+
+    private fun captureSql(action: () -> Unit): List<String> {
+        val logger = LoggerFactory.getLogger("org.hibernate.SQL") as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        val (level, additive) = logger.level to logger.isAdditive
+        logger.addAppender(appender)
+        logger.isAdditive = false
+        logger.level = Level.DEBUG
+        try {
+            action()
+            return synchronized(appender) { appender.list.map { it.formattedMessage.trim().replace(WS, " ") } }
+        } finally {
+            logger.level = level
+            logger.isAdditive = additive
+            logger.detachAppender(appender)
+        }
     }
 
     private fun put(
@@ -149,4 +187,8 @@ class AdminWinnerAnnouncementUpsertCurrentBehaviorTest : BaseControllerTest() {
 
     private fun storedTitle(target: Target, id: Long): String =
         jdbcTemplate.queryForObject("SELECT title FROM ${target.table} WHERE ${target.fk} = ?", String::class.java, id)!!
+
+    private companion object {
+        val WS = Regex("\\s+")
+    }
 }

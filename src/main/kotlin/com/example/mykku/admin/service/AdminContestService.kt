@@ -2,8 +2,8 @@ package com.example.mykku.admin.service
 
 import com.example.mykku.admin.dto.contest.ContestCreateRequest
 import com.example.mykku.admin.dto.contest.ContestUpdateRequest
+import com.example.mykku.admin.dto.contest.CreateContestResponse
 import com.example.mykku.common.util.blankToNull
-import com.example.mykku.contest.adapter.input.web.CreateContestResponse
 import com.example.mykku.contest.application.dto.ContestImageCommand
 import com.example.mykku.contest.application.dto.ContestListQuery
 import com.example.mykku.contest.application.dto.CreateContestCommand
