@@ -1,0 +1,263 @@
+package com.example.mykku.event.adapter.output.persistence
+
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
+import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.event.adapter.output.persistence.entity.EventImageJpaEntity
+import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
+import com.example.mykku.event.adapter.output.persistence.entity.EventParticipationJpaEntity
+import com.example.mykku.event.adapter.output.persistence.entity.EventWinnerAnnouncementJpaEntity
+import com.example.mykku.event.adapter.output.persistence.entity.EventWinnerJpaEntity
+import com.example.mykku.event.adapter.output.persistence.repository.EventImageJpaRepository
+import com.example.mykku.event.adapter.output.persistence.repository.EventJpaRepository
+import com.example.mykku.event.adapter.output.persistence.repository.EventParticipationJpaRepository
+import com.example.mykku.event.adapter.output.persistence.repository.EventWinnerAnnouncementJpaRepository
+import com.example.mykku.event.adapter.output.persistence.repository.EventWinnerJpaRepository
+import com.example.mykku.event.application.port.input.GetMyParticipatedEventsUseCase
+import com.example.mykku.event.application.port.output.EventImageRepository
+import com.example.mykku.event.application.port.output.EventParticipationRepository
+import com.example.mykku.event.application.port.output.EventWinnerAnnouncementRepository
+import com.example.mykku.event.application.port.output.EventWinnerRepository
+import com.example.mykku.event.domain.vo.EventId
+import com.example.mykku.event.domain.vo.EventParticipationId
+import com.example.mykku.event.domain.vo.EventStatusType
+import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.member.exception.MemberErrorCode
+import com.example.mykku.member.exception.MemberException
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.data.domain.PageRequest
+import org.springframework.jdbc.core.JdbcTemplate
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+@DisplayName("이벤트 자식 어댑터 SQL 현재 동작 테스트")
+class EventChildQuerySqlTest : BaseRepositoryTest() {
+
+    @Autowired private lateinit var imageRepository: EventImageRepository
+    @Autowired private lateinit var participationRepository: EventParticipationRepository
+    @Autowired private lateinit var winnerRepository: EventWinnerRepository
+    @Autowired private lateinit var announcementRepository: EventWinnerAnnouncementRepository
+    @Autowired private lateinit var getMyParticipatedEventsUseCase: GetMyParticipatedEventsUseCase
+    @Autowired private lateinit var eventJpaRepository: EventJpaRepository
+    @Autowired private lateinit var imageJpaRepository: EventImageJpaRepository
+    @Autowired private lateinit var participationJpaRepository: EventParticipationJpaRepository
+    @Autowired private lateinit var winnerJpaRepository: EventWinnerJpaRepository
+    @Autowired private lateinit var announcementJpaRepository: EventWinnerAnnouncementJpaRepository
+    @Autowired private lateinit var jdbcTemplate: JdbcTemplate
+
+    private lateinit var e1: EventJpaEntity
+    private lateinit var e2: EventJpaEntity
+    private lateinit var m1: MemberJpaEntity
+    private lateinit var p1: EventParticipationJpaEntity
+    private lateinit var p2: EventParticipationJpaEntity
+
+    @BeforeEach
+    fun setUp() {
+        e1 = saveEvent()
+        e2 = saveEvent()
+        listOf(e1, e1, e2).forEachIndexed { i, e ->
+            imageJpaRepository.save(EventImageJpaEntity(url = "https://example.com/$i.jpg", orderIndex = i, event = e))
+        }
+        announcementJpaRepository.save(
+            EventWinnerAnnouncementJpaEntity(event = e1, title = "공지", content = "내용", announcedAt = ANNOUNCED_AT)
+        )
+        m1 = createAndSaveMember(memberId = "sqlem1", email = "sqlem1@example.com", socialId = "sqles1")
+        val m2 = createAndSaveMember(memberId = "sqlem2", email = "sqlem2@example.com", socialId = "sqles2")
+        p1 = participationJpaRepository.save(EventParticipationJpaEntity(member = m1, event = e1))
+        p2 = participationJpaRepository.save(EventParticipationJpaEntity(member = m2, event = e1))
+        val p3 = participationJpaRepository.save(EventParticipationJpaEntity(member = m1, event = e2))
+        listOf(p1 to e1, p2 to e1, p3 to e2).forEach { (p, e) ->
+            winnerJpaRepository.save(EventWinnerJpaEntity(event = e, participation = p))
+        }
+        flushAndClear()
+    }
+
+    @Test
+    @DisplayName("현재 동작: 이미지 findByEventIds는 event_image를 event_id IN으로 읽는다")
+    fun `image findByEventIds`() {
+        val sql = captureSql { assertThat(imageRepository.findByEventIds(ids())).hasSize(3) }
+
+        assertThat(childSql(sql, "event_image")).containsExactly(SELECT_IMAGE + " where eije1_0.event_id in (?,?)")
+    }
+
+    @Test
+    @DisplayName("현재 동작: 이미지 deleteAllByEventId는 그 이벤트 이미지를 읽은 뒤 행마다 DELETE한다")
+    fun `image deleteAllByEventId`() {
+        val sql = captureSql { imageRepository.deleteAllByEventId(EventId(e1.id!!)) }
+
+        assertThat(childSql(sql, "event_image")).containsExactly(
+            SELECT_IMAGE + " where eije1_0.event_id=?",
+            "delete from event_image where id=?",
+            "delete from event_image where id=?"
+        )
+        assertThat(countRows("event_image")).isEqualTo(1)
+    }
+
+    @Test
+    @DisplayName("현재 동작: 내 참여 이벤트 목록은 event를 조인해 참여 시각 내림차순으로 읽고 COUNT를 실행한다")
+    fun `participation findEventsByMemberId`() {
+        val sql = captureSql {
+            assertThat(participationRepository.findEventsByMemberId(m1.id!!, PAGE).totalElements).isEqualTo(2)
+        }
+
+        assertThat(childSql(sql, "event_participation")).containsExactly(SELECT_MY_EVENTS, COUNT_MY_EVENTS)
+    }
+
+    @Test
+    @DisplayName("현재 동작: 참여 findAllByEventId는 event_id = 조건으로 id 오름차순으로 읽는다")
+    fun `participation findAllByEventId`() {
+        val sql = captureSql { assertThat(participationRepository.findAllByEventId(EventId(e1.id!!))).hasSize(2) }
+
+        assertThat(childSql(sql, "event_participation"))
+            .containsExactly(SELECT_PARTICIPATION + " where epje1_0.event_id=? order by epje1_0.id")
+    }
+
+    @Test
+    @DisplayName("현재 동작: 당첨 findByEventId는 event_winner를 event_id = 조건으로 정렬 없이 읽는다")
+    fun `winner findByEventId`() {
+        val sql = captureSql { assertThat(winnerRepository.findByEventId(EventId(e1.id!!))).hasSize(2) }
+
+        assertThat(childSql(sql, "event_winner")).containsExactly(SELECT_WINNER + " where ewje1_0.event_id=?")
+    }
+
+    @Test
+    @DisplayName("현재 동작: 당첨 findByEventIdAndMemberId는 참여를 조인해 event_id·member_id로 읽는다")
+    fun `winner findByEventIdAndMemberId`() {
+        val sql = captureSql {
+            assertThat(winnerRepository.findByEventIdAndMemberId(EventId(e1.id!!), m1.id!!)).isNotNull()
+        }
+
+        assertThat(childSql(sql, "event_winner")).containsExactly(
+            SELECT_WINNER + JOIN_PARTICIPATION + " where ewje1_0.event_id=? and p1_0.member_id=?"
+        )
+    }
+
+    @Test
+    @DisplayName("현재 동작: 당첨 findByMemberIdAndEventIds는 참여를 조인해 member_id와 event_id IN으로 읽는다")
+    fun `winner findByMemberIdAndEventIds`() {
+        val sql = captureSql { assertThat(winnerRepository.findByMemberIdAndEventIds(m1.id!!, ids())).hasSize(2) }
+
+        assertThat(childSql(sql, "event_winner")).containsExactly(
+            SELECT_WINNER + JOIN_PARTICIPATION + " where p1_0.member_id=? and ewje1_0.event_id in (?,?)"
+        )
+    }
+
+    @Test
+    @DisplayName("현재 동작: 당첨 deleteAllByParticipationIds는 participation_id IN으로 읽은 뒤 행마다 DELETE한다")
+    fun `winner deleteAllByParticipationIds`() {
+        val sql = captureSql {
+            winnerRepository.deleteAllByParticipationIds(listOf(p1.id!!, p2.id!!).map { EventParticipationId(it) })
+        }
+
+        assertThat(childSql(sql, "event_winner")).containsExactly(
+            SELECT_WINNER + " where ewje1_0.participation_id in (?,?)",
+            "delete from event_winner where id=?",
+            "delete from event_winner where id=?"
+        )
+        assertThat(countRows("event_winner")).isEqualTo(1)
+    }
+
+    @Test
+    @DisplayName("현재 동작: 당첨 공지 findByEventId는 event_winner_announcement를 event_id = 조건으로 읽는다")
+    fun `announcement findByEventId`() {
+        val sql = captureSql { assertThat(announcementRepository.findByEventId(EventId(e1.id!!))).isNotNull() }
+
+        assertThat(childSql(sql, "event_winner_announcement")).containsExactly(
+            "select ewaje1_0.id,ewaje1_0.announced_at,ewaje1_0.content,ewaje1_0.created_at,ewaje1_0.event_id," +
+                "ewaje1_0.title,ewaje1_0.updated_at from event_winner_announcement ewaje1_0 where ewaje1_0.event_id=?"
+        )
+    }
+
+    @Test
+    @DisplayName("현재 동작: 내 참여 이벤트 조회는 회원을 먼저 읽고, 참여 목록·COUNT, 당첨 순으로 읽는다")
+    fun `내 참여 이벤트 - 회원 확인 뒤 참여와 당첨을 읽는다`() {
+        val sql = captureSql {
+            val result = getMyParticipatedEventsUseCase.execute(m1.id!!, 0, 1)
+            assertThat(result.totalElements).isEqualTo(2)
+        }
+
+        assertThat(sql.first()).startsWith("select ").contains(" from member mje1_0 where mje1_0.id=?")
+        assertThat(sql.filter { primaryTable(it) != "event" }.drop(1)).containsExactly(
+            SELECT_MY_EVENTS,
+            COUNT_MY_EVENTS,
+            SELECT_WINNER + JOIN_PARTICIPATION + " where p1_0.member_id=? and ewje1_0.event_id in (?)"
+        )
+    }
+
+    @Test
+    @DisplayName("현재 동작: 없는 회원이면 참여 목록을 읽기 전에 MB001을 던진다")
+    fun `내 참여 이벤트 - 없는 회원이면 MB001이다`() {
+        val sql = captureSql {
+            assertThatThrownBy { getMyParticipatedEventsUseCase.execute(999_999L, 0, 1) }
+                .isInstanceOf(MemberException::class.java)
+                .extracting("errorCode")
+                .isEqualTo(MemberErrorCode.MEMBER_NOT_FOUND)
+        }
+
+        assertThat(sql.map { primaryTable(it) }).containsExactly("member")
+    }
+
+    private fun saveEvent(): EventJpaEntity = eventJpaRepository.save(
+        EventJpaEntity(
+            title = "SQL 이벤트",
+            startedAt = LocalDateTime.now().minusDays(1),
+            expiredAt = LocalDateTime.now().plusDays(1),
+            status = EventStatusType.ACTIVE,
+            thumbnailUrl = "https://example.com/thumbnail.jpg"
+        )
+    )
+
+    private fun ids() = listOf(EventId(e1.id!!), EventId(e2.id!!))
+
+    private fun countRows(table: String): Int =
+        jdbcTemplate.queryForObject("SELECT COUNT(*) FROM $table", Int::class.java)!!
+
+    /** 주 테이블(첫 FROM, UPDATE, DELETE FROM 대상)이 그 테이블인 SQL만 남긴다. */
+    private fun childSql(sql: List<String>, table: String): List<String> = sql.filter { primaryTable(it) == table }
+
+    private fun primaryTable(sql: String): String? = PRIMARY_TABLE.find(sql)?.groupValues?.get(1)
+
+    private fun captureSql(action: () -> Unit): List<String> {
+        val logger = LoggerFactory.getLogger("org.hibernate.SQL") as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        val (level, additive) = logger.level to logger.isAdditive
+        logger.addAppender(appender)
+        logger.isAdditive = false
+        logger.level = Level.DEBUG
+        try {
+            action()
+            return synchronized(appender) { appender.list.map { WS.replace(it.formattedMessage.trim(), " ") } }
+        } finally {
+            logger.level = level
+            logger.isAdditive = additive
+            logger.detachAppender(appender)
+        }
+    }
+
+    private companion object {
+        val WS = Regex("\\s+")
+        val PRIMARY_TABLE = Regex("^(?:select .*? from|update|delete from) (\\w+)")
+        val PAGE: PageRequest = PageRequest.of(0, 1)
+        val ANNOUNCED_AT: LocalDate = LocalDate.of(2026, 1, 1)
+        const val SELECT_IMAGE = "select eije1_0.id,eije1_0.created_at,eije1_0.event_id,eije1_0.order_index," +
+            "eije1_0.updated_at,eije1_0.url from event_image eije1_0"
+        const val SELECT_PARTICIPATION = "select epje1_0.id,epje1_0.created_at,epje1_0.event_id,epje1_0.member_id," +
+            "epje1_0.updated_at from event_participation epje1_0"
+        const val SELECT_WINNER = "select ewje1_0.id,ewje1_0.created_at,ewje1_0.event_id,ewje1_0.participation_id," +
+            "ewje1_0.updated_at from event_winner ewje1_0"
+        const val JOIN_PARTICIPATION = " join event_participation p1_0 on p1_0.id=ewje1_0.participation_id"
+        const val SELECT_MY_EVENTS = "select e1_0.id,e1_0.created_at,e1_0.description,e1_0.expired_at," +
+            "e1_0.google_form_url,e1_0.started_at,e1_0.status,e1_0.sub_title,e1_0.thumbnail_url,e1_0.title," +
+            "e1_0.type,e1_0.updated_at from event_participation epje1_0 join event e1_0 on e1_0.id=epje1_0.event_id " +
+            "where epje1_0.member_id=? order by epje1_0.created_at desc limit ?"
+        const val COUNT_MY_EVENTS = "select count(*) from event_participation epje1_0 where epje1_0.member_id=?"
+    }
+}
