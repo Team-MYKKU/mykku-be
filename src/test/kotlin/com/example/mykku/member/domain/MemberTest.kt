@@ -201,10 +201,11 @@ class MemberTest {
         @DisplayName("프로필 설정시 updatedAt이 갱신된다")
         fun `프로필 설정 - 시간 갱신`() {
             val member = pastSocialMember()
+            val before = LocalDateTime.now()
 
             member.setupProfile("newuser1", "새닉네임")
 
-            assertThat(member.updatedAt).isAfter(PAST)
+            assertThat(member.updatedAt).isBetween(before, LocalDateTime.now())
             assertThat(member.createdAt).isEqualTo(PAST)
         }
     }
@@ -390,10 +391,11 @@ class MemberTest {
         @DisplayName("수정시 updatedAt이 갱신된다")
         fun `프로필 수정 - 시간 갱신`() {
             val member = pastEmailMember()
+            val before = LocalDateTime.now()
 
             member.updateProfile(newNickname = "새닉네임", newProfileImage = null)
 
-            assertThat(member.updatedAt).isAfter(PAST)
+            assertThat(member.updatedAt).isBetween(before, LocalDateTime.now())
             assertThat(member.createdAt).isEqualTo(PAST)
         }
 
@@ -429,10 +431,11 @@ class MemberTest {
         @DisplayName("비밀번호 변경시 updatedAt이 갱신된다")
         fun `비밀번호 변경 - 시간 갱신`() {
             val member = pastEmailMember()
+            val before = LocalDateTime.now()
 
             member.changePassword("newEncodedPassword")
 
-            assertThat(member.updatedAt).isAfter(PAST)
+            assertThat(member.updatedAt).isBetween(before, LocalDateTime.now())
             assertThat(member.createdAt).isEqualTo(PAST)
         }
     }
@@ -455,10 +458,11 @@ class MemberTest {
         @DisplayName("역할 부여시 updatedAt이 갱신된다")
         fun `역할 부여 - 시간 갱신`() {
             val member = pastEmailMember()
+            val before = LocalDateTime.now()
 
             member.assignRole(1L)
 
-            assertThat(member.updatedAt).isAfter(PAST)
+            assertThat(member.updatedAt).isBetween(before, LocalDateTime.now())
             assertThat(member.createdAt).isEqualTo(PAST)
         }
     }
@@ -482,10 +486,11 @@ class MemberTest {
         @DisplayName("이메일 인증시 updatedAt이 갱신된다")
         fun `이메일 인증 - 시간 갱신`() {
             val member = pastEmailMember()
+            val before = LocalDateTime.now()
 
             member.verifyEmail()
 
-            assertThat(member.updatedAt).isAfter(PAST)
+            assertThat(member.updatedAt).isBetween(before, LocalDateTime.now())
             assertThat(member.createdAt).isEqualTo(PAST)
         }
     }

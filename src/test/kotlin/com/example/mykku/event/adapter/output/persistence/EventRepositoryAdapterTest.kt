@@ -525,7 +525,7 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     companion object {
-        private val PAST_CREATED_AT: LocalDateTime = LocalDateTime.of(2020, 1, 1, 0, 0)
+        private val PAST_CREATED_AT: LocalDateTime = LocalDateTime.of(2020, 1, 1, 12, 34, 56, 123_456_000)
         private const val THUMBNAIL_URL = "https://example.com/thumbnail.jpg"
         private const val FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSc_example/viewform"
     }

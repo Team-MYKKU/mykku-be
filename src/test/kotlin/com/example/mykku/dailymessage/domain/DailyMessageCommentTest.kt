@@ -149,7 +149,7 @@ class DailyMessageCommentTest {
 
             val updatedComment = comment.updateContent("수정된 내용")
 
-            assertThat(updatedComment.updatedAt).isAfter(PAST).isAfterOrEqualTo(beforeUpdate)
+            assertThat(updatedComment.updatedAt).isBetween(beforeUpdate, LocalDateTime.now())
             assertThat(updatedComment.createdAt).isEqualTo(PAST)
         }
 

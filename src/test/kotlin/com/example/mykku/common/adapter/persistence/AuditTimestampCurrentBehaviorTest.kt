@@ -16,6 +16,7 @@ import com.example.mykku.preference.domain.entity.MemberMoodPreference
 import com.example.mykku.preference.domain.vo.GenreType
 import com.example.mykku.preference.domain.vo.GoodsType
 import com.example.mykku.preference.domain.vo.MoodType
+import com.example.mykku.preference.domain.vo.PreferenceId
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -49,13 +50,13 @@ class AuditTimestampCurrentBehaviorTest : BaseRepositoryTest() {
     inner class FanNoteCase {
 
         @Test
-        @DisplayName("삽입하면 created_at과 updated_at이 같다")
+        @DisplayName("삽입하면 도메인 시각이 아니라 감사 시각이 created_at·updated_at에 같은 값으로 남는다")
         fun `삽입`() {
-            val id = saveFanNote().id.value
+            val fanNote = FanNote.reconstitute(FanNoteId(0), TITLE, null, null, PRODUCTION_DATE, null, PAST, PAST_LATER)
+            val id = fanNoteRepository.save(fanNote).id.value
             flushAndClear()
 
-            val (createdAt, updatedAt) = timestamps("fan_note", id)
-            assertThat(createdAt).isEqualTo(updatedAt)
+            assertAuditInsert(timestamps("fan_note", id))
         }
 
         @Test
@@ -90,15 +91,19 @@ class AuditTimestampCurrentBehaviorTest : BaseRepositoryTest() {
     inner class FanNotePageCase {
 
         @Test
-        @DisplayName("삽입하면 created_at과 updated_at이 같다")
+        @DisplayName("save·saveAll 삽입 모두 도메인 시각이 아니라 감사 시각이 같은 값으로 남는다")
         fun `삽입`() {
             val fanNoteId = saveFanNote().id.value
-            val id = fanNotePageRepository.save(FanNotePage.create(fanNoteId, 1, IMAGE_URL)).id.value
+            val viaSave = fanNotePageRepository.save(pastPage(fanNoteId, 1)).id.value
+            val viaSaveAll = fanNotePageRepository.saveAll(listOf(pastPage(fanNoteId, 2), pastPage(fanNoteId, 3)))
+                .map { it.id.value }
             flushAndClear()
 
-            val (createdAt, updatedAt) = timestamps("fan_note_page", id)
-            assertThat(createdAt).isEqualTo(updatedAt)
+            (listOf(viaSave) + viaSaveAll).forEach { assertAuditInsert(timestamps("fan_note_page", it)) }
         }
+
+        private fun pastPage(fanNoteId: Long, pageNumber: Int) =
+            FanNotePage.reconstitute(FanNotePageId(0), fanNoteId, pageNumber, IMAGE_URL, PAST, PAST_LATER)
 
         @Test
         @DisplayName("필드가 바뀐 수정은 updated_at만 갱신하고 created_at은 그대로다")
@@ -140,21 +145,27 @@ class AuditTimestampCurrentBehaviorTest : BaseRepositoryTest() {
     inner class PreferenceCase {
 
         @Test
-        @DisplayName("삽입하면 created_at과 updated_at이 같고 초 단위(TIMESTAMP)로 남는다")
+        @DisplayName("삽입하면 도메인 시각이 아니라 감사 시각이 같은 값으로, 초 단위(TIMESTAMP)로 남는다")
         fun `삽입`() {
             val memberId = createAndSaveMember(memberId = "audit1", email = "audit1@example.com", socialId = "a1").id!!
-            genrePreferenceRepository.saveAll(listOf(MemberGenrePreference.create(memberId, GenreType.KPOP)))
-            goodsPreferenceRepository.saveAll(listOf(MemberGoodsPreference.create(memberId, GoodsType.entries[0])))
-            moodPreferenceRepository.saveAll(listOf(MemberMoodPreference.create(memberId, MoodType.entries[0])))
+            val id = PreferenceId(0)
+            genrePreferenceRepository.saveAll(
+                listOf(MemberGenrePreference.reconstitute(id, memberId, GenreType.KPOP, PAST, PAST_LATER))
+            )
+            goodsPreferenceRepository.saveAll(
+                listOf(MemberGoodsPreference.reconstitute(id, memberId, GoodsType.entries[0], PAST, PAST_LATER))
+            )
+            moodPreferenceRepository.saveAll(
+                listOf(MemberMoodPreference.reconstitute(id, memberId, MoodType.entries[0], PAST, PAST_LATER))
+            )
             flushAndClear()
-
             listOf("member_genre_preference", "member_goods_preference", "member_mood_preference").forEach { table ->
                 val (createdAt, updatedAt) = jdbcTemplate.queryForObject(
                     "SELECT created_at, updated_at FROM $table WHERE member_id = ?",
                     timestampRow,
                     memberId
                 )!!
-                assertThat(createdAt).describedAs(table).isEqualTo(updatedAt)
+                assertThat(createdAt).describedAs(table).isEqualTo(updatedAt).isAfter(PAST_LATER)
                 assertThat(createdAt.nano).describedAs(table).isZero()
             }
         }
@@ -168,6 +179,10 @@ class AuditTimestampCurrentBehaviorTest : BaseRepositoryTest() {
         flushAndClear()
         setTimestamps("fan_note", id)
         return id
+    }
+
+    private fun assertAuditInsert(stored: Pair<LocalDateTime, LocalDateTime>) {
+        assertThat(stored.first).isEqualTo(stored.second).isAfter(PAST_LATER)
     }
 
     private fun setTimestamps(table: String, id: Long) {
@@ -186,5 +201,6 @@ class AuditTimestampCurrentBehaviorTest : BaseRepositoryTest() {
         const val IMAGE_URL = "https://example.com/page.jpg"
         val PRODUCTION_DATE: LocalDate = LocalDate.of(2025, 1, 1)
         val PAST: LocalDateTime = LocalDateTime.of(2020, 1, 1, 0, 0)
+        val PAST_LATER: LocalDateTime = LocalDateTime.of(2020, 1, 2, 0, 0)
     }
 }

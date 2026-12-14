@@ -123,6 +123,7 @@ class DailyMessageTest {
                 createdAt = past,
                 updatedAt = past
             )
+            val before = LocalDateTime.now()
 
             val updatedMessage = dailyMessage.update(
                 title = "새로운 제목",
@@ -130,7 +131,7 @@ class DailyMessageTest {
                 date = LocalDate.now()
             )
 
-            assertThat(updatedMessage.updatedAt).isAfter(past)
+            assertThat(updatedMessage.updatedAt).isBetween(before, LocalDateTime.now())
             assertThat(updatedMessage.createdAt).isEqualTo(past)
         }
 

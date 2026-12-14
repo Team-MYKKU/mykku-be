@@ -138,10 +138,11 @@ class FeedTest {
                 createdAt = past,
                 updatedAt = past
             )
+            val before = LocalDateTime.now()
 
             val updatedFeed = feed.update(title = "새로운 제목")
 
-            assertThat(updatedFeed.updatedAt).isAfter(past)
+            assertThat(updatedFeed.updatedAt).isBetween(before, LocalDateTime.now())
             assertThat(updatedFeed.createdAt).isEqualTo(past)
         }
 

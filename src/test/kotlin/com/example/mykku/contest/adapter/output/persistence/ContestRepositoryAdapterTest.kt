@@ -455,6 +455,6 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
         private val FEBRUARY = LocalDateTime.of(2026, 2, 15, 9, 0)
         private val MARCH = LocalDateTime.of(2026, 3, 15, 9, 0)
         private val NEWEST_FIRST = listOf("3월 등록", "2월 등록", "1월 등록")
-        private val PAST_CREATED_AT = LocalDateTime.of(2020, 1, 1, 0, 0)
+        private val PAST_CREATED_AT = LocalDateTime.of(2020, 1, 1, 12, 34, 56, 123_456_000)
     }
 }
