@@ -133,15 +133,24 @@ class DailyMessageCommentTest {
         }
 
         @Test
-        @DisplayName("수정시 updatedAt이 갱신된다")
+        @DisplayName("수정시 updatedAt이 수정 시각으로 갱신되고 createdAt은 그대로다")
         fun `댓글 수정 - 시간 갱신 검증`() {
-            val comment = createComment()
-            val originalUpdatedAt = comment.updatedAt
+            val comment = DailyMessageComment.reconstitute(
+                id = DailyMessageCommentId.of(1L),
+                dailyMessageId = DailyMessageId.of(1L),
+                memberId = 1L,
+                content = "테스트 댓글",
+                likeCount = 0,
+                parentCommentId = null,
+                createdAt = PAST,
+                updatedAt = PAST
+            )
+            val beforeUpdate = LocalDateTime.now()
 
-            Thread.sleep(10)
             val updatedComment = comment.updateContent("수정된 내용")
 
-            assertThat(updatedComment.updatedAt).isAfter(originalUpdatedAt)
+            assertThat(updatedComment.updatedAt).isAfter(PAST).isAfterOrEqualTo(beforeUpdate)
+            assertThat(updatedComment.createdAt).isEqualTo(PAST)
         }
 
         @Test
@@ -308,6 +317,10 @@ class DailyMessageCommentTest {
         fun `상수값 검증`() {
             assertThat(DailyMessageComment.CONTENT_MAX_LENGTH).isEqualTo(1000)
         }
+    }
+
+    private companion object {
+        val PAST: LocalDateTime = LocalDateTime.of(2020, 1, 1, 0, 0)
     }
 
     private fun createComment(): DailyMessageComment {

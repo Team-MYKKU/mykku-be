@@ -126,13 +126,23 @@ class FeedTest {
         @Test
         @DisplayName("수정시 updatedAt이 갱신된다")
         fun `피드 수정 - 시간 갱신 검증`() {
-            val feed = createFeed()
-            val originalUpdatedAt = feed.updatedAt
+            val past = LocalDateTime.of(2020, 1, 1, 0, 0)
+            val feed = Feed.reconstitute(
+                id = 1L,
+                title = "테스트 제목",
+                content = "테스트 내용",
+                likeCount = 0,
+                commentCount = 0,
+                boardId = 1L,
+                memberId = 1L,
+                createdAt = past,
+                updatedAt = past
+            )
 
-            Thread.sleep(10)
             val updatedFeed = feed.update(title = "새로운 제목")
 
-            assertThat(updatedFeed.updatedAt).isAfter(originalUpdatedAt)
+            assertThat(updatedFeed.updatedAt).isAfter(past)
+            assertThat(updatedFeed.createdAt).isEqualTo(past)
         }
 
         @Test

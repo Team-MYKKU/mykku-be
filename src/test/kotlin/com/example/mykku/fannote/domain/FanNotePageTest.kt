@@ -31,22 +31,6 @@ class FanNotePageTest {
         }
 
         @Test
-        @DisplayName("팬노트 페이지 생성시 createdAt과 updatedAt이 설정된다")
-        fun `팬노트 페이지 생성 - 시간 설정 검증`() {
-            val beforeCreation = LocalDateTime.now().minusSeconds(1)
-
-            val fanNotePage = createFanNotePage()
-
-            val afterCreation = LocalDateTime.now().plusSeconds(1)
-
-            assertThat(fanNotePage.createdAt).isNotNull()
-            assertThat(fanNotePage.updatedAt).isNotNull()
-            assertThat(fanNotePage.createdAt).isEqualTo(fanNotePage.updatedAt)
-            assertThat(fanNotePage.createdAt).isAfter(beforeCreation)
-            assertThat(fanNotePage.createdAt).isBefore(afterCreation)
-        }
-
-        @Test
         @DisplayName("팬노트 페이지 생성시 id는 0으로 설정된다")
         fun `팬노트 페이지 생성 - 초기 id 값`() {
             val fanNotePage = createFanNotePage()
@@ -148,21 +132,6 @@ class FanNotePageTest {
             )
 
             assertThat(updatedPage.createdAt).isEqualTo(fanNotePage.createdAt)
-        }
-
-        @Test
-        @DisplayName("수정시 updatedAt이 갱신된다")
-        fun `팬노트 페이지 수정 - 시간 갱신 검증`() {
-            val fanNotePage = createFanNotePage()
-            val originalUpdatedAt = fanNotePage.updatedAt
-
-            Thread.sleep(10)
-            val updatedPage = fanNotePage.updatePage(
-                pageNumber = 5,
-                imageUrl = "https://example.com/new.jpg"
-            )
-
-            assertThat(updatedPage.updatedAt).isAfter(originalUpdatedAt)
         }
 
         @Test

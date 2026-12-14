@@ -200,13 +200,12 @@ class MemberTest {
         @Test
         @DisplayName("프로필 설정시 updatedAt이 갱신된다")
         fun `프로필 설정 - 시간 갱신`() {
-            val member = createSocialMember()
-            val originalUpdatedAt = member.updatedAt
+            val member = pastSocialMember()
 
-            Thread.sleep(10)
             member.setupProfile("newuser1", "새닉네임")
 
-            assertThat(member.updatedAt).isAfter(originalUpdatedAt)
+            assertThat(member.updatedAt).isAfter(PAST)
+            assertThat(member.createdAt).isEqualTo(PAST)
         }
     }
 
@@ -390,13 +389,12 @@ class MemberTest {
         @Test
         @DisplayName("수정시 updatedAt이 갱신된다")
         fun `프로필 수정 - 시간 갱신`() {
-            val member = reconstitutedEmailMember()
-            val originalUpdatedAt = member.updatedAt
+            val member = pastEmailMember()
 
-            Thread.sleep(10)
             member.updateProfile(newNickname = "새닉네임", newProfileImage = null)
 
-            assertThat(member.updatedAt).isAfter(originalUpdatedAt)
+            assertThat(member.updatedAt).isAfter(PAST)
+            assertThat(member.createdAt).isEqualTo(PAST)
         }
 
         @Test
@@ -430,13 +428,12 @@ class MemberTest {
         @Test
         @DisplayName("비밀번호 변경시 updatedAt이 갱신된다")
         fun `비밀번호 변경 - 시간 갱신`() {
-            val member = reconstitutedEmailMember()
-            val originalUpdatedAt = member.updatedAt
+            val member = pastEmailMember()
 
-            Thread.sleep(10)
             member.changePassword("newEncodedPassword")
 
-            assertThat(member.updatedAt).isAfter(originalUpdatedAt)
+            assertThat(member.updatedAt).isAfter(PAST)
+            assertThat(member.createdAt).isEqualTo(PAST)
         }
     }
 
@@ -457,13 +454,12 @@ class MemberTest {
         @Test
         @DisplayName("역할 부여시 updatedAt이 갱신된다")
         fun `역할 부여 - 시간 갱신`() {
-            val member = reconstitutedEmailMember()
-            val originalUpdatedAt = member.updatedAt
+            val member = pastEmailMember()
 
-            Thread.sleep(10)
             member.assignRole(1L)
 
-            assertThat(member.updatedAt).isAfter(originalUpdatedAt)
+            assertThat(member.updatedAt).isAfter(PAST)
+            assertThat(member.createdAt).isEqualTo(PAST)
         }
     }
 
@@ -485,13 +481,12 @@ class MemberTest {
         @Test
         @DisplayName("이메일 인증시 updatedAt이 갱신된다")
         fun `이메일 인증 - 시간 갱신`() {
-            val member = reconstitutedEmailMember()
-            val originalUpdatedAt = member.updatedAt
+            val member = pastEmailMember()
 
-            Thread.sleep(10)
             member.verifyEmail()
 
-            assertThat(member.updatedAt).isAfter(originalUpdatedAt)
+            assertThat(member.updatedAt).isAfter(PAST)
+            assertThat(member.createdAt).isEqualTo(PAST)
         }
     }
 
@@ -557,6 +552,42 @@ class MemberTest {
             createdAt = LocalDateTime.now(),
             updatedAt = LocalDateTime.now()
         )
+    }
+
+    /** reconstitutedEmailMember와 같은 상태이고 createdAt·updatedAt만 과거 고정값이다. */
+    private fun pastEmailMember(): Member = Member.reconstitute(
+        id = 1L,
+        memberId = "testuser1",
+        nickname = "테스트닉네임",
+        roleId = null,
+        profileImage = "",
+        provider = SocialProvider.EMAIL,
+        socialId = null,
+        email = "test@example.com",
+        password = "encodedPassword",
+        emailVerified = false,
+        createdAt = PAST,
+        updatedAt = PAST
+    )
+
+    /** createSocialMember와 같은 상태이고 createdAt·updatedAt만 과거 고정값이다. */
+    private fun pastSocialMember(): Member = Member.reconstitute(
+        id = 0L,
+        memberId = null,
+        nickname = null,
+        roleId = null,
+        profileImage = "https://example.com/profile.jpg",
+        provider = SocialProvider.GOOGLE,
+        socialId = "google-12345",
+        email = "social@example.com",
+        password = null,
+        emailVerified = true,
+        createdAt = PAST,
+        updatedAt = PAST
+    )
+
+    private companion object {
+        val PAST: LocalDateTime = LocalDateTime.of(2020, 1, 1, 0, 0)
     }
 
     private fun createSocialMember(): Member {
