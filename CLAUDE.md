@@ -75,7 +75,10 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
   - 예: `fun createFolder(@CurrentMember member: Member, ...)`
   - **`domain/vo`의 enum은 요청·응답에 그대로 쓴다** (`@RequestParam`, Request·Response DTO 필드)
     - 예: `@RequestParam(defaultValue = "ACTIVE") status: ContestStatusFilter`, `val type: NotificationType`
-    - 상수 이름이 곧 API 값이다. 상수 이름 변경·삭제·선언 순서 변경은 API 규약 변경이다(응답 스키마 골든의 enum 목록이 바뀐다)
+    - 상수 이름이 곧 API 값이다. 상수 추가·이름 변경·삭제·선언 순서 변경은 모두 API 규약 변경이다
+      - 추가도 응답을 바꿀 수 있다(예: 알림 설정 조회는 `NotificationType` 전체를 돌려주므로 상수를 더하면 응답에 새 값이 나온다)
+      - 바뀌는 골든: 쿼리 파라미터는 `wire/endpoints/(app|admin).txt`, 요청 본문 필드는 `wire/schema/request.txt`, 응답 필드는 `wire/schema/response.txt`
+      - 아래 '골든 변경'·'기능 PR' 규칙(승인된 규약 변경만 갱신 모드)을 따른다
     - 응답에 나가는 enum은 쓰지 않는 상수(예: `ContestStatusType.ALL`·`WINNER_SELECTING`)도 지우지 않는다
     - 별도 web enum 미러는 두지 않는다. API 값과 도메인 값을 다르게 가져가야 할 때만 web enum을 만들고 Command·Query로 바꿀 때 exhaustive `when`으로 대응시킨다
 - **관리자 전용 DTO 위치**: 어드민 화면·API만 쓰는 Request·Response DTO는 `admin/dto/<도메인>/`에 둔다
