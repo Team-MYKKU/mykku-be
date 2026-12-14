@@ -1,6 +1,7 @@
 package com.example.mykku.notification.adapter.output.persistence.entity
 
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.notification.domain.entity.FcmToken
 import com.example.mykku.notification.domain.vo.FcmTokenId
@@ -47,7 +48,7 @@ class FcmTokenJpaEntity(
 
     fun toDomain(): FcmToken {
         return FcmToken.reconstitute(
-            id = FcmTokenId.of(id!!),
+            id = FcmTokenId.of(requirePersistedId(id, "FcmTokenJpaEntity")),
             memberId = member.id,
             token = token,
             deviceId = deviceId,

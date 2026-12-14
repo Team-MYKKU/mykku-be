@@ -1,6 +1,7 @@
 package com.example.mykku.report.adapter.output.persistence.entity
 
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.report.domain.entity.Report
 import com.example.mykku.report.domain.vo.ReportId
 import com.example.mykku.report.domain.vo.ReportReason
@@ -62,7 +63,7 @@ class ReportJpaEntity(
 
     fun toDomain(): Report {
         return Report.reconstitute(
-            id = ReportId.of(id!!),
+            id = ReportId.of(requirePersistedId(id, "ReportJpaEntity")),
             reporterId = reporterId,
             targetType = targetType,
             targetId = targetId,
