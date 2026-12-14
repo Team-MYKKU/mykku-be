@@ -379,6 +379,24 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
             assertThat(result).hasSize(5)
         }
 
+        @Test
+        @DisplayName("현재 동작: 기간은 호출 시각 기준 최근 daysAgo일이다(7일 1분 전 글은 빠지고 7일 1분 안쪽 글은 들어간다)")
+        fun `인기 피드 조회 - 기간 경계`() {
+            val inside = savePopularFeed("7일 안쪽", emptyList())
+            val outside = savePopularFeed("7일 바깥", emptyList())
+            flushAndClear()
+            val now = LocalDateTime.now()
+            setFeedCreatedAt(inside.id!!.value, now.minusDays(7).plusMinutes(1))
+            setFeedCreatedAt(outside.id!!.value, now.minusDays(7).minusMinutes(1))
+            val result = feedRepository.findPopularFeedsByBoardId(board.id!!, 5, 7)
+
+            assertThat(result.map { it.id!!.value }).containsExactly(inside.id!!.value)
+        }
+
+        private fun setFeedCreatedAt(feedId: Long, createdAt: LocalDateTime) {
+            jdbcTemplate.update("UPDATE feed SET created_at = ? WHERE id = ?", createdAt, feedId)
+        }
+
         private fun createLikers(): List<MemberJpaEntity> = (1..3).map {
             createAndSaveMember(memberId = "liker-$it", email = "liker$it@example.com", socialId = "liker-$it")
         }

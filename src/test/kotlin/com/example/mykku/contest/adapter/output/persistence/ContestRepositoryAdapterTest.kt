@@ -182,6 +182,22 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
             assertThat(results.map { it.id.value }).containsExactly(activeOngoing.id!!)
             assertThat(results[0].title).isEqualTo("활성 진행중")
         }
+
+        @Test
+        @DisplayName("현재 동작: 마감 시각이 now와 같으면 빠지고 1µs 뒤면 들어간다(expiredAt > now)")
+        fun `마감 경계`() {
+            val now = LocalDateTime.of(2030, 1, 1, 12, 34, 56, 123_456_000)
+            createAndSaveContest(title = "마감 == now", startedAt = now.minusDays(1), expiredAt = now)
+            val justAfter = createAndSaveContest(
+                title = "마감 == now + 1µs",
+                startedAt = now.minusDays(1),
+                expiredAt = now.plusNanos(1_000)
+            )
+
+            val results = contestRepository.findByStatusAndExpiredAtAfter(ContestStatusType.ACTIVE, now)
+
+            assertThat(results.map { it.id.value }).containsExactly(justAfter.id!!)
+        }
     }
 
     @Nested

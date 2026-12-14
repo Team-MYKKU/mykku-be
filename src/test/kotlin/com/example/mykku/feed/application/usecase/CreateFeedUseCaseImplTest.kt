@@ -26,6 +26,7 @@ import com.example.mykku.feed.domain.entity.FeedTag
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
+import com.example.mykku.image.dto.ImageUploadResult
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.SocialProvider
 import org.assertj.core.api.Assertions.assertThat
@@ -174,6 +175,24 @@ class CreateFeedUseCaseImplTest {
         verifyNoInteractions(imageUploadService, feedRepository, feedImageRepository, feedTagRepository)
         verifyNoInteractions(contestRepository, contestTagRepository, contestParticipationRepository)
         verifyNoInteractions(activityEventPublisher)
+    }
+
+    @Test
+    @DisplayName("현재 동작: 진행 중 콘테스트 판정 시각은 이미지 업로드가 끝난 뒤에 읽는다(업로드 도중 마감된 콘테스트는 참여하지 않는다)")
+    fun `콘테스트 판정 시각은 업로드 뒤에 읽는다`() {
+        stubBoardAndFeedSaving()
+        stubActiveContests(mapOf(1L to listOf("태그A")))
+        var uploadFinishedAt: LocalDateTime? = null
+        whenever(imageUploadService.uploadImages(any(), eq("feed-images"))).thenAnswer {
+            uploadFinishedAt = LocalDateTime.now()
+            listOf(ImageUploadResult(url = "https://example.com/1.jpg", width = 1, height = 1))
+        }
+
+        useCase.execute(command(listOf("태그A"), images = listOf(image())), member())
+
+        val judgedAt = argumentCaptor<LocalDateTime>()
+        verify(contestRepository).findByStatusAndExpiredAtAfter(eq(ContestStatusType.ACTIVE), judgedAt.capture())
+        assertThat(judgedAt.firstValue).isAfterOrEqualTo(uploadFinishedAt)
     }
 
     private fun stubBoardAndFeedSaving() {
