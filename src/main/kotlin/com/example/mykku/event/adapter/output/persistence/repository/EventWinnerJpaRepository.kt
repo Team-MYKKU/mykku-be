@@ -1,8 +1,6 @@
 package com.example.mykku.event.adapter.output.persistence.repository
 
 import com.example.mykku.common.adapter.persistence.IdCountRow
-import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
-import com.example.mykku.event.adapter.output.persistence.entity.EventParticipationJpaEntity
 import com.example.mykku.event.adapter.output.persistence.entity.EventWinnerJpaEntity
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -13,16 +11,15 @@ import org.springframework.stereotype.Repository
 
 @Repository
 interface EventWinnerJpaRepository : JpaRepository<EventWinnerJpaEntity, Long> {
-    fun findByEvent(event: EventJpaEntity): List<EventWinnerJpaEntity>
-    fun deleteAllByParticipationIn(participations: List<EventParticipationJpaEntity>)
-
+    fun findByEvent_Id(eventId: Long): List<EventWinnerJpaEntity>
+    fun deleteAllByParticipation_IdIn(participationIds: List<Long>)
     @Query(
         "SELECT w FROM EventWinnerJpaEntity w " +
             "JOIN w.participation p " +
-            "WHERE w.event = :event AND p.member.id = :memberId"
+            "WHERE w.event.id = :eventId AND p.member.id = :memberId"
     )
-    fun findByEventAndMemberId(
-        @Param("event") event: EventJpaEntity,
+    fun findByEventIdAndMemberId(
+        @Param("eventId") eventId: Long,
         @Param("memberId") memberId: Long
     ): EventWinnerJpaEntity?
 
@@ -40,11 +37,11 @@ interface EventWinnerJpaRepository : JpaRepository<EventWinnerJpaEntity, Long> {
     @Query(
         "SELECT w FROM EventWinnerJpaEntity w " +
             "JOIN w.participation p " +
-            "WHERE p.member.id = :memberId AND w.event IN :events"
+            "WHERE p.member.id = :memberId AND w.event.id IN :eventIds"
     )
-    fun findByMemberIdAndEventIn(
+    fun findByMemberIdAndEventIdIn(
         @Param("memberId") memberId: Long,
-        @Param("events") events: List<EventJpaEntity>
+        @Param("eventIds") eventIds: List<Long>
     ): List<EventWinnerJpaEntity>
 
     @Query(

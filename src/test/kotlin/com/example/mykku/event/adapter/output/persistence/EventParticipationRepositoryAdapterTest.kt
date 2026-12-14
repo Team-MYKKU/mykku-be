@@ -121,15 +121,14 @@ class EventParticipationRepositoryAdapterTest : BaseRepositoryTest() {
         }
 
         @Test
-        @DisplayName("존재하지 않는 회원 ID로 조회하면 예외가 발생한다")
+        @DisplayName("존재하지 않는 회원 ID로 조회하면 빈 페이지를 반환한다 (회원 확인 MB001은 UseCase가 한다)")
         fun `회원 참여 이벤트 조회 - 존재하지 않는 회원`() {
             val pageable = PageRequest.of(0, 10)
 
-            assertThatThrownBy {
-                eventParticipationRepository.findEventsByMemberId(999999L, pageable)
-            }.isInstanceOf(MemberException::class.java)
-                .extracting("errorCode")
-                .isEqualTo(MemberErrorCode.MEMBER_NOT_FOUND)
+            val page = eventParticipationRepository.findEventsByMemberId(999999L, pageable)
+
+            assertThat(page.content).isEmpty()
+            assertThat(page.totalElements).isZero()
         }
 
         @Test

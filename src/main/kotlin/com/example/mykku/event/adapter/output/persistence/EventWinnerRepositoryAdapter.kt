@@ -42,15 +42,11 @@ class EventWinnerRepositoryAdapter(
     }
 
     override fun findByEventId(eventId: EventId): List<EventWinner> {
-        val eventJpaEntity = eventJpaRepository.findById(eventId.value).orElse(null)
-            ?: return emptyList()
-        return eventWinnerJpaRepository.findByEvent(eventJpaEntity).map { it.toDomain() }
+        return eventWinnerJpaRepository.findByEvent_Id(eventId.value).map { it.toDomain() }
     }
 
     override fun findByEventIdAndMemberId(eventId: EventId, memberId: Long): EventWinner? {
-        val eventJpaEntity = eventJpaRepository.findById(eventId.value).orElse(null)
-            ?: return null
-        return eventWinnerJpaRepository.findByEventAndMemberId(eventJpaEntity, memberId)?.toDomain()
+        return eventWinnerJpaRepository.findByEventIdAndMemberId(eventId.value, memberId)?.toDomain()
     }
 
     override fun findByMemberId(memberId: Long, pageable: Pageable): Page<EventWinner> {
@@ -60,17 +56,13 @@ class EventWinnerRepositoryAdapter(
     override fun findByMemberIdAndEventIds(memberId: Long, eventIds: List<EventId>): List<EventWinner> {
         if (eventIds.isEmpty()) return emptyList()
 
-        val eventJpaEntities = eventJpaRepository.findAllById(eventIds.map { it.value })
-        if (eventJpaEntities.isEmpty()) return emptyList()
-
-        return eventWinnerJpaRepository.findByMemberIdAndEventIn(memberId, eventJpaEntities).map { it.toDomain() }
+        return eventWinnerJpaRepository.findByMemberIdAndEventIdIn(memberId, eventIds.map { it.value })
+            .map { it.toDomain() }
     }
 
     override fun deleteAllByParticipationIds(participationIds: List<EventParticipationId>) {
         if (participationIds.isEmpty()) return
-        val participations = eventParticipationJpaRepository.findAllByIdIn(participationIds.map { it.value })
-        if (participations.isEmpty()) return
-        eventWinnerJpaRepository.deleteAllByParticipationIn(participations)
+        eventWinnerJpaRepository.deleteAllByParticipation_IdIn(participationIds.map { it.value })
         eventWinnerJpaRepository.flush()
     }
 
