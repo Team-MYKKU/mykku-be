@@ -21,14 +21,14 @@ class DailyMessageCommentRepositoryAdapter(
 ) : DailyMessageCommentRepository {
 
     override fun save(comment: DailyMessageComment): DailyMessageComment {
-        val dailyMessageJpaEntity = dailyMessageJpaRepository.findById(comment.dailyMessageId)
+        val dailyMessageJpaEntity = dailyMessageJpaRepository.findById(comment.dailyMessageId.value)
             .orElseThrow { DailyMessageException.dailyMessageNotFound() }
 
         val memberEntity = memberJpaRepository.findById(comment.memberId!!)
             .orElseThrow { throw IllegalStateException("Member not found: ${comment.memberId}") }
 
         val parentCommentEntity = comment.parentCommentId?.let { parentId ->
-            dailyMessageCommentJpaRepository.findById(parentId)
+            dailyMessageCommentJpaRepository.findById(parentId.value)
                 .orElseThrow { DailyMessageException.dailyMessageCommentNotFound() }
         }
 

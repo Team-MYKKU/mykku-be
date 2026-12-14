@@ -151,7 +151,7 @@ class DailyMessageCommentReplyControllerTest : BaseControllerTest() {
     ): ValidatableResponse = RestAssured.given()
         .headers(createAuthHeaders(member.id))
         .contentType(ContentType.JSON)
-        .body(CreateCommentRequest(content = content, parentCommentId = parentCommentId))
+        .body(CreateDailyMessageCommentRequest(content = content, parentCommentId = parentCommentId))
         .`when`()
         .post("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessageId)
         .then()

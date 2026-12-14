@@ -8,7 +8,6 @@ import com.example.mykku.contest.application.port.output.ContestWinnerRepository
 import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
 import com.example.mykku.dailymessage.application.port.output.DailyMessageRepository
 import com.example.mykku.dailymessage.domain.vo.DailyMessageCommentId
-import com.example.mykku.dailymessage.domain.vo.DailyMessageId
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
@@ -57,11 +56,11 @@ class ReportTargetDetailLoader(
 
     fun loadDailyMessageComment(commentId: Long): ReportedDailyMessageCommentResult? {
         val comment = dailyMessageCommentRepository.findById(DailyMessageCommentId.of(commentId)) ?: return null
-        val dailyMessage = dailyMessageRepository.findById(DailyMessageId.of(comment.dailyMessageId))
+        val dailyMessage = dailyMessageRepository.findById(comment.dailyMessageId)
         return ReportedDailyMessageCommentResult(
             commentId = commentId,
             content = comment.content,
-            dailyMessageId = comment.dailyMessageId,
+            dailyMessageId = comment.dailyMessageId.value,
             dailyMessageTitle = dailyMessage?.title,
             dailyMessageDate = dailyMessage?.date
         )
