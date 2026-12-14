@@ -170,7 +170,11 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
                 expiredAt = now.plusDays(7)
             )
             createAndSaveContest(title = "활성 만료됨", status = ContestStatusType.ACTIVE, expiredAt = now.minusDays(1))
-            createAndSaveContest(title = "수상자 선정 상태", status = ContestStatusType.WINNER_SELECTED, expiredAt = now.plusDays(7))
+            createAndSaveContest(
+                title = "수상자 선정 상태",
+                status = ContestStatusType.WINNER_SELECTED,
+                expiredAt = now.plusDays(7)
+            )
 
             val results = contestRepository.findByStatusAndExpiredAtAfter(ContestStatusType.ACTIVE, now)
 
