@@ -36,7 +36,6 @@ class FeedCommentController(
     ): ResponseEntity<ApiResponse<CommentResponse>> {
         val command = CreateFeedCommentCommand(
             feedId = feedId,
-            memberId = member.id.value,
             content = request.content,
             parentCommentId = request.parentCommentId
         )
@@ -59,7 +58,6 @@ class FeedCommentController(
     ): ResponseEntity<ApiResponse<CommentResponse>> {
         val command = UpdateFeedCommentCommand(
             commentId = commentId,
-            memberId = member.id.value,
             content = request.content
         )
 
@@ -79,8 +77,7 @@ class FeedCommentController(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<Unit>> {
         val command = DeleteFeedCommentCommand(
-            commentId = commentId,
-            memberId = member.id.value
+            commentId = commentId
         )
 
         deleteFeedCommentUseCase.execute(command, member)
