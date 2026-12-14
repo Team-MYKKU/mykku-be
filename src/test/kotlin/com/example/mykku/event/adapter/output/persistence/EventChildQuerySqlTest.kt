@@ -89,6 +89,14 @@ class EventChildQuerySqlTest : BaseRepositoryTest() {
     }
 
     @Test
+    @DisplayName("이미지 findByEventIds에 빈 목록을 넘기면 빈 목록이고 SQL을 실행하지 않는다")
+    fun `image findByEventIds - 빈 입력`() {
+        val sql = captureSql { assertThat(imageRepository.findByEventIds(emptyList())).isEmpty() }
+
+        assertThat(sql).isEmpty()
+    }
+
+    @Test
     @DisplayName("이미지 deleteAllByEventId는 그 이벤트 이미지를 읽은 뒤 행마다 DELETE한다")
     fun `image deleteAllByEventId`() {
         val sql = captureSql { imageRepository.deleteAllByEventId(EventId(e1.id!!)) }
