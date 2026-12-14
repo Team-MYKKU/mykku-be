@@ -24,9 +24,6 @@ class ImageException(
         fun imageSizeExtractionFailed(cause: Throwable? = null): ImageException =
             ImageException(ImageErrorCode.IMAGE_SIZE_EXTRACTION_FAILED, cause = cause)
 
-        fun imageInvalidDimensions(): ImageException =
-            ImageException(ImageErrorCode.IMAGE_INVALID_DIMENSIONS)
-
         fun imageUploadServiceUnavailable(): ImageException =
             ImageException(ImageErrorCode.IMAGE_UPLOAD_SERVICE_UNAVAILABLE)
     }
