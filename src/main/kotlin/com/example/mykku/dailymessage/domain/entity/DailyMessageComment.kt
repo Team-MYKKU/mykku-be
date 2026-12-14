@@ -1,5 +1,6 @@
 package com.example.mykku.dailymessage.domain.entity
 
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.dailymessage.domain.vo.DailyMessageCommentId
 import com.example.mykku.dailymessage.domain.vo.DailyMessageId
 import com.example.mykku.dailymessage.exception.DailyMessageException
@@ -25,7 +26,7 @@ class DailyMessageComment private constructor(
             parentCommentId: DailyMessageCommentId? = null
         ): DailyMessageComment {
             validateContent(content)
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return DailyMessageComment(
                 id = DailyMessageCommentId(0L),
                 dailyMessageId = dailyMessageId,
@@ -77,7 +78,7 @@ class DailyMessageComment private constructor(
             likeCount = this.likeCount,
             parentCommentId = this.parentCommentId,
             createdAt = this.createdAt,
-            updatedAt = LocalDateTime.now()
+            updatedAt = DomainClock.now()
         )
     }
 

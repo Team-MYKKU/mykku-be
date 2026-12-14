@@ -2,6 +2,7 @@ package com.example.mykku.block.domain.entity
 
 import com.example.mykku.block.domain.vo.MemberBlockId
 import com.example.mykku.block.exception.BlockException
+import com.example.mykku.common.time.DomainClock
 import java.time.LocalDateTime
 
 class MemberBlock private constructor(
@@ -18,7 +19,7 @@ class MemberBlock private constructor(
             blockedId: Long
         ): MemberBlock {
             if (blockerId == blockedId) throw BlockException.cannotBlockSelf()
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return MemberBlock(
                 id = null,
                 blockerId = blockerId,

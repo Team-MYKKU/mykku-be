@@ -1,5 +1,6 @@
 package com.example.mykku.contest.domain.entity
 
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.contest.domain.vo.ContestContent
 import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.domain.vo.ContestStatusType
@@ -52,7 +53,7 @@ class Contest private constructor(
         startedAt = content.startedAt
         expiredAt = content.expiredAt
         thumbnailUrl?.let { this.thumbnailUrl = it }
-        updatedAt = LocalDateTime.now()
+        updatedAt = DomainClock.now()
     }
 
     private fun validateEditable(content: ContestContent, tagsChanged: Boolean) {
@@ -102,7 +103,7 @@ class Contest private constructor(
             expiredAt: LocalDateTime,
             thumbnailUrl: String
         ): Contest {
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return Contest(
                 id = ContestId(0),
                 title = title,

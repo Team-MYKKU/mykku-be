@@ -2,6 +2,7 @@ package com.example.mykku.notification.domain.entity
 
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.exception.CommonException
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.notification.domain.vo.NotificationId
 import com.example.mykku.notification.domain.vo.NotificationType
 import java.time.LocalDateTime
@@ -40,7 +41,7 @@ class Notification private constructor(
         ): Notification {
             requireContentWithinLimit(content)
 
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return Notification(
                 id = null,
                 type = type,

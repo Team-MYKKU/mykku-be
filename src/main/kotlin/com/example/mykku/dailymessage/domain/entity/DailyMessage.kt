@@ -1,5 +1,6 @@
 package com.example.mykku.dailymessage.domain.entity
 
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.dailymessage.domain.vo.DailyMessageId
 import com.example.mykku.dailymessage.exception.DailyMessageException
 import java.time.LocalDate
@@ -22,7 +23,7 @@ class DailyMessage private constructor(
             date: LocalDate
         ): DailyMessage {
             validateContent(content)
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return DailyMessage(
                 id = DailyMessageId(0L),
                 title = title,
@@ -66,7 +67,7 @@ class DailyMessage private constructor(
             content = content,
             date = date,
             createdAt = this.createdAt,
-            updatedAt = LocalDateTime.now()
+            updatedAt = DomainClock.now()
         )
     }
 }

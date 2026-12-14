@@ -1,5 +1,6 @@
 package com.example.mykku.like.domain.entity
 
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.like.domain.vo.LikeDailyMessageCommentId
 import java.time.LocalDateTime
 
@@ -15,7 +16,7 @@ class LikeDailyMessageCommentEntity private constructor(
             memberId: Long,
             dailyMessageCommentId: Long
         ): LikeDailyMessageCommentEntity {
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return LikeDailyMessageCommentEntity(
                 id = null,
                 memberId = memberId,

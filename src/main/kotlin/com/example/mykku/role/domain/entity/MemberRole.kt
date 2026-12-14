@@ -1,5 +1,6 @@
 package com.example.mykku.role.domain.entity
 
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.role.domain.vo.MemberRoleId
 import com.example.mykku.role.domain.vo.RoleId
 import java.time.LocalDateTime
@@ -17,7 +18,7 @@ class MemberRole private constructor(
             memberId: Long,
             roleId: RoleId
         ): MemberRole {
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return MemberRole(
                 id = MemberRoleId(0),
                 memberId = memberId,

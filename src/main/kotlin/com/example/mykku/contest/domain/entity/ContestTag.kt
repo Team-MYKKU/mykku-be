@@ -1,5 +1,6 @@
 package com.example.mykku.contest.domain.entity
 
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.domain.vo.ContestTagId
 import com.example.mykku.contest.exception.ContestException
@@ -21,7 +22,7 @@ class ContestTag private constructor(
             contestId: ContestId
         ): ContestTag {
             validateTitle(title)
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return ContestTag(
                 id = ContestTagId(0),
                 title = title,
