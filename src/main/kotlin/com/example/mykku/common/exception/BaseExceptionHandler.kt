@@ -8,8 +8,6 @@ import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.dao.PessimisticLockingFailureException
 import org.springframework.dao.QueryTimeoutException
-import org.springframework.http.HttpStatus
-import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.web.HttpMediaTypeNotAcceptableException
@@ -41,10 +39,7 @@ class BaseExceptionHandler {
         val errorMessage = exception.bindingResult.fieldErrors
             .joinToString(", ") { it.defaultMessage ?: CommonErrorCode.INVALID_INPUT.message }
 
-        return ResponseEntity
-            .status(HttpStatus.BAD_REQUEST)
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(ErrorResponse(CommonErrorCode.INVALID_INPUT.code, errorMessage))
+        return CommonErrorCode.INVALID_INPUT.toErrorResponseEntity(errorMessage)
     }
 
     @ExceptionHandler(HttpMessageNotReadableException::class)
@@ -58,10 +53,7 @@ class BaseExceptionHandler {
     fun handleBaseException(exception: BaseException): ResponseEntity<ErrorResponse> {
         ExceptionLoggingSupport.logException(logger, exception)
 
-        return ResponseEntity
-            .status(exception.errorCode.status)
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(ErrorResponse(exception.errorCode.code, exception.errorCode.message))
+        return exception.errorCode.toErrorResponseEntity()
     }
 
     @ExceptionHandler(NoResourceFoundException::class, NoHandlerFoundException::class)
@@ -155,9 +147,6 @@ class BaseExceptionHandler {
     }
 
     private fun errorResponseOf(errorCode: CommonErrorCode): ResponseEntity<ErrorResponse> {
-        return ResponseEntity
-            .status(errorCode.status)
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(ErrorResponse(errorCode.code, errorCode.message))
+        return errorCode.toErrorResponseEntity()
     }
 }
