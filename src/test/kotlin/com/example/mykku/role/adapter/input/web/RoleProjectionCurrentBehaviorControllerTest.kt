@@ -24,6 +24,7 @@ import io.restassured.http.ContentType
 import io.restassured.response.ValidatableResponse
 import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.equalTo
+import org.hamcrest.Matchers.hasKey
 import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -55,7 +56,7 @@ class RoleProjectionCurrentBehaviorControllerTest : BaseControllerTest() {
 
         getFeed(fixture.author, fixture.feed).body("data.author.role", equalTo(roleMap(fixture.describedRole)))
         getFeed(fixture.author, fixture.otherFeed).body("data.author.role", equalTo(roleMap(fixture.bareRole)))
-        getFeed(fixture.author, fixture.plainFeed).body("data.author.role", nullValue())
+        getFeed(fixture.author, fixture.plainFeed).hasNullRole("data.author")
 
         patchFeed(fixture.author, fixture.feed).body("data.author.role", equalTo(roleMap(fixture.describedRole)))
     }
@@ -67,13 +68,10 @@ class RoleProjectionCurrentBehaviorControllerTest : BaseControllerTest() {
         saveAward(fixture.author, fixture.feed)
 
         get("/api/v1/boards/{boardId}/feeds", fixture.author, fixture.boardId)
-            .body(
-                "data.feeds.id",
-                containsInAnyOrder(fixture.feed.id!!.toInt(), fixture.otherFeed.id!!.toInt(), fixture.plainFeed.id!!.toInt())
-            )
+            .body("data.feeds.id", containsInAnyOrder(*listOf(fixture.feed, fixture.otherFeed, fixture.plainFeed).ids()))
             .body(feedRole(fixture.feed), equalTo(roleMap(fixture.describedRole)))
             .body(feedRole(fixture.otherFeed), equalTo(roleMap(fixture.bareRole)))
-            .body(feedRole(fixture.plainFeed), nullValue())
+            .hasNullRole(feedAuthor(fixture.plainFeed))
         get("/api/v1/members/me/feeds", fixture.author)
             .body("data.feeds.id", equalTo(listOf(fixture.feed.id!!.toInt())))
             .body("data.feeds[0].author.role", equalTo(roleMap(fixture.describedRole)))
@@ -102,7 +100,7 @@ class RoleProjectionCurrentBehaviorControllerTest : BaseControllerTest() {
             .body("data.author.role", equalTo(roleMap(fixture.describedRole)))
             .body("data.replies.author.role", equalTo(List(2) { roleMap(fixture.bareRole) }))
         writeComment("/api/v1/feeds/{id}/comments", fixture.plain, fixture.feed.id!!, null)
-            .body("data.author.role", nullValue())
+            .hasNullRole("data.author")
     }
 
     @Test
@@ -122,12 +120,15 @@ class RoleProjectionCurrentBehaviorControllerTest : BaseControllerTest() {
             .body("data.author.role", equalTo(roleMap(fixture.describedRole)))
             .body("data.replies[0].author.role", equalTo(roleMap(fixture.bareRole)))
         writeComment("/api/v1/daily-messages/{id}/comments", fixture.plain, dailyMessage.id!!, null)
-            .body("data.author.role", nullValue())
+            .hasNullRole("data.author")
     }
 
     private fun saveFixture(): Fixture {
-        val describedRole = roleJpaRepository.save(RoleJpaEntity(name = "투영 칭호", description = "투영 설명"))
+        // 칭호 id가 회원 PK와 겹치지 않게 순서를 엇갈린다(작성자 1↔칭호 2, 답글러 2↔칭호 1, 무칭호 3↔칭호 3).
+        // 회원 PK로 칭호를 찾는 잘못된 투영이면 기대와 다른 칭호가 나온다.
         val bareRole = roleJpaRepository.save(RoleJpaEntity(name = "설명 없는 칭호", description = null))
+        val describedRole = roleJpaRepository.save(RoleJpaEntity(name = "투영 칭호", description = "투영 설명"))
+        roleJpaRepository.save(RoleJpaEntity(name = "아무도 안 쓰는 칭호", description = "미끼"))
         val author = createAndSaveMember(
             memberId = "projauthor", nickname = "작성자", email = "pa@example.com", socialId = "pa", role = describedRole
         )
@@ -178,8 +179,15 @@ class RoleProjectionCurrentBehaviorControllerTest : BaseControllerTest() {
         )
     }
 
-    private fun feedRole(feed: FeedJpaEntity): String = "data.feeds.find { it.id == ${feed.id} }.author.role"
+    private fun List<FeedJpaEntity>.ids(): Array<Int> = map { it.id!!.toInt() }.toTypedArray()
 
+    private fun feedAuthor(feed: FeedJpaEntity): String = "data.feeds.find { it.id == ${feed.id} }.author"
+
+    private fun feedRole(feed: FeedJpaEntity): String = "${feedAuthor(feed)}.role"
+
+    // nullValue()만으로는 키가 없거나 author 자체가 null이어도 통과한다. 키가 있고 값이 null인지 본다.
+    private fun ValidatableResponse.hasNullRole(authorPath: String): ValidatableResponse =
+        body(authorPath, hasKey("role")).body("$authorPath.role", nullValue())
     private fun roleMap(role: RoleJpaEntity): Map<String, Any?> =
         mapOf("id" to role.id!!.toInt(), "name" to role.name, "description" to role.description)
 

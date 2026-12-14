@@ -140,28 +140,34 @@ class CommentContractCurrentBehaviorControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("같은 내용으로 수정하면 피드 댓글은 200이고 updated_at이 감사 시각으로 바뀐다")
+    @DisplayName("같은 내용으로 수정하면 피드 댓글은 200·응답 updatedAt은 도메인 값(T1)이고, DB updated_at은 감사 시각으로 바뀐다")
     fun `피드 같은 내용 수정은 updated_at 갱신`() {
         seedUpdatedAt("feed_comment", feedComment.id!!)
         val before = LocalDateTime.now()
 
-        val response = put("/api/v1/feeds/comments/{id}", feedComment.id!!, feedComment.content)
+        val response = DomainClock.withClock(T1_CLOCK) {
+            put("/api/v1/feeds/comments/{id}", feedComment.id!!, feedComment.content)
+        }
 
         val after = LocalDateTime.now()
         assertThat(response.statusCode).isEqualTo(200)
+        assertThat(response.path<String>("data.updatedAt")).isEqualTo(T1_JSON)
         assertThat(storedUpdatedAt("feed_comment", feedComment.id!!))
             .isBetween(before.minusNanos(1_000), after.plusNanos(1_000))
         assertThat(storedContent("feed_comment", feedComment.id!!)).isEqualTo(feedComment.content)
     }
 
     @Test
-    @DisplayName("같은 내용으로 수정하면 덕담 댓글은 200이지만 UPDATE가 나가지 않아 updated_at이 그대로다")
+    @DisplayName("같은 내용으로 수정하면 덕담 댓글은 200·응답 updatedAt은 도메인 값(T1)이지만, UPDATE가 나가지 않아 DB updated_at은 그대로다")
     fun `덕담 같은 내용 수정은 updated_at 유지`() {
         seedUpdatedAt("daily_message_comment", dmComment.id!!)
 
-        val response = put("/api/v1/daily-messages/comments/{id}", dmComment.id!!, dmComment.content)
+        val response = DomainClock.withClock(T1_CLOCK) {
+            put("/api/v1/daily-messages/comments/{id}", dmComment.id!!, dmComment.content)
+        }
 
         assertThat(response.statusCode).isEqualTo(200)
+        assertThat(response.path<String>("data.updatedAt")).isEqualTo(T1_JSON)
         assertThat(storedUpdatedAt("daily_message_comment", dmComment.id!!)).isEqualTo(SEEDED)
         assertThat(storedContent("daily_message_comment", dmComment.id!!)).isEqualTo(dmComment.content)
     }
@@ -170,24 +176,34 @@ class CommentContractCurrentBehaviorControllerTest : BaseControllerTest() {
     @DisplayName("수정 PUT 응답 updatedAt은 도메인 값(T1)이고, 직후 목록 GET의 updatedAt은 DB에 남은 감사 값이라 서로 다르다")
     fun `수정 응답과 직후 GET`() {
         val targets = listOf(
-            Triple("/api/v1/feeds/comments/{id}", feedComment.id!!, "/api/v1/feeds/{id}/comments" to feed.id!!),
-            Triple(
+            CommentTarget(
+                "/api/v1/feeds/comments/{id}",
+                "feed_comment",
+                feedComment.id!!,
+                "/api/v1/feeds/{id}/comments",
+                feed.id!!
+            ),
+            CommentTarget(
                 "/api/v1/daily-messages/comments/{id}",
+                "daily_message_comment",
                 dmComment.id!!,
-                "/api/v1/daily-messages/{id}/comments" to dailyMessage.id!!
+                "/api/v1/daily-messages/{id}/comments",
+                dailyMessage.id!!
             )
         )
-        targets.forEach { (putPath, commentId, list) ->
+        targets.forEach { (putPath, table, commentId, listPath, targetId) ->
             val response = DomainClock.withClock(T1_CLOCK) { put(putPath, commentId, "수정 내용") }
             assertThat(response.statusCode).isEqualTo(200)
             assertThat(response.path<String>("data.updatedAt")).isEqualTo(T1_JSON)
 
             val listed = RestAssured.given().headers(createAuthHeaders(author.id))
-                .`when`().get(list.first, list.second)
+                .`when`().get(listPath, targetId)
                 .then().statusCode(200)
                 .extract().path<String>("data.comments.find { it.id == $commentId }.updatedAt")
             assertThat(listed).isNotEqualTo(T1_JSON)
-            assertThat(LocalDateTime.parse(listed)).isAfter(SEEDED_FLOOR)
+            // 생성 시각이 아니라 PUT 뒤 DB에 남은 updated_at 그대로다.
+            assertThat(LocalDateTime.parse(listed)).isEqualTo(storedUpdatedAt(table, commentId))
+            assertThat(LocalDateTime.parse(listed)).isNotEqualTo(storedCreatedAt(table, commentId))
         }
     }
 
@@ -210,6 +226,17 @@ class CommentContractCurrentBehaviorControllerTest : BaseControllerTest() {
 
     private fun storedUpdatedAt(table: String, id: Long): LocalDateTime =
         jdbcTemplate.queryForObject("SELECT updated_at FROM $table WHERE id = ?", LocalDateTime::class.java, id)!!
+
+    private fun storedCreatedAt(table: String, id: Long): LocalDateTime =
+        jdbcTemplate.queryForObject("SELECT created_at FROM $table WHERE id = ?", LocalDateTime::class.java, id)!!
+
+    private data class CommentTarget(
+        val putPath: String,
+        val table: String,
+        val commentId: Long,
+        val listPath: String,
+        val targetId: Long
+    )
 
     private fun storedContent(table: String, id: Long): String =
         jdbcTemplate.queryForObject("SELECT content FROM $table WHERE id = ?", String::class.java, id)!!
@@ -246,7 +273,6 @@ class CommentContractCurrentBehaviorControllerTest : BaseControllerTest() {
         const val MISSING_ID = 999_999L
         val TOO_LONG = "가".repeat(1001)
         val SEEDED: LocalDateTime = LocalDateTime.of(2019, 6, 1, 0, 0)
-        val SEEDED_FLOOR: LocalDateTime = LocalDateTime.of(2024, 1, 1, 0, 0)
         val T1: LocalDateTime = LocalDateTime.of(2020, 1, 1, 12, 34, 56, 123_456_789)
         const val T1_JSON = "2020-01-01T12:34:56.123456789"
         val T1_CLOCK: Clock = Clock.fixed(T1.atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault())
