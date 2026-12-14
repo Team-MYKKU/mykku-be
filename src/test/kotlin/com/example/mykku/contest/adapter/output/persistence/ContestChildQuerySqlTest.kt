@@ -231,20 +231,21 @@ class ContestChildQuerySqlTest : BaseRepositoryTest() {
     }
 
     @Test
-    @DisplayName("같은 수상 소감을 다시 보내도 updated_at만 바꾸는 UPDATE가 나가고 created_at은 그대로다")
+    @DisplayName("이미 저장된 소감과 같은 소감을 다시 보내도 updated_at만 바꾸는 UPDATE가 나가고 created_at은 그대로다")
     fun `수상 소감 - 같은 값이면 updated_at만 갱신한다`() {
+        jdbcTemplate.update("UPDATE contest_winner SET acceptance_speech = ? WHERE id = ?", SPEECH, w1.id!!)
         val createdAt = backdate(w1.id!!)
 
         val sql = captureSql {
-            val result = updateAcceptanceSpeechUseCase.execute(UpdateAcceptanceSpeechCommand(w1.id!!, m1.id!!, ""))
-            assertThat(result.winnerId to result.acceptanceSpeech).isEqualTo(w1.id!! to "")
+            val result = updateAcceptanceSpeechUseCase.execute(UpdateAcceptanceSpeechCommand(w1.id!!, m1.id!!, SPEECH))
+            assertThat(result.winnerId to result.acceptanceSpeech).isEqualTo(w1.id!! to SPEECH)
             flushAndClear()
         }
 
         assertThat(sql.filter { it.startsWith("update ") })
             .containsExactly("update contest_winner set updated_at=? where id=?")
         assertThat(sql.map { primaryTable(it) }).doesNotContain("contest")
-        assertTimestamps(w1.id!!, createdAt, speech = "")
+        assertTimestamps(w1.id!!, createdAt, speech = SPEECH)
     }
 
     @Test
@@ -321,6 +322,7 @@ class ContestChildQuerySqlTest : BaseRepositoryTest() {
         val WS = Regex("\\s+")
         val PRIMARY_TABLE = Regex("^(?:select .*? from|update|delete from) (\\w+)")
         val PAGE: PageRequest = PageRequest.of(0, 1)
+        const val SPEECH = "수상 소감입니다"
         val OLD: LocalDateTime = LocalDateTime.of(2020, 1, 1, 0, 0)
         const val SELECT_IMAGE = "select cije1_0.id,cije1_0.contest_id,cije1_0.created_at,cije1_0.order_index," +
             "cije1_0.updated_at,cije1_0.url from contest_image cije1_0"
