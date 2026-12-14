@@ -14,7 +14,6 @@ import org.springframework.stereotype.Repository
 @Repository
 interface EventWinnerJpaRepository : JpaRepository<EventWinnerJpaEntity, Long> {
     fun findByEvent(event: EventJpaEntity): List<EventWinnerJpaEntity>
-    fun deleteAllByEvent(event: EventJpaEntity)
     fun deleteAllByParticipationIn(participations: List<EventParticipationJpaEntity>)
 
     @Query(

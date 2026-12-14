@@ -15,13 +15,6 @@ class EventImageRepositoryAdapter(
     private val eventJpaRepository: EventJpaRepository
 ) : EventImageRepository {
 
-    override fun save(eventImage: EventImage): EventImage {
-        val eventJpaEntity = eventJpaRepository.findById(eventImage.eventId.value)
-            .orElseThrow { EventException.eventNotFound() }
-        val entity = EventImageJpaEntity.fromDomain(eventImage, eventJpaEntity)
-        return eventImageJpaRepository.save(entity).toDomain()
-    }
-
     override fun saveAll(eventImages: List<EventImage>): List<EventImage> {
         if (eventImages.isEmpty()) {
             return emptyList()

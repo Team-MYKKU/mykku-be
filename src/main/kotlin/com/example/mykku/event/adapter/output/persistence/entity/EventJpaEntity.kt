@@ -81,8 +81,6 @@ class EventJpaEntity(
     }
 
     companion object {
-        const val IMAGE_MAX_COUNT = 10
-
         fun fromDomain(event: Event): EventJpaEntity {
             return EventJpaEntity(
                 id = if (event.id.value == 0L) null else event.id.value,

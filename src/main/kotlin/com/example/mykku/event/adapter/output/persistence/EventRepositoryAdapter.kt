@@ -46,10 +46,6 @@ class EventRepositoryAdapter(
         return eventJpaRepository.findTypesByIdIn(ids.map { it.value }).associate { it.getId() to it.getType() }
     }
 
-    override fun findByExpiredAtAfter(dateTime: LocalDateTime): List<Event> {
-        return eventJpaRepository.findByExpiredAtAfter(dateTime).map { it.toDomain() }
-    }
-
     override fun findWithPagination(
         filter: EventListFilter,
         sortType: EventSortType,

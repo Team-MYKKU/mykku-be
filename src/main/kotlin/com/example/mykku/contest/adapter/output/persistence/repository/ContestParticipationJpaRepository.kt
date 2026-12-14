@@ -14,12 +14,8 @@ import org.springframework.stereotype.Repository
 
 @Repository
 interface ContestParticipationJpaRepository : JpaRepository<ContestParticipationJpaEntity, Long> {
-    fun existsByMemberAndContest(member: MemberJpaEntity, contest: ContestJpaEntity): Boolean
     fun existsByMemberAndContestAndFeed(member: MemberJpaEntity, contest: ContestJpaEntity, feed: FeedJpaEntity): Boolean
     fun findByContest(contest: ContestJpaEntity, pageable: Pageable): Page<ContestParticipationJpaEntity>
-    fun countByContest(contest: ContestJpaEntity): Long
-    fun findByMemberAndContestIn(member: MemberJpaEntity, contests: List<ContestJpaEntity>): List<ContestParticipationJpaEntity>
-
     @Query("SELECT cp.contest FROM ContestParticipationJpaEntity cp WHERE cp.member = :member ORDER BY cp.createdAt DESC")
     fun findContestsByMember(member: MemberJpaEntity, pageable: Pageable): Page<ContestJpaEntity>
 

@@ -5,7 +5,6 @@ import com.example.mykku.contest.application.dto.ContestListQuery
 import com.example.mykku.contest.application.dto.ContestListResult
 import com.example.mykku.contest.application.dto.PagedContestsResult
 import com.example.mykku.contest.application.port.input.ListContestsUseCase
-import com.example.mykku.contest.application.port.output.ContestImageRepository
 import com.example.mykku.contest.application.port.output.ContestRepository
 import com.example.mykku.contest.application.port.output.ContestTagRepository
 import com.example.mykku.contest.domain.entity.Contest
@@ -17,7 +16,6 @@ import java.time.LocalDateTime
 @Service
 class ListContestsUseCaseImpl(
     private val contestRepository: ContestRepository,
-    private val contestImageRepository: ContestImageRepository,
     private val contestTagRepository: ContestTagRepository
 ) : ListContestsUseCase {
 

@@ -72,12 +72,6 @@ data class EventDetailResult(
     val isWinner: Boolean
 )
 
-data class EventPreviewResult(
-    val id: Long,
-    val thumbnailUrl: String,
-    val images: List<String>
-)
-
 data class MyParticipatedEventResult(
     val id: Long,
     val title: String,

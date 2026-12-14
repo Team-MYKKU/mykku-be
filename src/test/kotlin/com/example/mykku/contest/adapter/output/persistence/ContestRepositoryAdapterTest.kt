@@ -157,24 +157,6 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("findByExpiredAtAfter 메서드")
-    inner class FindByExpiredAtAfterTest {
-
-        @Test
-        @DisplayName("만료 시간 이후인 콘테스트 목록을 조회할 수 있다")
-        fun findByExpiredAtAfter() {
-            val now = LocalDateTime.now()
-            val ongoing = createAndSaveContest(title = "진행중 콘테스트", expiredAt = now.plusDays(7))
-            createAndSaveContest(title = "만료된 콘테스트", expiredAt = now.minusDays(1))
-
-            val activeContests = contestRepository.findByExpiredAtAfter(now)
-
-            assertThat(activeContests.map { it.id.value }).containsExactly(ongoing.id!!)
-            assertThat(activeContests[0].title).isEqualTo("진행중 콘테스트")
-        }
-    }
-
-    @Nested
     @DisplayName("findByStatusAndExpiredAtAfter 메서드")
     inner class FindByStatusAndExpiredAtAfterTest {
 
