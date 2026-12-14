@@ -12,10 +12,12 @@ import com.example.mykku.contest.domain.entity.ContestTag
 import com.example.mykku.contest.domain.vo.ContestWinnerStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
 import java.time.LocalDateTime
 
 @Service
 class ListContestsUseCaseImpl(
+    private val clock: Clock,
     private val contestRepository: ContestRepository,
     private val contestTagRepository: ContestTagRepository
 ) : ListContestsUseCase {
@@ -23,7 +25,7 @@ class ListContestsUseCaseImpl(
     @Transactional(readOnly = true)
     override fun execute(query: ContestListQuery): PagedContestsResult {
         val pageable = PageableValidator.validateAndCreate(query.page, query.size)
-        val now = LocalDateTime.now()
+        val now = LocalDateTime.now(clock)
 
         val contestPage = contestRepository.findWithPagination(query.filter, query.sortType, pageable, now)
 

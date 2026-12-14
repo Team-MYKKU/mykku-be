@@ -631,6 +631,13 @@ class EventTest {
         }
 
         @Test
+        @DisplayName("isExpired는 종료 시각과 같은 순간부터 true다(1ns 전은 false)")
+        fun `종료 여부 - 경계`() {
+            assertThat(event.isExpired(at("2026-12-07T17:59:59.999999999"))).isFalse()
+            assertThat(event.isExpired(at("2026-12-07T18:00"))).isTrue()
+        }
+
+        @Test
         @DisplayName("저장 status가 WINNER_SELECTED여도 종료 판정은 종료 시각으로만 한다")
         fun `종료 검사 - 저장 status와 무관`() {
             val selected = eventBetween("2026-12-01T10:00", "2026-12-07T18:00")

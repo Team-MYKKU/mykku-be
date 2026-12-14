@@ -11,10 +11,12 @@ import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Repository
+import java.time.Clock
 import java.time.LocalDateTime
 
 @Repository
 class MemberRepositoryAdapter(
+    private val clock: Clock,
     private val memberJpaRepository: MemberJpaRepository,
     private val roleJpaRepository: RoleJpaRepository
 ) : MemberRepository {
@@ -46,7 +48,7 @@ class MemberRepositoryAdapter(
     }
 
     override fun updatePassword(id: MemberPk, encodedPassword: String): Boolean {
-        return memberJpaRepository.updatePassword(id.value, encodedPassword, LocalDateTime.now()) == 1
+        return memberJpaRepository.updatePassword(id.value, encodedPassword, LocalDateTime.now(clock)) == 1
     }
 
     override fun findById(id: MemberPk): Member? {

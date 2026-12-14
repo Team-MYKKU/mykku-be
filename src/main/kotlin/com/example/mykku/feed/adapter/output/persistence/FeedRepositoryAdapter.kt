@@ -12,10 +12,12 @@ import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Repository
+import java.time.Clock
 import java.time.LocalDateTime
 
 @Repository
 class FeedRepositoryAdapter(
+    private val clock: Clock,
     private val feedJpaRepository: FeedJpaRepository,
     private val boardJpaRepository: BoardJpaRepository,
     private val memberJpaRepository: MemberJpaRepository
@@ -76,7 +78,7 @@ class FeedRepositoryAdapter(
     override fun findPopularFeedsByBoardId(boardId: Long, limit: Int, daysAgo: Int): List<Feed> {
         val board = boardJpaRepository.findById(boardId)
             .orElseThrow { IllegalArgumentException("Board not found") }
-        val since = LocalDateTime.now().minusDays(daysAgo.toLong())
+        val since = LocalDateTime.now(clock).minusDays(daysAgo.toLong())
         val pageable = PageRequest.of(0, limit)
         return feedJpaRepository.findPopularFeedsByBoardSince(board, since, pageable)
             .map { it.toDomain() }

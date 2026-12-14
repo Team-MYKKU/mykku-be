@@ -102,7 +102,7 @@ class AppleOauthClient(
     }
 
     private fun getApplePublicKey(kid: String): PublicKey {
-        val now = LocalDateTime.now()
+        val now = LocalDateTime.now(clock)
         if (isFreshlyCached(kid, now)) {
             return cachedAppleKeys.getValue(kid)
         }
@@ -117,7 +117,7 @@ class AppleOauthClient(
     }
 
     private fun fromNextFlight(kid: String, arrivedAt: Instant): PublicKey {
-        val next = jwksFlights.join { fetchAndCacheKeys(LocalDateTime.now()) }
+        val next = jwksFlights.join { fetchAndCacheKeys(LocalDateTime.now(clock)) }
         next.failure()?.let { return afterFailedFlight(next, it, kid, arrivedAt) }
         return cachedAppleKeys[kid] ?: throw kidNotFound()
     }
@@ -139,7 +139,7 @@ class AppleOauthClient(
 
     private fun fetchOnOwn(kid: String): PublicKey {
         try {
-            fetchAndCacheKeys(LocalDateTime.now())
+            fetchAndCacheKeys(LocalDateTime.now(clock))
         } catch (failure: JwksFailure) {
             throw jwksError(failure)
         }

@@ -20,10 +20,12 @@ import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.vo.MemberPk
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
 import java.time.LocalDateTime
 
 @Service
 class SetContestWinnersUseCaseImpl(
+    private val clock: Clock,
     private val contestRepository: ContestRepository,
     private val contestParticipationRepository: ContestParticipationRepository,
     private val contestWinnerRepository: ContestWinnerRepository,
@@ -37,7 +39,7 @@ class SetContestWinnersUseCaseImpl(
         val contest = contestRepository.findById(contestId)
             ?: throw ContestException.contestNotFound()
 
-        validateContestExpired(contest)
+        contest.requireExpired(LocalDateTime.now(clock))
         validateSelections(command.winners)
         val participationsMap = fetchAndValidateParticipations(contestId, command.winners)
 
@@ -46,12 +48,6 @@ class SetContestWinnersUseCaseImpl(
         contestRepository.save(contest)
 
         return buildResult(contest, savedWinners, participationsMap)
-    }
-
-    private fun validateContestExpired(contest: Contest) {
-        if (contest.expiredAt.isAfter(LocalDateTime.now())) {
-            throw ContestException.contestNotExpired()
-        }
     }
 
     private fun validateSelections(selections: List<WinnerSelectionCommand>) {

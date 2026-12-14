@@ -29,12 +29,12 @@ import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.dto.ImageUploadResult
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.SocialProvider
+import com.example.mykku.util.MutableClock
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
@@ -48,6 +48,7 @@ import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
 import org.springframework.mock.web.MockMultipartFile
 import org.springframework.web.multipart.MultipartFile
+import java.time.Clock
 import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
@@ -84,8 +85,22 @@ class CreateFeedUseCaseImplTest {
     @Mock
     private lateinit var imageCleanupPort: ImageCleanupPort
 
-    @InjectMocks
-    private lateinit var useCase: CreateFeedUseCaseImpl
+    private var clock: Clock = Clock.systemDefaultZone()
+
+    private val useCase: CreateFeedUseCaseImpl
+        get() = CreateFeedUseCaseImpl(
+            clock,
+            feedRepository,
+            feedImageRepository,
+            feedTagRepository,
+            boardRepository,
+            imageUploadService,
+            contestRepository,
+            contestTagRepository,
+            contestParticipationRepository,
+            activityEventPublisher,
+            imageCleanupPort
+        )
 
     @Test
     @DisplayName("두 콘테스트의 요구 태그를 함께 만족하면 참여를 두 번 저장하고 CONTEST_PARTICIPATE 2번, FEED_UPLOAD 1번을 발행한다")
@@ -193,6 +208,25 @@ class CreateFeedUseCaseImplTest {
         val judgedAt = argumentCaptor<LocalDateTime>()
         verify(contestRepository).findByStatusAndExpiredAtAfter(eq(ContestStatusType.ACTIVE), judgedAt.capture())
         assertThat(judgedAt.firstValue).isAfterOrEqualTo(uploadFinishedAt)
+    }
+
+    @Test
+    @DisplayName("업로드 도중 시계가 마감 시각에 닿으면, 콘테스트 판정에는 그 마감 시각이 쓰인다(expiredAt > now라 참여하지 않는다)")
+    fun `업로드 도중 마감되면 마감 시각으로 판정한다`() {
+        val mutableClock = MutableClock().also { it.set(NOW) }
+        clock = mutableClock
+        stubBoardAndFeedSaving()
+        whenever(contestRepository.findByStatusAndExpiredAtAfter(eq(ContestStatusType.ACTIVE), any()))
+            .thenReturn(emptyList())
+        whenever(imageUploadService.uploadImages(any(), eq("feed-images"))).thenAnswer {
+            mutableClock.set(NOW.plusDays(7))
+            listOf(ImageUploadResult(url = "https://example.com/1.jpg", width = 1, height = 1))
+        }
+
+        useCase.execute(command(listOf("태그A"), images = listOf(image())), member())
+
+        verify(contestRepository).findByStatusAndExpiredAtAfter(ContestStatusType.ACTIVE, NOW.plusDays(7))
+        verifyNoInteractions(contestParticipationRepository)
     }
 
     private fun stubBoardAndFeedSaving() {

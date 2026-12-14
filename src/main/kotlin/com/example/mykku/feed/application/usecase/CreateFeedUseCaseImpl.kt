@@ -30,11 +30,13 @@ import com.example.mykku.image.dto.ImageUploadResult
 import com.example.mykku.member.domain.entity.Member
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
 import java.time.LocalDateTime
 
 @Service
 @Transactional
 class CreateFeedUseCaseImpl(
+    private val clock: Clock,
     private val feedRepository: FeedRepository,
     private val feedImageRepository: FeedImageRepository,
     private val feedTagRepository: FeedTagRepository,
@@ -138,7 +140,7 @@ class CreateFeedUseCaseImpl(
 
         val activeContests = contestRepository.findByStatusAndExpiredAtAfter(
             ContestStatusType.ACTIVE,
-            LocalDateTime.now()
+            LocalDateTime.now(clock)
         )
         if (activeContests.isEmpty()) return
 
