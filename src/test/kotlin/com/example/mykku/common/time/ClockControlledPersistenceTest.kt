@@ -1,6 +1,8 @@
 package com.example.mykku.common.time
 
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.achievement.application.port.output.MemberActivityCountRepository
+import com.example.mykku.achievement.domain.vo.ActivityType
 import com.example.mykku.fannote.application.port.output.FanNoteRepository
 import com.example.mykku.fannote.domain.entity.FanNote
 import com.example.mykku.fannote.domain.vo.FanNoteId
@@ -20,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.bean.override.convention.TestBean
 import java.time.Clock
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -37,6 +40,7 @@ class ClockControlledPersistenceTest : BaseRepositoryTest() {
     @Autowired private lateinit var feedRepository: FeedRepository
     @Autowired private lateinit var memberRepository: MemberRepository
     @Autowired private lateinit var memberRoleRepository: MemberRoleRepository
+    @Autowired private lateinit var memberActivityCountRepository: MemberActivityCountRepository
     @Autowired private lateinit var jdbcTemplate: JdbcTemplate
 
     @AfterEach
@@ -115,6 +119,102 @@ class ClockControlledPersistenceTest : BaseRepositoryTest() {
         assertThat(row["checked_at"]).isEqualTo(T2)
         assertThat(row["updated_at"]).isEqualTo(T2)
     }
+
+    @Test
+    @DisplayName("칭호 부여 네이티브 쿼리(member_role): 삽입은 두 컬럼 모두 시계 값, 시계가 흐른 뒤 다시 부여하면 false·updated_at만 새 값이다")
+    fun `member_role 네이티브 시각`() {
+        val roleId = RoleId(createAndSaveRole(name = "native_role", description = "시계").id!!)
+        val member = createAndSaveMember()
+        CLOCK.set(T1)
+
+        val first = memberRoleRepository.saveIfAbsent(member.id, roleId)
+        CLOCK.set(T2)
+        val second = memberRoleRepository.saveIfAbsent(member.id, roleId)
+
+        assertThat(first).isTrue()
+        assertThat(second).isFalse()
+        assertThat(memberRoleTimes(member.id, roleId)).isEqualTo(T1 to T2)
+    }
+
+    @Test
+    @DisplayName("주의(현재 동작): 같은 µs 값으로 다시 부여하면 영향 행 수가 1로 와 saveIfAbsent가 새로 획득(true)으로 본다")
+    fun `member_role 같은 시각 중복`() {
+        val roleId = RoleId(createAndSaveRole(name = "native_same", description = "시계").id!!)
+        val member = createAndSaveMember()
+        CLOCK.set(T1)
+
+        val first = memberRoleRepository.saveIfAbsent(member.id, roleId)
+        val second = memberRoleRepository.saveIfAbsent(member.id, roleId)
+
+        // Connector/J 기본(useAffectedRows=false)은 값이 그대로인 중복 행도 1로 센다. 운영 시스템 시계에서는
+        // 두 문장이 같은 µs일 때만 생기고, 옛 NOW(6)도 조건이 같다. 그래서 진행 시계 테스트로 판정을 본다.
+        assertThat(first).isTrue()
+        assertThat(second).isTrue()
+        assertThat(memberRoleTimes(member.id, roleId)).isEqualTo(T1 to T1)
+    }
+
+    @Test
+    @DisplayName("칭호 여러 개 부여: 문장마다 시계를 새로 읽어 진행하는 시계의 서로 다른 값이 남는다")
+    fun `member_role 문장마다 새 시각`() {
+        val roleIds = (1..3).map { RoleId(createAndSaveRole(name = "native_roles_$it", description = "시계").id!!) }
+        val member = createAndSaveMember()
+        CLOCK.set(T1)
+
+        roleIds.forEach {
+            memberRoleRepository.saveIfAbsent(member.id, it)
+            CLOCK.advance(Duration.ofNanos(1_000))
+        }
+
+        assertThat(roleIds.map { memberRoleTimes(member.id, it).first })
+            .containsExactly(T1, T1.plusNanos(1_000), T1.plusNanos(2_000))
+    }
+
+    @Test
+    @DisplayName("활동 집계 네이티브 쿼리(member_activity_count): 삽입은 두 컬럼 모두 시계 값, 다시 집계하면 updated_at만 새 값이다")
+    fun `member_activity_count 네이티브 시각`() {
+        val member = createAndSaveMember()
+        val type = ActivityType.entries[0]
+        CLOCK.set(T1)
+
+        memberActivityCountRepository.incrementAndGet(member.id, type)
+        CLOCK.set(T2)
+        val count = memberActivityCountRepository.incrementAndGet(member.id, type)
+
+        assertThat(count).isEqualTo(2L)
+        val times = jdbcTemplate.queryForObject(
+            "SELECT created_at, updated_at FROM member_activity_count WHERE member_id = ? AND activity_type = ?",
+            { rs, _ -> rs.getObject(1, LocalDateTime::class.java) to rs.getObject(2, LocalDateTime::class.java) },
+            member.id, type.name
+        )
+        assertThat(times).isEqualTo(T1 to T2)
+    }
+
+    @Test
+    @DisplayName("회원 칭호 지정 네이티브 쿼리(member): assignRoleIfAbsent·assignRole의 updated_at은 그때의 시계 값이다")
+    fun `member 네이티브 시각`() {
+        val roleA = createAndSaveRole(name = "native_member_a", description = "시계").id!!
+        val roleB = createAndSaveRole(name = "native_member_b", description = "시계").id!!
+        val member = createAndSaveMember()
+        CLOCK.set(T1)
+
+        memberRepository.assignRoleIfAbsent(MemberPk(member.id), roleA)
+        val ifAbsentAt = memberUpdatedAt(member.id)
+        CLOCK.set(T2)
+        memberRepository.assignRole(MemberPk(member.id), roleB)
+
+        assertThat(ifAbsentAt).isEqualTo(T1)
+        assertThat(memberUpdatedAt(member.id)).isEqualTo(T2)
+    }
+
+    private fun memberRoleTimes(memberId: Long, roleId: RoleId): Pair<LocalDateTime, LocalDateTime> =
+        jdbcTemplate.queryForObject(
+            "SELECT created_at, updated_at FROM member_role WHERE member_id = ? AND role_id = ?",
+            { rs, _ -> rs.getObject(1, LocalDateTime::class.java) to rs.getObject(2, LocalDateTime::class.java) },
+            memberId, roleId.value
+        )!!
+
+    private fun memberUpdatedAt(memberId: Long): LocalDateTime =
+        jdbcTemplate.queryForObject("SELECT updated_at FROM member WHERE id = ?", LocalDateTime::class.java, memberId)!!
 
     private fun timestamps(table: String, id: Long): Pair<LocalDateTime, LocalDateTime> =
         jdbcTemplate.queryForObject("SELECT created_at, updated_at FROM $table WHERE id = ?", { rs, _ ->

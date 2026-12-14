@@ -29,12 +29,12 @@ interface MemberRoleJpaRepository : JpaRepository<MemberRoleJpaEntity, Long> {
     @Query(
         value = """
             INSERT INTO member_role (member_id, role_id, created_at, updated_at)
-            VALUES (:memberId, :roleId, NOW(6), NOW(6))
-            ON DUPLICATE KEY UPDATE updated_at = NOW(6)
+            VALUES (:memberId, :roleId, :now, :now)
+            ON DUPLICATE KEY UPDATE updated_at = :now
         """,
         nativeQuery = true
     )
-    fun insertIfAbsent(memberId: Long, roleId: Long): Int
+    fun insertIfAbsent(memberId: Long, roleId: Long, now: LocalDateTime): Int
 
     @Query(
         """
