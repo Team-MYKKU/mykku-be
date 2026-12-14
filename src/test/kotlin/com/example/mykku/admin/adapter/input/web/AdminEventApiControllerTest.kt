@@ -405,8 +405,9 @@ class AdminEventApiControllerTest : BaseControllerTest() {
 
         assertThat(response.statusCode()).isEqualTo(400)
         assertThat(response.header("Content-Type")).isEqualTo("application/json")
-        assertThat(response.body().asString()).isEqualTo(
+        assertThat(response.body().asByteArray()).isEqualTo(
             """{"code":"EV106","message":"당첨자로 지정할 수 없는 회원 아이디가 있습니다","invalidMemberIds":["ghost"]}"""
+                .toByteArray(Charsets.UTF_8)
         )
         assertThat(warns).containsExactly("InvalidWinnerMemberIdsException[EV106]: 당첨자로 지정할 수 없는 회원 아이디가 있습니다")
     }
@@ -865,9 +866,7 @@ class AdminEventApiControllerTest : BaseControllerTest() {
         logger.addAppender(appender)
         try {
             action()
-            return appender.list
-                .filter { it.level == Level.WARN && it.formattedMessage.contains("[EV106]") }
-                .map { it.formattedMessage }
+            return appender.list.filter { it.level == Level.WARN }.map { it.formattedMessage }
         } finally {
             logger.detachAppender(appender)
         }

@@ -16,6 +16,7 @@ import io.restassured.http.ContentType
 import io.restassured.response.ExtractableResponse
 import io.restassured.response.Response
 import org.assertj.core.api.Assertions.assertThat
+import org.awaitility.Awaitility.await
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
@@ -23,9 +24,12 @@ import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDateTime
-import java.util.concurrent.CountDownLatch
+import java.sql.Connection
+import java.time.Duration
+import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import javax.sql.DataSource
 
 @DisplayName("어드민 당첨·수상 공지 upsert 현재 동작 테스트")
 class AdminWinnerAnnouncementUpsertCurrentBehaviorTest : BaseControllerTest() {
@@ -39,13 +43,23 @@ class AdminWinnerAnnouncementUpsertCurrentBehaviorTest : BaseControllerTest() {
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
 
-    enum class Target(val path: String, val table: String, val fk: String, val idKey: String, val message: String) {
+    @Autowired
+    private lateinit var dataSource: DataSource
+
+    enum class Target(
+        val path: String,
+        val parentTable: String,
+        val table: String,
+        val fk: String,
+        val idKey: String,
+        val message: String
+    ) {
         EVENT(
-            "/admin/api/v1/events/{id}/winner-announcement", "event_winner_announcement", "event_id",
+            "/admin/api/v1/events/{id}/winner-announcement", "event", "event_winner_announcement", "event_id",
             "eventId", "당첨자 발표 공지가 성공적으로 저장되었습니다."
         ),
         CONTEST(
-            "/admin/api/v1/contests/{id}/winner-announcement", "contest_winner_announcement", "contest_id",
+            "/admin/api/v1/contests/{id}/winner-announcement", "contest", "contest_winner_announcement", "contest_id",
             "contestId", "수상자 발표 공지가 성공적으로 저장되었습니다."
         )
     }
@@ -61,10 +75,11 @@ class AdminWinnerAnnouncementUpsertCurrentBehaviorTest : BaseControllerTest() {
         val second = put(target, adminSessionId, id, "수정본", "수정 본문", "2025-10-11")
 
         assertThat(first.statusCode()).isEqualTo(200)
-        assertThat(first.body().asString()).isEqualTo(expectedBody(target, id, title, "초안", "초안 본문", "2025-10-10"))
+        assertThat(first.body().asByteArray())
+            .isEqualTo(expectedBody(target, id, title, "초안", "초안 본문", "2025-10-10").toByteArray(Charsets.UTF_8))
         assertThat(second.statusCode()).isEqualTo(200)
-        assertThat(second.body().asString())
-            .isEqualTo(expectedBody(target, id, title, "수정본", "수정 본문", "2025-10-11"))
+        assertThat(second.body().asByteArray())
+            .isEqualTo(expectedBody(target, id, title, "수정본", "수정 본문", "2025-10-11").toByteArray(Charsets.UTF_8))
         assertThat(countOf(target, id)).isEqualTo(1)
         assertThat(storedTitle(target, id)).isEqualTo("수정본")
     }
@@ -87,29 +102,51 @@ class AdminWinnerAnnouncementUpsertCurrentBehaviorTest : BaseControllerTest() {
 
     @ParameterizedTest
     @EnumSource(Target::class)
-    @DisplayName("현재 동작: 동시 최초 저장 2건은 500 없이 200 또는 409 C302이고 공지 행은 1개다")
+    @DisplayName("현재 동작: 두 최초 저장이 모두 공지 조회를 지난 뒤 삽입이 겹치면 한 건은 200, 다른 한 건은 409 C302이고 행은 1개다")
     fun `동시 최초 저장`(target: Target) {
         val adminSessionId = getAdminSessionId()
         val (id, _) = saveParent(target)
-        val start = CountDownLatch(1)
-        val pool = Executors.newFixedThreadPool(2)
-        val responses = try {
-            val futures = listOf("A", "B").map { name ->
-                pool.submit<ExtractableResponse<Response>> {
-                    start.await(5, TimeUnit.SECONDS)
-                    put(target, adminSessionId, id, "제목$name", "본문$name", "2025-10-10")
-                }
-            }
-            start.countDown()
-            futures.map { it.get(30, TimeUnit.SECONDS) }
-        } finally {
-            pool.shutdownNow()
+
+        val responses = raceBehindParentLock(target, id) { name ->
+            put(target, adminSessionId, id, "제목$name", "본문$name", "2025-10-10")
         }
 
-        assertThat(responses.map { it.statusCode() }).allMatch { it == 200 || it == 409 }.contains(200)
-        responses.filter { it.statusCode() == 409 }.forEach { assertThat(it.path<String>("code")).isEqualTo("C302") }
+        assertThat(responses.map { it.statusCode() }).containsExactlyInAnyOrder(200, 409)
+        assertThat(responses.single { it.statusCode() == 409 }.path<String>("code")).isEqualTo("C302")
+        val winner = responses.single { it.statusCode() == 200 }.path<String>("data.title")
         assertThat(countOf(target, id)).isEqualTo(1)
+        assertThat(storedTitle(target, id)).isEqualTo(winner)
     }
+
+    private fun raceBehindParentLock(
+        target: Target,
+        id: Long,
+        request: (String) -> ExtractableResponse<Response>
+    ): List<ExtractableResponse<Response>> {
+        fillConnectionPool(RACERS + 2)
+        val executor = Executors.newFixedThreadPool(RACERS)
+        try {
+            dataSource.connection.use { lockHolder ->
+                lockParentRow(lockHolder, target, id)
+                val futures = listOf("A", "B").map { name -> executor.submit(Callable { request(name) }) }
+                await().atMost(Duration.ofSeconds(TIMEOUT_SECONDS)).until { waitingLockCount() >= RACERS }
+                lockHolder.commit()
+                return futures.map { it.get(TIMEOUT_SECONDS, TimeUnit.SECONDS) }
+            }
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
+    private fun lockParentRow(connection: Connection, target: Target, id: Long) {
+        connection.autoCommit = false
+        connection.prepareStatement("SELECT id FROM ${target.parentTable} WHERE id = ? FOR UPDATE").use { statement ->
+            statement.setLong(1, id)
+            statement.executeQuery().close()
+        }
+    }
+
+    private fun waitingLockCount(): Int = jdbcTemplate.queryForObject(WAITING_LOCKS_QUERY, Int::class.java) ?: 0
 
     private fun captureSql(action: () -> Unit): List<String> {
         val logger = LoggerFactory.getLogger("org.hibernate.SQL") as Logger
@@ -189,6 +226,10 @@ class AdminWinnerAnnouncementUpsertCurrentBehaviorTest : BaseControllerTest() {
         jdbcTemplate.queryForObject("SELECT title FROM ${target.table} WHERE ${target.fk} = ?", String::class.java, id)!!
 
     private companion object {
+        const val RACERS = 2
+        const val TIMEOUT_SECONDS = 30L
+        const val WAITING_LOCKS_QUERY = "SELECT COUNT(*) FROM performance_schema.data_locks " +
+            "WHERE OBJECT_SCHEMA = DATABASE() AND LOCK_STATUS = 'WAITING'"
         val WS = Regex("\\s+")
     }
 }
