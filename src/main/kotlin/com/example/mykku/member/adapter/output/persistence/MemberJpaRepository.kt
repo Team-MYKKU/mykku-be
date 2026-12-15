@@ -17,17 +17,17 @@ import java.time.LocalDateTime
 interface MemberJpaRepository : JpaRepository<MemberJpaEntity, Long> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(
-        value = "UPDATE member SET role_id = :roleId, updated_at = NOW(6) WHERE id = :memberId",
+        value = "UPDATE member SET role_id = :roleId, updated_at = :now WHERE id = :memberId",
         nativeQuery = true
     )
-    fun assignRole(memberId: Long, roleId: Long)
+    fun assignRole(memberId: Long, roleId: Long, now: LocalDateTime)
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(
-        value = "UPDATE member SET role_id = :roleId, updated_at = NOW(6) WHERE id = :memberId AND role_id IS NULL",
+        value = "UPDATE member SET role_id = :roleId, updated_at = :now WHERE id = :memberId AND role_id IS NULL",
         nativeQuery = true
     )
-    fun assignRoleIfAbsent(memberId: Long, roleId: Long): Int
+    fun assignRoleIfAbsent(memberId: Long, roleId: Long, now: LocalDateTime): Int
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE MemberJpaEntity m SET m.password = :password, m.updatedAt = :updatedAt WHERE m.id = :memberId")

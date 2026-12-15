@@ -4,14 +4,16 @@ import com.example.mykku.achievement.adapter.output.persistence.repository.Membe
 import com.example.mykku.achievement.application.port.output.MemberActivityCountRepository
 import com.example.mykku.achievement.domain.vo.ActivityType
 import org.springframework.stereotype.Component
-
+import java.time.Clock
+import java.time.LocalDateTime
 @Component
 class MemberActivityCountRepositoryAdapter(
+    private val clock: Clock,
     private val jpaRepository: MemberActivityCountJpaRepository
 ) : MemberActivityCountRepository {
 
     override fun incrementAndGet(memberId: Long, activityType: ActivityType): Long {
-        jpaRepository.upsertIncrement(memberId, activityType.name)
+        jpaRepository.upsertIncrement(memberId, activityType.name, LocalDateTime.now(clock))
         return jpaRepository.findByMemberIdAndActivityType(memberId, activityType)?.count
             ?: error("member_activity_count row missing after upsert: memberId=$memberId, activityType=$activityType")
     }

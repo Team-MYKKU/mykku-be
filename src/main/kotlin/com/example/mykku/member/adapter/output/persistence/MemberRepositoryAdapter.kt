@@ -40,11 +40,11 @@ class MemberRepositoryAdapter(
     }
 
     override fun assignRole(id: MemberPk, roleId: Long) {
-        memberJpaRepository.assignRole(id.value, roleId)
+        memberJpaRepository.assignRole(id.value, roleId, LocalDateTime.now(clock))
     }
 
     override fun assignRoleIfAbsent(id: MemberPk, roleId: Long): Boolean {
-        return memberJpaRepository.assignRoleIfAbsent(id.value, roleId) == 1
+        return memberJpaRepository.assignRoleIfAbsent(id.value, roleId, LocalDateTime.now(clock)) == 1
     }
 
     override fun updatePassword(id: MemberPk, encodedPassword: String): Boolean {
