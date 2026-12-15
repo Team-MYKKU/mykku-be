@@ -42,7 +42,7 @@ class DailyMessageCommentRepositoryAdapter(
         val jpaEntity = dailyMessageCommentJpaRepository.findByIdOrNull(comment.id.value)
             ?: throw IllegalStateException("수정할 덕담 댓글 행이 없습니다: ${comment.id.value}")
         jpaEntity.updateFromDomain(comment)
-        return jpaEntity.toDomain()
+        return dailyMessageCommentJpaRepository.save(jpaEntity).toDomain()
     }
 
     override fun findById(id: DailyMessageCommentId): DailyMessageComment? {

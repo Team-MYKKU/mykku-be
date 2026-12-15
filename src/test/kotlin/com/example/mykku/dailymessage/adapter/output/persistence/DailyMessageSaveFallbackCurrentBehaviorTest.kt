@@ -1,7 +1,9 @@
 package com.example.mykku.dailymessage.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
-import com.example.mykku.common.exception.BaseException
+import com.example.mykku.common.exception.BaseExceptionHandler
+import com.example.mykku.common.exception.CommonErrorCode
+import com.example.mykku.common.exception.ErrorResponse
 import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
 import com.example.mykku.dailymessage.application.port.output.DailyMessageRepository
 import com.example.mykku.dailymessage.domain.entity.DailyMessage
@@ -13,6 +15,8 @@ import org.assertj.core.api.Assertions.catchThrowable
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.ResponseEntity
+import org.springframework.web.method.annotation.ExceptionHandlerMethodResolver
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -26,7 +30,7 @@ class DailyMessageSaveFallbackCurrentBehaviorTest : BaseRepositoryTest() {
     private lateinit var dailyMessageCommentRepository: DailyMessageCommentRepository
 
     @Test
-    @DisplayName("행이 없는 id로 덕담 댓글을 save하면 BaseException이 아닌 예외(500 C402)이고 행이 생기지 않는다")
+    @DisplayName("행이 없는 id로 덕담 댓글을 save하면 전역 핸들러에서 500 C402가 되는 예외이고 행이 생기지 않는다")
     fun `행 없는 덕담 댓글 수정`() {
         val dailyMessage = saveDailyMessage()
         val member = createAndSaveMember(memberId = "fallback", email = "fb@example.com", socialId = "fb")
@@ -36,20 +40,31 @@ class DailyMessageSaveFallbackCurrentBehaviorTest : BaseRepositoryTest() {
             flushAndClear()
         }
 
-        assertThat(thrown).isNotNull().isNotInstanceOf(BaseException::class.java)
+        assertMapsToInternalServerError(thrown)
         assertThat(dailyMessageCommentRepository.findById(DailyMessageCommentId.of(MISSING_ID))).isNull()
     }
 
     @Test
-    @DisplayName("행이 없는 id로 덕담을 save하면 BaseException이 아닌 예외(500 C402)이고 행이 생기지 않는다")
+    @DisplayName("행이 없는 id로 덕담을 save하면 전역 핸들러에서 500 C402가 되는 예외이고 행이 생기지 않는다")
     fun `행 없는 덕담 수정`() {
         val thrown = catchThrowable {
             dailyMessageRepository.save(missingDailyMessage())
             flushAndClear()
         }
 
-        assertThat(thrown).isNotNull().isNotInstanceOf(BaseException::class.java)
+        assertMapsToInternalServerError(thrown)
         assertThat(dailyMessageRepository.findById(DailyMessageId.of(MISSING_ID))).isNull()
+    }
+
+    private fun assertMapsToInternalServerError(thrown: Throwable?) {
+        assertThat(thrown).isInstanceOf(Exception::class.java)
+        val exception = thrown as Exception
+        val handler = BaseExceptionHandler()
+        val method = ExceptionHandlerMethodResolver(BaseExceptionHandler::class.java).resolveMethod(exception)!!
+        val response = method.invoke(handler, exception) as ResponseEntity<*>
+
+        assertThat(response.statusCode.value()).isEqualTo(CommonErrorCode.INTERNAL_SERVER_ERROR.status.value())
+        assertThat((response.body as ErrorResponse).code).isEqualTo(CommonErrorCode.INTERNAL_SERVER_ERROR.code)
     }
 
     private fun saveDailyMessage(): DailyMessage =

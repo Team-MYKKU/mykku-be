@@ -25,7 +25,7 @@ class DailyMessageRepositoryAdapter(
         val jpaEntity = dailyMessageJpaRepository.findByIdOrNull(dailyMessage.id.value)
             ?: throw IllegalStateException("수정할 덕담 행이 없습니다: ${dailyMessage.id.value}")
         jpaEntity.updateFromDomain(dailyMessage)
-        return jpaEntity.toDomain()
+        return dailyMessageJpaRepository.save(jpaEntity).toDomain()
     }
 
     override fun findById(id: DailyMessageId): DailyMessage? {
