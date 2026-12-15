@@ -19,16 +19,6 @@ interface ContestJpaRepository : JpaRepository<ContestJpaEntity, Long> {
 
     fun findByExpiredAtAfterOrderByCreatedAtAsc(dateTime: LocalDateTime, pageable: Pageable): Page<ContestJpaEntity>
 
-    @Query(
-        """
-            SELECT c
-            FROM ContestJpaEntity c
-            WHERE c.expiredAt > :dateTime
-            ORDER BY c.createdAt DESC
-        """
-    )
-    fun findActiveContestsByPopular(dateTime: LocalDateTime, pageable: Pageable): Page<ContestJpaEntity>
-
     fun findByExpiredAtLessThanEqualOrderByCreatedAtDesc(
         dateTime: LocalDateTime,
         pageable: Pageable

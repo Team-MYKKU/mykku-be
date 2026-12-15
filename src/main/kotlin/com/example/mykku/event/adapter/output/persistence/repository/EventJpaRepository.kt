@@ -17,16 +17,6 @@ interface EventJpaRepository : JpaRepository<EventJpaEntity, Long> {
 
     fun findByExpiredAtAfterOrderByCreatedAtAsc(dateTime: LocalDateTime, pageable: Pageable): Page<EventJpaEntity>
 
-    @Query(
-        """
-            SELECT e
-            FROM EventJpaEntity e
-            WHERE e.expiredAt > :dateTime
-            ORDER BY e.createdAt DESC
-        """
-    )
-    fun findActiveEventsByPopular(dateTime: LocalDateTime, pageable: Pageable): Page<EventJpaEntity>
-
     fun findByExpiredAtLessThanEqualOrderByCreatedAtDesc(
         dateTime: LocalDateTime,
         pageable: Pageable

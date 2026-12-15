@@ -65,15 +65,15 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
         fun updateExistingContest() {
             val savedEntity = createAndSaveContest(title = "원본 제목")
             val contest = savedEntity.toDomain()
-            contest.updateStatus(ContestStatusType.WINNER_SELECTING)
+            contest.markWinnerSelected()
 
             val updated = contestRepository.save(contest)
             flushAndClear()
 
             assertThat(updated.id).isEqualTo(contest.id)
-            assertThat(updated.status).isEqualTo(ContestStatusType.WINNER_SELECTING)
+            assertThat(updated.status).isEqualTo(ContestStatusType.WINNER_SELECTED)
             val persisted = contestRepository.findById(contest.id)!!
-            assertThat(persisted.status).isEqualTo(ContestStatusType.WINNER_SELECTING)
+            assertThat(persisted.status).isEqualTo(ContestStatusType.WINNER_SELECTED)
             assertThat(persisted.title).isEqualTo("원본 제목")
         }
 
@@ -86,7 +86,7 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
             val originalCreatedAt = savedEntity.createdAt
             Thread.sleep(5)
             val contest = savedEntity.toDomain()
-            contest.updateStatus(ContestStatusType.WINNER_SELECTED)
+            contest.markWinnerSelected()
 
             val updated = contestRepository.save(contest)
             flushAndClear()
@@ -137,7 +137,7 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
         fun findByStatus() {
             val active1 = createAndSaveContest(title = "활성 콘테스트1", status = ContestStatusType.ACTIVE)
             val active2 = createAndSaveContest(title = "활성 콘테스트2", status = ContestStatusType.ACTIVE)
-            createAndSaveContest(title = "만료 콘테스트", status = ContestStatusType.EXPIRED)
+            createAndSaveContest(title = "수상자 선정 콘테스트", status = ContestStatusType.WINNER_SELECTED)
 
             val activeContests = contestRepository.findByStatus(ContestStatusType.ACTIVE)
 
@@ -150,9 +150,9 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
         fun findByStatusEmpty() {
             createAndSaveContest(title = "활성 콘테스트", status = ContestStatusType.ACTIVE)
 
-            val expiredContests = contestRepository.findByStatus(ContestStatusType.EXPIRED)
+            val selectedContests = contestRepository.findByStatus(ContestStatusType.WINNER_SELECTED)
 
-            assertThat(expiredContests).isEmpty()
+            assertThat(selectedContests).isEmpty()
         }
     }
 
@@ -170,7 +170,11 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
                 expiredAt = now.plusDays(7)
             )
             createAndSaveContest(title = "활성 만료됨", status = ContestStatusType.ACTIVE, expiredAt = now.minusDays(1))
-            createAndSaveContest(title = "만료 상태", status = ContestStatusType.EXPIRED, expiredAt = now.plusDays(7))
+            createAndSaveContest(
+                title = "수상자 선정 상태",
+                status = ContestStatusType.WINNER_SELECTED,
+                expiredAt = now.plusDays(7)
+            )
 
             val results = contestRepository.findByStatusAndExpiredAtAfter(ContestStatusType.ACTIVE, now)
 

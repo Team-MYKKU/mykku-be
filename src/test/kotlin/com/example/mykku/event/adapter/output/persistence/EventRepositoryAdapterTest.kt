@@ -77,7 +77,7 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
             val saved = eventRepository.save(createEvent())
             eventJpaRepository.flush()
             Thread.sleep(5)
-            saved.updateStatus(EventStatusType.WINNER_SELECTED)
+            saved.markWinnerSelected()
 
             val updated = eventRepository.save(saved)
             flushAndClear()
@@ -248,7 +248,7 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
             fun `수상자 선정 완료 이벤트만 조회`() {
                 val now = LocalDateTime.now()
                 val selected = eventRepository.save(createEventWithExpiredAt(now.minusDays(1)))
-                selected.updateStatus(EventStatusType.WINNER_SELECTED)
+                selected.markWinnerSelected()
                 eventRepository.save(selected)
                 eventRepository.save(createEventWithExpiredAt(now.minusDays(1)))
 
@@ -267,7 +267,7 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
             fun `당첨자 선정 대기 이벤트만 조회`() {
                 val now = LocalDateTime.now()
                 val selected = eventRepository.save(createEventWithExpiredAt(now.minusDays(1)))
-                selected.updateStatus(EventStatusType.WINNER_SELECTED)
+                selected.markWinnerSelected()
                 eventRepository.save(selected)
                 val pending = eventRepository.save(createEventWithExpiredAt(now.minusDays(1)))
                 eventRepository.save(createEventWithExpiredAt(now.plusDays(7)))

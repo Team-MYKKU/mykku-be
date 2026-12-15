@@ -34,8 +34,8 @@ data class ContestListResult(
     val status: ContestStatusType,
     val thumbnailUrl: String,
     val tags: List<String>,
-    val winnerStatus: ContestWinnerStatus = ContestWinnerStatus.PENDING,
-    val winnerRank: Int? = null
+    val winnerStatus: ContestWinnerStatus,
+    val winnerRank: Int?
 )
 
 data class PagedContestsResult(

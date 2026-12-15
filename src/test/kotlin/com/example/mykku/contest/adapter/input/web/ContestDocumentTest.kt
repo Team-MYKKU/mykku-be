@@ -6,6 +6,7 @@ import com.example.mykku.contest.application.dto.ContestImageResult
 import com.example.mykku.contest.application.dto.ContestListResult
 import com.example.mykku.contest.application.dto.PagedContestsResult
 import com.example.mykku.contest.domain.vo.ContestStatusType
+import com.example.mykku.contest.domain.vo.ContestWinnerStatus
 import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.RestDocumentationResponse
 import com.example.mykku.contest.exception.ContestErrorCode
@@ -66,7 +67,9 @@ class ContestDocumentTest : BaseDocumentTest() {
                     expiredAt = LocalDateTime.of(2026, 11, 30, 23, 59, 59),
                     status = ContestStatusType.ACTIVE,
                     thumbnailUrl = "https://example.com/thumbnail1.jpg",
-                    tags = listOf("디자인", "개발")
+                    tags = listOf("디자인", "개발"),
+                    winnerStatus = ContestWinnerStatus.PENDING,
+                    winnerRank = null
                 ),
                 ContestListResult(
                     id = 2L,
@@ -77,7 +80,9 @@ class ContestDocumentTest : BaseDocumentTest() {
                     expiredAt = LocalDateTime.of(2026, 10, 31, 23, 59, 59),
                     status = ContestStatusType.ACTIVE,
                     thumbnailUrl = "https://example.com/thumbnail2.jpg",
-                    tags = listOf("기획")
+                    tags = listOf("기획"),
+                    winnerStatus = ContestWinnerStatus.PENDING,
+                    winnerRank = null
                 )
             )
 
@@ -191,7 +196,7 @@ class ContestDocumentTest : BaseDocumentTest() {
                 createdAt = LocalDateTime.of(2026, 8, 25, 10, 0, 0)
             )
 
-            `when`(getContestUseCase.execute(any(), any())).thenReturn(result)
+            `when`(getContestUseCase.execute(any())).thenReturn(result)
 
             val documentFilter = document("contest/detail", 200)
                 .request(request().applyConfig(apiConfig))
@@ -256,7 +261,7 @@ class ContestDocumentTest : BaseDocumentTest() {
         @Test
         fun `존재하지 않는 공모전`() {
             val contestId = 999L
-            `when`(getContestUseCase.execute(any(), any()))
+            `when`(getContestUseCase.execute(any()))
                 .thenThrow(ContestException(ContestErrorCode.CONTEST_NOT_FOUND))
 
             val documentFilter = document("contest/detail", "CONTEST_NOT_FOUND")

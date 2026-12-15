@@ -13,7 +13,6 @@ import com.example.mykku.contest.domain.entity.ContestParticipation
 import com.example.mykku.contest.domain.entity.ContestWinner
 import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.domain.vo.ContestParticipationId
-import com.example.mykku.contest.domain.vo.ContestStatusType
 import com.example.mykku.contest.exception.ContestException
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.vo.FeedId
@@ -43,7 +42,7 @@ class SetContestWinnersUseCaseImpl(
         val participationsMap = fetchAndValidateParticipations(contestId, command.winners)
 
         val savedWinners = replaceWinners(contestId, command.winners)
-        contest.updateStatus(ContestStatusType.WINNER_SELECTED)
+        contest.markWinnerSelected()
         contestRepository.save(contest)
 
         return buildResult(contest, savedWinners, participationsMap)

@@ -65,48 +65,29 @@ class ContestTest {
     }
 
     @Nested
-    @DisplayName("updateStatus 메서드")
-    inner class UpdateStatus {
+    @DisplayName("markWinnerSelected 메서드")
+    inner class MarkWinnerSelected {
 
         @Test
-        @DisplayName("콘테스트 상태를 EXPIRED로 변경할 수 있다")
-        fun `상태 변경 - EXPIRED`() {
+        @DisplayName("ACTIVE로 생성한 콘테스트를 WINNER_SELECTED로 바꾼다")
+        fun `수상자 선정 - ACTIVE에서 WINNER_SELECTED`() {
             val contest = createContest()
+            assertThat(contest.status).isEqualTo(ContestStatusType.ACTIVE)
 
-            contest.updateStatus(ContestStatusType.EXPIRED)
-
-            assertThat(contest.status).isEqualTo(ContestStatusType.EXPIRED)
-        }
-
-        @Test
-        @DisplayName("콘테스트 상태를 WINNER_SELECTING으로 변경할 수 있다")
-        fun `상태 변경 - WINNER_SELECTING`() {
-            val contest = createContest()
-
-            contest.updateStatus(ContestStatusType.WINNER_SELECTING)
-
-            assertThat(contest.status).isEqualTo(ContestStatusType.WINNER_SELECTING)
-        }
-
-        @Test
-        @DisplayName("콘테스트 상태를 WINNER_SELECTED로 변경할 수 있다")
-        fun `상태 변경 - WINNER_SELECTED`() {
-            val contest = createContest()
-
-            contest.updateStatus(ContestStatusType.WINNER_SELECTED)
+            contest.markWinnerSelected()
 
             assertThat(contest.status).isEqualTo(ContestStatusType.WINNER_SELECTED)
         }
 
         @Test
-        @DisplayName("EXPIRED 상태에서 ACTIVE로 다시 변경할 수 있다")
-        fun `상태 변경 - ACTIVE 복원`() {
+        @DisplayName("이미 WINNER_SELECTED여도 다시 불러도 WINNER_SELECTED다")
+        fun `수상자 선정 - 다시 불러도 WINNER_SELECTED`() {
             val contest = createContest()
-            contest.updateStatus(ContestStatusType.EXPIRED)
+            contest.markWinnerSelected()
 
-            contest.updateStatus(ContestStatusType.ACTIVE)
+            contest.markWinnerSelected()
 
-            assertThat(contest.status).isEqualTo(ContestStatusType.ACTIVE)
+            assertThat(contest.status).isEqualTo(ContestStatusType.WINNER_SELECTED)
         }
     }
 
@@ -129,14 +110,14 @@ class ContestTest {
                 startedAt = startedAt,
                 expiredAt = expiredAt,
                 thumbnailUrl = "https://example.com/thumbnail.jpg",
-                status = ContestStatusType.EXPIRED,
+                status = ContestStatusType.WINNER_SELECTED,
                 createdAt = now,
                 updatedAt = now
             )
 
             assertThat(contest.id.value).isEqualTo(1L)
             assertThat(contest.title).isEqualTo("복원된 콘테스트")
-            assertThat(contest.status).isEqualTo(ContestStatusType.EXPIRED)
+            assertThat(contest.status).isEqualTo(ContestStatusType.WINNER_SELECTED)
         }
 
         @Test
@@ -193,7 +174,7 @@ class ContestTest {
         @DisplayName("수상자 선정 후에도 부제목은 수정할 수 있다")
         fun `콘테스트 수정 - 수상자 선정 후 부제목 변경`() {
             val contest = createContest()
-            contest.updateStatus(ContestStatusType.WINNER_SELECTED)
+            contest.markWinnerSelected()
 
             contest.update(contentOf(contest, "선정 후 부제"), null, false)
 
@@ -264,7 +245,7 @@ class ContestTest {
         fun `상태 계산 - 수상자 선정 완료`() {
             val now = LocalDateTime.now()
             val contest = createContest(expiredAt = now.minusDays(1))
-            contest.updateStatus(ContestStatusType.WINNER_SELECTED)
+            contest.markWinnerSelected()
 
             assertThat(contest.resolveStatus(now)).isEqualTo(ContestStatusType.WINNER_SELECTED)
         }

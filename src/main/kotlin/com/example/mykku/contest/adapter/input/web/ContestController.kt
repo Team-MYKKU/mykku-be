@@ -50,7 +50,7 @@ class ContestController(
         @PathVariable contestId: Long,
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<ContestDetailResponse>> {
-        val result = getContestUseCase.execute(contestId, member.id.value)
+        val result = getContestUseCase.execute(contestId)
         return ResponseEntity.ok(
             ApiResponse(
                 message = "공모전 상세 정보를 성공적으로 조회했습니다.",

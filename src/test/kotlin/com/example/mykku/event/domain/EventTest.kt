@@ -79,48 +79,29 @@ class EventTest {
     }
 
     @Nested
-    @DisplayName("updateStatus 메서드")
-    inner class UpdateStatus {
+    @DisplayName("markWinnerSelected 메서드")
+    inner class MarkWinnerSelected {
 
         @Test
-        @DisplayName("이벤트 상태를 EXPIRED로 변경할 수 있다")
-        fun `상태 변경 - EXPIRED`() {
+        @DisplayName("ACTIVE로 생성한 이벤트를 WINNER_SELECTED로 바꾼다")
+        fun `수상자 선정 - ACTIVE에서 WINNER_SELECTED`() {
             val event = createEvent()
+            assertThat(event.status).isEqualTo(EventStatusType.ACTIVE)
 
-            event.updateStatus(EventStatusType.EXPIRED)
-
-            assertThat(event.status).isEqualTo(EventStatusType.EXPIRED)
-        }
-
-        @Test
-        @DisplayName("이벤트 상태를 WINNER_SELECTING으로 변경할 수 있다")
-        fun `상태 변경 - WINNER_SELECTING`() {
-            val event = createEvent()
-
-            event.updateStatus(EventStatusType.WINNER_SELECTING)
-
-            assertThat(event.status).isEqualTo(EventStatusType.WINNER_SELECTING)
-        }
-
-        @Test
-        @DisplayName("이벤트 상태를 WINNER_SELECTED로 변경할 수 있다")
-        fun `상태 변경 - WINNER_SELECTED`() {
-            val event = createEvent()
-
-            event.updateStatus(EventStatusType.WINNER_SELECTED)
+            event.markWinnerSelected()
 
             assertThat(event.status).isEqualTo(EventStatusType.WINNER_SELECTED)
         }
 
         @Test
-        @DisplayName("EXPIRED 상태에서 ACTIVE로 다시 변경할 수 있다")
-        fun `상태 변경 - ACTIVE 복원`() {
+        @DisplayName("이미 WINNER_SELECTED여도 다시 불러도 WINNER_SELECTED다")
+        fun `수상자 선정 - 다시 불러도 WINNER_SELECTED`() {
             val event = createEvent()
-            event.updateStatus(EventStatusType.EXPIRED)
+            event.markWinnerSelected()
 
-            event.updateStatus(EventStatusType.ACTIVE)
+            event.markWinnerSelected()
 
-            assertThat(event.status).isEqualTo(EventStatusType.ACTIVE)
+            assertThat(event.status).isEqualTo(EventStatusType.WINNER_SELECTED)
         }
     }
 
@@ -145,14 +126,14 @@ class EventTest {
                 thumbnailUrl = "https://example.com/thumbnail.jpg",
                 type = EventType.GENERAL,
                 googleFormUrl = null,
-                status = EventStatusType.EXPIRED,
+                status = EventStatusType.WINNER_SELECTED,
                 createdAt = now,
                 updatedAt = now
             )
 
             assertThat(event.id.value).isEqualTo(1L)
             assertThat(event.title).isEqualTo("복원된 이벤트")
-            assertThat(event.status).isEqualTo(EventStatusType.EXPIRED)
+            assertThat(event.status).isEqualTo(EventStatusType.WINNER_SELECTED)
         }
 
         @Test
@@ -265,7 +246,7 @@ class EventTest {
         fun `상태 계산 - 당첨자 선정 완료`() {
             val now = LocalDateTime.now()
             val event = createEvent(expiredAt = now.minusDays(1))
-            event.updateStatus(EventStatusType.WINNER_SELECTED)
+            event.markWinnerSelected()
 
             assertThat(event.resolveStatus(now)).isEqualTo(EventStatusType.WINNER_SELECTED)
         }
@@ -538,7 +519,7 @@ class EventTest {
         @DisplayName("저장 status가 ACTIVE든 WINNER_SELECTED든 진행 상태는 기간과 시각으로만 정한다")
         fun `진행 상태 - 저장 status와 무관`() {
             val selected = eventBetween("2026-12-01T10:00", "2026-12-07T18:00")
-            selected.updateStatus(EventStatusType.WINNER_SELECTED)
+            selected.markWinnerSelected()
 
             assertThat(selected.phaseAt(at("2026-12-03T10:00"))).isEqualTo(EventPhase.IN_PROGRESS)
         }
@@ -653,7 +634,7 @@ class EventTest {
         @DisplayName("저장 status가 WINNER_SELECTED여도 종료 판정은 종료 시각으로만 한다")
         fun `종료 검사 - 저장 status와 무관`() {
             val selected = eventBetween("2026-12-01T10:00", "2026-12-07T18:00")
-            selected.updateStatus(EventStatusType.WINNER_SELECTED)
+            selected.markWinnerSelected()
 
             val exception = assertThrows<EventException> { selected.requireExpired(at("2026-12-05T00:00")) }
 
