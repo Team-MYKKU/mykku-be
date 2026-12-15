@@ -1,5 +1,6 @@
 package com.example.mykku.feed.domain.entity
 
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.common.time.DomainClock
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.domain.vo.FeedImageId
@@ -61,4 +62,6 @@ class FeedImage private constructor(
             }
         }
     }
+
+    fun requireId(): FeedImageId = requirePersistedId(id, "FeedImage")
 }

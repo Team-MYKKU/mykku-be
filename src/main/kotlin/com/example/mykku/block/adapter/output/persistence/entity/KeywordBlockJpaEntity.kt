@@ -3,6 +3,7 @@ package com.example.mykku.block.adapter.output.persistence.entity
 import com.example.mykku.block.domain.entity.KeywordBlock
 import com.example.mykku.block.domain.vo.KeywordBlockId
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
@@ -35,7 +36,7 @@ class KeywordBlockJpaEntity(
 
     fun toDomain(): KeywordBlock {
         return KeywordBlock.reconstitute(
-            id = KeywordBlockId.of(id!!),
+            id = KeywordBlockId.of(requirePersistedId(id, "KeywordBlockJpaEntity")),
             memberId = member.id,
             keyword = keyword,
             createdAt = createdAt,

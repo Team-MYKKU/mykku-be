@@ -152,6 +152,7 @@ class ExceptionHandlerStructureTest : BaseControllerTest() {
             ImageExceptionHandler HIGHEST applies=all (ImageException) ErrorResponse
             LikeExceptionHandler HIGHEST applies=all (LikeException) ErrorResponse
             MemberExceptionHandler HIGHEST applies=all (MemberException) ErrorResponse
+            NoticeExceptionHandler HIGHEST applies=all (NoticeException) ErrorResponse
             NotificationExceptionHandler HIGHEST applies=all (NotificationException) ErrorResponse
             PreferenceExceptionHandler HIGHEST applies=all (PreferenceException) ErrorResponse
             ReportExceptionHandler HIGHEST applies=all (ReportException) ErrorResponse

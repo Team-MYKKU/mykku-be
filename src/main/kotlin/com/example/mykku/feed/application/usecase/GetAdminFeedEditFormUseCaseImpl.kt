@@ -30,7 +30,7 @@ class GetAdminFeedEditFormUseCaseImpl(
         val feed = feedRepository.findById(FeedId.of(query.feedId))
             ?.takeIf { it.boardId == query.boardId }
             ?: throw FeedException.feedNotFound()
-        val feedId = feed.id!!
+        val feedId = feed.requireId()
         return AdminFeedEditResult(
             id = feedId.value,
             board = AdminFeedEditBoard(board.id.value, board.title),
@@ -38,7 +38,7 @@ class GetAdminFeedEditFormUseCaseImpl(
             content = feed.content,
             tags = feedTagRepository.findByFeedId(feedId).map { it.title },
             images = feedImageRepository.findByFeedId(feedId).sortedBy { it.id?.value }
-                .map { AdminFeedImageResult(it.id!!.value, it.url) },
+                .map { AdminFeedImageResult(it.requireId().value, it.url) },
             authorPk = feed.memberId
         )
     }

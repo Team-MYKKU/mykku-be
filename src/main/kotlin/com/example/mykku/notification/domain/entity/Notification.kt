@@ -1,5 +1,6 @@
 package com.example.mykku.notification.domain.entity
 
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.exception.CommonException
 import com.example.mykku.common.time.DomainClock
@@ -87,4 +88,6 @@ class Notification private constructor(
             )
         }
     }
+
+    fun requireId(): NotificationId = requirePersistedId(id, "Notification")
 }
