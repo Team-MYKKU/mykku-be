@@ -1,6 +1,7 @@
 package com.example.mykku.fannote.adapter.output.persistence.entity
 
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.fannote.domain.entity.FanNote
 import com.example.mykku.fannote.domain.vo.FanNoteId
 import jakarta.persistence.Column
@@ -36,7 +37,7 @@ class FanNoteJpaEntity(
 
     fun toDomain(): FanNote {
         return FanNote.reconstitute(
-            id = FanNoteId.of(id!!),
+            id = FanNoteId.of(requirePersistedId(id, "FanNoteJpaEntity")),
             title = title,
             subtitle = subtitle,
             content = content,

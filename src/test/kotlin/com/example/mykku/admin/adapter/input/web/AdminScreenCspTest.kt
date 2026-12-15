@@ -5,7 +5,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
-@DisplayName("어드민 화면 26개의 CSP meta·nonce와 프레임 차단")
+@DisplayName("어드민 화면 29개의 CSP meta·nonce와 프레임 차단")
 class AdminScreenCspTest : BaseAdminScreenTest() {
 
     private lateinit var sessionId: String
@@ -16,18 +16,18 @@ class AdminScreenCspTest : BaseAdminScreenTest() {
     }
 
     @Test
-    @DisplayName("템플릿 디렉터리의 어드민 화면은 layout 프래그먼트를 빼고 26개이고, 화면마다 서로 다른 요청 경로가 정해져 있다")
-    fun `화면 목록 - 템플릿 26개와 요청 경로`() {
+    @DisplayName("템플릿 디렉터리의 어드민 화면은 layout 프래그먼트를 빼고 29개이고, 화면마다 서로 다른 요청 경로가 정해져 있다")
+    fun `화면 목록 - 템플릿 29개와 요청 경로`() {
         assertThat(screenSources().keys).hasSize(SCREEN_COUNT).containsExactlyInAnyOrderElementsOf(SCREEN_PATHS.keys)
         assertThat(SCREEN_PATHS.values.toSet()).hasSize(SCREEN_COUNT)
     }
 
     @Test
     @DisplayName(
-        "26화면 모두 CSP meta가 정확히 1건(정책 전문 같음, 모든 script·style·link보다 앞)이고, " +
+        "29화면 모두 CSP meta가 정확히 1건(정책 전문 같음, 모든 script·style·link보다 앞)이고, " +
             "템플릿의 인라인 script가 모두 그려져 그 meta nonce를 단다 (SEC-16)"
     )
-    fun `CSP - 26화면 meta nonce 1건과 인라인 script nonce 일치`() {
+    fun `CSP - 29화면 meta nonce 1건과 인라인 script nonce 일치`() {
         val sources = screenSources()
         renderedScreens().forEach { (name, html) ->
             val nonces = AdminCspNonces.metaNonces(html)
@@ -42,7 +42,7 @@ class AdminScreenCspTest : BaseAdminScreenTest() {
     }
 
     @Test
-    @DisplayName("26화면 모두 같은 화면을 두 번 열면 CSP meta nonce가 서로 다르다 (SEC-16)")
+    @DisplayName("29화면 모두 같은 화면을 두 번 열면 CSP meta nonce가 서로 다르다 (SEC-16)")
     fun `CSP - 요청마다 nonce가 다르다`() {
         seedScreenPaths().forEach { (name, path) ->
             val first = AdminCspNonces.metaNonce(renderScreen(sessionId, path))
@@ -52,7 +52,7 @@ class AdminScreenCspTest : BaseAdminScreenTest() {
     }
 
     @Test
-    @DisplayName("26화면 모두 렌더링한 HTML 태그에 인라인 이벤트 핸들러(on*=) 속성이 없다 (SEC-16)")
+    @DisplayName("29화면 모두 렌더링한 HTML 태그에 인라인 이벤트 핸들러(on*=) 속성이 없다 (SEC-16)")
     fun `CSP - 인라인 이벤트 핸들러 속성 0건`() {
         renderedScreens().forEach { (name, html) ->
             val markup = SCRIPT_OR_STYLE_BLOCK.replace(html, "$1")
@@ -63,7 +63,7 @@ class AdminScreenCspTest : BaseAdminScreenTest() {
 
     @Test
     @DisplayName(
-        "26화면 모두 head에 admin-frame-guard style과 바로 뒤 프레임 차단 스크립트가 있고, 그 스크립트(공백을 접은 전문)는 " +
+        "29화면 모두 head에 admin-frame-guard style과 바로 뒤 프레임 차단 스크립트가 있고, 그 스크립트(공백을 접은 전문)는 " +
             "pagehide(persisted) 때 화면을 숨기고 back_forward로 연 화면은 guard를 지우지 않은 채 다시 불러온다 (SEC-25(2))"
     )
     fun `프레임 차단 - guard style과 head 스크립트`() {

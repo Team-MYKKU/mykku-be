@@ -13,6 +13,7 @@ import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.image.exception.ImageErrorCode
 import com.example.mykku.like.exception.LikeErrorCode
 import com.example.mykku.member.exception.MemberErrorCode
+import com.example.mykku.notice.exception.NoticeErrorCode
 import com.example.mykku.notification.exception.NotificationErrorCode
 import com.example.mykku.preference.exception.PreferenceErrorCode
 import com.example.mykku.report.exception.ReportErrorCode
@@ -35,6 +36,7 @@ object ErrorCodeRegistry {
         "image" to ImageErrorCode.entries,
         "like" to LikeErrorCode.entries,
         "member" to MemberErrorCode.entries,
+        "notice" to NoticeErrorCode.entries,
         "notification" to NotificationErrorCode.entries,
         "preference" to PreferenceErrorCode.entries,
         "report" to ReportErrorCode.entries,

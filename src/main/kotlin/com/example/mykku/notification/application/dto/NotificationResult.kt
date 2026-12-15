@@ -19,7 +19,7 @@ data class NotificationResult(
     companion object {
         fun from(notification: Notification, senderNickname: String?, senderProfileImage: String?): NotificationResult {
             return NotificationResult(
-                id = notification.id!!.value,
+                id = notification.requireId().value,
                 type = notification.type,
                 senderId = notification.senderId,
                 senderNickname = senderNickname,

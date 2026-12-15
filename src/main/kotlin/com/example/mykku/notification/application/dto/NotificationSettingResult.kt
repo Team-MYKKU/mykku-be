@@ -11,7 +11,7 @@ data class NotificationSettingResult(
     companion object {
         fun from(setting: NotificationSetting): NotificationSettingResult {
             return NotificationSettingResult(
-                id = setting.id!!.value,
+                id = setting.requireId().value,
                 notificationType = setting.notificationType,
                 isEnabled = setting.isEnabled
             )

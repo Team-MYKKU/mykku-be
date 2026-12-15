@@ -1,5 +1,6 @@
 package com.example.mykku.feed.domain.entity
 
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.common.time.DomainClock
 import com.example.mykku.feed.domain.vo.FeedCommentId
 import com.example.mykku.feed.domain.vo.FeedId
@@ -83,4 +84,6 @@ class FeedComment private constructor(
     }
 
     fun isOwnedBy(memberId: Long): Boolean = this.memberId == memberId
+
+    fun requireId(): FeedCommentId = requirePersistedId(id, "FeedComment")
 }

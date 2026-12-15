@@ -1,5 +1,6 @@
 package com.example.mykku.feed.adapter.output.persistence.entity
 
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
 import com.example.mykku.feed.domain.entity.FeedTag
 import com.example.mykku.feed.exception.FeedException
@@ -51,9 +52,9 @@ class FeedTagJpaEntity(
     }
 
     fun toDomain(): FeedTag = FeedTag.reconstitute(
-        id = id!!,
+        id = requirePersistedId(id, "FeedTagJpaEntity"),
         title = title,
-        feedId = feed.id!!,
+        feedId = requirePersistedId(feed.id, "FeedJpaEntity"),
         createdAt = createdAt,
         updatedAt = updatedAt
     )

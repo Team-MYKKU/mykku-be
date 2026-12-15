@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import java.time.LocalDate
 
-@DisplayName("어드민 목록 9곳의 첫 페이지 '이전' 링크 (BUG-42)")
+@DisplayName("어드민 목록 10곳의 첫 페이지 '이전' 링크 (BUG-42)")
 class AdminListPreviousLinkTest : BaseAdminScreenTest() {
 
     @Autowired
@@ -33,8 +33,8 @@ class AdminListPreviousLinkTest : BaseAdminScreenTest() {
     }
 
     @Test
-    @DisplayName("'이전' 페이지 링크가 있는 어드민 화면 템플릿은 이 클래스가 보는 목록 9곳뿐이다")
-    fun `목록 9곳 - 이전 링크가 있는 템플릿`() {
+    @DisplayName("'이전' 페이지 링크가 있는 어드민 화면 템플릿은 이 클래스가 보는 목록 10곳뿐이다")
+    fun `목록 10곳 - 이전 링크가 있는 템플릿`() {
         val lists = screenSources().filterValues { SOURCE_PREVIOUS_LINK.containsMatchIn(it) }.keys
 
         assertThat(lists).containsExactlyInAnyOrderElementsOf(PAGED_LISTS)
@@ -130,6 +130,15 @@ class AdminListPreviousLinkTest : BaseAdminScreenTest() {
         assertPreviousLinks("/admin/fannote", "/admin/fannote?page=0")
     }
 
+    @Test
+    @DisplayName("공지사항 목록 - 첫 페이지 '이전'은 href 없이 aria-disabled이고 둘째 페이지 '이전'은 page=0으로 간다")
+    fun `공지사항 목록`() {
+        saveNotice("첫 공지")
+        saveNotice("둘째 공지")
+
+        assertPreviousLinks("/admin/notice", "/admin/notice?page=0&amp;size=1")
+    }
+
     private fun participate(contest: ContestJpaEntity, board: BoardJpaEntity, member: MemberJpaEntity) {
         val feed = saveFeed(board, member, "${member.memberId} 참여작")
         val participation = ContestParticipationJpaEntity(member = member, contest = contest, feed = feed)
@@ -169,7 +178,8 @@ class AdminListPreviousLinkTest : BaseAdminScreenTest() {
             "admin/member/list",
             "admin/report/list",
             "admin/board/feeds",
-            "admin/fannote/list"
+            "admin/fannote/list",
+            "admin/notice/list"
         )
         private val SOURCE_PREVIOUS_LINK = Regex("class=\"page-link\"[^>]*>\\s*이전\\s*</a>")
         private val PREVIOUS_ITEM =

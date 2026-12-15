@@ -12,7 +12,7 @@ data class FcmTokenResult(
     companion object {
         fun from(fcmToken: FcmToken): FcmTokenResult {
             return FcmTokenResult(
-                id = fcmToken.id!!.value,
+                id = fcmToken.requireId().value,
                 deviceId = fcmToken.deviceId,
                 deviceType = fcmToken.deviceType,
                 createdAt = fcmToken.createdAt
