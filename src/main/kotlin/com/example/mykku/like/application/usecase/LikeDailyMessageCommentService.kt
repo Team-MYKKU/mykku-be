@@ -3,6 +3,7 @@ package com.example.mykku.like.application.usecase
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
 import com.example.mykku.dailymessage.domain.vo.DailyMessageCommentId
 import com.example.mykku.dailymessage.exception.DailyMessageException
@@ -38,7 +39,7 @@ class LikeDailyMessageCommentService(
         activityEventPublisher.publish(ActivityEvent(command.memberId, ActivityType.LIKE_PRESS))
 
         return LikeDailyMessageCommentResult(
-            id = saved.id!!.value,
+            id = saved.requireId().value,
             memberId = saved.memberId,
             dailyMessageCommentId = saved.dailyMessageCommentId
         )

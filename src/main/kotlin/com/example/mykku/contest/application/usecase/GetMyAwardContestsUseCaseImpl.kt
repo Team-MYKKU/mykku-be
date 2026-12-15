@@ -36,7 +36,7 @@ class GetMyAwardContestsUseCaseImpl(
 
         val feedIds = participationsMap.values.map { FeedId(it.feedId) }
         val feedsMap = feedRepository.findAllByIds(feedIds)
-            .associateBy { it.id!!.value }
+            .associateBy { it.requireId().value }
 
         val thumbnailUrls = feedImageRepository.findThumbnailUrlsByFeedIds(feedIds)
 

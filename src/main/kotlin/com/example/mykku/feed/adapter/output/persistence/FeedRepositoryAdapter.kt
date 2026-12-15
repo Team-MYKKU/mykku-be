@@ -38,7 +38,7 @@ class FeedRepositoryAdapter(
     }
 
     override fun update(feed: Feed): Feed {
-        val existing = feedJpaRepository.findById(feed.id!!.value)
+        val existing = feedJpaRepository.findById(feed.requireId().value)
             .orElseThrow { FeedException.feedNotFound() }
         existing.title = feed.title
         existing.content = feed.content
@@ -98,7 +98,7 @@ class FeedRepositoryAdapter(
     }
 
     override fun delete(feed: Feed) {
-        val jpaEntity = feedJpaRepository.findById(feed.id!!.value)
+        val jpaEntity = feedJpaRepository.findById(feed.requireId().value)
             .orElseThrow { FeedException.feedNotFound() }
         feedJpaRepository.delete(jpaEntity)
     }

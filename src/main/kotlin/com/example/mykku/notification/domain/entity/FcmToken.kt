@@ -1,5 +1,6 @@
 package com.example.mykku.notification.domain.entity
 
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.common.time.DomainClock
 import com.example.mykku.notification.domain.vo.FcmTokenId
 import java.time.LocalDateTime
@@ -59,4 +60,6 @@ class FcmToken private constructor(
             )
         }
     }
+
+    fun requireId(): FcmTokenId = requirePersistedId(id, "FcmToken")
 }

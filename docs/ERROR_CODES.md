@@ -39,6 +39,7 @@
 | IM | Image | 이미지 에러 |
 | LK | Like | 좋아요 에러 |
 | MB | Member | 회원 에러 |
+| NT | Notice | 공지사항 에러 |
 | NF | Notification | 알림 에러 |
 | PR | Preference | 취향 에러 |
 | RL | Role | 칭호 에러 |
@@ -286,6 +287,12 @@ AD101(공식 계정 글 작성·수정)과 AD202(관리자 인증 없음) 외의
 | MB201 | PROFILE_NOT_COMPLETED | 403 | 아이디와 닉네임을 설정한 후에 이용할 수 있습니다 |
 | MB301 | NICKNAME_ALREADY_EXISTS | 409 | 이미 사용 중인 닉네임입니다 |
 | MB302 | MEMBER_ID_ALREADY_EXISTS | 409 | 이미 사용 중인 아이디입니다 |
+
+## Notice (NT)
+
+| 코드 | 이름 | HTTP 상태 | 메시지 |
+|------|------|-----------|--------|
+| NT001 | NOTICE_NOT_FOUND | 404 | 공지사항을 찾을 수 없습니다 (지금은 어드민 공지사항 API와 수정 화면만 반환한다. 앱 공지 API는 후속 PR) |
 
 ## Notification (NF)
 
