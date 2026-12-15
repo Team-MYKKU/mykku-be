@@ -29,8 +29,7 @@ class UpdateAcceptanceSpeechUseCaseImpl(
         }
 
         winner.updateAcceptanceSpeech(command.acceptanceSpeech)
-        val updatedWinner = contestWinnerRepository.save(winner)
-
+        val updatedWinner = contestWinnerRepository.updateAcceptanceSpeech(winner.id, winner.acceptanceSpeech)
         return UpdateAcceptanceSpeechResult(
             winnerId = updatedWinner.id.value,
             acceptanceSpeech = updatedWinner.acceptanceSpeech

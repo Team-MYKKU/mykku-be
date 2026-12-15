@@ -8,7 +8,8 @@ import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 
 interface ContestWinnerRepository {
-    fun save(winner: ContestWinner): ContestWinner
+    /** 관리 중인 수상 행의 소감을 바꾼다. 같은 소감이어도 updated_at을 바꿔 UPDATE가 나간다. */
+    fun updateAcceptanceSpeech(id: ContestWinnerId, speech: String): ContestWinner
     fun saveAll(winners: List<ContestWinner>): List<ContestWinner>
     fun findById(id: ContestWinnerId): ContestWinner?
     fun findByContestId(contestId: ContestId): List<ContestWinner>

@@ -119,71 +119,38 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("save 메서드")
-    inner class SaveTest {
+    @DisplayName("updateAcceptanceSpeech 메서드")
+    inner class UpdateAcceptanceSpeechTest {
 
         @Test
-        @DisplayName("콘테스트 우승자를 저장할 수 있다")
-        fun saveContestWinner() {
+        @DisplayName("수상 행의 소감만 바꾸고 순위·설명·콘테스트·참여는 그대로 돌려준다")
+        fun updateAcceptanceSpeech() {
             val member = createAndSaveMember()
             val contest = createAndSaveContest()
-            val feed = createAndSaveFeed(member = member)
-            val participation = createAndSaveParticipation(contest, member, feed)
+            val participation = createAndSaveParticipation(contest, member, createAndSaveFeed(member = member))
+            val winner = createAndSaveWinner(contest, participation, winnerRank = 2, description = "2등 상품")
+            flushAndClear()
 
-            val winner = ContestWinner.create(
-                winnerRank = 1,
-                awardTitle = "최우수상",
-                description = "1등 상품",
-                contestId = ContestId(contest.id!!),
-                participationId = ContestParticipationId(participation.id!!)
-            )
+            val updated = contestWinnerRepository.updateAcceptanceSpeech(ContestWinnerId(winner.id!!), "감사합니다")
+            flushAndClear()
 
-            val saved = contestWinnerRepository.save(winner)
-
-            assertThat(saved.id.value).isGreaterThan(0)
-            assertThat(saved.winnerRank).isEqualTo(1)
-            assertThat(saved.awardTitle).isEqualTo("최우수상")
-            assertThat(saved.description).isEqualTo("1등 상품")
-            assertThat(saved.contestId.value).isEqualTo(contest.id)
-            assertThat(saved.participationId.value).isEqualTo(participation.id)
+            assertThat(updated.acceptanceSpeech).isEqualTo("감사합니다")
+            assertThat(updated.winnerRank).isEqualTo(2)
+            assertThat(updated.description).isEqualTo("2등 상품")
+            assertThat(updated.contestId.value).isEqualTo(contest.id)
+            assertThat(updated.participationId.value).isEqualTo(participation.id)
+            assertThat(contestWinnerRepository.findById(ContestWinnerId(winner.id!!))!!.acceptanceSpeech)
+                .isEqualTo("감사합니다")
         }
 
         @Test
-        @DisplayName("존재하지 않는 콘테스트에 우승자 저장시 예외가 발생한다")
-        fun saveWinnerWithInvalidContest() {
-            val member = createAndSaveMember()
-            val contest = createAndSaveContest()
-            val feed = createAndSaveFeed(member = member)
-            val participation = createAndSaveParticipation(contest, member, feed)
-            val winner = ContestWinner.create(
-                winnerRank = 1,
-                awardTitle = "최우수상",
-                description = "1등 상품",
-                contestId = ContestId(999999L),
-                participationId = ContestParticipationId(participation.id!!)
-            )
+        @DisplayName("존재하지 않는 수상 id면 수상자 없음 예외가 발생한다")
+        fun updateAcceptanceSpeechWithInvalidWinner() {
+            val exception = assertThrows<ContestException> {
+                contestWinnerRepository.updateAcceptanceSpeech(ContestWinnerId(999999L), "감사합니다")
+            }
 
-            val exception = assertThrows<ContestException> { contestWinnerRepository.save(winner) }
-
-            assertThat(exception.errorCode).isEqualTo(ContestErrorCode.CONTEST_NOT_FOUND)
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 참여에 우승자 저장시 예외가 발생한다")
-        fun saveWinnerWithInvalidParticipation() {
-            val contest = createAndSaveContest()
-
-            val winner = ContestWinner.create(
-                winnerRank = 1,
-                awardTitle = "최우수상",
-                description = "1등 상품",
-                contestId = ContestId(contest.id!!),
-                participationId = ContestParticipationId(999999L)
-            )
-
-            val exception = assertThrows<ContestException> { contestWinnerRepository.save(winner) }
-
-            assertThat(exception.errorCode).isEqualTo(ContestErrorCode.PARTICIPATION_NOT_FOUND)
+            assertThat(exception.errorCode).isEqualTo(ContestErrorCode.CONTEST_WINNER_NOT_FOUND)
         }
     }
 
