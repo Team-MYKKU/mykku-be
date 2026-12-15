@@ -1,5 +1,6 @@
 package com.example.mykku.report.domain.entity
 
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.report.domain.vo.ReportId
 import com.example.mykku.report.domain.vo.ReportReason
 import com.example.mykku.report.domain.vo.ReportStatus
@@ -104,4 +105,6 @@ class Report private constructor(
             }
         }
     }
+
+    fun requireId(): ReportId = requirePersistedId(id, "Report")
 }

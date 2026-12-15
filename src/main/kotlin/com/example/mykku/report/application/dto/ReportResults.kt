@@ -32,7 +32,7 @@ data class ReportResult(
             targetNickname: String? = null
         ): ReportResult {
             return ReportResult(
-                id = report.id!!.value,
+                id = report.requireId().value,
                 reporterMemberId = reporterMemberId,
                 targetType = report.targetType.name,
                 targetTypeDescription = report.targetType.description,

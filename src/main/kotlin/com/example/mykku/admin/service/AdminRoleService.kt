@@ -1,6 +1,7 @@
 package com.example.mykku.admin.service
 
 import com.example.mykku.achievement.domain.TitleThreshold
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.common.util.AfterCommit
 import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
 import com.example.mykku.role.adapter.input.web.CreateRoleRequest
@@ -38,7 +39,11 @@ class AdminRoleService(
             description = request.description
         )
         val savedRole = roleJpaRepository.save(role)
-        return RoleResponse(id = savedRole.id!!, name = savedRole.name, description = savedRole.description)
+        return RoleResponse(
+            id = requirePersistedId(savedRole.id, "RoleJpaEntity"),
+            name = savedRole.name,
+            description = savedRole.description
+        )
     }
 
     @Transactional
@@ -51,7 +56,11 @@ class AdminRoleService(
         role.name = request.name
         role.description = request.description
         val savedRole = roleJpaRepository.save(role)
-        return RoleResponse(id = savedRole.id!!, name = savedRole.name, description = savedRole.description)
+        return RoleResponse(
+            id = requirePersistedId(savedRole.id, "RoleJpaEntity"),
+            name = savedRole.name,
+            description = savedRole.description
+        )
     }
 
     @Transactional

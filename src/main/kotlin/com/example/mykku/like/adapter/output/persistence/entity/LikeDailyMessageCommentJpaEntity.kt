@@ -1,6 +1,7 @@
 package com.example.mykku.like.adapter.output.persistence.entity
 
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageCommentJpaEntity
 import com.example.mykku.like.domain.entity.LikeDailyMessageCommentEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
@@ -31,9 +32,9 @@ class LikeDailyMessageCommentJpaEntity(
 
     fun toDomain(): LikeDailyMessageCommentEntity {
         return LikeDailyMessageCommentEntity.reconstitute(
-            id = this.id!!,
+            id = requirePersistedId(this.id, "LikeDailyMessageCommentJpaEntity"),
             memberId = this.member.id,
-            dailyMessageCommentId = this.dailyMessageComment.id!!,
+            dailyMessageCommentId = requirePersistedId(this.dailyMessageComment.id, "DailyMessageCommentJpaEntity"),
             createdAt = this.createdAt,
             updatedAt = this.updatedAt
         )
