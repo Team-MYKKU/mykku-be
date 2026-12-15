@@ -34,7 +34,7 @@ class MemberRoleRepositoryAdapter(
     }
 
     override fun saveIfAbsent(memberId: Long, roleId: RoleId): Boolean {
-        return jpaRepository.insertIfAbsent(memberId, roleId.value) == INSERTED_ROW_COUNT
+        return jpaRepository.insertIfAbsent(memberId, roleId.value, LocalDateTime.now(clock)) == INSERTED_ROW_COUNT
     }
 
     override fun findById(id: MemberRoleId): MemberRole? {
