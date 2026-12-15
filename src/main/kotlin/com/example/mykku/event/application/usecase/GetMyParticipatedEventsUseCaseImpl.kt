@@ -14,10 +14,12 @@ import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.member.exception.MemberException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
 import java.time.LocalDateTime
 
 @Service
 class GetMyParticipatedEventsUseCaseImpl(
+    private val clock: Clock,
     private val eventParticipationRepository: EventParticipationRepository,
     private val eventWinnerRepository: EventWinnerRepository,
     private val memberRepository: MemberRepository
@@ -35,7 +37,7 @@ class GetMyParticipatedEventsUseCaseImpl(
             .map { it.eventId.value }
             .toSet()
 
-        val now = LocalDateTime.now()
+        val now = LocalDateTime.now(clock)
         val results = eventPage.content.map { toResult(it, wonEventIds, now) }
 
         return PagedMyParticipatedEventsResult(

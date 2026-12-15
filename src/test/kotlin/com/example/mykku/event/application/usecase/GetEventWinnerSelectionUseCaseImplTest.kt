@@ -9,17 +9,18 @@ import com.example.mykku.event.domain.vo.EventId
 import com.example.mykku.event.domain.vo.EventStatusType
 import com.example.mykku.event.domain.vo.EventType
 import com.example.mykku.member.application.port.output.MemberRepository
+import com.example.mykku.util.MutableClock
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
-import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
+import java.time.Clock
 import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
@@ -41,8 +42,17 @@ class GetEventWinnerSelectionUseCaseImplTest {
     @Mock
     private lateinit var eventEntryRepository: EventEntryRepository
 
-    @InjectMocks
-    private lateinit var useCase: GetEventWinnerSelectionUseCaseImpl
+    private var clock: Clock = Clock.systemDefaultZone()
+
+    private val useCase: GetEventWinnerSelectionUseCaseImpl
+        get() = GetEventWinnerSelectionUseCaseImpl(
+            clock,
+            eventRepository,
+            eventWinnerRepository,
+            eventParticipationRepository,
+            memberRepository,
+            eventEntryRepository
+        )
 
     @Test
     @DisplayName("ENTRY 이벤트는 유형과 그 이벤트의 응모 행 수(탈퇴자 행 포함)를 싣는다")
@@ -80,6 +90,30 @@ class GetEventWinnerSelectionUseCaseImplTest {
         verifyNoInteractions(eventEntryRepository)
     }
 
+    @Test
+    @DisplayName("마감 시각과 같은 순간이면 선정 가능(winnerSelectable=true)이고 상태는 EXPIRED다")
+    fun `마감 시각과 같으면 선정 가능`() {
+        givenEvent(EventType.ENTRY)
+        clock = MutableClock.fixedAt(EXPIRED_AT)
+
+        val result = useCase.execute(EVENT_ID)
+
+        assertThat(result.winnerSelectable).isTrue()
+        assertThat(result.status).isEqualTo(EventStatusType.EXPIRED)
+    }
+
+    @Test
+    @DisplayName("마감 1ns 전이면 선정 불가(winnerSelectable=false)이고 상태는 ACTIVE다")
+    fun `마감 1ns 전이면 선정 불가`() {
+        givenEvent(EventType.ENTRY)
+        clock = MutableClock.fixedAt(EXPIRED_AT.minusNanos(1))
+
+        val result = useCase.execute(EVENT_ID)
+
+        assertThat(result.winnerSelectable).isFalse()
+        assertThat(result.status).isEqualTo(EventStatusType.ACTIVE)
+    }
+
     private fun givenEvent(type: EventType) {
         whenever(eventRepository.findById(EventId(EVENT_ID))).thenReturn(event(type))
         whenever(eventWinnerRepository.findByEventId(EventId(EVENT_ID))).thenReturn(emptyList())
@@ -92,7 +126,7 @@ class GetEventWinnerSelectionUseCaseImplTest {
             subTitle = null,
             description = null,
             startedAt = STARTED_AT,
-            expiredAt = STARTED_AT.plusDays(7),
+            expiredAt = EXPIRED_AT,
             thumbnailUrl = "https://example.com/thumbnail.jpg",
             type = type,
             googleFormUrl = "https://forms.gle/abc123".takeIf { type == EventType.GOOGLE_FORM },
@@ -105,5 +139,6 @@ class GetEventWinnerSelectionUseCaseImplTest {
     companion object {
         private const val EVENT_ID = 21L
         private val STARTED_AT: LocalDateTime = LocalDateTime.of(2026, 11, 1, 0, 0)
+        private val EXPIRED_AT: LocalDateTime = STARTED_AT.plusDays(7)
     }
 }

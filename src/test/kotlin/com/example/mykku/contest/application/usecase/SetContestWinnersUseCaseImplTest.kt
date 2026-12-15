@@ -12,19 +12,21 @@ import com.example.mykku.contest.exception.ContestErrorCode
 import com.example.mykku.contest.exception.ContestException
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.member.application.port.output.MemberRepository
+import com.example.mykku.util.MutableClock
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
-import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import java.time.Clock
 import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
@@ -46,8 +48,17 @@ class SetContestWinnersUseCaseImplTest {
     @Mock
     private lateinit var memberRepository: MemberRepository
 
-    @InjectMocks
-    private lateinit var useCase: SetContestWinnersUseCaseImpl
+    private var clock: Clock = Clock.systemDefaultZone()
+
+    private val useCase: SetContestWinnersUseCaseImpl
+        get() = SetContestWinnersUseCaseImpl(
+            clock,
+            contestRepository,
+            contestParticipationRepository,
+            contestWinnerRepository,
+            feedRepository,
+            memberRepository
+        )
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @ValueSource(strings = ["0", "4", "1,4"])
@@ -61,6 +72,28 @@ class SetContestWinnersUseCaseImplTest {
         verify(contestWinnerRepository, never()).deleteAllByParticipationIds(any())
         verify(contestWinnerRepository, never()).saveAll(any())
         verify(contestRepository, never()).save(any())
+    }
+
+    @Test
+    @DisplayName("마감 1ns 전이면 다른 검증보다 먼저 CN110이다")
+    fun `execute - 마감 1ns 전이면 CN110`() {
+        whenever(contestRepository.findById(CONTEST_ID)).thenReturn(expiredContest())
+        clock = MutableClock.fixedAt(EXPIRED_AT.minusNanos(1))
+
+        val exception = assertThrows<ContestException> { useCase.execute(command("0")) }
+
+        assertThat(exception.errorCode).isEqualTo(ContestErrorCode.CONTEST_NOT_EXPIRED)
+    }
+
+    @Test
+    @DisplayName("마감 시각과 같은 순간이면 종료로 보고 다음 검증(순위)으로 넘어간다")
+    fun `execute - 마감 시각과 같으면 종료로 본다`() {
+        whenever(contestRepository.findById(CONTEST_ID)).thenReturn(expiredContest())
+        clock = MutableClock.fixedAt(EXPIRED_AT)
+
+        val exception = assertThrows<ContestException> { useCase.execute(command("0")) }
+
+        assertThat(exception.errorCode).isEqualTo(ContestErrorCode.INVALID_WINNER_RANK)
     }
 
     private fun command(ranks: String): SetContestWinnersCommand {

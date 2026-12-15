@@ -4,10 +4,14 @@ import com.example.mykku.contest.domain.entity.Contest
 import com.example.mykku.contest.domain.vo.ContestContent
 import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.domain.vo.ContestStatusType
+import com.example.mykku.contest.exception.ContestErrorCode
+import com.example.mykku.contest.exception.ContestException
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatCode
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import java.time.LocalDateTime
 
 @DisplayName("Contest 도메인 엔티티 테스트")
@@ -248,6 +252,43 @@ class ContestTest {
             contest.markWinnerSelected()
 
             assertThat(contest.resolveStatus(now)).isEqualTo(ContestStatusType.WINNER_SELECTED)
+        }
+    }
+
+    @Nested
+    @DisplayName("종료 판정(isExpired·requireExpired)")
+    inner class Expiry {
+
+        private val expiredAt = LocalDateTime.of(2026, 12, 7, 18, 0)
+
+        @Test
+        @DisplayName("종료 시각 1ns 전이면 종료가 아니고 requireExpired는 CN110이다")
+        fun `종료 판정 - 1ns 전`() {
+            val contest = createContest(expiredAt = expiredAt)
+            val now = expiredAt.minusNanos(1)
+
+            assertThat(contest.isExpired(now)).isFalse()
+            val exception = assertThrows<ContestException> { contest.requireExpired(now) }
+            assertThat(exception.errorCode).isEqualTo(ContestErrorCode.CONTEST_NOT_EXPIRED)
+        }
+
+        @Test
+        @DisplayName("종료 시각과 같으면 종료이고 requireExpired는 통과한다")
+        fun `종료 판정 - 같은 순간`() {
+            val contest = createContest(expiredAt = expiredAt)
+
+            assertThat(contest.isExpired(expiredAt)).isTrue()
+            assertThatCode { contest.requireExpired(expiredAt) }.doesNotThrowAnyException()
+        }
+
+        @Test
+        @DisplayName("저장 status가 WINNER_SELECTED여도 종료 판정은 종료 시각만 본다(재선정 허용)")
+        fun `종료 판정 - status와 무관`() {
+            val contest = createContest(expiredAt = expiredAt)
+            contest.markWinnerSelected()
+
+            assertThat(contest.isExpired(expiredAt.minusNanos(1))).isFalse()
+            assertThat(contest.isExpired(expiredAt)).isTrue()
         }
     }
 

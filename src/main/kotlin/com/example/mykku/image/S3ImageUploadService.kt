@@ -20,6 +20,7 @@ import software.amazon.awssdk.services.s3.model.S3Error
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.net.URI
+import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -35,7 +36,8 @@ class S3ImageUploadService(
     private val s3Properties: S3Properties,
     private val imageCompensator: ImageCompensator,
     private val deleteHostCheck: ImageDeleteHostProperties = ImageDeleteHostProperties(),
-    private val ownImageHosts: OwnImageHosts = OwnImageHosts(s3Properties, deleteHostCheck, s3Client)
+    private val ownImageHosts: OwnImageHosts = OwnImageHosts(s3Properties, deleteHostCheck, s3Client),
+    private val clock: Clock = Clock.systemDefaultZone()
 ) : ImageUploadService {
     companion object {
         private val ALLOWED_EXTENSIONS = setOf("jpg", "jpeg", "png", "gif", "webp")
@@ -134,7 +136,7 @@ class S3ImageUploadService(
 
     private fun generateFileName(originalFilename: String?): String {
         val extension = getFileExtension(originalFilename)
-        val timestamp = LocalDateTime.now().format(FILENAME_TS_FORMATTER)
+        val timestamp = LocalDateTime.now(clock).format(FILENAME_TS_FORMATTER)
         val uuid = UUID.randomUUID().toString().replace("-", "")
         return "${timestamp}_${uuid}.$extension"
     }
@@ -194,7 +196,7 @@ class S3ImageUploadService(
     }
 
     private fun createFanNoteFolder(): String {
-        val date = LocalDate.now().format(DATE_FORMATTER)
+        val date = LocalDate.now(clock).format(DATE_FORMATTER)
         val uuid = UUID.randomUUID().toString().replace("-", "").substring(0, 8)
         return "$date-$uuid"
     }
@@ -215,7 +217,7 @@ class S3ImageUploadService(
 
     private fun generateFanNoteFileName(originalFilename: String?, pageNumber: Int): String {
         val extension = getFileExtension(originalFilename)
-        val date = LocalDate.now().format(FILENAME_DATE_FORMATTER)
+        val date = LocalDate.now(clock).format(FILENAME_DATE_FORMATTER)
         return "$date-$pageNumber.$extension"
     }
 
@@ -236,7 +238,7 @@ class S3ImageUploadService(
     }
 
     private fun createEntityFolder(): String {
-        val date = LocalDate.now().format(DATE_FORMATTER)
+        val date = LocalDate.now(clock).format(DATE_FORMATTER)
         val uuid = UUID.randomUUID().toString().replace("-", "").substring(0, 8)
         return "$date-$uuid"
     }

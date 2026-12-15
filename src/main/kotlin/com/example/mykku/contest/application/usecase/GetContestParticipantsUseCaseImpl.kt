@@ -27,10 +27,12 @@ import com.example.mykku.member.domain.vo.MemberPk
 import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
 import java.time.LocalDateTime
 
 @Service
 class GetContestParticipantsUseCaseImpl(
+    private val clock: Clock,
     private val contestRepository: ContestRepository,
     private val contestTagRepository: ContestTagRepository,
     private val contestParticipationRepository: ContestParticipationRepository,
@@ -72,7 +74,7 @@ class GetContestParticipantsUseCaseImpl(
     }
 
     private fun toHeaderResult(contest: Contest): ContestParticipantsHeaderResult {
-        val now = LocalDateTime.now()
+        val now = LocalDateTime.now(clock)
         return ContestParticipantsHeaderResult(
             id = contest.id.value,
             title = contest.title,
@@ -80,7 +82,7 @@ class GetContestParticipantsUseCaseImpl(
             expiredAt = contest.expiredAt,
             status = contest.resolveStatus(now),
             tags = contestTagRepository.findByContestIds(listOf(contest.id)).map { it.title },
-            winnerSelectable = !contest.expiredAt.isAfter(now)
+            winnerSelectable = contest.isExpired(now)
         )
     }
 

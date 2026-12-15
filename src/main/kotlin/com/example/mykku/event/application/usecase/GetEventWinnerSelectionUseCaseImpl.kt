@@ -15,10 +15,12 @@ import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.vo.MemberPk
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
 import java.time.LocalDateTime
 
 @Service
 class GetEventWinnerSelectionUseCaseImpl(
+    private val clock: Clock,
     private val eventRepository: EventRepository,
     private val eventWinnerRepository: EventWinnerRepository,
     private val eventParticipationRepository: EventParticipationRepository,
@@ -40,14 +42,14 @@ class GetEventWinnerSelectionUseCaseImpl(
         winnerMemberIds: List<String>,
         withdrawnWinnerCount: Int
     ): EventWinnerSelectionResult {
-        val now = LocalDateTime.now()
+        val now = LocalDateTime.now(clock)
         return EventWinnerSelectionResult(
             eventId = event.id.value,
             title = event.title,
             startedAt = event.startedAt,
             expiredAt = event.expiredAt,
             status = event.resolveStatus(now),
-            winnerSelectable = !event.expiredAt.isAfter(now),
+            winnerSelectable = event.isExpired(now),
             winnerMemberIds = winnerMemberIds,
             withdrawnWinnerCount = withdrawnWinnerCount,
             type = event.type,
