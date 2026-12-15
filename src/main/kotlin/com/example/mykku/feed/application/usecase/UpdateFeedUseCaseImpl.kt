@@ -56,14 +56,14 @@ class UpdateFeedUseCaseImpl(
 
         val updatedFeed = feed.update(command.title, command.content)
 
-        deleteImages(command.deleteImageIds, feed.id!!)
+        deleteImages(command.deleteImageIds, feed.requireId())
         val newImageResults = uploadImages(command.newImages)
         imageCleanupPort.deleteOnRollback(newImageResults.map { it.url })
-        addNewImages(newImageResults, feed.id!!)
-        val updatedTags = updateTags(command.tags, feed.id!!)
+        addNewImages(newImageResults, feed.requireId())
+        val updatedTags = updateTags(command.tags, feed.requireId())
 
         val savedFeed = feedRepository.update(updatedFeed)
-        val remainingImages = feedImageRepository.findByFeedId(savedFeed.id!!)
+        val remainingImages = feedImageRepository.findByFeedId(savedFeed.requireId())
 
         val board = boardRepository.findById(BoardId(savedFeed.boardId))
             ?: throw BoardException.boardNotFound()
@@ -71,10 +71,10 @@ class UpdateFeedUseCaseImpl(
         val roleResult = role?.let { RoleResult(it.id.value, it.name, it.description) }
 
         val contestTagTitles = getContestTagTitles(updatedTags.map { it.title })
-        val isLiked = likeFeedPort.existsByMemberIdAndFeedId(member.id.value, savedFeed.id!!.value)
+        val isLiked = likeFeedPort.existsByMemberIdAndFeedId(member.id.value, savedFeed.requireId().value)
 
         return FeedDetailResult(
-            id = savedFeed.id!!.value,
+            id = savedFeed.requireId().value,
             author = AuthorResult(
                 memberId = member.memberId,
                 nickname = member.nickname,
@@ -87,11 +87,11 @@ class UpdateFeedUseCaseImpl(
             updatedAt = savedFeed.updatedAt,
             title = savedFeed.title,
             content = savedFeed.content,
-            images = remainingImages.map { FeedImageResult(it.id!!.value, it.url, it.width, it.height) },
+            images = remainingImages.map { FeedImageResult(it.requireId().value, it.url, it.width, it.height) },
             tags = updatedTags.map { TagResult(it.title, contestTagTitles.contains(it.title)) },
-            likeCount = likeFeedPort.countByFeedId(savedFeed.id!!.value),
+            likeCount = likeFeedPort.countByFeedId(savedFeed.requireId().value),
             isLiked = isLiked,
-            commentCount = countVisibleComments(savedFeed.id!!, member.id.value)
+            commentCount = countVisibleComments(savedFeed.requireId(), member.id.value)
         )
     }
 
@@ -102,7 +102,7 @@ class UpdateFeedUseCaseImpl(
     }
 
     private fun validateFinalImageCount(feed: Feed, command: UpdateFeedCommand) {
-        val existingImages = feedImageRepository.findByFeedId(feed.id!!)
+        val existingImages = feedImageRepository.findByFeedId(feed.requireId())
         val existingImageCount = existingImages.size
         val deleteImageCount = command.deleteImageIds.size
         val newImageCount = command.newImages.size

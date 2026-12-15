@@ -2,6 +2,7 @@ package com.example.mykku.block.domain.entity
 
 import com.example.mykku.block.domain.vo.BlockedKeyword
 import com.example.mykku.block.domain.vo.KeywordBlockId
+import com.example.mykku.common.domain.requirePersistedId
 import java.time.LocalDateTime
 
 class KeywordBlock private constructor(
@@ -47,4 +48,6 @@ class KeywordBlock private constructor(
             )
         }
     }
+
+    fun requireId(): KeywordBlockId = requirePersistedId(id, "KeywordBlock")
 }

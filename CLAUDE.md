@@ -206,6 +206,15 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
   value class MemberId(val value: String)
   ```
 
+#### 영속 객체 ID 규칙
+- 저장·조회된 객체의 id를 꺼낼 때 `id!!`를 쓰지 않는다
+  - 도메인 id가 nullable(`XxxId?`)인 엔티티는 `requireId()`로 꺼낸다
+  - JPA 엔티티의 `id: Long?`(`toDomain()`, 연관 엔티티 id)은 `requirePersistedId(id, "XxxJpaEntity")`로 꺼낸다
+  - 둘 다 BaseException이 아닌 IllegalStateException을 던진다. 응답은 지금의 `!!`(NullPointerException)와 같은 500 C402다
+- id를 꺼내는 시점은 그대로 둔다. 저장(save) 결과나 조회 결과에서만 꺼낸다
+- 아직 저장하지 않은 객체를 나타내는 방식(nullable id 또는 `XxxId(0)` 센티널)은 엔티티마다 지금 방식을 따른다. 바꾸려면 0·음수 id 응답을 함께 정한다
+- Id value class는 검증 없는 `of()` 팩토리를 둔다. 양수 검증(`init { require(value > 0) }`)을 더하거나 빼지 않는다. 0·음수 id 응답이 바뀐다(예: GET /api/v1/feeds/0은 404 FD001, PATCH /api/v1/notifications/0/read는 500 C402)
+
 ### 4. Adapter Layer (Output/Persistence)
 
 - **위치**: `[domain]/adapter/output/persistence/`

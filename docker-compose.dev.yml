@@ -52,6 +52,8 @@ services:
     image: ${DOCKER_USERNAME}/mykku-be:${IMAGE_TAG:?IMAGE_TAG is required (see ~/app/.env)}
     container_name: mykku-app
     restart: unless-stopped
+    # 앱 종료 단계(timeout-per-shutdown-phase 30s)에 여유를 둔다. 배포 스크립트의 docker stop -t와 같다
+    stop_grace_period: 45s
     expose:
       - "8080"
     environment:

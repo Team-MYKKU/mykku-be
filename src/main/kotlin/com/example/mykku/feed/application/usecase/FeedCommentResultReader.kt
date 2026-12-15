@@ -25,14 +25,14 @@ class FeedCommentResultReader(
 
     private fun read(comments: List<FeedComment>, viewerId: Long?, hiddenMemberIds: Set<Long>): List<CommentResult> {
         val replies = loadReplies(comments).filterNot { it.isWrittenByAny(hiddenMemberIds) }
-        val likes = loadLikes(viewerId, (comments + replies).map { it.id!!.value })
+        val likes = loadLikes(viewerId, (comments + replies).map { it.requireId().value })
         val repliesByParentId = replies.groupBy { it.parentCommentId!!.value }
             .mapValues { (_, values) -> values.map { it.toSnapshot() } }
         return commentResultAssembler.assemble(comments.map { it.toSnapshot() }, repliesByParentId, likes)
     }
 
     private fun loadReplies(comments: List<FeedComment>): List<FeedComment> {
-        val parentIds = comments.filter { it.parentCommentId == null }.map { it.id!! }
+        val parentIds = comments.filter { it.parentCommentId == null }.map { it.requireId() }
         return feedCommentRepository.findByParentCommentIds(parentIds)
     }
 
@@ -46,5 +46,5 @@ class FeedCommentResultReader(
         memberId != null && memberId in memberIds
 
     private fun FeedComment.toSnapshot(): CommentSnapshot =
-        CommentSnapshot(id!!.value, content, memberId, createdAt, updatedAt)
+        CommentSnapshot(requireId().value, content, memberId, createdAt, updatedAt)
 }
