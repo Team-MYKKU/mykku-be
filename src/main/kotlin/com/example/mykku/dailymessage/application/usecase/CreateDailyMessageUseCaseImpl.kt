@@ -1,7 +1,7 @@
 package com.example.mykku.dailymessage.application.usecase
 
 import com.example.mykku.dailymessage.application.dto.CreateDailyMessageCommand
-import com.example.mykku.dailymessage.application.dto.DailyMessageSummaryResult
+import com.example.mykku.dailymessage.application.dto.DailyMessageResult
 import com.example.mykku.dailymessage.application.port.input.CreateDailyMessageUseCase
 import com.example.mykku.dailymessage.application.port.output.DailyMessageRepository
 import com.example.mykku.dailymessage.domain.entity.DailyMessage
@@ -15,7 +15,7 @@ class CreateDailyMessageUseCaseImpl(
     private val dailyMessageRepository: DailyMessageRepository
 ) : CreateDailyMessageUseCase {
 
-    override fun execute(command: CreateDailyMessageCommand): DailyMessageSummaryResult {
+    override fun execute(command: CreateDailyMessageCommand): DailyMessageResult {
         if (dailyMessageRepository.findAllByDate(command.date).isNotEmpty()) {
             throw DailyMessageException.dailyMessageDateAlreadyExists()
         }
@@ -27,6 +27,6 @@ class CreateDailyMessageUseCaseImpl(
         )
 
         val saved = dailyMessageRepository.save(dailyMessage)
-        return DailyMessageSummaryResult.from(saved)
+        return DailyMessageResult.from(saved)
     }
 }

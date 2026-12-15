@@ -89,16 +89,15 @@ class DailyMessageCommentStatementCountTest : BaseControllerTest() {
         val EXPECTED_OSIV_ON = linkedMapOf(
             "최상위 작성" to 13L,
             "답글 작성" to 13L,
-            "다른 내용 수정" to 10L,
-            "같은 내용 수정" to 9L,
+            "다른 내용 수정" to 9L,
+            "같은 내용 수정" to 8L,
             "목록" to 9L
         )
-        // OSIV를 끄면 쓰기 경로는 @CurrentMember가 읽은 회원을 트랜잭션 안에서 다시 읽어 1번씩 더 나간다
         val EXPECTED_OSIV_OFF = linkedMapOf(
             "최상위 작성" to 14L,
             "답글 작성" to 14L,
-            "다른 내용 수정" to 11L,
-            "같은 내용 수정" to 10L,
+            "다른 내용 수정" to 9L,
+            "같은 내용 수정" to 8L,
             "목록" to 9L
         )
     }

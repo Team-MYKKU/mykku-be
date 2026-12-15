@@ -1,6 +1,6 @@
 package com.example.mykku.dailymessage.application.usecase
 
-import com.example.mykku.dailymessage.application.dto.DailyMessageSummaryResult
+import com.example.mykku.dailymessage.application.dto.DailyMessageResult
 import com.example.mykku.dailymessage.application.dto.UpdateDailyMessageCommand
 import com.example.mykku.dailymessage.application.port.input.UpdateDailyMessageUseCase
 import com.example.mykku.dailymessage.application.port.output.DailyMessageRepository
@@ -15,7 +15,7 @@ class UpdateDailyMessageUseCaseImpl(
 ) : UpdateDailyMessageUseCase {
 
     @Transactional
-    override fun execute(command: UpdateDailyMessageCommand): DailyMessageSummaryResult {
+    override fun execute(command: UpdateDailyMessageCommand): DailyMessageResult {
         val id = DailyMessageId.of(command.id)
         val dailyMessage = dailyMessageRepository.findById(id)
             ?: throw DailyMessageException.dailyMessageNotFound()
@@ -23,6 +23,6 @@ class UpdateDailyMessageUseCaseImpl(
             throw DailyMessageException.dailyMessageDateAlreadyExists()
         }
         val updated = dailyMessage.update(command.title, command.content, command.date)
-        return DailyMessageSummaryResult.from(dailyMessageRepository.save(updated))
+        return DailyMessageResult.from(dailyMessageRepository.save(updated))
     }
 }

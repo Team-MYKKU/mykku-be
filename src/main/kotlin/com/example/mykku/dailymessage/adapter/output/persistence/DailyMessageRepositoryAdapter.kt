@@ -9,6 +9,7 @@ import com.example.mykku.dailymessage.domain.vo.SortDirection
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
 import java.time.LocalDate
 
@@ -18,17 +19,13 @@ class DailyMessageRepositoryAdapter(
 ) : DailyMessageRepository {
 
     override fun save(dailyMessage: DailyMessage): DailyMessage {
-        val jpaEntity = if (dailyMessage.id.value == 0L) {
-            DailyMessageJpaEntity.fromDomain(dailyMessage)
-        } else {
-            dailyMessageJpaRepository.findById(dailyMessage.id.value)
-                .map { entity ->
-                    entity.updateFromDomain(dailyMessage)
-                    entity
-                }
-                .orElseGet { DailyMessageJpaEntity.fromDomain(dailyMessage) }
+        if (dailyMessage.id.value == 0L) {
+            return dailyMessageJpaRepository.save(DailyMessageJpaEntity.fromDomain(dailyMessage)).toDomain()
         }
-        return dailyMessageJpaRepository.save(jpaEntity).toDomain()
+        val jpaEntity = dailyMessageJpaRepository.findByIdOrNull(dailyMessage.id.value)
+            ?: throw IllegalStateException("수정할 덕담 행이 없습니다: ${dailyMessage.id.value}")
+        jpaEntity.updateFromDomain(dailyMessage)
+        return jpaEntity.toDomain()
     }
 
     override fun findById(id: DailyMessageId): DailyMessage? {

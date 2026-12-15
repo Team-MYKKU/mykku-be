@@ -7,10 +7,10 @@ import com.example.mykku.dailymessage.application.port.output.DailyMessageCommen
 import com.example.mykku.dailymessage.domain.entity.DailyMessageComment
 import com.example.mykku.dailymessage.domain.vo.DailyMessageCommentId
 import com.example.mykku.dailymessage.domain.vo.DailyMessageId
-import com.example.mykku.dailymessage.exception.DailyMessageException
 import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
 
 @Component
@@ -21,41 +21,28 @@ class DailyMessageCommentRepositoryAdapter(
 ) : DailyMessageCommentRepository {
 
     override fun save(comment: DailyMessageComment): DailyMessageComment {
-        val dailyMessageJpaEntity = dailyMessageJpaRepository.findById(comment.dailyMessageId.value)
-            .orElseThrow { DailyMessageException.dailyMessageNotFound() }
+        if (comment.id.value == 0L) return insert(comment)
+        return update(comment)
+    }
 
-        val memberEntity = memberJpaRepository.findById(comment.memberId!!)
-            .orElseThrow { IllegalStateException("Member not found: ${comment.memberId}") }
-
-        val parentCommentEntity = comment.parentCommentId?.let { parentId ->
-            dailyMessageCommentJpaRepository.findById(parentId.value)
-                .orElseThrow { DailyMessageException.dailyMessageCommentNotFound() }
-        }
-
-        val jpaEntity = if (comment.id.value == 0L) {
-            DailyMessageCommentJpaEntity.fromDomain(
-                comment = comment,
-                dailyMessageJpaEntity = dailyMessageJpaEntity,
-                memberEntity = memberEntity,
-                parentCommentEntity = parentCommentEntity
-            )
-        } else {
-            dailyMessageCommentJpaRepository.findById(comment.id.value)
-                .map { entity ->
-                    entity.updateFromDomain(comment)
-                    entity
-                }
-                .orElseGet {
-                    DailyMessageCommentJpaEntity.fromDomain(
-                        comment = comment,
-                        dailyMessageJpaEntity = dailyMessageJpaEntity,
-                        memberEntity = memberEntity,
-                        parentCommentEntity = parentCommentEntity
-                    )
-                }
-        }
-
+    private fun insert(comment: DailyMessageComment): DailyMessageComment {
+        val memberId = checkNotNull(comment.memberId) { "작성자 없는 덕담 댓글은 새로 저장할 수 없습니다" }
+        val jpaEntity = DailyMessageCommentJpaEntity.fromDomain(
+            comment = comment,
+            dailyMessageJpaEntity = dailyMessageJpaRepository.getReferenceById(comment.dailyMessageId.value),
+            memberEntity = memberJpaRepository.getReferenceById(memberId),
+            parentCommentEntity = comment.parentCommentId?.let {
+                dailyMessageCommentJpaRepository.getReferenceById(it.value)
+            }
+        )
         return dailyMessageCommentJpaRepository.save(jpaEntity).toDomain()
+    }
+
+    private fun update(comment: DailyMessageComment): DailyMessageComment {
+        val jpaEntity = dailyMessageCommentJpaRepository.findByIdOrNull(comment.id.value)
+            ?: throw IllegalStateException("수정할 덕담 댓글 행이 없습니다: ${comment.id.value}")
+        jpaEntity.updateFromDomain(comment)
+        return jpaEntity.toDomain()
     }
 
     override fun findById(id: DailyMessageCommentId): DailyMessageComment? {
