@@ -7,9 +7,12 @@
 #   2. 실행 중이던 이미지(태그·ID), 그 컨테이너의 정상 여부, flyway_schema_history 상태를 기록한다
 #   3. 기존 컨테이너를 내리고 새 컨테이너를 올린다
 #   4. 컨테이너 안 liveness가 연속 2번 200·UP이면 성공이다. 외부 HTTPS 결과는 경고로만 남긴다
-#   5. 성공하면 ~/app/.env에 IMAGE_TAG를 기록하고, 지금·직전 이미지와 latest 말고 다른 sha 태그를 지운다
+#   5. 성공하면 ~/app/.env에 IMAGE_TAG를 기록하고, 1단계에서 떠 둔 설정 파일(compose·nginx·monitoring)을
+#      그 태그와 함께 ~/app/.deploy-config/last-good에 남긴다. 지금·직전 이미지와 latest 말고 다른 sha 태그를 지운다
 #   6. 실패(재시작 반복, 시간 초과, compose 오류)면 로그를 남기고 새 컨테이너를 멈춘 뒤 판단한다.
-#      아래가 모두 맞을 때만 직전 이미지로 되돌린다. 되돌려도 exit 1로 끝낸다
+#      아래가 모두 맞을 때만 직전 이미지로 되돌린다. 되돌려도 exit 1로 끝낸다.
+#      last-good이 직전 태그의 것이고, 그 compose가 검사를 통과하고, 상태를 가진 서비스(mysql 등) 정의가
+#      같을 때만 설정 파일도 함께 되돌린다. 일부만 되돌려졌으면 롤백 실패로 본다
 #        - 새 컨테이너 로그를 읽을 수 있고 마이그레이션을 시작한 흔적("Migrating schema")이 없다
 #        - flyway_schema_history가 배포 전과 같다
 #        - 직전 컨테이너가 배포 전에 정상이었고, 직전 태그가 지금도 같은 이미지 ID다
@@ -26,6 +29,16 @@ APP_DIR="${MYKKU_APP_DIR:-/home/ubuntu/app}"
 COMPOSE_FILE="$APP_DIR/docker-compose.dev.yml"
 ENV_FILE="$APP_DIR/.env"
 LOCK_FILE="$APP_DIR/.deploy.lock"
+# 성공한 배포의 설정 파일. CD가 새 설정을 내려받아 덮어써도 실패하면 여기서 되돌린다
+CONFIG_BACKUP_DIR="$APP_DIR/.deploy-config"
+LAST_GOOD_DIR="$CONFIG_BACKUP_DIR/last-good"
+# 이번 배포가 쓰는 설정 파일. 잠금을 잡은 뒤 바로 떠 둔다. 성공하면 last-good이 된다
+CANDIDATE_DIR="$CONFIG_BACKUP_DIR/candidate"
+CONFIG_ITEMS="docker-compose.dev.yml nginx monitoring"
+# 이름 있는 볼륨에 데이터를 둔 서비스. 정의가 바뀐 배포는 설정을 되돌리지 않는다(예: 올라간 MySQL을 내리지 않는다)
+STATEFUL_SERVICES="mysql redis loki grafana"
+# 앱 종료 단계(timeout-per-shutdown-phase 30s)보다 길게 준다. compose의 stop_grace_period와 같다
+STOP_TIMEOUT=45
 DEPLOY_HISTORY_FILE="$APP_DIR/deploy-history.log"
 APP_CONTAINER="mykku-app"
 APP_SERVICE="mykku-app"
@@ -243,7 +256,7 @@ wait_flyway_finished() {
 
 remove_app_container() {
     if timeout 15 docker ps -q -f "name=^${APP_CONTAINER}\$" | grep -q .; then
-        docker stop -t 30 "$APP_CONTAINER" || true
+        docker stop -t "$STOP_TIMEOUT" "$APP_CONTAINER" || true
     fi
     docker rm -f "$APP_CONTAINER" 2>/dev/null || true
 }
@@ -295,6 +308,161 @@ remove_old_images() {
     return 0
 }
 
+# 이번 배포가 쓰는 설정 파일을 candidate에 떠 둔다. 0 성공, 1 실패(그러면 이번 배포는 설정 백업·복원을 하지 않는다)
+snapshot_candidate_config() {
+    mkdir -p "$CONFIG_BACKUP_DIR" 2>/dev/null && chmod 700 "$CONFIG_BACKUP_DIR" 2>/dev/null \
+        || { echo "Warning: $CONFIG_BACKUP_DIR을 만들지 못했다"; return 1; }
+    rm -rf "$CANDIDATE_DIR" "$CONFIG_BACKUP_DIR"/tmp.* 2>/dev/null || true
+    SNAP_TMP=$(mktemp -d "$CONFIG_BACKUP_DIR/tmp.XXXXXX") || { echo "Warning: 설정 스냅숏 임시 디렉터리를 만들지 못했다"; return 1; }
+    for ITEM in $CONFIG_ITEMS; do
+        [ -e "$APP_DIR/$ITEM" ] || continue
+        if ! cp -a "$APP_DIR/$ITEM" "$SNAP_TMP/"; then
+            rm -rf "$SNAP_TMP"
+            echo "Warning: $ITEM을 설정 스냅숏에 복사하지 못했다"
+            return 1
+        fi
+    done
+    if ! mv "$SNAP_TMP" "$CANDIDATE_DIR"; then
+        rm -rf "$SNAP_TMP"
+        echo "Warning: 설정 스냅숏을 두지 못했다"
+        return 1
+    fi
+}
+
+# 성공하면 candidate를 태그와 함께 last-good으로 바꿔 넣는다. TAG까지 다 쓴 뒤에만 바꾼다
+save_last_good_config() {
+    if [ "$CANDIDATE_OK" != "yes" ] || [ ! -d "$CANDIDATE_DIR" ]; then
+        echo "Warning: 이번 배포의 설정 스냅숏이 없다"
+        return 1
+    fi
+    if ! printf '%s\n' "$1" > "$CANDIDATE_DIR/TAG" || [ "$(cat "$CANDIDATE_DIR/TAG" 2>/dev/null)" != "$1" ]; then
+        rm -f "$CANDIDATE_DIR/TAG"
+        echo "Warning: 설정 스냅숏에 태그를 쓰지 못했다"
+        return 1
+    fi
+    rm -rf "$LAST_GOOD_DIR.old"
+    if [ -d "$LAST_GOOD_DIR" ] && ! mv "$LAST_GOOD_DIR" "$LAST_GOOD_DIR.old"; then
+        echo "Warning: 이전 설정 백업을 옮기지 못했다"
+        return 1
+    fi
+    if ! mv "$CANDIDATE_DIR" "$LAST_GOOD_DIR"; then
+        mv "$LAST_GOOD_DIR.old" "$LAST_GOOD_DIR" 2>/dev/null || true
+        echo "Warning: 설정 백업을 바꿔 넣지 못했다"
+        return 1
+    fi
+    rm -rf "$LAST_GOOD_DIR.old"
+    echo "Saved deploy config for $1 in $LAST_GOOD_DIR"
+}
+
+compose_services() {
+    docker compose --project-directory "$APP_DIR" -f "$1" config --services 2>/dev/null
+}
+
+# 두 compose 파일에서 한 서비스의 해석된 정의. 같은 프로젝트 이름·디렉터리로 해석해 파일 위치 차이를 없앤다
+compose_service_def() {
+    docker compose -p mykku-compare --project-directory "$APP_DIR" -f "$1" config "$2" 2>/dev/null || echo "(none)"
+}
+
+# 0 같음, 1 다름
+stateful_services_unchanged() {
+    for SVC in $STATEFUL_SERVICES; do
+        if [ "$(compose_service_def "$LAST_GOOD_DIR/docker-compose.dev.yml" "$SVC")" \
+            != "$(compose_service_def "$CANDIDATE_DIR/docker-compose.dev.yml" "$SVC")" ]; then
+            CHANGED_STATEFUL="$SVC"
+            return 1
+        fi
+    done
+    return 0
+}
+
+# last-good을 지금 설정 파일 자리로 되돌린다. 0 되돌림, 1 안 함(조건 안 맞음), 2 일부만 되돌림.
+# nginx-proxy 등은 파일 하나를 바인드 마운트해 inode를 잡고 있으므로 파일을 바꿔 끼우지 않고 내용을 덮어쓴다.
+# 이번 배포에만 있던 파일은 지우지 않고 .deploy-config/removed-<시각>으로 옮긴다
+restore_last_good_config() {
+    CONFIG_CHANGED_ITEMS=""
+    CANDIDATE_ONLY_SERVICES=""
+    if [ ! -f "$LAST_GOOD_DIR/TAG" ]; then
+        echo "Config restore skipped: 설정 백업($LAST_GOOD_DIR)이 없다. 새 배포의 설정 파일을 그대로 쓴다"
+        return 1
+    fi
+    BACKUP_TAG=$(cat "$LAST_GOOD_DIR/TAG" 2>/dev/null) || BACKUP_TAG=""
+    if [ "$BACKUP_TAG" != "$1" ]; then
+        echo "Config restore skipped: 설정 백업이 직전 이미지 것이 아니다 (backup=${BACKUP_TAG:-?} prev=$1). 새 배포의 설정 파일을 그대로 쓴다"
+        return 1
+    fi
+    if [ "$CANDIDATE_OK" != "yes" ] || [ ! -f "$CANDIDATE_DIR/docker-compose.dev.yml" ]; then
+        echo "Config restore skipped: 이번 배포의 설정 스냅숏이 없어 무엇이 바뀌었는지 모른다. 새 배포의 설정 파일을 그대로 쓴다"
+        return 1
+    fi
+    if [ ! -f "$LAST_GOOD_DIR/docker-compose.dev.yml" ] \
+        || ! docker compose --project-directory "$APP_DIR" -f "$LAST_GOOD_DIR/docker-compose.dev.yml" config -q >/dev/null 2>&1; then
+        echo "Config restore skipped: 설정 백업의 docker-compose.dev.yml이 검사를 통과하지 못했다. 새 배포의 설정 파일을 그대로 쓴다"
+        return 1
+    fi
+    CHANGED_STATEFUL=""
+    if ! stateful_services_unchanged; then
+        echo "Config restore skipped: 상태를 가진 서비스 $CHANGED_STATEFUL 정의가 바뀌었다. 데이터가 새 정의로 바뀌었을 수 있어"
+        echo "  설정을 되돌리지 않고 앱만 되돌린다. 필요하면 확인한 뒤 손으로 되돌린다: $LAST_GOOD_DIR"
+        return 1
+    fi
+
+    BACKUP_SERVICES=$(compose_services "$LAST_GOOD_DIR/docker-compose.dev.yml")
+    for SVC in $(compose_services "$CANDIDATE_DIR/docker-compose.dev.yml"); do
+        printf '%s\n' "$BACKUP_SERVICES" | grep -qx "$SVC" || CANDIDATE_ONLY_SERVICES="$CANDIDATE_ONLY_SERVICES $SVC"
+    done
+    for ITEM in $CONFIG_ITEMS; do
+        if [ -e "$CANDIDATE_DIR/$ITEM" ] || [ -e "$LAST_GOOD_DIR/$ITEM" ]; then
+            diff -r -q "$CANDIDATE_DIR/$ITEM" "$LAST_GOOD_DIR/$ITEM" >/dev/null 2>&1 \
+                || CONFIG_CHANGED_ITEMS="$CONFIG_CHANGED_ITEMS $ITEM"
+        fi
+    done
+
+    QUARANTINE_DIR="$CONFIG_BACKUP_DIR/removed-$(date -u +%Y%m%dT%H%M%SZ)"
+    for ITEM in $CONFIG_ITEMS; do
+        [ -e "$LAST_GOOD_DIR/$ITEM" ] || continue
+        if [ -d "$LAST_GOOD_DIR/$ITEM" ]; then
+            mkdir -p "$APP_DIR/$ITEM" && cp -a "$LAST_GOOD_DIR/$ITEM/." "$APP_DIR/$ITEM/"
+        else
+            cp -a "$LAST_GOOD_DIR/$ITEM" "$APP_DIR/$ITEM"
+        fi || { echo "Config restore failed: $ITEM을 되돌리지 못했다. 설정 파일이 섞여 있을 수 있다 (백업: $LAST_GOOD_DIR)"; return 2; }
+        [ -d "$CANDIDATE_DIR/$ITEM" ] || continue
+        if ! (cd "$CANDIDATE_DIR" && find "$ITEM" -type f) | while IFS= read -r REL; do
+            [ -e "$LAST_GOOD_DIR/$REL" ] && continue
+            [ -e "$APP_DIR/$REL" ] || continue
+            mkdir -p "$QUARANTINE_DIR/$(dirname "$REL")" && mv "$APP_DIR/$REL" "$QUARANTINE_DIR/$REL" || exit 1
+            echo "Moved $REL (이번 배포에만 있던 파일) to $QUARANTINE_DIR"
+        done; then
+            echo "Config restore failed: 이번 배포에만 있던 $ITEM 파일을 옮기지 못했다 (백업: $LAST_GOOD_DIR)"
+            return 2
+        fi
+    done
+    echo "Restored deploy config of $1 (changed:${CONFIG_CHANGED_ITEMS:- none})"
+    return 0
+}
+
+# 되돌린 설정 파일을 이미 읽은 서비스를 다시 띄우고, 이번 배포에만 있던 서비스는 멈춘다(지우지 않는다)
+reconcile_restored_services() {
+    LIVE_SERVICES=$(compose_services "$COMPOSE_FILE")
+    for ITEM in $CONFIG_CHANGED_ITEMS; do
+        case "$ITEM" in
+            nginx) CONSUMERS="nginx-proxy" ;;
+            monitoring) CONSUMERS="loki promtail grafana" ;;
+            *) CONSUMERS="" ;;
+        esac
+        for SVC in $CONSUMERS; do
+            printf '%s\n' "$LIVE_SERVICES" | grep -qx "$SVC" || continue
+            echo "Restarting $SVC ($ITEM 설정을 되돌림)"
+            timeout 120 docker compose -f "$COMPOSE_FILE" restart "$SVC" >/dev/null 2>&1 \
+                || echo "Warning: $SVC를 다시 띄우지 못했다"
+        done
+    done
+    for SVC in $CANDIDATE_ONLY_SERVICES; do
+        echo "Stopping $SVC (이번 배포에만 있던 서비스, 컨테이너는 남긴다)"
+        timeout 120 docker compose --project-directory "$APP_DIR" -f "$CANDIDATE_DIR/docker-compose.dev.yml" stop "$SVC" \
+            >/dev/null 2>&1 || echo "Warning: $SVC를 멈추지 못했다"
+    done
+}
+
 record_history() {
     printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" >> "$DEPLOY_HISTORY_FILE" 2>/dev/null || true
 }
@@ -334,7 +502,7 @@ rollback() {
         resume_candidate
         return 1
     fi
-    docker stop -t 30 "$APP_CONTAINER" >/dev/null 2>&1 || true
+    docker stop -t "$STOP_TIMEOUT" "$APP_CONTAINER" >/dev/null 2>&1 || true
 
     ATTEMPT_RESULT=0
     migration_attempted || ATTEMPT_RESULT=$?
@@ -371,11 +539,25 @@ rollback() {
     fi
 
     echo "=== Rolling back to $PREV_IMAGE ==="
-    remove_app_container
     IMAGE_TAG="$PREV_TAG"
     export IMAGE_TAG
-    # pull_policy 기본값(missing)이라 위에서 확인한 로컬 이미지를 쓴다. 뜬 뒤 ID를 한 번 더 본다
-    if ! docker compose -f "$COMPOSE_FILE" up -d --no-deps "$APP_SERVICE"; then
+    RESTORE_RESULT=0
+    restore_last_good_config "$PREV_TAG" || RESTORE_RESULT=$?
+    if [ "$RESTORE_RESULT" -eq 2 ]; then
+        echo "Rollback failed: 설정 파일을 일부만 되돌렸다. 새 컨테이너를 다시 띄우고 손으로 맞춘다"
+        resume_candidate
+        return 1
+    fi
+    remove_app_container
+    # pull_policy 기본값(missing)이라 위에서 확인한 로컬 이미지를 쓴다. 뜬 뒤 ID를 한 번 더 본다.
+    # 설정을 되돌렸으면 다른 서비스도 직전 정의로 맞추고, 아니면 앱만 띄운다
+    if [ "$RESTORE_RESULT" -eq 0 ]; then
+        if ! docker compose -f "$COMPOSE_FILE" up -d; then
+            echo "Rollback failed: docker compose up 실패"
+            return 1
+        fi
+        reconcile_restored_services
+    elif ! docker compose -f "$COMPOSE_FILE" up -d --no-deps "$APP_SERVICE"; then
         echo "Rollback failed: docker compose up 실패"
         return 1
     fi
@@ -406,6 +588,13 @@ fail_deploy() {
     timeout 15 docker ps -a --filter "name=^${APP_CONTAINER}\$" --format "table {{.Names}}\t{{.Image}}\t{{.Status}}" || true
     exit 1
 }
+
+# CD는 잠금 전에 설정 파일을 내려받는다. 잠금을 잡은 뒤 바로 떠 두어, 기다리는 동안 다른 배포가
+# 파일을 바꿔도 이번 배포의 백업·비교는 이 스냅숏으로 한다
+CANDIDATE_OK=no
+if snapshot_candidate_config; then
+    CANDIDATE_OK=yes
+fi
 
 echo "Validating compose file..."
 if ! docker compose -f "$COMPOSE_FILE" config -q; then
@@ -467,6 +656,7 @@ fi
 
 write_image_tag "$IMAGE_TAG" || echo "Warning: 배포는 성공했지만 .env에 IMAGE_TAG를 기록하지 못했다"
 record_history "OK $IMAGE_TAG prev=${PREV_TAG:-none}"
+save_last_good_config "$IMAGE_TAG" || echo "Warning: 배포는 성공했지만 설정 백업을 남기지 못했다. 다음 실패 때 설정 파일은 되돌리지 않는다"
 
 echo "Cleaning up old images (keep ${IMAGE_TAG} ${PREV_TAG:-}, latest)..."
 remove_old_images
