@@ -298,6 +298,50 @@ $.data.likeCount integer non-null
 $.data.isLiked boolean non-null
 $.data.commentCount integer non-null
 
+## POST /admin/api/v1/notices
+$ object non-null
+$.message string non-null
+$.data object non-null
+$.data.id integer non-null
+$.data.title string non-null
+$.data.content string non-null
+$.data.status string non-null enum=[DRAFT,PUBLISHED]
+$.data.isPinned boolean non-null
+$.data.publishedAt string nullable format=date-time java=LocalDateTime
+$.data.createdAt string non-null format=date-time java=LocalDateTime
+$.data.updatedAt string non-null format=date-time java=LocalDateTime
+
+## DELETE /admin/api/v1/notices/{noticeId}
+$ object non-null
+$.message string non-null
+$.data null nullable
+
+## PUT /admin/api/v1/notices/{noticeId}
+$ object non-null
+$.message string non-null
+$.data object non-null
+$.data.id integer non-null
+$.data.title string non-null
+$.data.content string non-null
+$.data.status string non-null enum=[DRAFT,PUBLISHED]
+$.data.isPinned boolean non-null
+$.data.publishedAt string nullable format=date-time java=LocalDateTime
+$.data.createdAt string non-null format=date-time java=LocalDateTime
+$.data.updatedAt string non-null format=date-time java=LocalDateTime
+
+## PATCH /admin/api/v1/notices/{noticeId}/status
+$ object non-null
+$.message string non-null
+$.data object non-null
+$.data.id integer non-null
+$.data.title string non-null
+$.data.content string non-null
+$.data.status string non-null enum=[DRAFT,PUBLISHED]
+$.data.isPinned boolean non-null
+$.data.publishedAt string nullable format=date-time java=LocalDateTime
+$.data.createdAt string non-null format=date-time java=LocalDateTime
+$.data.updatedAt string non-null format=date-time java=LocalDateTime
+
 ## GET /admin/api/v1/reports
 $ object non-null
 $.message string non-null
@@ -457,6 +501,15 @@ $ view
 $ view
 
 ## GET /admin/member
+$ view
+
+## GET /admin/notice
+$ view
+
+## GET /admin/notice/create
+$ view
+
+## GET /admin/notice/{noticeId}/edit
 $ view
 
 ## GET /admin/report

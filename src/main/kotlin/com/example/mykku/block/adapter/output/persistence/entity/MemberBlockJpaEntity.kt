@@ -3,6 +3,7 @@ package com.example.mykku.block.adapter.output.persistence.entity
 import com.example.mykku.block.domain.entity.MemberBlock
 import com.example.mykku.block.domain.vo.MemberBlockId
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import jakarta.persistence.Entity
 import jakarta.persistence.FetchType
@@ -35,7 +36,7 @@ class MemberBlockJpaEntity(
 
     fun toDomain(): MemberBlock {
         return MemberBlock.reconstitute(
-            id = MemberBlockId.of(id!!),
+            id = MemberBlockId.of(requirePersistedId(id, "MemberBlockJpaEntity")),
             blockerId = blocker.id,
             blockedId = blocked.id,
             createdAt = createdAt,

@@ -24,8 +24,8 @@ class ErrorCodeControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("도메인 목록은 기준선과 같은 도메인 키 18개를 String 자연 순서로 돌려준다")
-    fun `도메인 목록은 기준선 도메인 키 18개를 자연 순서로 돌려준다`() {
+    @DisplayName("도메인 목록은 기준선과 같은 도메인 키 19개를 String 자연 순서로 돌려준다")
+    fun `도메인 목록은 기준선 도메인 키 19개를 자연 순서로 돌려준다`() {
         val domains = getData("/api/error-codes/domains").getList<String>("data")
 
         assertThat(domains).containsExactlyElementsOf(BASELINE_DOMAINS)
@@ -84,7 +84,7 @@ class ErrorCodeControllerTest : BaseControllerTest() {
         private val ITEM_FIELDS = listOf("code", "domain", "name", "status", "message")
         private val BASELINE_DOMAINS = listOf(
             "admin", "auth", "block", "board", "common", "contest", "dailyMessage", "email", "event",
-            "fanNote", "feed", "image", "like", "member", "notification", "preference", "report", "role"
+            "fanNote", "feed", "image", "like", "member", "notice", "notification", "preference", "report", "role"
         )
     }
 }

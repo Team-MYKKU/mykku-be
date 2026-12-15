@@ -1,6 +1,7 @@
 package com.example.mykku.dailymessage.adapter.output.persistence.entity
 
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.dailymessage.domain.entity.DailyMessage
 import com.example.mykku.dailymessage.domain.vo.DailyMessageId
 import jakarta.persistence.Column
@@ -30,7 +31,7 @@ class DailyMessageJpaEntity(
 
     fun toDomain(): DailyMessage {
         return DailyMessage.reconstitute(
-            id = DailyMessageId.of(id!!),
+            id = DailyMessageId.of(requirePersistedId(id, "DailyMessageJpaEntity")),
             title = title,
             content = content,
             date = date,

@@ -1,6 +1,7 @@
 package com.example.mykku.event.adapter.output.persistence.entity
 
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.event.domain.entity.EventAttendance
 import com.example.mykku.event.domain.vo.EventAttendanceId
 import com.example.mykku.event.domain.vo.EventId
@@ -31,7 +32,7 @@ class EventAttendanceJpaEntity(
 
     fun toDomain(): EventAttendance {
         return EventAttendance.reconstitute(
-            id = EventAttendanceId.of(id!!),
+            id = EventAttendanceId.of(requirePersistedId(id, "EventAttendanceJpaEntity")),
             eventId = EventId.of(eventId),
             memberId = memberId,
             attendanceDate = attendanceDate

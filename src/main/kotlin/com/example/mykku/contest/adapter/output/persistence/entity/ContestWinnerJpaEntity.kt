@@ -1,6 +1,7 @@
 package com.example.mykku.contest.adapter.output.persistence.entity
 
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.contest.domain.entity.ContestWinner
 import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.domain.vo.ContestParticipationId
@@ -47,13 +48,15 @@ class ContestWinnerJpaEntity(
 
     fun toDomain(): ContestWinner {
         return ContestWinner.reconstitute(
-            id = ContestWinnerId.of(id!!),
+            id = ContestWinnerId.of(requirePersistedId(id, "ContestWinnerJpaEntity")),
             winnerRank = winnerRank,
             awardTitle = awardTitle,
             description = description,
             acceptanceSpeech = acceptanceSpeech,
-            contestId = ContestId.of(contest.id!!),
-            participationId = ContestParticipationId.of(participation.id!!),
+            contestId = ContestId.of(requirePersistedId(contest.id, "ContestJpaEntity")),
+            participationId = ContestParticipationId.of(
+                requirePersistedId(participation.id, "ContestParticipationJpaEntity")
+            ),
             createdAt = createdAt,
             updatedAt = updatedAt
         )
