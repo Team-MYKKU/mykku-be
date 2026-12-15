@@ -3,6 +3,7 @@ package com.example.mykku.like.application.usecase
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.board.exception.BoardException
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.like.application.dto.GetLikedBoardsQuery
 import com.example.mykku.like.application.dto.LikeBoardCommand
 import com.example.mykku.like.application.dto.LikeBoardInfoResult
@@ -37,7 +38,7 @@ class LikeBoardService(
         val saved = likeBoardPort.save(likeBoard)
 
         return LikeBoardResult(
-            id = saved.id!!.value,
+            id = saved.requireId().value,
             memberId = saved.memberId,
             boardId = saved.boardId
         )

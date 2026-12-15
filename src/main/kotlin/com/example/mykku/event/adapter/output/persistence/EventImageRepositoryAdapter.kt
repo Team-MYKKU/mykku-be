@@ -1,5 +1,6 @@
 package com.example.mykku.event.adapter.output.persistence
 
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.event.adapter.output.persistence.entity.EventImageJpaEntity
 import com.example.mykku.event.adapter.output.persistence.repository.EventImageJpaRepository
 import com.example.mykku.event.adapter.output.persistence.repository.EventJpaRepository
@@ -21,7 +22,8 @@ class EventImageRepositoryAdapter(
         }
 
         val eventIds = eventImages.map { it.eventId.value }.distinct()
-        val eventEntities = eventJpaRepository.findAllById(eventIds).associateBy { it.id!! }
+        val eventEntities = eventJpaRepository.findAllById(eventIds)
+            .associateBy { requirePersistedId(it.id, "EventJpaEntity") }
 
         val entities = eventImages.map { eventImage ->
             val eventJpaEntity = eventEntities[eventImage.eventId.value]
