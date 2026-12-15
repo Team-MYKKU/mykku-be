@@ -38,8 +38,6 @@ class EventWinnerAnnouncementRepositoryAdapter(
     }
 
     override fun findByEventId(eventId: EventId): EventWinnerAnnouncement? {
-        val eventJpaEntity = eventJpaRepository.findById(eventId.value).orElse(null)
-            ?: return null
-        return eventWinnerAnnouncementJpaRepository.findByEvent(eventJpaEntity)?.toDomain()
+        return eventWinnerAnnouncementJpaRepository.findByEvent_Id(eventId.value)?.toDomain()
     }
 }

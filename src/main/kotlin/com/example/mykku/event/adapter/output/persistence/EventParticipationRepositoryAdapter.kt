@@ -34,9 +34,7 @@ class EventParticipationRepositoryAdapter(
     }
 
     override fun findEventsByMemberId(memberId: Long, pageable: Pageable): Page<Event> {
-        val memberJpaEntity = memberJpaRepository.findById(memberId)
-            .orElseThrow { MemberException.memberNotFound() }
-        return eventParticipationJpaRepository.findEventsByMember(memberJpaEntity, pageable)
+        return eventParticipationJpaRepository.findEventsByMemberId(memberId, pageable)
             .map { it.toDomain() }
     }
 
@@ -49,9 +47,7 @@ class EventParticipationRepositoryAdapter(
     }
 
     override fun findAllByEventId(eventId: EventId): List<EventParticipation> {
-        val eventJpaEntity = eventJpaRepository.findById(eventId.value).orElse(null)
-            ?: return emptyList()
-        return eventParticipationJpaRepository.findAllByEventOrderByIdAsc(eventJpaEntity)
+        return eventParticipationJpaRepository.findAllByEvent_IdOrderByIdAsc(eventId.value)
             .map { it.toDomain() }
     }
 

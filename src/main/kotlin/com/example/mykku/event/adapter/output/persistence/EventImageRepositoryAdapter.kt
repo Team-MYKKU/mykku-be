@@ -39,13 +39,11 @@ class EventImageRepositoryAdapter(
             return emptyList()
         }
 
-        val eventEntities = eventJpaRepository.findAllById(eventIds.map { it.value })
-        return eventImageJpaRepository.findByEventIn(eventEntities).map { it.toDomain() }
+        return eventImageJpaRepository.findByEvent_IdIn(eventIds.map { it.value }).map { it.toDomain() }
     }
 
     override fun deleteAllByEventId(eventId: EventId) {
-        val eventJpaEntity = eventJpaRepository.findById(eventId.value).orElse(null) ?: return
-        eventImageJpaRepository.deleteAllByEvent(eventJpaEntity)
+        eventImageJpaRepository.deleteAllByEvent_Id(eventId.value)
         eventImageJpaRepository.flush()
     }
 }

@@ -9,6 +9,9 @@ import com.example.mykku.event.application.port.output.EventWinnerRepository
 import com.example.mykku.event.domain.entity.Event
 import com.example.mykku.event.domain.vo.EventStatusType
 import com.example.mykku.event.domain.vo.EventWinnerStatus
+import com.example.mykku.member.application.port.output.MemberRepository
+import com.example.mykku.member.domain.vo.MemberPk
+import com.example.mykku.member.exception.MemberException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDateTime
@@ -16,12 +19,14 @@ import java.time.LocalDateTime
 @Service
 class GetMyParticipatedEventsUseCaseImpl(
     private val eventParticipationRepository: EventParticipationRepository,
-    private val eventWinnerRepository: EventWinnerRepository
+    private val eventWinnerRepository: EventWinnerRepository,
+    private val memberRepository: MemberRepository
 ) : GetMyParticipatedEventsUseCase {
 
     @Transactional(readOnly = true)
     override fun execute(memberId: Long, page: Int, size: Int): PagedMyParticipatedEventsResult {
         val pageable = PageableValidator.validateAndCreate(page, size)
+        memberRepository.findById(MemberPk.of(memberId)) ?: throw MemberException.memberNotFound()
 
         val eventPage = eventParticipationRepository.findEventsByMemberId(memberId, pageable)
 

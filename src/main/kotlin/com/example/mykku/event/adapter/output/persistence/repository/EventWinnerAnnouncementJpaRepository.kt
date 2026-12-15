@@ -8,4 +8,5 @@ import org.springframework.stereotype.Repository
 @Repository
 interface EventWinnerAnnouncementJpaRepository : JpaRepository<EventWinnerAnnouncementJpaEntity, Long> {
     fun findByEvent(event: EventJpaEntity): EventWinnerAnnouncementJpaEntity?
+    fun findByEvent_Id(eventId: Long): EventWinnerAnnouncementJpaEntity?
 }
