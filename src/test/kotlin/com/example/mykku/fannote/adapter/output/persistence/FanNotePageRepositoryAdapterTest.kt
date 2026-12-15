@@ -71,8 +71,6 @@ class FanNotePageRepositoryAdapterTest : BaseRepositoryTest() {
             assertThat(savedPage.fanNoteId).isEqualTo(savedFanNote.id.value)
             assertThat(savedPage.pageNumber).isEqualTo(1)
             assertThat(savedPage.imageUrl).isEqualTo("https://example.com/page.jpg")
-            assertThat(savedPage.createdAt).isNotNull()
-            assertThat(savedPage.updatedAt).isNotNull()
         }
 
         @Test

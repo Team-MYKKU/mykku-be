@@ -42,9 +42,7 @@ class FanNoteJpaEntity(
             subtitle = subtitle,
             content = content,
             productionDate = productionDate,
-            coverImageUrl = coverImageUrl,
-            createdAt = createdAt,
-            updatedAt = updatedAt
+            coverImageUrl = coverImageUrl
         )
     }
 

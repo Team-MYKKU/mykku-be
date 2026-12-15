@@ -65,8 +65,7 @@ class MemberJpaEntity(
             email = this.email,
             password = this.password,
             emailVerified = this.emailVerified,
-            createdAt = this.createdAt,
-            updatedAt = this.updatedAt
+            createdAt = this.createdAt
         )
     }
 

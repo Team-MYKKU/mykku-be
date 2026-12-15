@@ -130,8 +130,7 @@ class AdminOfficialAccountTest {
         email = "official-test@example.com",
         password = "encoded",
         emailVerified = true,
-        createdAt = NOW,
-        updatedAt = NOW
+        createdAt = NOW
     )
 
     private companion object {

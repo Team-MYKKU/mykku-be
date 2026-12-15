@@ -37,9 +37,7 @@ class MemberMoodPreferenceJpaEntity(
         return MemberMoodPreference.reconstitute(
             id = PreferenceId.of(id),
             memberId = member.id,
-            moodType = moodType,
-            createdAt = createdAt,
-            updatedAt = updatedAt
+            moodType = moodType
         )
     }
 

@@ -3,7 +3,6 @@ package com.example.mykku.fannote.domain
 import com.example.mykku.fannote.domain.entity.FanNote
 import com.example.mykku.fannote.domain.vo.FanNoteId
 import java.time.LocalDate
-import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -146,7 +145,7 @@ class FanNoteTest {
         }
 
         @Test
-        @DisplayName("수정시 id와 createdAt은 유지된다")
+        @DisplayName("수정시 id는 유지된다")
         fun `팬노트 수정 - 불변 필드 유지`() {
             val fanNote = createReconstitutedFanNote()
 
@@ -159,7 +158,6 @@ class FanNoteTest {
             )
 
             assertThat(updatedFanNote.id).isEqualTo(fanNote.id)
-            assertThat(updatedFanNote.createdAt).isEqualTo(fanNote.createdAt)
         }
 
         @Test
@@ -232,8 +230,6 @@ class FanNoteTest {
         fun `복원 - 정상 케이스`() {
             val id = FanNoteId(100L)
             val productionDate = LocalDate.of(2024, 5, 20)
-            val createdAt = LocalDateTime.of(2024, 5, 20, 10, 30, 0)
-            val updatedAt = LocalDateTime.of(2024, 6, 15, 14, 45, 0)
 
             val fanNote = FanNote.reconstitute(
                 id = id,
@@ -241,9 +237,7 @@ class FanNoteTest {
                 subtitle = "복원된 부제목",
                 content = "복원된 본문",
                 productionDate = productionDate,
-                coverImageUrl = "https://example.com/restored.jpg",
-                createdAt = createdAt,
-                updatedAt = updatedAt
+                coverImageUrl = "https://example.com/restored.jpg"
             )
 
             assertThat(fanNote.id).isEqualTo(id)
@@ -253,8 +247,6 @@ class FanNoteTest {
             assertThat(fanNote.content).isEqualTo("복원된 본문")
             assertThat(fanNote.productionDate).isEqualTo(productionDate)
             assertThat(fanNote.coverImageUrl).isEqualTo("https://example.com/restored.jpg")
-            assertThat(fanNote.createdAt).isEqualTo(createdAt)
-            assertThat(fanNote.updatedAt).isEqualTo(updatedAt)
         }
 
         @Test
@@ -262,7 +254,6 @@ class FanNoteTest {
         fun `복원 - 선택 필드 null`() {
             val id = FanNoteId(200L)
             val productionDate = LocalDate.of(2024, 3, 10)
-            val now = LocalDateTime.now()
 
             val fanNote = FanNote.reconstitute(
                 id = id,
@@ -270,9 +261,7 @@ class FanNoteTest {
                 subtitle = null,
                 content = null,
                 productionDate = productionDate,
-                coverImageUrl = null,
-                createdAt = now,
-                updatedAt = now
+                coverImageUrl = null
             )
 
             assertThat(fanNote.id).isEqualTo(id)
@@ -280,28 +269,6 @@ class FanNoteTest {
             assertThat(fanNote.subtitle).isNull()
             assertThat(fanNote.content).isNull()
             assertThat(fanNote.coverImageUrl).isNull()
-        }
-
-        @Test
-        @DisplayName("createdAt과 updatedAt이 다른 시간으로 복원된다")
-        fun `복원 - 시간 검증`() {
-            val createdAt = LocalDateTime.of(2024, 1, 1, 0, 0, 0)
-            val updatedAt = LocalDateTime.of(2024, 6, 15, 12, 30, 0)
-
-            val fanNote = FanNote.reconstitute(
-                id = FanNoteId(1L),
-                title = "팬노트",
-                subtitle = null,
-                content = null,
-                productionDate = LocalDate.of(2024, 1, 1),
-                coverImageUrl = null,
-                createdAt = createdAt,
-                updatedAt = updatedAt
-            )
-
-            assertThat(fanNote.createdAt).isEqualTo(createdAt)
-            assertThat(fanNote.updatedAt).isEqualTo(updatedAt)
-            assertThat(fanNote.updatedAt).isAfter(fanNote.createdAt)
         }
     }
 
@@ -322,9 +289,7 @@ class FanNoteTest {
             subtitle = "테스트 부제목",
             content = "테스트 본문",
             productionDate = LocalDate.of(2024, 1, 15),
-            coverImageUrl = "https://example.com/cover.jpg",
-            createdAt = LocalDateTime.of(2024, 1, 15, 10, 0, 0),
-            updatedAt = LocalDateTime.of(2024, 1, 15, 10, 0, 0)
+            coverImageUrl = "https://example.com/cover.jpg"
         )
     }
 }

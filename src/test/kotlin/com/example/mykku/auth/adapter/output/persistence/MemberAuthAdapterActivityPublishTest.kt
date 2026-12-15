@@ -80,7 +80,6 @@ class MemberAuthAdapterActivityPublishTest {
             email = "new@test.com",
             password = null,
             emailVerified = true,
-            createdAt = LocalDateTime.now(),
-            updatedAt = LocalDateTime.now()
+            createdAt = LocalDateTime.now()
         )
 }

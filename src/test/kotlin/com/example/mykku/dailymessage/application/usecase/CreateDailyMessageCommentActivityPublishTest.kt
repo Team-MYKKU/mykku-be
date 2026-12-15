@@ -97,8 +97,7 @@ class CreateDailyMessageCommentActivityPublishTest {
             email = "test@example.com",
             password = null,
             emailVerified = false,
-            createdAt = LocalDateTime.now(),
-            updatedAt = LocalDateTime.now()
+            createdAt = LocalDateTime.now()
         )
 
     private fun stubDailyMessage(): DailyMessage =

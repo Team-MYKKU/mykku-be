@@ -196,8 +196,7 @@ class CreateFeedCommentActivityPublishTest {
             email = "tester@test.com",
             password = null,
             emailVerified = true,
-            createdAt = NOW,
-            updatedAt = NOW
+            createdAt = NOW
         )
 
     companion object {

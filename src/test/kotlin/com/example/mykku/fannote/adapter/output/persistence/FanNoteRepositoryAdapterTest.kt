@@ -55,8 +55,6 @@ class FanNoteRepositoryAdapterTest : BaseRepositoryTest() {
             assertThat(savedFanNote.content).isEqualTo("내용")
             assertThat(savedFanNote.productionDate).isEqualTo(LocalDate.of(2024, 1, 1))
             assertThat(savedFanNote.coverImageUrl).isEqualTo("https://example.com/cover.jpg")
-            assertThat(savedFanNote.createdAt).isNotNull()
-            assertThat(savedFanNote.updatedAt).isNotNull()
         }
 
         @Test

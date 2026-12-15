@@ -85,8 +85,7 @@ class UnblockMemberServiceTest {
         email = "target@example.com",
         password = null,
         emailVerified = true,
-        createdAt = NOW,
-        updatedAt = NOW
+        createdAt = NOW
     )
 
     companion object {
