@@ -1,6 +1,7 @@
 package com.example.mykku.event.adapter.output.persistence
 
 import com.example.mykku.common.adapter.persistence.toCountMap
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.event.adapter.output.persistence.entity.EventEntryJpaEntity
 import com.example.mykku.event.adapter.output.persistence.repository.EventEntryJpaRepository
 import com.example.mykku.event.application.dto.EventEntrantItem
@@ -43,6 +44,12 @@ class EventEntryRepositoryAdapter(
 
     override fun findEntrants(eventId: EventId, pageable: Pageable): Page<EventEntrantItem> {
         return eventEntryJpaRepository.findByEventIdOrderByIdAsc(eventId.value, pageable)
-            .map { EventEntrantItem(entryId = it.id!!, memberId = it.memberId, enteredAt = it.createdAt) }
+            .map {
+                EventEntrantItem(
+                    entryId = requirePersistedId(it.id, "EventEntryJpaEntity"),
+                    memberId = it.memberId,
+                    enteredAt = it.createdAt
+                )
+            }
     }
 }

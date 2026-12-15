@@ -1,6 +1,7 @@
 package com.example.mykku.like.adapter.output.persistence
 
 import com.example.mykku.board.adapter.output.persistence.BoardJpaRepository
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.like.adapter.output.persistence.entity.LikeBoardJpaEntity
 import com.example.mykku.like.application.port.output.LikeBoardPort
 import com.example.mykku.like.application.port.output.LikedBoard
@@ -46,7 +47,7 @@ class LikeBoardPersistenceAdapter(
         return likeBoardJpaRepository.findAllByMemberId(memberId, pageable)
             .map { jpaEntity ->
                 LikedBoard(
-                    id = jpaEntity.id!!,
+                    id = requirePersistedId(jpaEntity.id, "LikeBoardJpaEntity"),
                     title = jpaEntity.board.title,
                     logo = jpaEntity.board.logo
                 )

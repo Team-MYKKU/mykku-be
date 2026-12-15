@@ -53,7 +53,7 @@ class GetContestWinnerDetailUseCaseImpl(
             .findAllByIdIn(winners.map { it.participationId })
             .associateBy { it.id.value }
         val feedIds = participationsMap.values.map { FeedId(it.feedId) }
-        val feedsMap = feedRepository.findAllByIds(feedIds).associateBy { it.id!!.value }
+        val feedsMap = feedRepository.findAllByIds(feedIds).associateBy { it.requireId().value }
         val thumbnailUrls = feedImageRepository.findThumbnailUrlsByFeedIds(feedIds)
         val membersMap = resolveMembers(participationsMap.values)
         return WinnerContext(participationsMap, feedsMap, thumbnailUrls, membersMap, contest.thumbnailUrl)
