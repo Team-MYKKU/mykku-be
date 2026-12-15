@@ -68,7 +68,7 @@ class UpdateFeedCommentTimeSourceTest {
     private fun member(): Member = Member.reconstitute(
         id = MEMBER_PK, memberId = "tester", nickname = "테스터", roleId = null, profileImage = "",
         provider = SocialProvider.GOOGLE, socialId = "social-1", email = "tester@test.com", password = null,
-        emailVerified = true, createdAt = STORED_CREATED_AT, updatedAt = STORED_CREATED_AT
+        emailVerified = true, createdAt = STORED_CREATED_AT
     )
 
     private companion object {
