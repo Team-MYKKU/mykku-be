@@ -21,6 +21,8 @@ import com.example.mykku.util.MultipartParts.image
 import com.example.mykku.util.MultipartParts.text
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
+import io.restassured.response.ExtractableResponse
+import io.restassured.response.Response
 import io.restassured.response.ValidatableResponse
 import io.restassured.specification.MultiPartSpecification
 import org.assertj.core.api.Assertions.assertThat
@@ -387,6 +389,27 @@ class AdminEventApiControllerTest : BaseControllerTest() {
             .body("invalidMemberIds", contains("ghost", "noNick"))
 
         assertThat(participationCountOf(event.id!!)).isZero()
+    }
+
+    @Test
+    @DisplayName("현재 동작: EV106 응답은 application/json, 본문 필드 순서 code·message·invalidMemberIds, WARN 로그 1줄이다")
+    fun `setWinners - EV106 응답 바이트와 경고 로그`() {
+        val adminSessionId = getAdminSessionId()
+        createAndSaveMember(memberId = "memberA", email = "a@example.com", socialId = "a1")
+        val event = createAndSaveEvent()
+        lateinit var response: ExtractableResponse<Response>
+
+        val warns = captureWarnLogs {
+            response = putWinners(adminSessionId, event.id!!, listOf("ghost", "memberA")).extract()
+        }
+
+        assertThat(response.statusCode()).isEqualTo(400)
+        assertThat(response.header("Content-Type")).isEqualTo("application/json")
+        assertThat(response.body().asByteArray()).isEqualTo(
+            """{"code":"EV106","message":"당첨자로 지정할 수 없는 회원 아이디가 있습니다","invalidMemberIds":["ghost"]}"""
+                .toByteArray(Charsets.UTF_8)
+        )
+        assertThat(warns).containsExactly("InvalidWinnerMemberIdsException[EV106]: 당첨자로 지정할 수 없는 회원 아이디가 있습니다")
     }
 
     @Test
@@ -832,6 +855,18 @@ class AdminEventApiControllerTest : BaseControllerTest() {
         try {
             action()
             return appender.list.filter { it.level == Level.INFO }.map { it.formattedMessage }
+        } finally {
+            logger.detachAppender(appender)
+        }
+    }
+
+    private fun captureWarnLogs(action: () -> Unit): List<String> {
+        val logger = LoggerFactory.getLogger("com.example.mykku") as Logger
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        logger.addAppender(appender)
+        try {
+            action()
+            return appender.list.filter { it.level == Level.WARN }.map { it.formattedMessage }
         } finally {
             logger.detachAppender(appender)
         }

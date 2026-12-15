@@ -5,7 +5,6 @@ import com.example.mykku.event.application.dto.UpsertEventWinnerAnnouncementComm
 import com.example.mykku.event.application.port.input.UpsertEventWinnerAnnouncementUseCase
 import com.example.mykku.event.application.port.output.EventRepository
 import com.example.mykku.event.application.port.output.EventWinnerAnnouncementRepository
-import com.example.mykku.event.domain.entity.EventWinnerAnnouncement
 import com.example.mykku.event.domain.vo.EventId
 import com.example.mykku.event.exception.EventException
 import org.springframework.stereotype.Service
@@ -22,11 +21,12 @@ class UpsertEventWinnerAnnouncementUseCaseImpl(
         val event = eventRepository.findById(EventId.of(command.eventId))
             ?: throw EventException.eventNotFound()
 
-        val existing = eventWinnerAnnouncementRepository.findByEventId(event.id)
-        val announcement = existing?.update(command.title, command.content, command.announcedAt)
-            ?: EventWinnerAnnouncement.create(event.id, command.title, command.content, command.announcedAt)
-
-        val saved = eventWinnerAnnouncementRepository.save(announcement)
+        val saved = eventWinnerAnnouncementRepository.upsertByEventId(
+            event.id,
+            command.title,
+            command.content,
+            command.announcedAt
+        )
 
         return EventWinnerAnnouncementResult(
             eventId = event.id.value,

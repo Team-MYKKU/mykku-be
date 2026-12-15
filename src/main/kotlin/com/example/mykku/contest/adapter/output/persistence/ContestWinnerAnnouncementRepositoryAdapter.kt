@@ -8,6 +8,7 @@ import com.example.mykku.contest.domain.entity.ContestWinnerAnnouncement
 import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.exception.ContestException
 import org.springframework.stereotype.Repository
+import java.time.LocalDate
 
 @Repository
 class ContestWinnerAnnouncementRepositoryAdapter(
@@ -15,15 +16,21 @@ class ContestWinnerAnnouncementRepositoryAdapter(
     private val contestJpaRepository: ContestJpaRepository
 ) : ContestWinnerAnnouncementRepository {
 
-    override fun save(announcement: ContestWinnerAnnouncement): ContestWinnerAnnouncement {
-        val contestJpaEntity = contestJpaRepository.findById(announcement.contestId.value)
+    override fun upsertByContestId(
+        contestId: ContestId,
+        title: String,
+        content: String,
+        announcedAt: LocalDate
+    ): ContestWinnerAnnouncement {
+        val contestJpaEntity = contestJpaRepository.findById(contestId.value)
             .orElseThrow { ContestException.contestNotFound() }
 
         val existing = contestWinnerAnnouncementJpaRepository.findByContest(contestJpaEntity)
         val saved = if (existing != null) {
-            existing.updateFromDomain(announcement)
+            existing.updateFromDomain(existing.toDomain().update(title, content, announcedAt))
             contestWinnerAnnouncementJpaRepository.save(existing)
         } else {
+            val announcement = ContestWinnerAnnouncement.create(contestId, title, content, announcedAt)
             val jpaEntity = ContestWinnerAnnouncementJpaEntity.fromDomain(announcement, contestJpaEntity)
             contestWinnerAnnouncementJpaRepository.save(jpaEntity)
         }
