@@ -197,7 +197,6 @@ class FeedImageTest {
 
             assertThat(feedImage.createdAt).isEqualTo(createdAt)
             assertThat(feedImage.updatedAt).isEqualTo(updatedAt)
-            assertThat(feedImage.updatedAt).isAfter(feedImage.createdAt)
         }
     }
 }

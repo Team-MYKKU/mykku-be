@@ -74,9 +74,11 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
         @DisplayName("기존 이벤트를 업데이트하면 createdAt이 보존되고 행이 추가되지 않는다")
         fun `이벤트 업데이트 - createdAt 보존`() {
             val rowsBefore = eventJpaRepository.count()
-            val saved = eventRepository.save(createEvent())
+            val inserted = eventRepository.save(createEvent())
             eventJpaRepository.flush()
-            Thread.sleep(5)
+            setCreatedAt(inserted.id, PAST_CREATED_AT)
+            flushAndClear()
+            val saved = eventRepository.findById(inserted.id)!!
             saved.markWinnerSelected()
 
             val updated = eventRepository.save(saved)
@@ -84,9 +86,9 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(updated.id).isEqualTo(saved.id)
             assertThat(updated.status).isEqualTo(EventStatusType.WINNER_SELECTED)
-            assertThat(updated.createdAt).isEqualTo(saved.createdAt)
+            assertThat(updated.createdAt).isEqualTo(PAST_CREATED_AT)
             assertThat(eventJpaRepository.count()).isEqualTo(rowsBefore + 1)
-            assertPersistedUpdate(saved.id, saved.createdAt)
+            assertPersistedUpdate(saved.id, PAST_CREATED_AT)
         }
 
         private fun assertPersistedUpdate(id: EventId, originalCreatedAt: LocalDateTime) {
@@ -136,8 +138,11 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
             fun `활성 이벤트 조회 - LATEST 정렬`() {
                 val now = LocalDateTime.now()
                 val event1 = eventRepository.save(createEventWithExpiredAt(now.plusDays(7)))
-                Thread.sleep(10)
                 val event2 = eventRepository.save(createEventWithExpiredAt(now.plusDays(7)))
+                eventJpaRepository.flush()
+                setCreatedAt(event1.id, PAST_CREATED_AT)
+                setCreatedAt(event2.id, PAST_CREATED_AT.plusDays(1))
+                flushAndClear()
                 val pageable = PageRequest.of(0, 10)
 
                 val page = eventRepository.findWithPagination(
@@ -156,8 +161,11 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
             fun `활성 이벤트 조회 - OLDEST 정렬`() {
                 val now = LocalDateTime.now()
                 val event1 = eventRepository.save(createEventWithExpiredAt(now.plusDays(7)))
-                Thread.sleep(10)
                 val event2 = eventRepository.save(createEventWithExpiredAt(now.plusDays(7)))
+                eventJpaRepository.flush()
+                setCreatedAt(event1.id, PAST_CREATED_AT)
+                setCreatedAt(event2.id, PAST_CREATED_AT.plusDays(1))
+                flushAndClear()
                 val pageable = PageRequest.of(0, 10)
 
                 val page = eventRepository.findWithPagination(
@@ -172,12 +180,15 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
             }
 
             @Test
-            @DisplayName("POPULAR 정렬로 활성 이벤트를 조회한다")
+            @DisplayName("POPULAR는 현재 LATEST와 같은 등록일시 최신순이다")
             fun `활성 이벤트 조회 - POPULAR 정렬`() {
                 val now = LocalDateTime.now()
                 val event1 = eventRepository.save(createEventWithExpiredAt(now.plusDays(7)))
-                Thread.sleep(10)
                 val event2 = eventRepository.save(createEventWithExpiredAt(now.plusDays(7)))
+                eventJpaRepository.flush()
+                setCreatedAt(event1.id, PAST_CREATED_AT)
+                setCreatedAt(event2.id, PAST_CREATED_AT.plusDays(1))
+                flushAndClear()
                 val pageable = PageRequest.of(0, 10)
 
                 val page = eventRepository.findWithPagination(
@@ -508,7 +519,13 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
         )
     }
 
+    /** createdAt은 감사 값이라 테스트가 지정할 수 없다. flush 뒤 DB 값을 바꾸고, 단언은 clear 뒤 다시 읽은 값으로 한다. */
+    private fun setCreatedAt(id: EventId, createdAt: LocalDateTime) {
+        jdbcTemplate.update("UPDATE event SET created_at = ? WHERE id = ?", createdAt, id.value)
+    }
+
     companion object {
+        private val PAST_CREATED_AT: LocalDateTime = LocalDateTime.of(2020, 1, 1, 12, 34, 56, 123_456_000)
         private const val THUMBNAIL_URL = "https://example.com/thumbnail.jpg"
         private const val FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSc_example/viewform"
     }

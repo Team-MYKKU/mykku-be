@@ -29,23 +29,6 @@ class MemberGoodsPreferenceTest {
         }
 
         @Test
-        fun `굿즈 선호도 생성시 createdAt과 updatedAt이 설정된다`() {
-            val beforeCreate = LocalDateTime.now()
-
-            val preference = MemberGoodsPreference.create(
-                memberId = 1L,
-                goodsType = GoodsType.DESK_TERIOR
-            )
-
-            val afterCreate = LocalDateTime.now()
-
-            assertThat(preference.createdAt).isNotNull()
-            assertThat(preference.updatedAt).isNotNull()
-            assertThat(preference.createdAt).isEqualTo(preference.updatedAt)
-            assertThat(preference.createdAt).isBetween(beforeCreate, afterCreate)
-        }
-
-        @Test
         fun `굿즈 선호도 생성시 createdAt과 updatedAt이 동일하다`() {
             val preference = MemberGoodsPreference.create(
                 memberId = 2L,

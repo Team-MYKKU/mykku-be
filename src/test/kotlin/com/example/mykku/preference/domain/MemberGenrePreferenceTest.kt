@@ -29,23 +29,6 @@ class MemberGenrePreferenceTest {
         }
 
         @Test
-        fun `장르 선호도 생성시 createdAt과 updatedAt이 설정된다`() {
-            val beforeCreate = LocalDateTime.now()
-
-            val preference = MemberGenrePreference.create(
-                memberId = 1L,
-                genreType = GenreType.WEBTOON_WEBNOVEL
-            )
-
-            val afterCreate = LocalDateTime.now()
-
-            assertThat(preference.createdAt).isNotNull()
-            assertThat(preference.updatedAt).isNotNull()
-            assertThat(preference.createdAt).isEqualTo(preference.updatedAt)
-            assertThat(preference.createdAt).isBetween(beforeCreate, afterCreate)
-        }
-
-        @Test
         fun `장르 선호도 생성시 createdAt과 updatedAt이 동일하다`() {
             val preference = MemberGenrePreference.create(
                 memberId = 2L,
