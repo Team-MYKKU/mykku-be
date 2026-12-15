@@ -1,5 +1,6 @@
 package com.example.mykku.feed.adapter.output.persistence.entity
 
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
 import com.example.mykku.feed.domain.entity.FeedImage
 import jakarta.persistence.Column
@@ -34,11 +35,11 @@ class FeedImageJpaEntity(
 ) : BaseJpaEntity() {
 
     fun toDomain(): FeedImage = FeedImage.reconstitute(
-        id = id!!,
+        id = requirePersistedId(id, "FeedImageJpaEntity"),
         url = url,
         width = width,
         height = height,
-        feedId = feed.id!!,
+        feedId = requirePersistedId(feed.id, "FeedJpaEntity"),
         createdAt = createdAt,
         updatedAt = updatedAt
     )

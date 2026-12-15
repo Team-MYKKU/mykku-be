@@ -1,5 +1,6 @@
 package com.example.mykku.feed.domain.entity
 
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.domain.vo.FeedTagId
 import com.example.mykku.feed.exception.FeedException
@@ -56,4 +57,6 @@ class FeedTag private constructor(
             }
         }
     }
+
+    fun requireId(): FeedTagId = requirePersistedId(id, "FeedTag")
 }

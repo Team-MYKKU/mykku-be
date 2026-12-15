@@ -1,5 +1,6 @@
 package com.example.mykku.feed.domain.entity
 
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.exception.FeedException
 import java.time.LocalDateTime
@@ -94,4 +95,6 @@ class Feed private constructor(
     }
 
     fun isOwnedBy(memberId: Long): Boolean = this.memberId == memberId
+
+    fun requireId(): FeedId = requirePersistedId(id, "Feed")
 }

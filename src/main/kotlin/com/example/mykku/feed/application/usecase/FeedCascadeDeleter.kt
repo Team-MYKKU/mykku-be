@@ -31,7 +31,7 @@ class FeedCascadeDeleter(
 ) {
 
     fun deleteFeed(feed: Feed) {
-        val feedId = feed.id!!
+        val feedId = feed.requireId()
         val imageUrls = feedImageRepository.findByFeedId(feedId).map { it.url }
         deleteComments(feedId)
         likeFeedPort.deleteAllByFeedId(feedId.value)
@@ -44,8 +44,8 @@ class FeedCascadeDeleter(
     }
 
     fun deleteComment(comment: FeedComment) {
-        val deepestFirst = collectDescendants(comment.id!!).reversed() + comment
-        likeFeedCommentPort.deleteAllByFeedCommentIdIn(deepestFirst.map { it.id!!.value })
+        val deepestFirst = collectDescendants(comment.requireId()).reversed() + comment
+        likeFeedCommentPort.deleteAllByFeedCommentIdIn(deepestFirst.map { it.requireId().value })
         deepestFirst.forEach { feedCommentRepository.delete(it) }
     }
 
@@ -66,7 +66,7 @@ class FeedCascadeDeleter(
         while (parentIds.isNotEmpty()) {
             val children = feedCommentRepository.findByParentCommentIds(parentIds)
             descendants += children
-            parentIds = children.map { it.id!! }
+            parentIds = children.map { it.requireId() }
         }
         return descendants
     }
