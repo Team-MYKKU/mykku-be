@@ -61,7 +61,7 @@ class FeedResultAssembler(
         viewerId: Long?,
         hiddenMemberIdsOf: () -> Set<Long>
     ): FeedAssemblyContext {
-        val feedIds = feeds.map { it.id!! }
+        val feedIds = feeds.map { it.requireId() }
         val feedIdValues = feedIds.map { it.value }
         val tagsByFeedId = feedTagRepository.findByFeedIds(feedIds).groupBy { it.feedId.value }
         val hiddenMemberIds = hiddenMemberIdsOf()
@@ -84,7 +84,7 @@ class FeedResultAssembler(
     }
 
     private fun buildFeedResult(feed: Feed, context: FeedAssemblyContext): FeedResult {
-        val feedId = feed.id!!.value
+        val feedId = feed.requireId().value
         val images = context.imagesByFeedId[feedId] ?: emptyList()
         val tags = context.tagsByFeedId[feedId] ?: emptyList()
 
@@ -95,7 +95,7 @@ class FeedResultAssembler(
             createdAt = feed.createdAt,
             title = feed.title,
             content = feed.content,
-            images = images.map { FeedImageResult(it.id!!.value, it.url, it.width, it.height) },
+            images = images.map { FeedImageResult(it.requireId().value, it.url, it.width, it.height) },
             tags = tags.map { TagResult(it.title, it.title in context.contestTagTitles) },
             likeCount = context.likeCountByFeedId[feedId] ?: 0,
             isLiked = feedId in context.likedFeedIds,

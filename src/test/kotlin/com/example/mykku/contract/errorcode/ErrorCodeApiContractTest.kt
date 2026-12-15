@@ -43,7 +43,7 @@ class ErrorCodeApiContractTest : BaseControllerTest() {
     companion object {
         private val DOMAINS = listOf(
             "common", "admin", "auth", "block", "board", "contest", "dailyMessage", "email", "event",
-            "fanNote", "feed", "image", "like", "member", "notification", "preference", "report", "role"
+            "fanNote", "feed", "image", "like", "member", "notice", "notification", "preference", "report", "role"
         )
 
         @JvmStatic

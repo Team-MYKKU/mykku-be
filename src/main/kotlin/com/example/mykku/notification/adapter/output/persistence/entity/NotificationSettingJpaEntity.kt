@@ -1,6 +1,7 @@
 package com.example.mykku.notification.adapter.output.persistence.entity
 
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.notification.domain.entity.NotificationSetting
 import com.example.mykku.notification.domain.vo.NotificationSettingId
@@ -48,7 +49,7 @@ class NotificationSettingJpaEntity(
 
     fun toDomain(): NotificationSetting {
         return NotificationSetting.reconstitute(
-            id = NotificationSettingId.of(id!!),
+            id = NotificationSettingId.of(requirePersistedId(id, "NotificationSettingJpaEntity")),
             memberId = member.id,
             notificationType = notificationType,
             isEnabled = isEnabled,

@@ -3,6 +3,7 @@ package com.example.mykku.board.adapter.output.persistence.entity
 import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
+import com.example.mykku.common.domain.requirePersistedId
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.GeneratedValue
@@ -31,7 +32,7 @@ class BoardJpaEntity(
 ) : BaseJpaEntity() {
 
     fun toDomain(): Board = Board.reconstitute(
-        id = BoardId.of(id!!),
+        id = BoardId.of(requirePersistedId(id, "BoardJpaEntity")),
         title = title,
         logo = logo,
         createdAt = createdAt,

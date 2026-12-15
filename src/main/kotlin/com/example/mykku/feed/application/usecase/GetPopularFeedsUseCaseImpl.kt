@@ -41,7 +41,7 @@ class GetPopularFeedsUseCaseImpl(
 
     private fun toRankedResult(feed: Feed, index: Int): PopularFeedResult {
         return PopularFeedResult(
-            id = feed.id!!.value,
+            id = feed.requireId().value,
             rank = index + 1,
             title = feed.title,
             content = feed.content

@@ -5,5 +5,5 @@ X-Request-ID: <REQ-ID:8hex>
 
 {
   "message" : "success",
-  "data" : [ "admin", "auth", "block", "board", "common", "contest", "dailyMessage", "email", "event", "fanNote", "feed", "image", "like", "member", "notification", "preference", "report", "role" ]
+  "data" : [ "admin", "auth", "block", "board", "common", "contest", "dailyMessage", "email", "event", "fanNote", "feed", "image", "like", "member", "notice", "notification", "preference", "report", "role" ]
 }

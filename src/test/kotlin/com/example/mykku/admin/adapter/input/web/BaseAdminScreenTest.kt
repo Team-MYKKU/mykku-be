@@ -14,6 +14,10 @@ import com.example.mykku.fannote.adapter.output.persistence.repository.FanNoteJp
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.notice.adapter.output.persistence.entity.NoticeJpaEntity
+import com.example.mykku.util.NoticeSeedTime.SEED_TIME
+import com.example.mykku.notice.adapter.output.persistence.repository.NoticeJpaRepository
+import com.example.mykku.notice.domain.vo.NoticeStatus
 import com.example.mykku.report.adapter.output.persistence.entity.ReportJpaEntity
 import com.example.mykku.report.adapter.output.persistence.repository.ReportJpaRepository
 import com.example.mykku.report.domain.vo.ReportReason
@@ -50,6 +54,9 @@ abstract class BaseAdminScreenTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var reportJpaRepository: ReportJpaRepository
+
+    @Autowired
+    protected lateinit var noticeJpaRepository: NoticeJpaRepository
 
     protected fun templateSources(): Map<String, String> {
         val resolver = PathMatchingResourcePatternResolver()
@@ -121,6 +128,20 @@ abstract class BaseAdminScreenTest : BaseControllerTest() {
         )
     }
 
+    protected fun saveNotice(
+        title: String,
+        status: NoticeStatus = NoticeStatus.PUBLISHED,
+        publishedAt: LocalDateTime? = NOTICE_PUBLISHED_AT,
+        pinned: Boolean = true,
+        content: String = "공지 본문"
+    ): NoticeJpaEntity {
+        val notice = NoticeJpaEntity(
+            title = title, content = content, status = status, isPinned = pinned, publishedAt = publishedAt,
+            createdAt = SEED_TIME, updatedAt = SEED_TIME
+        )
+        return noticeJpaRepository.save(notice)
+    }
+
     private fun seedScreenIds(): Map<String, String> {
         val board = createAndSaveBoard(title = "화면 게시판")
         val feed = saveFeed(board, saveMember("screenauthor"), "화면 글")
@@ -131,7 +152,8 @@ abstract class BaseAdminScreenTest : BaseControllerTest() {
             "messageId" to saveDailyMessage(LocalDate.of(2026, 12, 1)).id!!,
             "eventId" to saveEvent("화면 응모 이벤트", EventType.ENTRY).id!!,
             "fanNoteId" to saveFanNote("화면 덕질 노트").id!!,
-            "reportId" to saveFeedReport(saveMember("screenreporter"), feed).id!!
+            "reportId" to saveFeedReport(saveMember("screenreporter"), feed).id!!,
+            "noticeId" to saveNotice("화면 공지").id!!
         ).mapValues { it.value.toString() }
     }
 
@@ -141,12 +163,13 @@ abstract class BaseAdminScreenTest : BaseControllerTest() {
     }
 
     companion object {
-        const val SCREEN_COUNT = 26
+        const val SCREEN_COUNT = 29
         const val HTML_UTF8 = "text/html;charset=UTF-8"
         private const val LAYOUT_PREFIX = "admin/layout/"
         private const val THUMBNAIL = "https://example.com/thumbnail.jpg"
         private val STARTED_AT: LocalDateTime = LocalDateTime.of(2026, 11, 1, 0, 0)
         private val EXPIRED_AT: LocalDateTime = LocalDateTime.of(2026, 11, 15, 0, 0)
+        val NOTICE_PUBLISHED_AT: LocalDateTime = LocalDateTime.of(2026, 12, 1, 10, 0, 0)
         private val PATH_VARIABLE = Regex("\\{(\\w+)}")
         val SCREEN_PATHS: Map<String, String> = mapOf(
             "admin/login" to "/admin/login",
@@ -173,6 +196,9 @@ abstract class BaseAdminScreenTest : BaseControllerTest() {
             "admin/fannote/create" to "/admin/fannote/create",
             "admin/fannote/edit" to "/admin/fannote/{fanNoteId}/edit",
             "admin/member/list" to "/admin/member",
+            "admin/notice/list" to "/admin/notice",
+            "admin/notice/create" to "/admin/notice/create",
+            "admin/notice/edit" to "/admin/notice/{noticeId}/edit",
             "admin/report/list" to "/admin/report",
             "admin/report/detail" to "/admin/report/{reportId}"
         )

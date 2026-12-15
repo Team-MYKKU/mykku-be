@@ -14,9 +14,9 @@ class FeedSearchItemAssembler(
     fun assemble(feeds: List<Feed>, boards: Map<Long, Board>): List<FeedSearchItemResult> {
         if (feeds.isEmpty()) return emptyList()
 
-        val thumbnails = feedImageRepository.findThumbnailUrlsByFeedIds(feeds.map { it.id!! })
+        val thumbnails = feedImageRepository.findThumbnailUrlsByFeedIds(feeds.map { it.requireId() })
         return feeds.mapNotNull { feed ->
-            boards[feed.boardId]?.let { FeedSearchItemResult.of(feed, it, thumbnails[feed.id!!]) }
+            boards[feed.boardId]?.let { FeedSearchItemResult.of(feed, it, thumbnails[feed.requireId()]) }
         }
     }
 }
