@@ -1,6 +1,7 @@
 package com.example.mykku.role.adapter.output.persistence.entity
 
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.role.domain.entity.MemberRole
 import com.example.mykku.role.domain.vo.MemberRoleId
 import com.example.mykku.role.domain.vo.RoleId
@@ -35,9 +36,9 @@ class MemberRoleJpaEntity(
 
     fun toDomain(): MemberRole {
         return MemberRole.reconstitute(
-            id = MemberRoleId.of(id!!),
+            id = MemberRoleId.of(requirePersistedId(id, "MemberRoleJpaEntity")),
             memberId = memberId,
-            roleId = RoleId.of(role.id!!),
+            roleId = RoleId.of(requirePersistedId(role.id, "RoleJpaEntity")),
             checkedAt = checkedAt,
             createdAt = createdAt,
             updatedAt = updatedAt

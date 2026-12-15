@@ -212,6 +212,32 @@ tagsWithoutNull (생성자 밖 프로퍼티: 검증 전용)
 textNotBlankWhenSent (생성자 밖 프로퍼티: 검증 전용)
   @AssertTrue(message="제목과 내용은 보낼 때 비워 둘 수 없습니다")
 
+## POST /admin/api/v1/notices body:json valid
+title kotlin=title type=String default=none jackson-required=true
+  @NotBlank(message="제목은 필수입니다")
+  @Size(max=100, message="제목은 100자 이하여야 합니다", min=0)
+content kotlin=content type=String default=none jackson-required=true
+  @NotBlank(message="본문은 필수입니다")
+  @Size(max=10000, message="본문은 10000자 이하여야 합니다", min=0)
+isPinned kotlin=isPinned type=Boolean? default=none jackson-required=false
+  @NotNull(message="고정 여부는 필수입니다")
+status kotlin=status type=enum[DRAFT,PUBLISHED]? default=none jackson-required=false
+  @NotNull(message="게시 상태는 필수입니다")
+
+## PUT /admin/api/v1/notices/{noticeId} body:json valid
+title kotlin=title type=String default=none jackson-required=true
+  @NotBlank(message="제목은 필수입니다")
+  @Size(max=100, message="제목은 100자 이하여야 합니다", min=0)
+content kotlin=content type=String default=none jackson-required=true
+  @NotBlank(message="본문은 필수입니다")
+  @Size(max=10000, message="본문은 10000자 이하여야 합니다", min=0)
+isPinned kotlin=isPinned type=Boolean? default=none jackson-required=false
+  @NotNull(message="고정 여부는 필수입니다")
+
+## PATCH /admin/api/v1/notices/{noticeId}/status body:json valid
+status kotlin=status type=enum[DRAFT,PUBLISHED]? default=none jackson-required=false
+  @NotNull(message="게시 상태는 필수입니다")
+
 ## PATCH /admin/api/v1/reports/{reportId} body:json valid
 status kotlin=status type=enum[PENDING,RESOLVED,REJECTED]? default=none jackson-required=false
   @NotNull(message="처리 상태는 필수입니다")

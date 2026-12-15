@@ -41,7 +41,7 @@ data class FeedSearchItemResult(
     companion object {
         fun of(feed: Feed, board: Board, thumbnailUrl: String?): FeedSearchItemResult =
             FeedSearchItemResult(
-                id = feed.id!!.value,
+                id = feed.requireId().value,
                 boardId = feed.boardId,
                 boardTitle = board.title,
                 title = feed.title,

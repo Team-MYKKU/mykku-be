@@ -9,8 +9,9 @@ object AdminFeedCommentTree {
 
     private data class Visit(val comment: FeedComment, val depth: Int)
 
-    private val NEWEST_FIRST = compareByDescending<FeedComment> { it.createdAt }.thenByDescending { it.id!!.value }
-    private val OLDEST_FIRST = compareBy<FeedComment> { it.createdAt }.thenBy { it.id!!.value }
+    private val NEWEST_FIRST =
+        compareByDescending<FeedComment> { it.createdAt }.thenByDescending { it.requireId().value }
+    private val OLDEST_FIRST = compareBy<FeedComment> { it.createdAt }.thenBy { it.requireId().value }
 
     fun flatten(comments: List<FeedComment>): List<Node> {
         val ids = comments.mapNotNull { it.id }.toSet()
@@ -26,9 +27,10 @@ object AdminFeedCommentTree {
         val stack = ArrayDeque(roots.asReversed().map { Visit(it, 0) })
         while (stack.isNotEmpty()) {
             val visit = stack.removeLast()
-            if (!visited.add(visit.comment.id!!)) continue
+            if (!visited.add(visit.comment.requireId())) continue
             visits += visit
-            children[visit.comment.id!!].orEmpty().asReversed().forEach { stack.addLast(Visit(it, visit.depth + 1)) }
+            children[visit.comment.requireId()].orEmpty().asReversed()
+                .forEach { stack.addLast(Visit(it, visit.depth + 1)) }
         }
         return visits
     }

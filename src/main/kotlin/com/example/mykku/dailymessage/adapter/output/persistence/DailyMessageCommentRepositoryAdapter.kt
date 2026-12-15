@@ -25,7 +25,7 @@ class DailyMessageCommentRepositoryAdapter(
             .orElseThrow { DailyMessageException.dailyMessageNotFound() }
 
         val memberEntity = memberJpaRepository.findById(comment.memberId!!)
-            .orElseThrow { throw IllegalStateException("Member not found: ${comment.memberId}") }
+            .orElseThrow { IllegalStateException("Member not found: ${comment.memberId}") }
 
         val parentCommentEntity = comment.parentCommentId?.let { parentId ->
             dailyMessageCommentJpaRepository.findById(parentId.value)

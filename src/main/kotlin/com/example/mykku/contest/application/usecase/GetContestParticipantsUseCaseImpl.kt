@@ -65,7 +65,7 @@ class GetContestParticipantsUseCaseImpl(
         val memberPks = participations.mapNotNull { it.memberId }.distinct().map { MemberPk.of(it) }
         return ParticipationDetails(
             feedTitles = feedRepository.findAllByIds(feedIds.map { FeedId.of(it) })
-                .associate { it.id!!.value to it.title },
+                .associate { it.requireId().value to it.title },
             imageUrls = feedImageRepository.findThumbnailUrlsByFeedIds(feedIds.map { FeedId.of(it) })
                 .mapKeys { it.key.value },
             members = memberRepository.findByIds(memberPks).associateBy { it.id.value },

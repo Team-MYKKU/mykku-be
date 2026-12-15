@@ -1,3 +1,10 @@
+## Actuator는 외부에 열지 않는다. 배포 판정과 compose healthcheck는 컨테이너 안에서 본다.
+## 끝 슬래시 없는 접두 하나로 /actuator, /actuator/..., /actuator;x/... 를 모두 막는다
+## (nginx는 %XX 디코딩·슬래시 병합 뒤에 location을 고른다)
+location /actuator {
+    return 404;
+}
+
 ## ACME challenge location for Let's Encrypt
 location /.well-known/acme-challenge/ {
     auth_basic off;
