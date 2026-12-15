@@ -63,8 +63,8 @@ class CreateFeedUseCaseImpl(
         validateTagCount(normalizedTags.size)
 
         val savedFeed = saveFeed(command, member)
-        val savedImages = feedImageRepository.saveAll(createFeedImages(imageResults, savedFeed), savedFeed.id!!)
-        val savedTags = feedTagRepository.saveAll(createFeedTags(normalizedTags, savedFeed), savedFeed.id!!)
+        val savedImages = feedImageRepository.saveAll(createFeedImages(imageResults, savedFeed), savedFeed.requireId())
+        val savedTags = feedTagRepository.saveAll(createFeedTags(normalizedTags, savedFeed), savedFeed.requireId())
 
         recordContestParticipationIfApplicable(command, member, savedTags, savedFeed)
 
@@ -119,14 +119,14 @@ class CreateFeedUseCaseImpl(
                 url = imageResult.url,
                 width = imageResult.width,
                 height = imageResult.height,
-                feedId = feed.id!!
+                feedId = feed.requireId()
             )
         }
     }
 
     private fun createFeedTags(tags: List<String>, feed: Feed): List<FeedTag> {
         return tags.map { tagTitle ->
-            FeedTag.create(feedId = feed.id!!, title = tagTitle)
+            FeedTag.create(feedId = feed.requireId(), title = tagTitle)
         }
     }
 
@@ -150,7 +150,7 @@ class CreateFeedUseCaseImpl(
 
         activeContests
             .filter { satisfiesContestTags(contestTagsMap[it.id], feedTagTitles) }
-            .forEach { recordParticipation(member.id.value, it.id, feed.id!!.value) }
+            .forEach { recordParticipation(member.id.value, it.id, feed.requireId().value) }
     }
 
     private fun satisfiesContestTags(contestTags: List<ContestTag>?, feedTagTitles: Set<String>): Boolean {
@@ -177,7 +177,7 @@ class CreateFeedUseCaseImpl(
         boardTitle: String
     ): CreateFeedResult {
         return CreateFeedResult(
-            id = feed.id!!.value,
+            id = feed.requireId().value,
             title = feed.title,
             content = feed.content,
             boardId = feed.boardId,
@@ -185,7 +185,7 @@ class CreateFeedUseCaseImpl(
             authorId = member.memberId,
             authorNickname = member.nickname,
             authorProfileUrl = member.profileImage,
-            images = images.map { FeedImageResult(it.id!!.value, it.url, it.width, it.height) },
+            images = images.map { FeedImageResult(it.requireId().value, it.url, it.width, it.height) },
             tags = tags.map { it.title },
             likeCount = feed.likeCount,
             commentCount = feed.commentCount,

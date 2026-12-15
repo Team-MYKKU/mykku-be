@@ -3,6 +3,7 @@ package com.example.mykku.like.application.usecase
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
 import com.example.mykku.feed.domain.vo.FeedCommentId
 import com.example.mykku.feed.exception.FeedException
@@ -38,7 +39,7 @@ class LikeFeedCommentService(
         activityEventPublisher.publish(ActivityEvent(command.memberId, ActivityType.LIKE_PRESS))
 
         return LikeFeedCommentResult(
-            id = saved.id!!.value,
+            id = saved.requireId().value,
             memberId = saved.memberId,
             feedCommentId = saved.feedCommentId
         )

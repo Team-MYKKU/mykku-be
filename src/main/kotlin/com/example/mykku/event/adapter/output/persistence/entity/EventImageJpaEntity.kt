@@ -1,6 +1,7 @@
 package com.example.mykku.event.adapter.output.persistence.entity
 
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.event.domain.entity.EventImage
 import com.example.mykku.event.domain.vo.EventId
 import com.example.mykku.event.domain.vo.EventImageId
@@ -34,10 +35,10 @@ class EventImageJpaEntity(
 
     fun toDomain(): EventImage {
         return EventImage.reconstitute(
-            id = EventImageId.of(id!!),
+            id = EventImageId.of(requirePersistedId(id, "EventImageJpaEntity")),
             url = url,
             orderIndex = orderIndex,
-            eventId = EventId.of(event.id!!),
+            eventId = EventId.of(requirePersistedId(event.id, "EventJpaEntity")),
             createdAt = createdAt,
             updatedAt = updatedAt
         )

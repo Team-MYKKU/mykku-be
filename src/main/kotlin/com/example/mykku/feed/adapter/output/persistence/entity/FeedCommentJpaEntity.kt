@@ -1,5 +1,6 @@
 package com.example.mykku.feed.adapter.output.persistence.entity
 
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
 import com.example.mykku.feed.domain.entity.FeedComment
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
@@ -58,10 +59,10 @@ class FeedCommentJpaEntity(
     }
 
     fun toDomain(): FeedComment = FeedComment.reconstitute(
-        id = id!!,
+        id = requirePersistedId(id, "FeedCommentJpaEntity"),
         content = content,
         likeCount = likeCount,
-        feedId = feed.id!!,
+        feedId = requirePersistedId(feed.id, "FeedJpaEntity"),
         parentCommentId = parentComment?.id,
         memberId = member?.id,
         createdAt = createdAt,
