@@ -2,6 +2,7 @@ package com.example.mykku.block.domain.entity
 
 import com.example.mykku.block.domain.vo.MemberBlockId
 import com.example.mykku.block.exception.BlockException
+import com.example.mykku.common.domain.requirePersistedId
 import java.time.LocalDateTime
 
 class MemberBlock private constructor(
@@ -44,4 +45,6 @@ class MemberBlock private constructor(
             )
         }
     }
+
+    fun requireId(): MemberBlockId = requirePersistedId(id, "MemberBlock")
 }

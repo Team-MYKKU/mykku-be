@@ -1,6 +1,7 @@
 package com.example.mykku.feed.adapter.output.persistence
 
 import com.example.mykku.common.adapter.persistence.toCountMap
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
 import com.example.mykku.feed.domain.entity.FeedComment
@@ -78,7 +79,7 @@ class FeedCommentRepositoryAdapter(
         } else {
             feedCommentJpaRepository.findFirstCommentsByFeedIdsExcludingMembers(ids, excludedMemberIds)
         }
-        return comments.associate { it.feed.id!! to it.toDomain() }
+        return comments.associate { requirePersistedId(it.feed.id, "FeedJpaEntity") to it.toDomain() }
     }
 
     override fun findByParentCommentIds(parentCommentIds: List<FeedCommentId>): List<FeedComment> {

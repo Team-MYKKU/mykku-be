@@ -31,11 +31,11 @@ class CreateFeedCommentUseCaseImpl(
 
         val comment = FeedComment.create(
             content = command.content,
-            feedId = feed.id!!,
+            feedId = feed.requireId(),
             memberId = member.id.value,
             parentCommentId = command.parentCommentId?.let { FeedCommentId.of(it) }
         )
-        val savedComment = feedCommentRepository.save(comment, feed.id!!, member.id.value)
+        val savedComment = feedCommentRepository.save(comment, feed.requireId(), member.id.value)
 
         activityEventPublisher.publish(ActivityEvent(member.id.value, ActivityType.COMMENT_CREATE))
 

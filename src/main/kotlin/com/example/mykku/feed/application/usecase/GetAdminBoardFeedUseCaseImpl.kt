@@ -41,11 +41,11 @@ class GetAdminBoardFeedUseCaseImpl(
         val feed = feedRepository.findById(FeedId.of(query.feedId))
             ?.takeIf { it.boardId == query.boardId }
             ?: throw FeedException.feedNotFound()
-        return toResult(board, feed, adminFeedCommentReader.read(feed.id!!))
+        return toResult(board, feed, adminFeedCommentReader.read(feed.requireId()))
     }
 
     private fun toResult(board: Board, feed: Feed, comments: List<AdminFeedCommentResult>): AdminFeedDetailResult {
-        val feedId = feed.id!!
+        val feedId = feed.requireId()
         return AdminFeedDetailResult(
             id = feedId.value,
             boardId = board.id.value,
@@ -53,7 +53,7 @@ class GetAdminBoardFeedUseCaseImpl(
             title = feed.title,
             content = feed.content,
             images = feedImageRepository.findByFeedId(feedId).sortedBy { it.id?.value }
-                .map { AdminFeedImageResult(it.id!!.value, it.url) },
+                .map { AdminFeedImageResult(it.requireId().value, it.url) },
             tags = feedTagRepository.findByFeedId(feedId).map { it.title },
             author = AdminFeedAuthorResult.of(feed.memberId?.let { memberRepository.findById(MemberPk.of(it)) }),
             authorPk = feed.memberId,

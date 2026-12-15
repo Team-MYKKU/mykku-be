@@ -1,5 +1,6 @@
 package com.example.mykku.like.domain.entity
 
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.like.domain.vo.LikeBoardId
 import java.time.LocalDateTime
 
@@ -41,4 +42,6 @@ class LikeBoardEntity private constructor(
             )
         }
     }
+
+    fun requireId(): LikeBoardId = requirePersistedId(id, "LikeBoardEntity")
 }

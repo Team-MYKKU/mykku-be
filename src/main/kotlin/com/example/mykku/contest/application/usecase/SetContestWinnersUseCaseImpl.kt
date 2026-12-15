@@ -142,7 +142,7 @@ class SetContestWinnersUseCaseImpl(
 
     private fun resolveFeedTitles(participations: Collection<ContestParticipation>): Map<Long, String> {
         return feedRepository.findAllByIds(participations.map { FeedId(it.feedId) })
-            .associate { it.id!!.value to it.title }
+            .associate { it.requireId().value to it.title }
     }
 
     private fun resolveNicknames(participations: Collection<ContestParticipation>): Map<Long, String?> {

@@ -13,6 +13,7 @@ import com.example.mykku.feed.adapter.output.persistence.FeedTagJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedImageJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedTagJpaEntity
+import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.like.adapter.output.persistence.LikeFeedJpaRepository
 import com.example.mykku.like.adapter.output.persistence.entity.LikeFeedJpaEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
@@ -158,6 +159,18 @@ class FeedDetailControllerTest : BaseControllerTest() {
             .body("data.id", equalTo(feed.id!!.toInt()))
             .body("data", hasKey("author"))
             .body("data.author", nullValue())
+    }
+
+    @Test
+    @DisplayName("피드 상세 조회 - 피드 ID가 0이면 FeedId 검증 없이 조회해 404 FD001이다")
+    fun `getFeedDetail - 피드 ID 0은 404 FD001이다`() {
+        RestAssured.given()
+            .`when`()
+            .get("/api/v1/feeds/{feedId}", 0)
+            .then()
+            .statusCode(404)
+            .body("code", equalTo(FeedErrorCode.FEED_NOT_FOUND.code))
+            .body("message", equalTo(FeedErrorCode.FEED_NOT_FOUND.message))
     }
 
     private fun saveScenario(): Scenario {

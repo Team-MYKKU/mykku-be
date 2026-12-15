@@ -19,7 +19,7 @@ data class MemberBlockResult(
             blockedMemberProfileImage: String
         ): MemberBlockResult {
             return MemberBlockResult(
-                id = memberBlock.id!!.value,
+                id = memberBlock.requireId().value,
                 blockedMemberId = blockedMemberId,
                 blockedMemberNickname = blockedMemberNickname,
                 blockedMemberProfileImage = blockedMemberProfileImage,
@@ -43,7 +43,7 @@ data class KeywordBlockResult(
     companion object {
         fun from(keywordBlock: KeywordBlock): KeywordBlockResult {
             return KeywordBlockResult(
-                id = keywordBlock.id!!.value,
+                id = keywordBlock.requireId().value,
                 keyword = keywordBlock.keyword,
                 blockedAt = keywordBlock.createdAt
             )
