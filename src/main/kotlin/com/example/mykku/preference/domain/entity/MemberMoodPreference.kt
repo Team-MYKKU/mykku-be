@@ -1,5 +1,6 @@
 package com.example.mykku.preference.domain.entity
 
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.preference.domain.vo.MoodType
 import com.example.mykku.preference.domain.vo.PreferenceId
 import java.time.LocalDateTime
@@ -16,7 +17,7 @@ class MemberMoodPreference private constructor(
             memberId: Long,
             moodType: MoodType
         ): MemberMoodPreference {
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return MemberMoodPreference(
                 id = PreferenceId(0),
                 memberId = memberId,

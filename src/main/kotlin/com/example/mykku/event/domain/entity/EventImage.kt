@@ -1,5 +1,6 @@
 package com.example.mykku.event.domain.entity
 
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.event.domain.vo.EventId
 import com.example.mykku.event.domain.vo.EventImageId
 import java.time.LocalDateTime
@@ -18,7 +19,7 @@ class EventImage private constructor(
             orderIndex: Int,
             eventId: EventId
         ): EventImage {
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return EventImage(
                 id = EventImageId(0),
                 url = url,

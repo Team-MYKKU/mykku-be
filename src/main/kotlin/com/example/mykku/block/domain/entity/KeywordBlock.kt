@@ -3,6 +3,7 @@ package com.example.mykku.block.domain.entity
 import com.example.mykku.block.domain.vo.BlockedKeyword
 import com.example.mykku.block.domain.vo.KeywordBlockId
 import com.example.mykku.common.domain.requirePersistedId
+import com.example.mykku.common.time.DomainClock
 import java.time.LocalDateTime
 
 class KeywordBlock private constructor(
@@ -22,7 +23,7 @@ class KeywordBlock private constructor(
             keyword: String
         ): KeywordBlock {
             val blockedKeyword = BlockedKeyword.of(keyword)
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return KeywordBlock(
                 id = null,
                 memberId = memberId,

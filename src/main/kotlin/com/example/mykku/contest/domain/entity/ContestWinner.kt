@@ -1,5 +1,6 @@
 package com.example.mykku.contest.domain.entity
 
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.domain.vo.ContestParticipationId
 import com.example.mykku.contest.domain.vo.ContestWinnerId
@@ -45,7 +46,7 @@ class ContestWinner private constructor(
             contestId: ContestId,
             participationId: ContestParticipationId
         ): ContestWinner {
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return ContestWinner(
                 id = ContestWinnerId(0),
                 winnerRank = winnerRank,

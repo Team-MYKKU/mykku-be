@@ -1,6 +1,7 @@
 package com.example.mykku.report.domain.entity
 
 import com.example.mykku.common.domain.requirePersistedId
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.report.domain.vo.ReportId
 import com.example.mykku.report.domain.vo.ReportReason
 import com.example.mykku.report.domain.vo.ReportStatus
@@ -35,7 +36,7 @@ class Report private constructor(
             throw ReportException.alreadyProcessed()
         }
         _status = newStatus
-        _processedAt = LocalDateTime.now()
+        _processedAt = DomainClock.now()
     }
 
     companion object {
@@ -52,7 +53,7 @@ class Report private constructor(
             val trimmedDetail = detail?.trim()?.takeIf { it.isNotEmpty() }
             validateDetail(reason, trimmedDetail)
 
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return Report(
                 id = null,
                 reporterId = reporterId,

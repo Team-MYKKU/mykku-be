@@ -1,5 +1,6 @@
 package com.example.mykku.contest.domain.entity
 
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.domain.vo.ContestImageId
 import java.time.LocalDateTime
@@ -18,7 +19,7 @@ class ContestImage private constructor(
             orderIndex: Int,
             contestId: ContestId
         ): ContestImage {
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return ContestImage(
                 id = ContestImageId(0),
                 url = url,

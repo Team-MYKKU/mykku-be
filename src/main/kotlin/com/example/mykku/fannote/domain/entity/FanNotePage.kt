@@ -1,5 +1,6 @@
 package com.example.mykku.fannote.domain.entity
 
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.fannote.domain.vo.FanNoteId
 import com.example.mykku.fannote.domain.vo.FanNotePageId
 import java.time.LocalDateTime
@@ -18,7 +19,7 @@ class FanNotePage private constructor(
             pageNumber: Int,
             imageUrl: String
         ): FanNotePage {
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return FanNotePage(
                 id = FanNotePageId(0L),
                 fanNoteId = fanNoteId,
@@ -55,7 +56,7 @@ class FanNotePage private constructor(
             pageNumber = pageNumber,
             imageUrl = imageUrl,
             createdAt = this.createdAt,
-            updatedAt = LocalDateTime.now()
+            updatedAt = DomainClock.now()
         )
     }
 }

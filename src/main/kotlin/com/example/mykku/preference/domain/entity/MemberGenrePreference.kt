@@ -1,5 +1,6 @@
 package com.example.mykku.preference.domain.entity
 
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.preference.domain.vo.GenreType
 import com.example.mykku.preference.domain.vo.PreferenceId
 import java.time.LocalDateTime
@@ -16,7 +17,7 @@ class MemberGenrePreference private constructor(
             memberId: Long,
             genreType: GenreType
         ): MemberGenrePreference {
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return MemberGenrePreference(
                 id = PreferenceId(0),
                 memberId = memberId,

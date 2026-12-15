@@ -1,5 +1,6 @@
 package com.example.mykku.event.domain.entity
 
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.event.domain.vo.AttendancePeriod
 import com.example.mykku.event.domain.vo.EventContent
 import com.example.mykku.event.domain.vo.EventId
@@ -63,7 +64,7 @@ class Event private constructor(
         expiredAt = content.expiredAt
         googleFormUrl = content.googleFormUrl
         thumbnailUrl?.let { this.thumbnailUrl = it }
-        updatedAt = LocalDateTime.now()
+        updatedAt = DomainClock.now()
     }
 
     private fun validatePeriodEditable(newStartedAt: LocalDateTime, newExpiredAt: LocalDateTime) {
@@ -151,7 +152,7 @@ class Event private constructor(
                 thumbnailUrl = thumbnailUrl,
                 googleFormUrl = googleFormUrl,
                 _status = EventStatusType.ACTIVE,
-                createdAt = LocalDateTime.now()
+                createdAt = DomainClock.now()
             )
         }
 

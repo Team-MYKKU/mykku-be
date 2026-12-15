@@ -1,5 +1,6 @@
 package com.example.mykku.member.domain.entity
 
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberException
@@ -79,7 +80,7 @@ class Member private constructor(
             password: String,
             profileImage: String = ""
         ): Member {
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return Member(
                 id = MemberPk(0),
                 memberId = null,
@@ -102,7 +103,7 @@ class Member private constructor(
             socialId: String,
             email: String
         ): Member {
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return Member(
                 id = MemberPk(0),
                 memberId = null,
@@ -164,13 +165,13 @@ class Member private constructor(
         validateNickname(newNickname)
         this.memberId = newMemberId
         this.nickname = newNickname
-        this.updatedAt = LocalDateTime.now()
+        this.updatedAt = DomainClock.now()
     }
 
     fun changeMemberId(newMemberId: String) {
         validateMemberId(newMemberId)
         this.memberId = newMemberId
-        this.updatedAt = LocalDateTime.now()
+        this.updatedAt = DomainClock.now()
     }
 
     fun updateProfile(newNickname: String?, newProfileImage: String?) {
@@ -181,21 +182,21 @@ class Member private constructor(
         newProfileImage?.let {
             this.profileImage = it
         }
-        this.updatedAt = LocalDateTime.now()
+        this.updatedAt = DomainClock.now()
     }
 
     fun changePassword(newEncodedPassword: String) {
         this.password = newEncodedPassword
-        this.updatedAt = LocalDateTime.now()
+        this.updatedAt = DomainClock.now()
     }
 
     fun assignRole(roleId: Long) {
         this.roleId = roleId
-        this.updatedAt = LocalDateTime.now()
+        this.updatedAt = DomainClock.now()
     }
 
     fun verifyEmail() {
         this.emailVerified = true
-        this.updatedAt = LocalDateTime.now()
+        this.updatedAt = DomainClock.now()
     }
 }

@@ -1,6 +1,7 @@
 package com.example.mykku.like.domain.entity
 
 import com.example.mykku.common.domain.requirePersistedId
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.like.domain.vo.LikeFeedCommentId
 import java.time.LocalDateTime
 
@@ -16,7 +17,7 @@ class LikeFeedCommentEntity private constructor(
             memberId: Long,
             feedCommentId: Long
         ): LikeFeedCommentEntity {
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return LikeFeedCommentEntity(
                 id = null,
                 memberId = memberId,
