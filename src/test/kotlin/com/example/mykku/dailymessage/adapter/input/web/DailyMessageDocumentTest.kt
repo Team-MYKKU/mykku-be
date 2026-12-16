@@ -5,7 +5,6 @@ import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.DocumentFixtureTime
 import com.example.mykku.docs.RestDocumentationResponse
 import com.example.mykku.dailymessage.application.dto.DailyMessageResult
-import com.example.mykku.dailymessage.application.dto.DailyMessageSummaryResult
 import com.example.mykku.dailymessage.domain.entity.DailyMessage
 import com.example.mykku.dailymessage.exception.DailyMessageErrorCode
 import com.example.mykku.dailymessage.exception.DailyMessageException
@@ -50,14 +49,14 @@ class DailyMessageDocumentTest : BaseDocumentTest() {
         fun `성공`() {
             val date = DocumentFixtureTime.TODAY
             val dailyMessages = listOf(
-                DailyMessageSummaryResult(
+                DailyMessageResult(
                     id = 2L,
                     title = "오늘의 덕담",
                     content = "좋은 하루 되세요!",
                     date = date,
                     createdAt = DocumentFixtureTime.NOW_MICROS
                 ),
-                DailyMessageSummaryResult(
+                DailyMessageResult(
                     id = 1L,
                     title = "희망찬 하루",
                     content = "모든 소망이 이루어지길!",

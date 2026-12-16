@@ -1,6 +1,6 @@
 package com.example.mykku.dailymessage.application.usecase
 
-import com.example.mykku.dailymessage.application.dto.DailyMessageSummaryResult
+import com.example.mykku.dailymessage.application.dto.DailyMessageResult
 import com.example.mykku.dailymessage.application.port.input.GetAllDailyMessagesUseCase
 import com.example.mykku.dailymessage.application.port.output.DailyMessageRepository
 import org.springframework.data.domain.Page
@@ -14,8 +14,8 @@ class GetAllDailyMessagesUseCaseImpl(
     private val dailyMessageRepository: DailyMessageRepository
 ) : GetAllDailyMessagesUseCase {
 
-    override fun execute(pageable: Pageable): Page<DailyMessageSummaryResult> {
+    override fun execute(pageable: Pageable): Page<DailyMessageResult> {
         return dailyMessageRepository.findAll(pageable)
-            .map { DailyMessageSummaryResult.from(it) }
+            .map { DailyMessageResult.from(it) }
     }
 }

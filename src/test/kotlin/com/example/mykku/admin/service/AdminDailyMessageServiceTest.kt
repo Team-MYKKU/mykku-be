@@ -3,7 +3,7 @@ package com.example.mykku.admin.service
 import com.example.mykku.admin.dto.dailymessage.AdminDailyMessageResponse
 import com.example.mykku.admin.dto.dailymessage.DailyMessageCreateRequest
 import com.example.mykku.dailymessage.application.dto.CreateDailyMessageCommand
-import com.example.mykku.dailymessage.application.dto.DailyMessageSummaryResult
+import com.example.mykku.dailymessage.application.dto.DailyMessageResult
 import com.example.mykku.dailymessage.application.port.input.CreateDailyMessageUseCase
 import com.example.mykku.dailymessage.application.port.input.DeleteDailyMessageUseCase
 import com.example.mykku.dailymessage.application.port.input.GetAllDailyMessagesUseCase
@@ -35,7 +35,7 @@ class AdminDailyMessageServiceTest {
     @Test
     @DisplayName("생성 응답은 유스케이스 결과를 그대로 옮기고 createdAt의 나노초도 바꾸지 않는다")
     fun `create - 결과 값 그대로`() {
-        val result = DailyMessageSummaryResult(
+        val result = DailyMessageResult(
             id = 7L,
             title = "오늘의 메시지",
             content = "내용7",
@@ -83,7 +83,7 @@ class AdminDailyMessageServiceTest {
         assertThat(page.totalElements).isEqualTo(5)
     }
 
-    private fun summary(id: Long, title: String, createdAt: LocalDateTime) = DailyMessageSummaryResult(
+    private fun summary(id: Long, title: String, createdAt: LocalDateTime) = DailyMessageResult(
         id = id,
         title = title,
         content = "내용$id",

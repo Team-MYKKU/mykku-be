@@ -1,6 +1,6 @@
 package com.example.mykku.admin.dto.dailymessage
 
-import com.example.mykku.dailymessage.application.dto.DailyMessageSummaryResult
+import com.example.mykku.dailymessage.application.dto.DailyMessageResult
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -12,7 +12,7 @@ data class AdminDailyMessageResponse(
     val createdAt: LocalDateTime
 ) {
     companion object {
-        fun from(result: DailyMessageSummaryResult): AdminDailyMessageResponse {
+        fun from(result: DailyMessageResult): AdminDailyMessageResponse {
             return AdminDailyMessageResponse(
                 id = result.id,
                 title = result.title,

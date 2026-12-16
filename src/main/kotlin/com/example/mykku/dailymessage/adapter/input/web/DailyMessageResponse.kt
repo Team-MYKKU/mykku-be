@@ -1,7 +1,6 @@
 package com.example.mykku.dailymessage.adapter.input.web
 
 import com.example.mykku.dailymessage.application.dto.DailyMessageResult
-import com.example.mykku.dailymessage.application.dto.DailyMessageSummaryResult
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -12,7 +11,7 @@ data class DailyMessageSummaryResponse(
     val date: LocalDate
 ) {
     companion object {
-        fun from(result: DailyMessageSummaryResult): DailyMessageSummaryResponse {
+        fun from(result: DailyMessageResult): DailyMessageSummaryResponse {
             return DailyMessageSummaryResponse(
                 id = result.id,
                 title = result.title,
