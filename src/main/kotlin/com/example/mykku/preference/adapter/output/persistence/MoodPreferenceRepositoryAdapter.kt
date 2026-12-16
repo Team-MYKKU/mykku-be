@@ -5,7 +5,6 @@ import com.example.mykku.preference.adapter.output.persistence.entity.MemberMood
 import com.example.mykku.preference.adapter.output.persistence.repository.MemberMoodPreferenceJpaRepository
 import com.example.mykku.preference.application.port.output.MoodPreferenceRepository
 import com.example.mykku.preference.domain.entity.MemberMoodPreference
-import com.example.mykku.preference.domain.vo.MoodType
 import org.springframework.stereotype.Component
 
 @Component
@@ -35,9 +34,5 @@ class MoodPreferenceRepositoryAdapter(
 
     override fun deleteByMemberId(memberId: Long) {
         jpaRepository.deleteByMemberId(memberId)
-    }
-
-    override fun existsByMemberIdAndMoodType(memberId: Long, moodType: MoodType): Boolean {
-        return jpaRepository.existsByMemberIdAndMoodType(memberId, moodType)
     }
 }

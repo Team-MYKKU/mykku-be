@@ -5,7 +5,6 @@ import com.example.mykku.preference.adapter.output.persistence.entity.MemberGood
 import com.example.mykku.preference.adapter.output.persistence.repository.MemberGoodsPreferenceJpaRepository
 import com.example.mykku.preference.application.port.output.GoodsPreferenceRepository
 import com.example.mykku.preference.domain.entity.MemberGoodsPreference
-import com.example.mykku.preference.domain.vo.GoodsType
 import org.springframework.stereotype.Component
 
 @Component
@@ -35,9 +34,5 @@ class GoodsPreferenceRepositoryAdapter(
 
     override fun deleteByMemberId(memberId: Long) {
         jpaRepository.deleteByMemberId(memberId)
-    }
-
-    override fun existsByMemberIdAndGoodsType(memberId: Long, goodsType: GoodsType): Boolean {
-        return jpaRepository.existsByMemberIdAndGoodsType(memberId, goodsType)
     }
 }

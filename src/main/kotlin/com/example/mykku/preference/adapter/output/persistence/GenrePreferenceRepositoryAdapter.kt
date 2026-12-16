@@ -5,7 +5,6 @@ import com.example.mykku.preference.adapter.output.persistence.entity.MemberGenr
 import com.example.mykku.preference.adapter.output.persistence.repository.MemberGenrePreferenceJpaRepository
 import com.example.mykku.preference.application.port.output.GenrePreferenceRepository
 import com.example.mykku.preference.domain.entity.MemberGenrePreference
-import com.example.mykku.preference.domain.vo.GenreType
 import org.springframework.stereotype.Component
 
 @Component
@@ -35,9 +34,5 @@ class GenrePreferenceRepositoryAdapter(
 
     override fun deleteByMemberId(memberId: Long) {
         jpaRepository.deleteByMemberId(memberId)
-    }
-
-    override fun existsByMemberIdAndGenreType(memberId: Long, genreType: GenreType): Boolean {
-        return jpaRepository.existsByMemberIdAndGenreType(memberId, genreType)
     }
 }
