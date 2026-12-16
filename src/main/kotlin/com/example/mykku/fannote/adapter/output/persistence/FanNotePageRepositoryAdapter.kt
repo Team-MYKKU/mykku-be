@@ -19,6 +19,7 @@ class FanNotePageRepositoryAdapter(
         if (pages.isEmpty()) return emptyList()
 
         val fanNoteId = pages.first().fanNoteId
+        require(pages.all { it.fanNoteId == fanNoteId }) { "Pages must belong to one fan note: $fanNoteId" }
         val fanNoteJpaEntity = fanNoteJpaRepository.findById(fanNoteId)
             .orElseThrow { FanNoteException.fanNoteNotFound() }
 
