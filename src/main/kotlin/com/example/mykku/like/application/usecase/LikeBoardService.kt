@@ -39,7 +39,6 @@ class LikeBoardService(
 
         return LikeBoardResult(
             id = saved.requireId().value,
-            memberId = saved.memberId,
             boardId = saved.boardId
         )
     }

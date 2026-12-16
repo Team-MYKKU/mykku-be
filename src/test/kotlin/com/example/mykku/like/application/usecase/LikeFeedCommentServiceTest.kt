@@ -59,7 +59,7 @@ class LikeFeedCommentServiceTest {
             .firstValue
         assertThat(saved.memberId to saved.feedCommentId).isEqualTo(MEMBER_ID to COMMENT_ID)
         assertThat(result)
-            .isEqualTo(LikeFeedCommentResult(id = LIKE_ID, memberId = MEMBER_ID, feedCommentId = COMMENT_ID))
+            .isEqualTo(LikeFeedCommentResult(id = LIKE_ID, feedCommentId = COMMENT_ID))
     }
 
     @Test

@@ -40,7 +40,6 @@ class LikeFeedCommentService(
 
         return LikeFeedCommentResult(
             id = saved.requireId().value,
-            memberId = saved.memberId,
             feedCommentId = saved.feedCommentId
         )
     }
@@ -49,18 +48,6 @@ class LikeFeedCommentService(
     override fun unlikeFeedComment(command: UnlikeFeedCommentCommand) {
         validateAlreadyLiked(command.memberId, command.feedCommentId)
         likeFeedCommentPort.deleteByMemberIdAndFeedCommentId(command.memberId, command.feedCommentId)
-    }
-
-    @Transactional(readOnly = true)
-    override fun isLiked(memberId: Long, feedCommentId: Long): Boolean {
-        return likeFeedCommentPort.existsByMemberIdAndFeedCommentId(memberId, feedCommentId)
-    }
-
-    @Transactional
-    override fun deleteAllByFeedCommentIds(feedCommentIds: List<Long>) {
-        if (feedCommentIds.isNotEmpty()) {
-            likeFeedCommentPort.deleteAllByFeedCommentIdIn(feedCommentIds)
-        }
     }
 
     private fun validateNotAlreadyLiked(memberId: Long, feedCommentId: Long) {

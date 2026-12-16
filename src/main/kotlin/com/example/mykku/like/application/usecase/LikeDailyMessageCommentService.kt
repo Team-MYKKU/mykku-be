@@ -40,7 +40,6 @@ class LikeDailyMessageCommentService(
 
         return LikeDailyMessageCommentResult(
             id = saved.requireId().value,
-            memberId = saved.memberId,
             dailyMessageCommentId = saved.dailyMessageCommentId
         )
     }

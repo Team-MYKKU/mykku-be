@@ -53,7 +53,7 @@ class LikeBoardServiceTest {
 
         val saved = argumentCaptor<LikeBoardEntity>().apply { verify(likeBoardPort).save(capture()) }.firstValue
         assertThat(saved.memberId to saved.boardId).isEqualTo(MEMBER_ID to BOARD_ID)
-        assertThat(result).isEqualTo(LikeBoardResult(id = LIKE_ID, memberId = MEMBER_ID, boardId = BOARD_ID))
+        assertThat(result).isEqualTo(LikeBoardResult(id = LIKE_ID, boardId = BOARD_ID))
     }
 
     @Test
