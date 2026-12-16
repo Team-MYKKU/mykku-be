@@ -50,10 +50,9 @@ class SendNotificationService(
     }
 
     private fun afterSaved(command: CreateNotificationCommand, saved: Notification, pushAllowed: Boolean) {
-        val push = if (pushAllowed) PUSH_DECISION_SUBMITTED else PUSH_DECISION_COOLDOWN
+        val push = if (pushAllowed) submitPush(PushMessage.from(command)) else PUSH_DECISION_COOLDOWN
         val id = saved.requireId().value
         log.info(CREATED, command.type, command.senderId, command.receiverId, command.relatedResourceId, id, push)
-        if (pushAllowed) submitPush(PushMessage.from(command))
     }
 
     private fun isTurnedOffByReceiver(command: CreateNotificationCommand): Boolean {
@@ -82,10 +81,10 @@ class SendNotificationService(
             since = LocalDateTime.now(clock).minus(PUSH_COOLDOWN)
         )
 
-    private fun submitPush(message: PushMessage) {
+    private fun submitPush(message: PushMessage): String =
         runCatching { pushNotificationPort.send(message) }
             .onFailure { log.warn(PUSH_NOT_SUBMITTED, message.receiverId, it.toString()) }
-    }
+            .fold(onSuccess = { PUSH_DECISION_SUBMITTED }, onFailure = { PUSH_DECISION_NOT_SUBMITTED })
 
     private fun newNotification(command: CreateNotificationCommand): Notification =
         Notification.create(
@@ -109,5 +108,6 @@ class SendNotificationService(
         const val SKIP_DUPLICATE = "DUPLICATE"
         const val PUSH_DECISION_SUBMITTED = "SUBMITTED"
         const val PUSH_DECISION_COOLDOWN = "COOLDOWN"
+        const val PUSH_DECISION_NOT_SUBMITTED = "NOT_SUBMITTED"
     }
 }

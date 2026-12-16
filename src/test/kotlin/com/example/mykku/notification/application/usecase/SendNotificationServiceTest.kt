@@ -361,6 +361,25 @@ class SendNotificationServiceTest {
         assertThat(infos).containsExactly(createdLog(command.type, "COOLDOWN"))
     }
 
+    @Test
+    @DisplayName("관찰 로그 - 커밋 뒤 푸시 제출이 거절되면 push=SUBMITTED를 남기지 않고 push=NOT_SUBMITTED 한 줄과 기존 WARN을 남긴다")
+    fun `createAndSendNotification - send가 던지면 SUBMITTED 없이 NOT_SUBMITTED INFO 한 줄과 WARN 한 줄을 남긴다`() {
+        val command = command(NotificationType.FEED_LIKE)
+        stubSettingAndSave(command.type, setting = null)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+        doThrow(TaskRejectedException("실행기 종료됨")).whenever(pushNotificationPort).send(any())
+
+        val logs = LogCapture(SendNotificationService::class.java).use { capture ->
+            sendNotificationService.createAndSendNotification(command)
+            capture.messages(Level.INFO) to capture.messages(Level.WARN)
+        }
+
+        assertThat(logs.first).containsExactly(createdLog(command.type, "NOT_SUBMITTED"))
+        assertThat(logs.second).containsExactly(
+            "알림은 저장했지만 푸시 발송을 맡기지 못해 건너뜁니다: receiverId=$RECEIVER_ID, error=${TaskRejectedException("실행기 종료됨")}"
+        )
+    }
+
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(SkipCase::class)
     @DisplayName("관찰 로그 - 만들지 않으면 이유와 ID만 담은 INFO 한 줄을 남긴다")
