@@ -81,9 +81,41 @@ class NotificationEventListenerTest {
                 receiverId = AUTHOR_ID,
                 content = "${COMMENTER_NICKNAME}님이 회원님의 피드에 댓글을 남겼습니다: 멋진 사진이에요",
                 relatedResourceId = FEED_ID,
-                relatedResourceType = "FEED"
+                relatedResourceType = "FEED",
+                pushBody = "${COMMENTER_NICKNAME}님이 회원님의 피드에 댓글을 남겼습니다."
             )
         )
+    }
+
+    @Test
+    @DisplayName("푸시 본문 - 댓글 알림 푸시 본문에는 댓글 원문을 넣지 않고 좋아요 알림은 content를 그대로 쓴다 (명세 D23)")
+    fun `댓글 명령의 pushBody는 원문 없는 문구이고 좋아요 명령의 pushBody는 null이다`() {
+        notificationEventListener.handleFeedLikedEvent(likedEvent(ACTOR_ID))
+        notificationEventListener.handleFeedCommentedEvent(commentedEvent(ACTOR_ID, "잠금 화면에 뜨면 안 되는 원문"))
+
+        val commands = argumentCaptor<CreateNotificationCommand>()
+            .apply { verify(sendNotificationUseCase, times(2)).createAndSendNotification(capture()) }
+            .allValues
+        assertThat(commands.map { it.pushBody })
+            .containsExactly(null, "${COMMENTER_NICKNAME}님이 회원님의 피드에 댓글을 남겼습니다.")
+    }
+
+    @Test
+    @DisplayName("문구 - 닉네임의 줄바꿈·탭 같은 제어 공백은 문구와 푸시 본문에서 한 칸 공백으로 바꾼다 (명세 D12)")
+    fun `닉네임의 제어 공백을 한 칸 공백으로 바꿔 좋아요·댓글 문구와 댓글 푸시 본문을 만든다`() {
+        notificationEventListener.handleFeedLikedEvent(likedEvent(ACTOR_ID).copy(likerNickname = CONTROL_NICKNAME))
+        notificationEventListener.handleFeedCommentedEvent(
+            commentedEvent(ACTOR_ID, "줄\n바꿈").copy(commenterNickname = CONTROL_NICKNAME)
+        )
+
+        val commands = argumentCaptor<CreateNotificationCommand>()
+            .apply { verify(sendNotificationUseCase, times(2)).createAndSendNotification(capture()) }
+            .allValues
+        assertThat(commands.map { it.content }).containsExactly(
+            "${SINGLE_LINE_NICKNAME}님이 회원님의 피드를 좋아합니다.",
+            "${SINGLE_LINE_NICKNAME}님이 회원님의 피드에 댓글을 남겼습니다: 줄\n바꿈"
+        )
+        assertThat(commands.last().pushBody).isEqualTo("${SINGLE_LINE_NICKNAME}님이 회원님의 피드에 댓글을 남겼습니다.")
     }
 
     @Test
@@ -230,6 +262,8 @@ class NotificationEventListenerTest {
         const val OTHER_ID = 11L
         const val UNRELATED_ID = 13L
         const val COMMENTER_NICKNAME = "댓글덕후"
+        const val CONTROL_NICKNAME = "가\t나\n다\r라\u000B마\u000C바 사"
+        const val SINGLE_LINE_NICKNAME = "가 나 다 라 마 바 사"
         const val MAX_CONTENT_LENGTH = 500
     }
 }

@@ -62,28 +62,28 @@ class NotificationEventListener(
             type = NotificationType.FEED_LIKE,
             senderId = event.likerId,
             receiverId = receiverId,
-            content = "${event.likerNickname}님이 회원님의 피드를 좋아합니다.",
+            content = "${NotificationContentUtil.singleLineNickname(event.likerNickname)}님이 회원님의 피드를 좋아합니다.",
             relatedResourceId = event.feedId,
             relatedResourceType = RELATED_RESOURCE_TYPE,
             dedupe = true
         )
 
-    private fun commentCommand(event: FeedCommentedEvent, receiverId: Long): CreateNotificationCommand =
-        CreateNotificationCommand(
+    private fun commentCommand(event: FeedCommentedEvent, receiverId: Long): CreateNotificationCommand {
+        val nickname = NotificationContentUtil.singleLineNickname(event.commenterNickname)
+        return CreateNotificationCommand(
             type = NotificationType.FEED_COMMENT,
             senderId = event.commenterId,
             receiverId = receiverId,
-            content = NotificationContentUtil.buildContent(
-                "%s님이 회원님의 피드에 댓글을 남겼습니다: ",
-                event.commentContent,
-                event.commenterNickname
-            ),
+            content = NotificationContentUtil.buildContent(COMMENT_TEMPLATE, event.commentContent, nickname),
             relatedResourceId = event.feedId,
-            relatedResourceType = RELATED_RESOURCE_TYPE
+            relatedResourceType = RELATED_RESOURCE_TYPE,
+            pushBody = "${nickname}님이 회원님의 피드에 댓글을 남겼습니다."
         )
+    }
 
     private companion object {
         const val RELATED_RESOURCE_TYPE = "FEED"
+        const val COMMENT_TEMPLATE = "%s님이 회원님의 피드에 댓글을 남겼습니다: "
         const val NOTIFY_FAILED = "알림 생성·발송 실패, 이벤트를 발행한 요청과 무관하게 버립니다: feedId={}, senderId={}, receiverId={}"
     }
 }

@@ -292,6 +292,34 @@ class SendNotificationServiceTest {
         }
     }
 
+    @Test
+    @DisplayName("푸시 본문 - 명령에 푸시 본문이 있으면 그 문구로, 없으면 알림 content로 보낸다 (명세 D23)")
+    fun `createAndSendNotification - pushBody가 있으면 PushMessage body가 pushBody이고 content는 그대로 저장한다`() {
+        val command = command(NotificationType.FEED_COMMENT).copy(pushBody = PUSH_BODY)
+        stubSettingAndSave(command.type, setting = null)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+
+        sendNotificationService.createAndSendNotification(command)
+
+        val sent = argumentCaptor<PushMessage>().apply { verify(pushNotificationPort).send(capture()) }.firstValue
+        val saved = argumentCaptor<Notification>().apply { verify(notificationRepository).save(capture()) }.firstValue
+        assertThat(sent.body).isEqualTo(PUSH_BODY)
+        assertThat(saved.content).isEqualTo(CONTENT)
+    }
+
+    @Test
+    @DisplayName("푸시 본문 - 명령에 푸시 본문이 없으면 알림 content를 그대로 푸시 본문으로 쓴다")
+    fun `createAndSendNotification - pushBody가 없으면 PushMessage body가 content다`() {
+        val command = command(NotificationType.FEED_LIKE)
+        stubSettingAndSave(command.type, setting = null)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+
+        sendNotificationService.createAndSendNotification(command)
+
+        val sent = argumentCaptor<PushMessage>().apply { verify(pushNotificationPort).send(capture()) }.firstValue
+        assertThat(sent.body).isEqualTo(CONTENT)
+    }
+
     private fun stubSettingAndSender(type: NotificationType) {
         whenever(notificationSettingRepository.findByMemberIdAndNotificationType(RECEIVER_ID, type)).thenReturn(null)
         whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
@@ -386,6 +414,7 @@ class SendNotificationServiceTest {
         const val NOTIFICATION_ID = 100L
         const val SETTING_ID = 300L
         const val CONTENT = "보낸덕후님이 회원님의 피드를 좋아합니다."
+        const val PUSH_BODY = "보낸덕후님이 회원님의 피드에 댓글을 남겼습니다."
         const val SENDER_NICKNAME = "보낸덕후"
         const val SENDER_PROFILE_IMAGE = "https://example.com/profile/sender.png"
         val FIXED_TIME: LocalDateTime = LocalDateTime.of(2026, 1, 15, 12, 0)

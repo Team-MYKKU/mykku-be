@@ -37,11 +37,55 @@ class NotificationContentUtilTest {
         assertThat(content).isEqualTo("덕후님이 피드에 남김: 짧은 댓글")
     }
 
+    @Test
+    @DisplayName("알림 내용 - 자르는 자리가 이모지 같은 서로게이트 쌍 가운데면 한 글자 덜 잘라 짝 없는 서로게이트를 남기지 않는다 (명세 D12)")
+    fun `buildContent - 자르는 자리가 서로게이트 쌍 가운데면 그 쌍을 통째로 빼고 말줄임표를 붙인다`() {
+        val kept = "가".repeat(AVAILABLE - 1)
+        val userContent = kept + EMOJI + "나".repeat(10)
+
+        val content = NotificationContentUtil.buildContent(TEMPLATE, userContent, NICKNAME)
+
+        assertThat(content).isEqualTo(PREFIX + kept + ELLIPSIS)
+        assertThat(content.length).isLessThanOrEqualTo(MAX_LENGTH)
+        assertThat(unpairedSurrogateIndexes(content)).isEmpty()
+    }
+
+    @Test
+    @DisplayName("알림 내용 - 이모지가 자르는 자리 앞에서 끝나면 이모지를 그대로 두고 500자로 자른다")
+    fun `buildContent - 서로게이트 쌍이 자르는 자리 안쪽에서 끝나면 그대로 둔다`() {
+        val kept = "가".repeat(AVAILABLE - 2) + EMOJI
+        val userContent = kept + "나".repeat(10)
+
+        val content = NotificationContentUtil.buildContent(TEMPLATE, userContent, NICKNAME)
+
+        assertThat(content).isEqualTo(PREFIX + kept + ELLIPSIS)
+        assertThat(content).hasSize(MAX_LENGTH)
+        assertThat(unpairedSurrogateIndexes(content)).isEmpty()
+    }
+
+    @Test
+    @DisplayName("닉네임 - 줄바꿈·탭·CR·수직 탭·폼 피드는 한 칸 공백으로 바꾸고 일반 공백과 글자는 그대로 둔다")
+    fun `singleLineNickname - 제어 공백만 한 칸 공백으로 바꾼다`() {
+        assertThat(NotificationContentUtil.singleLineNickname("가\t나\n다\r라\u000B마\u000C바 사")).isEqualTo("가 나 다 라 마 바 사")
+        assertThat(NotificationContentUtil.singleLineNickname("덕후 123")).isEqualTo("덕후 123")
+    }
+
+    private fun unpairedSurrogateIndexes(text: String): List<Int> = text.indices.filter { index ->
+        val char = text[index]
+        val next = text.getOrNull(index + 1)
+        val previous = text.getOrNull(index - 1)
+        val pairedHigh = Character.isHighSurrogate(char) && next != null && Character.isLowSurrogate(next)
+        val pairedLow = Character.isLowSurrogate(char) && previous != null && Character.isHighSurrogate(previous)
+        Character.isSurrogate(char) && !pairedHigh && !pairedLow
+    }
+
     companion object {
         private const val MAX_LENGTH = 500
         private const val ELLIPSIS = "..."
         private const val NICKNAME = "덕후"
         private const val TEMPLATE = "%s님이 회원님의 피드에 댓글을 남겼습니다: "
         private const val PREFIX = "덕후님이 회원님의 피드에 댓글을 남겼습니다: "
+        private const val EMOJI = "\uD83D\uDE00"
+        private val AVAILABLE = MAX_LENGTH - PREFIX.length - ELLIPSIS.length
     }
 }
