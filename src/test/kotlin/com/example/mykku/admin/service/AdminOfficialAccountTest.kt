@@ -18,8 +18,10 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
+import org.springframework.beans.factory.config.YamlPropertiesFactoryBean
 import org.springframework.boot.context.properties.bind.Binder
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource
+import org.springframework.core.io.ClassPathResource
 import java.time.LocalDateTime
 
 @DisplayName("어드민 공식 계정 조회 단위 테스트 (회원 PK + 아이디)")
@@ -94,7 +96,7 @@ class AdminOfficialAccountTest {
     }
 
     @Test
-    @DisplayName("dev 설정처럼 member-pk를 빈 값으로 두면 null로 묶이고 공식 계정은 NOT_CONFIGURED로 막힌다")
+    @DisplayName("member-pk를 빈 값으로 두면 null로 묶이고 공식 계정은 NOT_CONFIGURED로 막힌다")
     fun `빈 member-pk는 null로 묶인다`() {
         val source = MapConfigurationPropertySource(
             mapOf("admin.official-account.member-pk" to "", "admin.official-account.member-id" to "mykku")
@@ -106,6 +108,22 @@ class AdminOfficialAccountTest {
         assertThat(bound.memberId).isEqualTo("mykku")
         assertThat(AdminOfficialAccount(bound, memberRepository).status().problem)
             .isEqualTo(OfficialAccountProblem.NOT_CONFIGURED)
+    }
+
+    @Test
+    @DisplayName("dev 설정은 공식 계정을 회원 PK 18, 아이디 mykku로 묶는다")
+    fun `dev 설정의 공식 계정`() {
+        val devProfile = YamlPropertiesFactoryBean().apply { setResources(ClassPathResource("application-dev.yml")) }.getObject()!!
+        val source = MapConfigurationPropertySource(
+            devProfile.entries
+                .filter { (key, _) -> key.toString().startsWith("admin.official-account.") }
+                .associate { (key, value) -> key.toString() to value.toString() }
+        )
+
+        val bound = Binder(source).bind("admin.official-account", AdminOfficialAccountProperties::class.java).get()
+
+        assertThat(bound.memberPk).isEqualTo(18L)
+        assertThat(bound.memberId).isEqualTo("mykku")
     }
 
     private fun configure(pk: Long?, id: String) {
