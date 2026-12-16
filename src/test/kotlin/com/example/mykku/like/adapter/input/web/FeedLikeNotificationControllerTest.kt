@@ -1,0 +1,285 @@
+package com.example.mykku.like.adapter.input.web
+
+import com.example.mykku.contract.header.HeaderSummary
+import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageCommentJpaEntity
+import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageJpaEntity
+import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageCommentJpaRepository
+import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.like.application.dto.LikeFeedCommand
+import com.example.mykku.like.application.port.input.LikeFeedUseCase
+import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.notification.application.event.FeedLikedEvent
+import com.example.mykku.notification.application.event.NotificationEventListener
+import com.example.mykku.notification.domain.vo.NotificationType
+import com.example.mykku.notification.support.CapturedNotificationLogs
+import com.example.mykku.notification.support.CommunityApi
+import com.example.mykku.notification.support.CommunityNotificationControllerTestSupport
+import com.example.mykku.notification.support.CommunityNotificationLogs
+import io.restassured.RestAssured
+import io.restassured.response.Response
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.core.NestedRuntimeException
+import org.springframework.transaction.support.TransactionSynchronizationManager
+import org.springframework.transaction.support.TransactionTemplate
+import java.nio.charset.StandardCharsets.UTF_8
+import java.time.LocalDate
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
+@DisplayName("피드 좋아요 알림 통합 테스트 - 켠 상태에서 피드 작성자에게 FEED_LIKE를 만들고 제외 규칙·응답 동일성·트랜잭션 경계를 지킨다")
+class FeedLikeNotificationControllerTest : CommunityNotificationControllerTestSupport() {
+
+    @Autowired
+    private lateinit var likeFeedUseCase: LikeFeedUseCase
+
+    @Autowired
+    private lateinit var transactionTemplate: TransactionTemplate
+
+    @Autowired
+    private lateinit var notificationEventListener: NotificationEventListener
+
+    @Autowired
+    private lateinit var dailyMessageJpaRepository: DailyMessageJpaRepository
+
+    @Autowired
+    private lateinit var dailyMessageCommentJpaRepository: DailyMessageCommentJpaRepository
+
+    @Test
+    fun `다른 회원이 피드에 좋아요를 누르면 작성자가 FEED_LIKE 알림 한 건을 받고 푸시를 한 번 맡기며 로그에 닉네임이 없다`() {
+        val logs = CommunityNotificationLogs.during { likeOk(actor, feed) }
+
+        assertThat(notificationRows()).containsExactly(likeRow(actor, feed))
+        assertLikeView(CommunityApi.notifications(token(author)).single(), actor, feed)
+        assertLikeView(CommunityApi.unreadNotifications(token(author)).single(), actor, feed)
+        assertThat(CommunityApi.unreadCount(token(author))).isEqualTo(1)
+        assertThat(logs.pushedReceiverIds).containsExactly(author.id)
+        assertThat(logs.errors).isEmpty()
+        assertThat(logs.messages).noneMatch { it.contains(ACTOR_NICKNAME) }
+    }
+
+    @Test
+    fun `좋아요 응답은 켠 상태에서도 끈 상태와 같은 상태·본문·헤더다 - 켬`() {
+        assertLikeResponseUnchanged(CommunityApi.likeFeed(token(actor), feed.id!!))
+    }
+
+    @Test
+    fun `좋아요 응답은 켠 상태에서도 끈 상태와 같은 상태·본문·헤더다 - 끔`() {
+        communityNotificationProperties.enabled = false
+
+        assertLikeResponseUnchanged(CommunityApi.likeFeed(token(actor), feed.id!!))
+    }
+
+    @Test
+    fun `끈 상태에서는 다른 회원이 좋아요를 눌러도 알림과 푸시가 없다`() {
+        communityNotificationProperties.enabled = false
+
+        assertNothingCreated(CommunityNotificationLogs.during { likeOk(actor, feed) })
+    }
+
+    @Test
+    fun `작성자가 자기 피드에 좋아요를 누르면 알림이 없다`() {
+        assertNothingCreated(CommunityNotificationLogs.during { likeOk(author, feed) })
+    }
+
+    @Test
+    fun `작성자가 좋아요한 회원을 차단했으면 알림이 없다`() {
+        block(blocker = author, blocked = actor)
+
+        assertNothingCreated(CommunityNotificationLogs.during { likeOk(actor, feed) })
+    }
+
+    @Test
+    fun `좋아요한 회원이 작성자를 차단했으면 알림이 없다`() {
+        block(blocker = actor, blocked = author)
+
+        assertNothingCreated(CommunityNotificationLogs.during { likeOk(actor, feed) })
+    }
+
+    @Test
+    fun `작성자가 FEED_LIKE 알림을 끄면 좋아요 알림은 없고 같은 회원의 댓글 알림은 만든다`() {
+        turnOff(author, NotificationType.FEED_LIKE)
+
+        val logs = CommunityNotificationLogs.during {
+            likeOk(actor, feed)
+            assertThat(CommunityApi.comment(token(actor), feed.id!!, "좋아요는 꺼졌어요").statusCode).isEqualTo(200)
+        }
+
+        assertThat(notificationRows().map { it.type }).containsExactly(NotificationType.FEED_COMMENT.name)
+        assertThat(logs.pushedReceiverIds).containsExactly(author.id)
+        assertThat(logs.errors).isEmpty()
+    }
+
+    @Test
+    fun `작성자가 탈퇴해 작성자가 없는 피드에 좋아요를 누르면 알림이 없다`() {
+        withdraw(author)
+
+        assertNothingCreated(CommunityNotificationLogs.during { likeOk(actor, feed) })
+    }
+
+    @Test
+    fun `프로필을 완료하지 않은 회원의 좋아요는 200이지만 알림이 없다 - 닉네임 없음과 아이디 없음`() {
+        val noNickname = createAndSaveEmailMember("nonick@example.com", "password1!", memberId = "nonick")
+        val noMemberId = saveMember("nomemberid", "아이디없음", memberId = null)
+
+        val logs = CommunityNotificationLogs.during {
+            likeOk(noNickname, feed)
+            likeOk(noMemberId, feed)
+        }
+
+        assertNothingCreated(logs)
+    }
+
+    @Test
+    fun `좋아요를 부른 바깥 트랜잭션이 롤백되면 좋아요 행과 알림이 없다`() {
+        val logs = CommunityNotificationLogs.during {
+            transactionTemplate.executeWithoutResult { status ->
+                likeFeedUseCase.likeFeed(LikeFeedCommand(actor.id, feed.id!!, ACTOR_NICKNAME))
+                status.setRollbackOnly()
+            }
+        }
+
+        assertThat(likeFeedCount()).isZero()
+        assertNothingCreated(logs)
+    }
+
+    @Test
+    fun `좋아요를 부른 바깥 트랜잭션이 커밋 단계 flush에서 실패하면 좋아요 행과 알림이 없다`() {
+        val logs = CommunityNotificationLogs.during {
+            assertThrows<NestedRuntimeException> {
+                transactionTemplate.executeWithoutResult {
+                    likeFeedUseCase.likeFeed(LikeFeedCommand(actor.id, feed.id!!, ACTOR_NICKNAME))
+                    memberJpaRepository.findById(actor.id).get().nickname = TOO_LONG_NICKNAME
+                }
+            }
+        }
+
+        assertThat(likeFeedCount()).isZero()
+        assertNothingCreated(logs)
+    }
+
+    @Test
+    fun `운영처럼 트랜잭션·EntityManager가 묶이지 않은 스레드에서 리스너를 불러도 알림 한 건을 만든다`() {
+        val logs = CommunityNotificationLogs.during {
+            assertThat(handleInPlainThread(likedEvent(actor, feed))).isTrue()
+        }
+
+        assertThat(notificationRows()).containsExactly(likeRow(actor, feed))
+        assertThat(logs.pushedReceiverIds).containsExactly(author.id)
+        assertThat(logs.errors).isEmpty()
+    }
+
+    @Test
+    fun `받는 회원 허용 목록이 있으면 목록 안 회원의 피드 좋아요만 알림을 만든다`() {
+        communityNotificationProperties.receiverAllowlist = listOf(author.id.toString())
+        val outsiderFeed = saveFeed(other, "목록 밖 피드")
+
+        val logs = CommunityNotificationLogs.during {
+            likeOk(actor, feed)
+            likeOk(actor, outsiderFeed)
+        }
+
+        assertThat(notificationRows()).containsExactly(likeRow(actor, feed))
+        assertThat(logs.pushedReceiverIds).containsExactly(author.id)
+    }
+
+    @Test
+    fun `피드 댓글 좋아요·하루 덕담 댓글 좋아요·게시판 즐겨찾기는 알림을 만들지 않는다`() {
+        val feedComment = saveComment(feed, author)
+        val dailyMessageComment = saveDailyMessageComment(author)
+        val board = createAndSaveBoard("즐겨찾기 게시판")
+
+        val logs = CommunityNotificationLogs.during {
+            postOk("/api/v1/likes/feed-comments/{feedCommentId}", feedComment.id!!)
+            postOk("/api/v1/likes/daily-message-comments/{dailyMessageCommentId}", dailyMessageComment.id!!)
+            postOk("/api/v1/likes/boards/{boardId}", board.id!!)
+        }
+
+        assertNothingCreated(logs)
+    }
+
+    private fun likeOk(liker: MemberJpaEntity, target: FeedJpaEntity) {
+        assertThat(CommunityApi.likeFeed(token(liker), target.id!!).statusCode).isEqualTo(200)
+    }
+
+    private fun postOk(path: String, id: Long) {
+        val response = RestAssured.given().header("Authorization", token(actor)).`when`().post(path, id)
+        assertThat(response.statusCode).isEqualTo(200)
+    }
+
+    private fun handleInPlainThread(event: FeedLikedEvent): Boolean {
+        val executor = Executors.newSingleThreadExecutor()
+        try {
+            return executor.submit(Callable { handleWhileUnbound(event) }).get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
+    private fun handleWhileUnbound(event: FeedLikedEvent): Boolean {
+        val unbound = TransactionSynchronizationManager.getResourceMap().isEmpty() &&
+            !TransactionSynchronizationManager.isActualTransactionActive()
+        notificationEventListener.handleFeedLikedEvent(event)
+        return unbound
+    }
+
+    private fun assertLikeResponseUnchanged(response: Response) {
+        assertThat(response.statusCode).isEqualTo(200)
+        assertThat(String(response.asByteArray(), UTF_8)).isEqualTo(LIKE_BODY)
+        assertThat(HeaderSummary.of(response, null)).isEqualTo(JSON_HEADERS)
+    }
+
+    private fun assertNothingCreated(logs: CapturedNotificationLogs) {
+        assertThat(notificationCount()).isZero()
+        assertThat(logs.pushedReceiverIds).isEmpty()
+        assertThat(logs.errors).isEmpty()
+    }
+
+    private fun assertLikeView(view: Map<String, Any?>, sender: MemberJpaEntity, target: FeedJpaEntity) {
+        assertThat(view)
+            .containsEntry("type", NotificationType.FEED_LIKE.name)
+            .containsEntry("senderNickname", sender.nickname)
+            .containsEntry("content", "${sender.nickname}$LIKED")
+            .containsEntry("isRead", false)
+            .containsEntry("relatedResourceId", target.id!!.toInt())
+            .containsEntry("relatedResourceType", RELATED_RESOURCE_TYPE)
+    }
+
+    private fun likeRow(sender: MemberJpaEntity, target: FeedJpaEntity): NotificationRow = NotificationRow(
+        type = NotificationType.FEED_LIKE.name,
+        senderId = sender.id,
+        receiverId = target.member!!.id,
+        content = "${sender.nickname}$LIKED",
+        relatedResourceId = target.id,
+        relatedResourceType = RELATED_RESOURCE_TYPE,
+        isRead = false
+    )
+
+    private fun likedEvent(liker: MemberJpaEntity, target: FeedJpaEntity): FeedLikedEvent =
+        FeedLikedEvent(target.id!!, target.member!!.id, liker.id, liker.nickname!!)
+
+    private fun likeFeedCount(): Int = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM like_feed", Int::class.java)!!
+
+    private fun saveDailyMessageComment(writer: MemberJpaEntity): DailyMessageCommentJpaEntity {
+        val dailyMessage = dailyMessageJpaRepository.save(
+            DailyMessageJpaEntity(title = "오늘의 덕담", content = "좋은 하루", date = LocalDate.of(2026, 1, 15))
+        )
+        return dailyMessageCommentJpaRepository.save(
+            DailyMessageCommentJpaEntity(content = "덕담 댓글", dailyMessage = dailyMessage, member = writer)
+        )
+    }
+
+    private companion object {
+        const val LIKED = "님이 회원님의 피드를 좋아합니다."
+        const val RELATED_RESOURCE_TYPE = "FEED"
+        const val TOO_LONG_NICKNAME = "컬럼 길이 10자를 넘는 닉네임입니다"
+        const val TIMEOUT_SECONDS = 30L
+        const val LIKE_BODY = """{"message":"피드 좋아요가 성공적으로 처리되었습니다.",""" +
+            """"data":{"id":1,"memberId":"cnactor","feedId":1}}"""
+    }
+}

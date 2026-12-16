@@ -130,6 +130,29 @@ class NotificationEventListenerTest {
     }
 
     @Test
+    @DisplayName("답글 - 부모 댓글 작성자가 작성자 기준 차단 관계면 그 스레드가 작성자에게 보이지 않으므로 알림을 만들지 않는다")
+    fun `handleFeedCommentedEvent - 부모 댓글 작성자가 수신자의 숨김 집합에 있으면 알림을 만들지 않는다`() {
+        whenever(notificationBlockFilterPort.getHiddenMemberIds(AUTHOR_ID)).thenReturn(setOf(OTHER_ID))
+
+        notificationEventListener.handleFeedCommentedEvent(replyEvent(parentAuthorId = OTHER_ID))
+
+        verifyNoInteractions(sendNotificationUseCase)
+    }
+
+    @Test
+    @DisplayName("답글 - 부모 댓글 작성자가 차단 관계가 아니면 답글 작성자가 보내고 피드 작성자가 받는 알림을 만든다")
+    fun `handleFeedCommentedEvent - 부모 댓글 작성자가 숨김 집합에 없으면 피드 작성자에게 알림을 만든다`() {
+        whenever(notificationBlockFilterPort.getHiddenMemberIds(AUTHOR_ID)).thenReturn(setOf(UNRELATED_ID))
+
+        notificationEventListener.handleFeedCommentedEvent(replyEvent(parentAuthorId = OTHER_ID))
+
+        val command = argumentCaptor<CreateNotificationCommand>()
+            .apply { verify(sendNotificationUseCase).createAndSendNotification(capture()) }
+            .firstValue
+        assertThat(command.senderId to command.receiverId).isEqualTo(ACTOR_ID to AUTHOR_ID)
+    }
+
+    @Test
     @DisplayName("차단 - 차단 조회가 예외를 던져도 밖으로 던지지 않고 ERROR 한 줄을 남기며 알림을 만들지 않는다")
     fun `getHiddenMemberIds가 던지면 예외를 삼키고 createAndSendNotification을 부르지 않는다`() {
         whenever(notificationBlockFilterPort.getHiddenMemberIds(AUTHOR_ID)).thenThrow(IllegalStateException("차단 조회 실패"))
@@ -182,11 +205,15 @@ class NotificationEventListenerTest {
             commentContent = comment
         )
 
+    private fun replyEvent(parentAuthorId: Long): FeedCommentedEvent =
+        commentedEvent(ACTOR_ID, "답글").copy(parentCommentAuthorId = parentAuthorId)
+
     private companion object {
         const val FEED_ID = 42L
         const val AUTHOR_ID = 7L
         const val ACTOR_ID = 9L
         const val OTHER_ID = 11L
+        const val UNRELATED_ID = 13L
         const val COMMENTER_NICKNAME = "댓글덕후"
         const val MAX_CONTENT_LENGTH = 500
     }

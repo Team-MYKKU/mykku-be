@@ -23,32 +23,39 @@ class NotificationEventListener(
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     fun handleFeedLikedEvent(event: FeedLikedEvent) {
         val authorId = event.feedAuthorId ?: return
-        notifyUnlessExcluded(event.feedId, event.likerId, authorId) { likeCommand(event, authorId) }
+        notifyUnlessExcluded(event.feedId, event.likerId, authorId, null) { likeCommand(event, authorId) }
     }
 
     @Async("notificationExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     fun handleFeedCommentedEvent(event: FeedCommentedEvent) {
         val authorId = event.feedAuthorId ?: return
-        notifyUnlessExcluded(event.feedId, event.commenterId, authorId) { commentCommand(event, authorId) }
+        notifyUnlessExcluded(event.feedId, event.commenterId, authorId, event.parentCommentAuthorId) {
+            commentCommand(event, authorId)
+        }
     }
 
     private fun notifyUnlessExcluded(
         feedId: Long,
         senderId: Long,
         receiverId: Long,
+        parentCommentAuthorId: Long?,
         command: () -> CreateNotificationCommand
     ) {
         try {
-            if (isExcluded(senderId, receiverId)) return
+            if (isExcluded(senderId, receiverId, parentCommentAuthorId)) return
             sendNotificationUseCase.createAndSendNotification(command())
         } catch (exception: Exception) {
             log.error(NOTIFY_FAILED, feedId, senderId, receiverId, exception)
         }
     }
 
-    private fun isExcluded(senderId: Long, receiverId: Long): Boolean =
-        senderId == receiverId || senderId in notificationBlockFilterPort.getHiddenMemberIds(receiverId)
+    private fun isExcluded(senderId: Long, receiverId: Long, parentCommentAuthorId: Long?): Boolean {
+        if (senderId == receiverId) return true
+        val hiddenMemberIds = notificationBlockFilterPort.getHiddenMemberIds(receiverId)
+        val parentHidden = parentCommentAuthorId != null && parentCommentAuthorId in hiddenMemberIds
+        return senderId in hiddenMemberIds || parentHidden
+    }
 
     private fun likeCommand(event: FeedLikedEvent, receiverId: Long): CreateNotificationCommand =
         CreateNotificationCommand(

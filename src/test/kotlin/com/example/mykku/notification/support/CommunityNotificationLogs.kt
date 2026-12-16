@@ -1,6 +1,7 @@
 package com.example.mykku.notification.support
 
 import ch.qos.logback.classic.Level
+import com.example.mykku.notification.adapter.output.event.NotificationEventPublisherAdapter
 import com.example.mykku.notification.adapter.output.push.FcmPushNotificationAdapter
 import com.example.mykku.notification.adapter.output.push.NoOpPushNotificationAdapter
 import com.example.mykku.notification.application.event.NotificationEventListener
@@ -24,6 +25,7 @@ object CommunityNotificationLogs {
         TransactionSynchronizationUtils::class.java
     )
     private val NOTIFICATION_SOURCES = listOf(
+        NotificationEventPublisherAdapter::class.java,
         NotificationEventListener::class.java,
         SendNotificationService::class.java,
         FcmPushNotificationAdapter::class.java,

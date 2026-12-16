@@ -107,7 +107,8 @@ class LikeWebController(
     ): ResponseEntity<ApiResponse<LikeFeedWebResponse>> {
         val command = LikeFeedCommand(
             memberId = member.id.value,
-            feedId = feedId
+            feedId = feedId,
+            likerNickname = member.nickname.takeIf { member.isProfileComplete }
         )
         val result = likeFeedUseCase.likeFeed(command)
         return ResponseEntity.ok(

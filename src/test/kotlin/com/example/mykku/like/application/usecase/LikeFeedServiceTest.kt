@@ -12,6 +12,7 @@ import com.example.mykku.like.application.port.output.LikeFeedPort
 import com.example.mykku.like.domain.entity.LikeFeedEntity
 import com.example.mykku.like.exception.LikeErrorCode
 import com.example.mykku.like.exception.LikeException
+import com.example.mykku.notification.application.port.output.NotificationEventPublisher
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -43,6 +44,9 @@ class LikeFeedServiceTest {
     @Mock
     private lateinit var activityEventPublisher: ActivityEventPublisher
 
+    @Mock
+    private lateinit var notificationEventPublisher: NotificationEventPublisher
+
     @InjectMocks
     private lateinit var likeFeedService: LikeFeedService
 
@@ -53,7 +57,9 @@ class LikeFeedServiceTest {
         whenever(feedRepository.findById(FeedId.of(FEED_ID))).thenReturn(mock())
         whenever(likeFeedPort.save(any())).thenReturn(savedLike())
 
-        val result = likeFeedService.likeFeed(LikeFeedCommand(memberId = MEMBER_ID, feedId = FEED_ID))
+        val result = likeFeedService.likeFeed(
+            LikeFeedCommand(memberId = MEMBER_ID, feedId = FEED_ID, likerNickname = NICKNAME)
+        )
 
         val saved = argumentCaptor<LikeFeedEntity>().apply { verify(likeFeedPort).save(capture()) }.firstValue
         assertThat(saved.memberId to saved.feedId).isEqualTo(MEMBER_ID to FEED_ID)
@@ -66,12 +72,12 @@ class LikeFeedServiceTest {
         whenever(likeFeedPort.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(true)
 
         val exception = assertThrows<LikeException> {
-            likeFeedService.likeFeed(LikeFeedCommand(memberId = MEMBER_ID, feedId = FEED_ID))
+            likeFeedService.likeFeed(LikeFeedCommand(memberId = MEMBER_ID, feedId = FEED_ID, likerNickname = NICKNAME))
         }
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_FEED_ALREADY_LIKED)
         verify(likeFeedPort, never()).save(any())
-        verifyNoInteractions(activityEventPublisher)
+        verifyNoInteractions(activityEventPublisher, notificationEventPublisher)
         verifyNoInteractions(feedRepository)
     }
 
@@ -81,12 +87,12 @@ class LikeFeedServiceTest {
         whenever(likeFeedPort.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(false)
 
         val exception = assertThrows<FeedException> {
-            likeFeedService.likeFeed(LikeFeedCommand(memberId = MEMBER_ID, feedId = FEED_ID))
+            likeFeedService.likeFeed(LikeFeedCommand(memberId = MEMBER_ID, feedId = FEED_ID, likerNickname = NICKNAME))
         }
 
         assertThat(exception.errorCode).isEqualTo(FeedErrorCode.FEED_NOT_FOUND)
         verify(likeFeedPort, never()).save(any())
-        verifyNoInteractions(activityEventPublisher)
+        verifyNoInteractions(activityEventPublisher, notificationEventPublisher)
     }
 
     @Test
@@ -128,6 +134,7 @@ class LikeFeedServiceTest {
         const val MEMBER_ID = 7L
         const val FEED_ID = 42L
         const val LIKE_ID = 100L
+        const val NICKNAME = "좋아요덕후"
         val SAVED_AT: LocalDateTime = LocalDateTime.of(2026, 1, 15, 12, 0)
     }
 }
