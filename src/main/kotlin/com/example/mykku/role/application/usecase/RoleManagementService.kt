@@ -1,6 +1,5 @@
 package com.example.mykku.role.application.usecase
 
-import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.role.application.dto.CreateRoleCommand
 import com.example.mykku.role.application.dto.RoleResult
 import com.example.mykku.role.application.dto.UpdateRoleCommand
@@ -9,6 +8,7 @@ import com.example.mykku.role.application.port.input.DeleteRoleUseCase
 import com.example.mykku.role.application.port.input.UpdateRoleUseCase
 import com.example.mykku.role.application.port.output.AwardConditionRolePort
 import com.example.mykku.role.application.port.output.MemberRoleRepository
+import com.example.mykku.role.application.port.output.RoleHolderPort
 import com.example.mykku.role.application.port.output.RoleRepository
 import com.example.mykku.role.domain.entity.Role
 import com.example.mykku.role.domain.vo.RoleId
@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional
 class RoleManagementService(
     private val roleRepository: RoleRepository,
     private val memberRoleRepository: MemberRoleRepository,
-    private val memberRepository: MemberRepository,
+    private val roleHolderPort: RoleHolderPort,
     private val awardConditionRolePort: AwardConditionRolePort
 ) : CreateRoleUseCase, UpdateRoleUseCase, DeleteRoleUseCase {
 
@@ -42,7 +42,7 @@ class RoleManagementService(
     override fun execute(roleId: Long) {
         val role = findRole(roleId)
         requireNotAwardConditionKey(role.name)
-        if (memberRepository.existsByRoleId(roleId)) {
+        if (roleHolderPort.existsByRepresentativeRoleId(roleId)) {
             throw RoleException.roleInUse()
         }
         if (memberRoleRepository.existsByRoleId(role.id)) {

@@ -1,11 +1,11 @@
 package com.example.mykku.role.application.usecase
 
-import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.role.application.dto.CreateRoleCommand
 import com.example.mykku.role.application.dto.RoleResult
 import com.example.mykku.role.application.dto.UpdateRoleCommand
 import com.example.mykku.role.application.port.output.AwardConditionRolePort
 import com.example.mykku.role.application.port.output.MemberRoleRepository
+import com.example.mykku.role.application.port.output.RoleHolderPort
 import com.example.mykku.role.application.port.output.RoleRepository
 import com.example.mykku.role.domain.entity.Role
 import com.example.mykku.role.domain.vo.RoleId
@@ -39,7 +39,7 @@ class RoleManagementServiceTest {
     private lateinit var memberRoleRepository: MemberRoleRepository
 
     @Mock
-    private lateinit var memberRepository: MemberRepository
+    private lateinit var roleHolderPort: RoleHolderPort
 
     @Mock
     private lateinit var awardConditionRolePort: AwardConditionRolePort
@@ -57,7 +57,7 @@ class RoleManagementServiceTest {
         val saved = argumentCaptor<Role>().apply { verify(roleRepository).save(capture()) }.firstValue
         assertThat(Triple(saved.id, saved.name, saved.description)).isEqualTo(Triple(RoleId(0), NAME, "설명"))
         assertThat(result).isEqualTo(RoleResult(ROLE_ID.value, NAME, "설명"))
-        verifyNoInteractions(awardConditionRolePort, memberRepository, memberRoleRepository)
+        verifyNoInteractions(awardConditionRolePort, roleHolderPort, memberRoleRepository)
     }
 
     @Test
@@ -93,7 +93,7 @@ class RoleManagementServiceTest {
         val delete = assertThrows<RoleException> { service.execute(ROLE_ID.value) }
 
         assertThat(listOf(update.errorCode, delete.errorCode)).containsOnly(RoleErrorCode.ROLE_NOT_FOUND)
-        verifyNoInteractions(awardConditionRolePort, memberRepository, memberRoleRepository)
+        verifyNoInteractions(awardConditionRolePort, roleHolderPort, memberRoleRepository)
     }
 
     @Test
@@ -104,10 +104,10 @@ class RoleManagementServiceTest {
 
         service.execute(ROLE_ID.value)
 
-        inOrder(roleRepository, awardConditionRolePort, memberRepository, memberRoleRepository) {
+        inOrder(roleRepository, awardConditionRolePort, roleHolderPort, memberRoleRepository) {
             verify(roleRepository).findById(ROLE_ID)
             verify(awardConditionRolePort).isAwardConditionKey(NAME)
-            verify(memberRepository).existsByRoleId(ROLE_ID.value)
+            verify(roleHolderPort).existsByRepresentativeRoleId(ROLE_ID.value)
             verify(memberRoleRepository).existsByRoleId(ROLE_ID)
             verify(roleRepository).delete(role)
         }
@@ -122,7 +122,7 @@ class RoleManagementServiceTest {
         val exception = assertThrows<RoleException> { service.execute(ROLE_ID.value) }
 
         assertThat(exception.errorCode).isEqualTo(RoleErrorCode.ROLE_NAME_IS_AWARD_CONDITION_KEY)
-        verifyNoInteractions(memberRepository, memberRoleRepository)
+        verifyNoInteractions(roleHolderPort, memberRoleRepository)
         verify(roleRepository, never()).delete(any())
     }
 
@@ -130,7 +130,7 @@ class RoleManagementServiceTest {
     @DisplayName("대표 칭호로 쓰이면 보유 칭호를 보지 않고 RL102다")
     fun `대표 칭호로 쓰이는 칭호 삭제`() {
         whenever(roleRepository.findById(ROLE_ID)).thenReturn(role(NAME, null))
-        whenever(memberRepository.existsByRoleId(ROLE_ID.value)).thenReturn(true)
+        whenever(roleHolderPort.existsByRepresentativeRoleId(ROLE_ID.value)).thenReturn(true)
 
         val exception = assertThrows<RoleException> { service.execute(ROLE_ID.value) }
 
