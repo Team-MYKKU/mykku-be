@@ -2,18 +2,19 @@ package com.example.mykku.comment.application.usecase
 
 import com.example.mykku.comment.application.dto.CommentAuthorResult
 import com.example.mykku.member.application.port.output.MemberRepository
+import com.example.mykku.member.application.usecase.MemberRoleReader
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.role.application.dto.RoleResult
 import com.example.mykku.role.application.port.output.RoleRepository
+import com.example.mykku.role.application.usecase.RepresentativeRoleReader
 import com.example.mykku.role.domain.entity.Role
 import com.example.mykku.role.domain.vo.RoleId
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
@@ -33,8 +34,9 @@ class CommentAuthorResolverTest {
     @Mock
     private lateinit var roleRepository: RoleRepository
 
-    @InjectMocks
-    private lateinit var resolver: CommentAuthorResolver
+    private val resolver: CommentAuthorResolver by lazy {
+        CommentAuthorResolver(MemberRoleReader(memberRepository, RepresentativeRoleReader(roleRepository)))
+    }
 
     private val now: LocalDateTime = LocalDateTime.of(2026, 10, 1, 12, 0, 0)
 

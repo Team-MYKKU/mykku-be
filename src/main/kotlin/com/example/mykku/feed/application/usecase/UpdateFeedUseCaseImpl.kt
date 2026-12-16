@@ -10,7 +10,6 @@ import com.example.mykku.feed.application.dto.FeedDetailResult
 import com.example.mykku.feed.application.dto.FeedImageResult
 import com.example.mykku.feed.application.dto.TagResult
 import com.example.mykku.feed.application.dto.UpdateFeedCommand
-import com.example.mykku.role.application.dto.RoleResult
 import com.example.mykku.feed.application.port.input.UpdateFeedUseCase
 import com.example.mykku.feed.application.port.output.FeedBlockFilterPort
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
@@ -27,9 +26,8 @@ import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.dto.ImageUploadResult
 import com.example.mykku.like.application.port.output.LikeFeedPort
 import com.example.mykku.member.domain.entity.Member
-import com.example.mykku.role.application.port.output.RoleRepository
-import com.example.mykku.role.domain.vo.RoleId
 import org.slf4j.LoggerFactory
+import com.example.mykku.role.application.usecase.RepresentativeRoleReader
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -41,7 +39,7 @@ class UpdateFeedUseCaseImpl(
     private val feedTagRepository: FeedTagRepository,
     private val feedCommentRepository: FeedCommentRepository,
     private val boardRepository: BoardRepository,
-    private val roleRepository: RoleRepository,
+    private val representativeRoleReader: RepresentativeRoleReader,
     private val contestTagRepository: ContestTagRepository,
     private val imageUploadService: ImageUploadService,
     private val likeFeedPort: LikeFeedPort,
@@ -67,8 +65,7 @@ class UpdateFeedUseCaseImpl(
 
         val board = boardRepository.findById(BoardId(savedFeed.boardId))
             ?: throw BoardException.boardNotFound()
-        val role = member.roleId?.let { roleRepository.findById(RoleId.of(it)) }
-        val roleResult = role?.let { RoleResult(it.id.value, it.name, it.description) }
+        val roleResult = representativeRoleReader.read(member.roleId)
 
         val contestTagTitles = getContestTagTitles(updatedTags.map { it.title })
         val isLiked = likeFeedPort.existsByMemberIdAndFeedId(member.id.value, savedFeed.requireId().value)

@@ -27,7 +27,7 @@ data class FeedDetailResponse(
                     memberId = it.memberId,
                     nickname = it.nickname,
                     profileImage = it.profileImage,
-                    role = it.role?.let { role -> RoleResponse(role.id, role.name, role.description) }
+                    role = it.role?.let { role -> RoleResponse.from(role) }
                 )
             },
             boardId = result.boardId,

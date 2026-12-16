@@ -41,7 +41,7 @@ class RoleService(
     }
 
     override fun getRoles(): List<RoleResult> {
-        return roleRepository.findAll().map { toRoleResult(it) }
+        return roleRepository.findAll().map { RoleResult.from(it) }
     }
 
     @Transactional
@@ -99,17 +99,9 @@ class RoleService(
     ): MemberRoleResult {
         return MemberRoleResult(
             id = memberRole.id.value,
-            role = toRoleResult(role),
+            role = RoleResult.from(role),
             isRepresentative = representativeRoleId == role.id.value,
             earnedAt = memberRole.createdAt
-        )
-    }
-
-    private fun toRoleResult(role: Role): RoleResult {
-        return RoleResult(
-            id = role.id.value,
-            name = role.name,
-            description = role.description
         )
     }
 }

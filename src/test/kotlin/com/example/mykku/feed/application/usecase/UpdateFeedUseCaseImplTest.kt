@@ -20,7 +20,7 @@ import com.example.mykku.image.ImageUploadService
 import com.example.mykku.like.application.port.output.LikeFeedPort
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.SocialProvider
-import com.example.mykku.role.application.port.output.RoleRepository
+import com.example.mykku.role.application.usecase.RepresentativeRoleReader
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -58,7 +58,7 @@ class UpdateFeedUseCaseImplTest {
     private lateinit var boardRepository: BoardRepository
 
     @Mock
-    private lateinit var roleRepository: RoleRepository
+    private lateinit var representativeRoleReader: RepresentativeRoleReader
 
     @Mock
     private lateinit var contestTagRepository: ContestTagRepository
