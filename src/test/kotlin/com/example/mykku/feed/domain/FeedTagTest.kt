@@ -260,7 +260,6 @@ class FeedTagTest {
 
             assertThat(feedTag.createdAt).isEqualTo(createdAt)
             assertThat(feedTag.updatedAt).isEqualTo(updatedAt)
-            assertThat(feedTag.updatedAt).isAfter(feedTag.createdAt)
         }
     }
 }

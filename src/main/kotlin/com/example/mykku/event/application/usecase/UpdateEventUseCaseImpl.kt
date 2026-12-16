@@ -1,5 +1,6 @@
 package com.example.mykku.event.application.usecase
 
+import com.example.mykku.common.domain.OrderedImageReplacement
 import com.example.mykku.event.application.dto.UpdateEventCommand
 import com.example.mykku.event.application.port.input.UpdateEventUseCase
 import com.example.mykku.event.application.port.output.EventImageRepository
@@ -23,22 +24,19 @@ class UpdateEventUseCaseImpl(
         val event = eventRepository.findById(EventId.of(command.eventId))
             ?: throw EventException.eventNotFound()
         val existingUrls = eventImageRepository.findByEventIds(listOf(event.id)).map { it.url }
-        validateImages(existingUrls, command)
+        val replacement = OrderedImageReplacement.of(
+            existingUrls = existingUrls,
+            keepUrls = command.keepImageUrls,
+            newUrls = command.newImageUrls,
+            maxCount = Event.IMAGE_MAX_COUNT,
+            invalidKeepUrls = { EventException.invalidKeepImageUrls() },
+            limitExceeded = { EventException.eventImageLimitExceeded() }
+        )
         val previousThumbnailUrl = event.thumbnailUrl
         event.update(command.content, command.thumbnailUrl)
         eventRepository.save(event)
-        replaceImages(event, command.keepImageUrls + command.newImageUrls)
-        logReplacedImages(event, previousThumbnailUrl, existingUrls - command.keepImageUrls.toSet())
-    }
-
-    private fun validateImages(existingUrls: List<String>, command: UpdateEventCommand) {
-        val keep = command.keepImageUrls
-        if (keep.size != keep.toSet().size || !existingUrls.containsAll(keep)) {
-            throw EventException.invalidKeepImageUrls()
-        }
-        if (keep.size + command.newImageUrls.size > Event.IMAGE_MAX_COUNT) {
-            throw EventException.eventImageLimitExceeded()
-        }
+        replaceImages(event, replacement.orderedUrls)
+        logReplacedImages(event, previousThumbnailUrl, replacement.removedUrls)
     }
 
     private fun replaceImages(event: Event, urls: List<String>) {

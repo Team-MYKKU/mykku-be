@@ -18,10 +18,12 @@ import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
 import java.time.LocalDateTime
 
 @Service
 class SetEventWinnersUseCaseImpl(
+    private val clock: Clock,
     private val eventRepository: EventRepository,
     private val eventParticipationRepository: EventParticipationRepository,
     private val eventWinnerRepository: EventWinnerRepository,
@@ -32,7 +34,7 @@ class SetEventWinnersUseCaseImpl(
     override fun execute(command: SetEventWinnersCommand): SetEventWinnersResult {
         val event = eventRepository.findById(EventId.of(command.eventId))
             ?: throw EventException.eventNotFound()
-        validateEventExpired(event)
+        event.requireExpired(LocalDateTime.now(clock))
         val entries = resolveEntries(normalizeInputs(command.memberIds))
         val plan = planChanges(event.id, entries)
         if (!command.dryRun) {
@@ -40,12 +42,6 @@ class SetEventWinnersUseCaseImpl(
             applyChanges(event, plan)
         }
         return buildResult(event, command.dryRun, entries, plan)
-    }
-
-    private fun validateEventExpired(event: Event) {
-        if (event.expiredAt.isAfter(LocalDateTime.now())) {
-            throw EventException.eventNotExpired()
-        }
     }
 
     private fun normalizeInputs(memberIds: List<String>): List<String> {

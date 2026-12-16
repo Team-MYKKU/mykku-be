@@ -13,10 +13,12 @@ import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.exception.ContestException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
 import java.time.LocalDateTime
 
 @Service
 class GetContestUseCaseImpl(
+    private val clock: Clock,
     private val contestRepository: ContestRepository,
     private val contestImageRepository: ContestImageRepository,
     private val contestTagRepository: ContestTagRepository
@@ -45,7 +47,7 @@ class GetContestUseCaseImpl(
             description = contest.description,
             startedAt = contest.startedAt,
             expiredAt = contest.expiredAt,
-            status = contest.resolveStatus(LocalDateTime.now()),
+            status = contest.resolveStatus(LocalDateTime.now(clock)),
             thumbnailUrl = contest.thumbnailUrl,
             images = images.sortedBy { it.orderIndex }.map {
                 ContestImageResult(url = it.url, orderIndex = it.orderIndex)

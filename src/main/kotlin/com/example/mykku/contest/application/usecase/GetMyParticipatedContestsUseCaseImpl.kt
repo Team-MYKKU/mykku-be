@@ -14,10 +14,12 @@ import com.example.mykku.contest.domain.vo.ContestStatusType
 import com.example.mykku.contest.domain.vo.ContestWinnerStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Clock
 import java.time.LocalDateTime
 
 @Service
 class GetMyParticipatedContestsUseCaseImpl(
+    private val clock: Clock,
     private val contestParticipationRepository: ContestParticipationRepository,
     private val contestTagRepository: ContestTagRepository,
     private val contestWinnerRepository: ContestWinnerRepository
@@ -32,7 +34,7 @@ class GetMyParticipatedContestsUseCaseImpl(
             .groupBy { it.contestId.value }
         val winnersByContestId = contestWinnerRepository.findByMemberIdAndContestIds(memberId, contestIds)
             .associateBy { it.contestId.value }
-        val now = LocalDateTime.now()
+        val now = LocalDateTime.now(clock)
         val contestListResults = contestPage.content.map { contest ->
             toContestListResult(contest, tagsByContestId, winnersByContestId, now)
         }

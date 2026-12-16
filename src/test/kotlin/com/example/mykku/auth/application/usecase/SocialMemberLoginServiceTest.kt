@@ -83,8 +83,7 @@ class SocialMemberLoginServiceTest {
         email = email,
         password = null,
         emailVerified = true,
-        createdAt = LocalDateTime.of(2026, 11, 29, 0, 0),
-        updatedAt = LocalDateTime.of(2026, 11, 29, 0, 0)
+        createdAt = LocalDateTime.of(2026, 11, 29, 0, 0)
     )
 
     private companion object {

@@ -97,8 +97,7 @@ class GetMemberBlocksServiceTest {
             email = "member$id@example.com",
             password = null,
             emailVerified = false,
-            createdAt = BLOCKED_AT,
-            updatedAt = BLOCKED_AT
+            createdAt = BLOCKED_AT
         )
 
     private companion object {

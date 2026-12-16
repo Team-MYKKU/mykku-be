@@ -37,9 +37,7 @@ class FanNotePageJpaEntity(
             id = FanNotePageId.of(requirePersistedId(id, "FanNotePageJpaEntity")),
             fanNoteId = requirePersistedId(fanNote.id, "FanNoteJpaEntity"),
             pageNumber = pageNumber,
-            imageUrl = imageUrl,
-            createdAt = createdAt,
-            updatedAt = updatedAt
+            imageUrl = imageUrl
         )
     }
 

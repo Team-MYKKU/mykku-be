@@ -1,6 +1,7 @@
 package com.example.mykku.notification.domain.entity
 
 import com.example.mykku.common.domain.requirePersistedId
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.notification.domain.vo.NotificationSettingId
 import com.example.mykku.notification.domain.vo.NotificationType
 import java.time.LocalDateTime
@@ -26,7 +27,7 @@ class NotificationSetting private constructor(
             notificationType: NotificationType,
             isEnabled: Boolean = true
         ): NotificationSetting {
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return NotificationSetting(
                 id = null,
                 memberId = memberId,

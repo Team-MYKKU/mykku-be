@@ -170,8 +170,7 @@ class JwtTokenProviderAdapterTest {
         email = STORED_EMAIL,
         password = null,
         emailVerified = true,
-        createdAt = CREATED_AT,
-        updatedAt = CREATED_AT
+        createdAt = CREATED_AT
     )
 
     companion object {

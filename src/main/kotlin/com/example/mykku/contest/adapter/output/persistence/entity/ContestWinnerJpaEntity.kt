@@ -2,6 +2,7 @@ package com.example.mykku.contest.adapter.output.persistence.entity
 
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
 import com.example.mykku.common.domain.requirePersistedId
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.contest.domain.entity.ContestWinner
 import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.domain.vo.ContestParticipationId
@@ -16,7 +17,6 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import org.hibernate.annotations.DynamicUpdate
-import java.time.LocalDateTime
 
 @Entity
 @DynamicUpdate
@@ -69,7 +69,7 @@ class ContestWinnerJpaEntity(
      */
     fun updateAcceptanceSpeech(speech: String) {
         this.acceptanceSpeech = speech
-        this.updatedAt = LocalDateTime.now()
+        this.updatedAt = DomainClock.now()
     }
 
     companion object {

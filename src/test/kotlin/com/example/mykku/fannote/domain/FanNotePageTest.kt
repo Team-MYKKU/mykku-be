@@ -2,7 +2,6 @@ package com.example.mykku.fannote.domain
 
 import com.example.mykku.fannote.domain.entity.FanNotePage
 import com.example.mykku.fannote.domain.vo.FanNotePageId
-import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -28,22 +27,6 @@ class FanNotePageTest {
             assertThat(fanNotePage.fanNoteId).isEqualTo(1L)
             assertThat(fanNotePage.pageNumber).isEqualTo(1)
             assertThat(fanNotePage.imageUrl).isEqualTo("https://example.com/page1.jpg")
-        }
-
-        @Test
-        @DisplayName("팬노트 페이지 생성시 createdAt과 updatedAt이 설정된다")
-        fun `팬노트 페이지 생성 - 시간 설정 검증`() {
-            val beforeCreation = LocalDateTime.now().minusSeconds(1)
-
-            val fanNotePage = createFanNotePage()
-
-            val afterCreation = LocalDateTime.now().plusSeconds(1)
-
-            assertThat(fanNotePage.createdAt).isNotNull()
-            assertThat(fanNotePage.updatedAt).isNotNull()
-            assertThat(fanNotePage.createdAt).isEqualTo(fanNotePage.updatedAt)
-            assertThat(fanNotePage.createdAt).isAfter(beforeCreation)
-            assertThat(fanNotePage.createdAt).isBefore(afterCreation)
         }
 
         @Test
@@ -138,34 +121,6 @@ class FanNotePageTest {
         }
 
         @Test
-        @DisplayName("수정시 createdAt은 유지된다")
-        fun `팬노트 페이지 수정 - createdAt 유지`() {
-            val fanNotePage = createReconstitutedFanNotePage()
-
-            val updatedPage = fanNotePage.updatePage(
-                pageNumber = 5,
-                imageUrl = "https://example.com/new.jpg"
-            )
-
-            assertThat(updatedPage.createdAt).isEqualTo(fanNotePage.createdAt)
-        }
-
-        @Test
-        @DisplayName("수정시 updatedAt이 갱신된다")
-        fun `팬노트 페이지 수정 - 시간 갱신 검증`() {
-            val fanNotePage = createFanNotePage()
-            val originalUpdatedAt = fanNotePage.updatedAt
-
-            Thread.sleep(10)
-            val updatedPage = fanNotePage.updatePage(
-                pageNumber = 5,
-                imageUrl = "https://example.com/new.jpg"
-            )
-
-            assertThat(updatedPage.updatedAt).isAfter(originalUpdatedAt)
-        }
-
-        @Test
         @DisplayName("수정시 새로운 인스턴스를 반환한다")
         fun `팬노트 페이지 수정 - 불변성 검증`() {
             val fanNotePage = createFanNotePage()
@@ -189,16 +144,12 @@ class FanNotePageTest {
         @DisplayName("저장된 데이터로 FanNotePage를 복원한다")
         fun `복원 - 정상 케이스`() {
             val id = FanNotePageId(100L)
-            val createdAt = LocalDateTime.of(2024, 5, 20, 10, 30, 0)
-            val updatedAt = LocalDateTime.of(2024, 6, 15, 14, 45, 0)
 
             val fanNotePage = FanNotePage.reconstitute(
                 id = id,
                 fanNoteId = 50L,
                 pageNumber = 3,
-                imageUrl = "https://example.com/restored-page.jpg",
-                createdAt = createdAt,
-                updatedAt = updatedAt
+                imageUrl = "https://example.com/restored-page.jpg"
             )
 
             assertThat(fanNotePage.id).isEqualTo(id)
@@ -206,50 +157,23 @@ class FanNotePageTest {
             assertThat(fanNotePage.fanNoteId).isEqualTo(50L)
             assertThat(fanNotePage.pageNumber).isEqualTo(3)
             assertThat(fanNotePage.imageUrl).isEqualTo("https://example.com/restored-page.jpg")
-            assertThat(fanNotePage.createdAt).isEqualTo(createdAt)
-            assertThat(fanNotePage.updatedAt).isEqualTo(updatedAt)
-        }
-
-        @Test
-        @DisplayName("createdAt과 updatedAt이 다른 시간으로 복원된다")
-        fun `복원 - 시간 검증`() {
-            val createdAt = LocalDateTime.of(2024, 1, 1, 0, 0, 0)
-            val updatedAt = LocalDateTime.of(2024, 6, 15, 12, 30, 0)
-
-            val fanNotePage = FanNotePage.reconstitute(
-                id = FanNotePageId(1L),
-                fanNoteId = 1L,
-                pageNumber = 1,
-                imageUrl = "https://example.com/page.jpg",
-                createdAt = createdAt,
-                updatedAt = updatedAt
-            )
-
-            assertThat(fanNotePage.createdAt).isEqualTo(createdAt)
-            assertThat(fanNotePage.updatedAt).isEqualTo(updatedAt)
-            assertThat(fanNotePage.updatedAt).isAfter(fanNotePage.createdAt)
         }
 
         @Test
         @DisplayName("다양한 페이지 번호로 복원한다")
         fun `복원 - 다양한 페이지 번호`() {
-            val now = LocalDateTime.now()
 
             val page0 = FanNotePage.reconstitute(
                 id = FanNotePageId(1L),
                 fanNoteId = 1L,
                 pageNumber = 0,
-                imageUrl = "https://example.com/0.jpg",
-                createdAt = now,
-                updatedAt = now
+                imageUrl = "https://example.com/0.jpg"
             )
             val page999 = FanNotePage.reconstitute(
                 id = FanNotePageId(2L),
                 fanNoteId = 1L,
                 pageNumber = 999,
-                imageUrl = "https://example.com/999.jpg",
-                createdAt = now,
-                updatedAt = now
+                imageUrl = "https://example.com/999.jpg"
             )
 
             assertThat(page0.pageNumber).isEqualTo(0)
@@ -270,9 +194,7 @@ class FanNotePageTest {
             id = FanNotePageId(1L),
             fanNoteId = 1L,
             pageNumber = 1,
-            imageUrl = "https://example.com/page1.jpg",
-            createdAt = LocalDateTime.of(2024, 1, 15, 10, 0, 0),
-            updatedAt = LocalDateTime.of(2024, 1, 15, 10, 0, 0)
+            imageUrl = "https://example.com/page1.jpg"
         )
     }
 }

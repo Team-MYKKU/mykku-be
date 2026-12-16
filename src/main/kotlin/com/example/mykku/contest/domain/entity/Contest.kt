@@ -1,5 +1,6 @@
 package com.example.mykku.contest.domain.entity
 
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.contest.domain.vo.ContestContent
 import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.domain.vo.ContestStatusType
@@ -52,7 +53,7 @@ class Contest private constructor(
         startedAt = content.startedAt
         expiredAt = content.expiredAt
         thumbnailUrl?.let { this.thumbnailUrl = it }
-        updatedAt = LocalDateTime.now()
+        updatedAt = DomainClock.now()
     }
 
     private fun validateEditable(content: ContestContent, tagsChanged: Boolean) {
@@ -73,8 +74,15 @@ class Contest private constructor(
 
     fun resolveStatus(now: LocalDateTime): ContestStatusType {
         if (_status == ContestStatusType.WINNER_SELECTED) return ContestStatusType.WINNER_SELECTED
-        if (!expiredAt.isAfter(now)) return ContestStatusType.EXPIRED
+        if (isExpired(now)) return ContestStatusType.EXPIRED
         return ContestStatusType.ACTIVE
+    }
+
+    /** 마감 시각이 now보다 뒤가 아니면 종료다(expiredAt == now도 종료). status는 보지 않는다. */
+    fun isExpired(now: LocalDateTime): Boolean = !expiredAt.isAfter(now)
+
+    fun requireExpired(now: LocalDateTime) {
+        if (!isExpired(now)) throw ContestException.contestNotExpired()
     }
 
     companion object {
@@ -95,7 +103,7 @@ class Contest private constructor(
             expiredAt: LocalDateTime,
             thumbnailUrl: String
         ): Contest {
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return Contest(
                 id = ContestId(0),
                 title = title,

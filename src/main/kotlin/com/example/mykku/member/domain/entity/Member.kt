@@ -1,5 +1,6 @@
 package com.example.mykku.member.domain.entity
 
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberException
@@ -16,8 +17,7 @@ class Member private constructor(
     val email: String,
     password: String?,
     emailVerified: Boolean,
-    val createdAt: LocalDateTime,
-    updatedAt: LocalDateTime
+    val createdAt: LocalDateTime
 ) {
     var memberId: String? = memberId
         private set
@@ -35,9 +35,6 @@ class Member private constructor(
         private set
 
     var emailVerified: Boolean = emailVerified
-        private set
-
-    var updatedAt: LocalDateTime = updatedAt
         private set
 
     val isProfileComplete: Boolean
@@ -79,7 +76,7 @@ class Member private constructor(
             password: String,
             profileImage: String = ""
         ): Member {
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return Member(
                 id = MemberPk(0),
                 memberId = null,
@@ -91,8 +88,7 @@ class Member private constructor(
                 email = email,
                 password = password,
                 emailVerified = false,
-                createdAt = now,
-                updatedAt = now
+                createdAt = now
             )
         }
 
@@ -102,7 +98,7 @@ class Member private constructor(
             socialId: String,
             email: String
         ): Member {
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return Member(
                 id = MemberPk(0),
                 memberId = null,
@@ -114,8 +110,7 @@ class Member private constructor(
                 email = email,
                 password = null,
                 emailVerified = true,
-                createdAt = now,
-                updatedAt = now
+                createdAt = now
             )
         }
 
@@ -130,8 +125,7 @@ class Member private constructor(
             email: String,
             password: String?,
             emailVerified: Boolean,
-            createdAt: LocalDateTime,
-            updatedAt: LocalDateTime
+            createdAt: LocalDateTime
         ): Member {
             return Member(
                 id = MemberPk.of(id),
@@ -144,8 +138,7 @@ class Member private constructor(
                 email = email,
                 password = password,
                 emailVerified = emailVerified,
-                createdAt = createdAt,
-                updatedAt = updatedAt
+                createdAt = createdAt
             )
         }
 
@@ -164,13 +157,11 @@ class Member private constructor(
         validateNickname(newNickname)
         this.memberId = newMemberId
         this.nickname = newNickname
-        this.updatedAt = LocalDateTime.now()
     }
 
     fun changeMemberId(newMemberId: String) {
         validateMemberId(newMemberId)
         this.memberId = newMemberId
-        this.updatedAt = LocalDateTime.now()
     }
 
     fun updateProfile(newNickname: String?, newProfileImage: String?) {
@@ -181,21 +172,17 @@ class Member private constructor(
         newProfileImage?.let {
             this.profileImage = it
         }
-        this.updatedAt = LocalDateTime.now()
     }
 
     fun changePassword(newEncodedPassword: String) {
         this.password = newEncodedPassword
-        this.updatedAt = LocalDateTime.now()
     }
 
     fun assignRole(roleId: Long) {
         this.roleId = roleId
-        this.updatedAt = LocalDateTime.now()
     }
 
     fun verifyEmail() {
         this.emailVerified = true
-        this.updatedAt = LocalDateTime.now()
     }
 }

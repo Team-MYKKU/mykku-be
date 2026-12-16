@@ -158,8 +158,7 @@ class UpdateFeedUseCaseImplTest {
         email = "member$pk@test.com",
         password = null,
         emailVerified = true,
-        createdAt = NOW,
-        updatedAt = NOW
+        createdAt = NOW
     )
 
     private companion object {

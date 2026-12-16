@@ -83,9 +83,10 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
             val rowsBefore = contestJpaRepository.count()
             val savedEntity = createAndSaveContest(title = "원본 제목")
             contestJpaRepository.flush()
-            val originalCreatedAt = savedEntity.createdAt
-            Thread.sleep(5)
-            val contest = savedEntity.toDomain()
+            val originalCreatedAt = PAST_CREATED_AT
+            jdbcTemplate.update("UPDATE contest SET created_at = ? WHERE id = ?", originalCreatedAt, savedEntity.id)
+            flushAndClear()
+            val contest = contestRepository.findById(ContestId.of(savedEntity.id!!))!!
             contest.markWinnerSelected()
 
             val updated = contestRepository.save(contest)
@@ -181,6 +182,22 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
             assertThat(results.map { it.id.value }).containsExactly(activeOngoing.id!!)
             assertThat(results[0].title).isEqualTo("활성 진행중")
         }
+
+        @Test
+        @DisplayName("현재 동작: 마감 시각이 now와 같으면 빠지고 1µs 뒤면 들어간다(expiredAt > now)")
+        fun `마감 경계`() {
+            val now = LocalDateTime.of(2030, 1, 1, 12, 34, 56, 123_456_000)
+            createAndSaveContest(title = "마감 == now", startedAt = now.minusDays(1), expiredAt = now)
+            val justAfter = createAndSaveContest(
+                title = "마감 == now + 1µs",
+                startedAt = now.minusDays(1),
+                expiredAt = now.plusNanos(1_000)
+            )
+
+            val results = contestRepository.findByStatusAndExpiredAtAfter(ContestStatusType.ACTIVE, now)
+
+            assertThat(results.map { it.id.value }).containsExactly(justAfter.id!!)
+        }
     }
 
     @Nested
@@ -237,9 +254,12 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
         fun findWithPaginationActivePopular() {
             val now = LocalDateTime.now()
             val previous = createAndSaveContest(title = "이전 콘테스트", expiredAt = now.plusDays(7))
-            Thread.sleep(10)
             val recent = createAndSaveContest(title = "최근 콘테스트", expiredAt = now.plusDays(7))
-
+            contestJpaRepository.flush()
+            val sql = "UPDATE contest SET created_at = ? WHERE id = ?"
+            jdbcTemplate.update(sql, PAST_CREATED_AT, previous.id)
+            jdbcTemplate.update(sql, PAST_CREATED_AT.plusDays(1), recent.id)
+            flushAndClear()
             val page = contestRepository.findWithPagination(
                 filter = ContestListFilter.ACTIVE,
                 sortType = ContestSortType.POPULAR,
@@ -451,5 +471,6 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
         private val FEBRUARY = LocalDateTime.of(2026, 2, 15, 9, 0)
         private val MARCH = LocalDateTime.of(2026, 3, 15, 9, 0)
         private val NEWEST_FIRST = listOf("3월 등록", "2월 등록", "1월 등록")
+        private val PAST_CREATED_AT = LocalDateTime.of(2020, 1, 1, 12, 34, 56, 123_456_000)
     }
 }

@@ -1,5 +1,6 @@
 package com.example.mykku.event.domain.entity
 
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.event.domain.vo.AttendancePeriod
 import com.example.mykku.event.domain.vo.EventContent
 import com.example.mykku.event.domain.vo.EventId
@@ -63,7 +64,7 @@ class Event private constructor(
         expiredAt = content.expiredAt
         googleFormUrl = content.googleFormUrl
         thumbnailUrl?.let { this.thumbnailUrl = it }
-        updatedAt = LocalDateTime.now()
+        updatedAt = DomainClock.now()
     }
 
     private fun validatePeriodEditable(newStartedAt: LocalDateTime, newExpiredAt: LocalDateTime) {
@@ -83,7 +84,7 @@ class Event private constructor(
 
     fun resolveStatus(now: LocalDateTime): EventStatusType {
         if (_status == EventStatusType.WINNER_SELECTED) return EventStatusType.WINNER_SELECTED
-        if (!expiredAt.isAfter(now)) return EventStatusType.EXPIRED
+        if (isExpired(now)) return EventStatusType.EXPIRED
         return EventStatusType.ACTIVE
     }
 
@@ -105,8 +106,11 @@ class Event private constructor(
         if (type != expected) throw EventException.eventTypeMismatch()
     }
 
+    /** 마감 시각이 now보다 뒤가 아니면 종료다(expiredAt == now도 종료). status는 보지 않는다. */
+    fun isExpired(now: LocalDateTime): Boolean = !expiredAt.isAfter(now)
+
     fun requireExpired(now: LocalDateTime) {
-        if (expiredAt.isAfter(now)) throw EventException.eventNotExpired()
+        if (!isExpired(now)) throw EventException.eventNotExpired()
     }
 
     fun attendancePeriod(): AttendancePeriod = AttendancePeriod.of(startedAt, expiredAt)
@@ -148,7 +152,7 @@ class Event private constructor(
                 thumbnailUrl = thumbnailUrl,
                 googleFormUrl = googleFormUrl,
                 _status = EventStatusType.ACTIVE,
-                createdAt = LocalDateTime.now()
+                createdAt = DomainClock.now()
             )
         }
 

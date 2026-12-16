@@ -50,8 +50,7 @@ class CommentAuthorResolverTest {
             email = "m$id@example.com",
             password = null,
             emailVerified = false,
-            createdAt = now,
-            updatedAt = now
+            createdAt = now
         )
 
     @Test

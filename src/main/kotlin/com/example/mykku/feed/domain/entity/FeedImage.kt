@@ -1,6 +1,7 @@
 package com.example.mykku.feed.domain.entity
 
 import com.example.mykku.common.domain.requirePersistedId
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.domain.vo.FeedImageId
 import com.example.mykku.feed.exception.FeedException
@@ -23,7 +24,7 @@ class FeedImage private constructor(
             feedId: FeedId
         ): FeedImage {
             validateDimensions(width, height)
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return FeedImage(
                 id = null,
                 url = url,

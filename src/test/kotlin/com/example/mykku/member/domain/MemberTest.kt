@@ -52,14 +52,13 @@ class MemberTest {
         }
 
         @Test
-        @DisplayName("이메일 회원 생성시 createdAt과 updatedAt이 설정된다")
+        @DisplayName("이메일 회원 생성시 createdAt이 설정된다")
         fun `이메일 회원 생성 - 시간 설정 검증`() {
             val before = LocalDateTime.now()
             val member = Member.createEmailMember(email = "test@example.com", password = "encodedPassword")
             val after = LocalDateTime.now()
 
             assertThat(member.createdAt).isBetween(before, after)
-            assertThat(member.updatedAt).isEqualTo(member.createdAt)
         }
     }
 
@@ -196,18 +195,6 @@ class MemberTest {
 
             assertThat(member.isProfileComplete).isTrue()
         }
-
-        @Test
-        @DisplayName("프로필 설정시 updatedAt이 갱신된다")
-        fun `프로필 설정 - 시간 갱신`() {
-            val member = createSocialMember()
-            val originalUpdatedAt = member.updatedAt
-
-            Thread.sleep(10)
-            member.setupProfile("newuser1", "새닉네임")
-
-            assertThat(member.updatedAt).isAfter(originalUpdatedAt)
-        }
     }
 
     @Nested
@@ -228,8 +215,7 @@ class MemberTest {
                 email = "test@example.com",
                 password = "encodedPassword",
                 emailVerified = false,
-                createdAt = LocalDateTime.now(),
-                updatedAt = LocalDateTime.now()
+                createdAt = LocalDateTime.now()
             )
 
             assertThat(member.isProfileComplete).isTrue()
@@ -388,18 +374,6 @@ class MemberTest {
         }
 
         @Test
-        @DisplayName("수정시 updatedAt이 갱신된다")
-        fun `프로필 수정 - 시간 갱신`() {
-            val member = reconstitutedEmailMember()
-            val originalUpdatedAt = member.updatedAt
-
-            Thread.sleep(10)
-            member.updateProfile(newNickname = "새닉네임", newProfileImage = null)
-
-            assertThat(member.updatedAt).isAfter(originalUpdatedAt)
-        }
-
-        @Test
         @DisplayName("수정할 닉네임이 10자를 초과하면 예외가 발생한다")
         fun `프로필 수정 - 닉네임 길이 초과`() {
             val member = reconstitutedEmailMember()
@@ -426,18 +400,6 @@ class MemberTest {
 
             assertThat(member.password).isEqualTo("newEncodedPassword")
         }
-
-        @Test
-        @DisplayName("비밀번호 변경시 updatedAt이 갱신된다")
-        fun `비밀번호 변경 - 시간 갱신`() {
-            val member = reconstitutedEmailMember()
-            val originalUpdatedAt = member.updatedAt
-
-            Thread.sleep(10)
-            member.changePassword("newEncodedPassword")
-
-            assertThat(member.updatedAt).isAfter(originalUpdatedAt)
-        }
     }
 
     @Nested
@@ -452,18 +414,6 @@ class MemberTest {
             member.assignRole(1L)
 
             assertThat(member.roleId).isEqualTo(1L)
-        }
-
-        @Test
-        @DisplayName("역할 부여시 updatedAt이 갱신된다")
-        fun `역할 부여 - 시간 갱신`() {
-            val member = reconstitutedEmailMember()
-            val originalUpdatedAt = member.updatedAt
-
-            Thread.sleep(10)
-            member.assignRole(1L)
-
-            assertThat(member.updatedAt).isAfter(originalUpdatedAt)
         }
     }
 
@@ -480,18 +430,6 @@ class MemberTest {
             member.verifyEmail()
 
             assertThat(member.emailVerified).isTrue()
-        }
-
-        @Test
-        @DisplayName("이메일 인증시 updatedAt이 갱신된다")
-        fun `이메일 인증 - 시간 갱신`() {
-            val member = reconstitutedEmailMember()
-            val originalUpdatedAt = member.updatedAt
-
-            Thread.sleep(10)
-            member.verifyEmail()
-
-            assertThat(member.updatedAt).isAfter(originalUpdatedAt)
         }
     }
 
@@ -514,8 +452,7 @@ class MemberTest {
                 email = "test@example.com",
                 password = "encodedPassword",
                 emailVerified = true,
-                createdAt = now,
-                updatedAt = now
+                createdAt = now
             )
 
             assertThat(member.id.value).isEqualTo(1L)
@@ -537,8 +474,7 @@ class MemberTest {
             email = "test@example.com",
             password = "encodedPassword",
             emailVerified = false,
-            createdAt = LocalDateTime.now(),
-            updatedAt = LocalDateTime.now()
+            createdAt = LocalDateTime.now()
         )
     }
 
@@ -554,8 +490,7 @@ class MemberTest {
             email = "test@example.com",
             password = null,
             emailVerified = true,
-            createdAt = LocalDateTime.now(),
-            updatedAt = LocalDateTime.now()
+            createdAt = LocalDateTime.now()
         )
     }
 

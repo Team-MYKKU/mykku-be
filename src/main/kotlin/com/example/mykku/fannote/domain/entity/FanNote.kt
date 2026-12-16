@@ -2,7 +2,6 @@ package com.example.mykku.fannote.domain.entity
 
 import com.example.mykku.fannote.domain.vo.FanNoteId
 import java.time.LocalDate
-import java.time.LocalDateTime
 
 class FanNote private constructor(
     val id: FanNoteId,
@@ -10,9 +9,7 @@ class FanNote private constructor(
     val subtitle: String?,
     val content: String?,
     val productionDate: LocalDate,
-    val coverImageUrl: String?,
-    val createdAt: LocalDateTime,
-    val updatedAt: LocalDateTime
+    val coverImageUrl: String?
 ) {
     companion object {
         fun create(
@@ -22,16 +19,13 @@ class FanNote private constructor(
             productionDate: LocalDate,
             coverImageUrl: String?
         ): FanNote {
-            val now = LocalDateTime.now()
             return FanNote(
                 id = FanNoteId(0L),
                 title = title,
                 subtitle = subtitle,
                 content = content,
                 productionDate = productionDate,
-                coverImageUrl = coverImageUrl,
-                createdAt = now,
-                updatedAt = now
+                coverImageUrl = coverImageUrl
             )
         }
 
@@ -41,9 +35,7 @@ class FanNote private constructor(
             subtitle: String?,
             content: String?,
             productionDate: LocalDate,
-            coverImageUrl: String?,
-            createdAt: LocalDateTime,
-            updatedAt: LocalDateTime
+            coverImageUrl: String?
         ): FanNote {
             return FanNote(
                 id = id,
@@ -51,9 +43,7 @@ class FanNote private constructor(
                 subtitle = subtitle,
                 content = content,
                 productionDate = productionDate,
-                coverImageUrl = coverImageUrl,
-                createdAt = createdAt,
-                updatedAt = updatedAt
+                coverImageUrl = coverImageUrl
             )
         }
     }
@@ -71,9 +61,7 @@ class FanNote private constructor(
             subtitle = subtitle,
             content = content,
             productionDate = productionDate,
-            coverImageUrl = coverImageUrl,
-            createdAt = this.createdAt,
-            updatedAt = LocalDateTime.now()
+            coverImageUrl = coverImageUrl
         )
     }
 }

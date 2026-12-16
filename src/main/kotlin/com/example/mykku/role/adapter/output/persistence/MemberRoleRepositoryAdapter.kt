@@ -11,10 +11,12 @@ import com.example.mykku.role.domain.vo.RoleId
 import com.example.mykku.role.exception.RoleException
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
+import java.time.Clock
 import java.time.LocalDateTime
 
 @Component
 class MemberRoleRepositoryAdapter(
+    private val clock: Clock,
     private val jpaRepository: MemberRoleJpaRepository,
     private val roleJpaRepository: RoleJpaRepository
 ) : MemberRoleRepository {
@@ -32,7 +34,7 @@ class MemberRoleRepositoryAdapter(
     }
 
     override fun saveIfAbsent(memberId: Long, roleId: RoleId): Boolean {
-        return jpaRepository.insertIfAbsent(memberId, roleId.value) == INSERTED_ROW_COUNT
+        return jpaRepository.insertIfAbsent(memberId, roleId.value, LocalDateTime.now(clock)) == INSERTED_ROW_COUNT
     }
 
     override fun findById(id: MemberRoleId): MemberRole? {
@@ -82,6 +84,6 @@ class MemberRoleRepositoryAdapter(
     }
 
     override fun markChecked(id: MemberRoleId): Boolean {
-        return jpaRepository.markChecked(id.value, LocalDateTime.now()) == 1
+        return jpaRepository.markChecked(id.value, LocalDateTime.now(clock)) == 1
     }
 }

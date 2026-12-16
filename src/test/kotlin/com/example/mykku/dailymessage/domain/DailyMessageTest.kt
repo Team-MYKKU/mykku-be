@@ -114,17 +114,25 @@ class DailyMessageTest {
         @Test
         @DisplayName("수정시 updatedAt이 갱신된다")
         fun `일상 메시지 수정 - 시간 갱신 검증`() {
-            val dailyMessage = createDailyMessage()
-            val originalUpdatedAt = dailyMessage.updatedAt
+            val past = LocalDateTime.of(2020, 1, 1, 0, 0)
+            val dailyMessage = DailyMessage.reconstitute(
+                id = DailyMessageId(1L),
+                title = "테스트 제목",
+                content = "테스트 내용",
+                date = LocalDate.of(2025, 1, 26),
+                createdAt = past,
+                updatedAt = past
+            )
+            val before = LocalDateTime.now()
 
-            Thread.sleep(10)
             val updatedMessage = dailyMessage.update(
                 title = "새로운 제목",
                 content = "새로운 내용",
                 date = LocalDate.now()
             )
 
-            assertThat(updatedMessage.updatedAt).isAfter(originalUpdatedAt)
+            assertThat(updatedMessage.updatedAt).isBetween(before, LocalDateTime.now())
+            assertThat(updatedMessage.createdAt).isEqualTo(past)
         }
 
         @Test

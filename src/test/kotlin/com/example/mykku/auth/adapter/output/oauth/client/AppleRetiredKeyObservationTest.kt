@@ -50,7 +50,7 @@ class AppleRetiredKeyObservationTest {
     @Test
     fun `빠진 지 G(7일)가 안 된 키로 서명된 유효 토큰은 지금처럼 200이고 경고하지 않는다`() {
         retireSigningKey()
-        clock.advance(SEVEN_DAYS.minusSeconds(1))
+        advanceKeepingCache(SEVEN_DAYS.minusSeconds(1))
 
         val (result, warnings) = verifyWithWarnings(idToken())
 
@@ -61,7 +61,7 @@ class AppleRetiredKeyObservationTest {
     @Test
     fun `빠진 지 G가 지난 키로 서명된 유효 토큰도 거절하지 않고 200이며 kid·빠진 시각·G를 WARN으로 남긴다`() {
         retireSigningKey()
-        clock.advance(SEVEN_DAYS)
+        advanceKeepingCache(SEVEN_DAYS)
 
         val (result, warnings) = verifyWithWarnings(idToken())
 
@@ -74,7 +74,7 @@ class AppleRetiredKeyObservationTest {
         retireSigningKey(then = AppleIdTokenFixtures.jwks(KID to SIGNING_KEY, ROTATED_KID to ROTATED_KEY))
         moveLastJwksFetch(minutesAgo = 61)
         client.verifyAndGetUserInfo(idToken())
-        clock.advance(SEVEN_DAYS.multipliedBy(2))
+        advanceKeepingCache(SEVEN_DAYS.multipliedBy(2))
 
         val (result, warnings) = verifyWithWarnings(idToken())
 
@@ -85,7 +85,7 @@ class AppleRetiredKeyObservationTest {
     @Test
     fun `빠진 지 G가 지난 키라도 만료·발급자 불일치 토큰은 지금 매핑대로 거부하고 경고하지 않는다`() {
         retireSigningKey()
-        clock.advance(SEVEN_DAYS.multipliedBy(2))
+        advanceKeepingCache(SEVEN_DAYS.multipliedBy(2))
         val expired = AppleIdTokenFixtures.idToken(Claims(expiresAt = AppleIdTokenFixtures.minutesFromNow(-1)))
         val foreign = AppleIdTokenFixtures.idToken(Claims(issuer = "https://evil.example.com"))
 
@@ -114,7 +114,7 @@ class AppleRetiredKeyObservationTest {
     fun `G는 oauth apple-jwks 설정 값을 따른다`() {
         properties.retiredKeyWarnAfter = Duration.ofDays(1)
         retireSigningKey()
-        clock.advance(Duration.ofDays(1))
+        advanceKeepingCache(Duration.ofDays(1))
 
         val (_, warnings) = verifyWithWarnings(idToken())
 
@@ -146,7 +146,13 @@ class AppleRetiredKeyObservationTest {
     }
 
     private fun moveLastJwksFetch(minutesAgo: Long) {
-        ReflectionTestUtils.setField(client, "cacheTimestamp", LocalDateTime.now().minusMinutes(minutesAgo))
+        ReflectionTestUtils.setField(client, "cacheTimestamp", LocalDateTime.now(clock).minusMinutes(minutesAgo))
+    }
+
+    // 캐시 신선도도 주입한 시계로 본다. 퇴역 기간 G만 흐르게 하려고 시계를 옮긴 뒤 캐시 시각을 같이 옮겨 캐시를 그대로 둔다.
+    private fun advanceKeepingCache(duration: Duration) {
+        clock.advance(duration)
+        ReflectionTestUtils.setField(client, "cacheTimestamp", LocalDateTime.now(clock))
     }
 
     private fun retiredKeys(): RetiredAppleKeys =

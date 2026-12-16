@@ -1,6 +1,7 @@
 package com.example.mykku.board.domain.entity
 
 import com.example.mykku.board.domain.vo.BoardId
+import com.example.mykku.common.time.DomainClock
 import java.time.LocalDateTime
 
 class Board private constructor(
@@ -26,7 +27,7 @@ class Board private constructor(
     fun update(newTitle: String, newLogo: String?) {
         title = newTitle
         newLogo?.let { logo = it }
-        updatedAt = LocalDateTime.now()
+        updatedAt = DomainClock.now()
     }
 
     companion object {
@@ -35,7 +36,7 @@ class Board private constructor(
             logo: String,
             displayOrder: Int
         ): Board {
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return Board(
                 id = BoardId(0L),
                 title = title,

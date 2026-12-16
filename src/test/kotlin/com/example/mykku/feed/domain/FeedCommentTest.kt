@@ -56,8 +56,6 @@ class FeedCommentTest {
                 memberId = 1L
             )
 
-            assertThat(comment.createdAt).isNotNull()
-            assertThat(comment.updatedAt).isNotNull()
             assertThat(comment.createdAt).isEqualTo(comment.updatedAt)
         }
 
@@ -123,15 +121,25 @@ class FeedCommentTest {
         }
 
         @Test
-        @DisplayName("수정시 updatedAt이 갱신된다")
+        @DisplayName("수정시 updatedAt이 수정 시각으로 갱신되고 createdAt은 그대로다")
         fun `댓글 수정 - 시간 갱신 검증`() {
-            val comment = createComment()
-            val originalUpdatedAt = comment.updatedAt
+            val past = LocalDateTime.of(2020, 1, 1, 0, 0)
+            val comment = FeedComment.reconstitute(
+                id = 1L,
+                content = "테스트 댓글",
+                likeCount = 0,
+                feedId = 1L,
+                parentCommentId = null,
+                memberId = 1L,
+                createdAt = past,
+                updatedAt = past
+            )
+            val beforeUpdate = LocalDateTime.now()
 
-            Thread.sleep(10)
             val updatedComment = comment.updateContent("수정된 내용")
 
-            assertThat(updatedComment.updatedAt).isAfter(originalUpdatedAt)
+            assertThat(updatedComment.updatedAt).isBetween(beforeUpdate, LocalDateTime.now())
+            assertThat(updatedComment.createdAt).isEqualTo(past)
         }
 
         @Test

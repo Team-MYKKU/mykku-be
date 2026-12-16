@@ -18,13 +18,16 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.data.domain.PageRequest
-
+import org.springframework.jdbc.core.JdbcTemplate
+import java.time.LocalDateTime
 @DisplayName("FeedRepositoryAdapter 통합 테스트")
 class FeedRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
     private lateinit var feedRepository: FeedRepository
 
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
     private lateinit var member: MemberJpaEntity
     private lateinit var board: BoardJpaEntity
 
@@ -218,7 +221,7 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("게시판별 피드 조회 시 생성일 기준 내림차순으로 정렬된다")
         fun `게시판별 피드 조회 - 정렬 검증`() {
-            repeat(3) { index ->
+            val saved = (0 until 3).map { index ->
                 val feed = Feed.create(
                     title = "피드 $index",
                     content = "내용 $index",
@@ -226,9 +229,15 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
                     memberId = member.id
                 )
                 feedRepository.save(feed, board.id!!, member.id)
-                Thread.sleep(10)
             }
-
+            flushAndClear()
+            saved.forEachIndexed { index, feed ->
+                jdbcTemplate.update(
+                    "UPDATE feed SET created_at = ? WHERE id = ?",
+                    LocalDateTime.of(2020, 1, 1, 0, 0).plusDays(index.toLong()),
+                    feed.id!!.value
+                )
+            }
             val pageable = PageRequest.of(0, 10)
             val result = feedRepository.findByBoardId(board.id!!, pageable)
 
@@ -368,6 +377,24 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
             val result = feedRepository.findPopularFeedsByBoardId(board.id!!, 5, 7)
 
             assertThat(result).hasSize(5)
+        }
+
+        @Test
+        @DisplayName("현재 동작: 기간은 호출 시각 기준 최근 daysAgo일이다(7일 1분 전 글은 빠지고 7일 1분 안쪽 글은 들어간다)")
+        fun `인기 피드 조회 - 기간 경계`() {
+            val inside = savePopularFeed("7일 안쪽", emptyList())
+            val outside = savePopularFeed("7일 바깥", emptyList())
+            flushAndClear()
+            val now = LocalDateTime.now()
+            setFeedCreatedAt(inside.id!!.value, now.minusDays(7).plusMinutes(1))
+            setFeedCreatedAt(outside.id!!.value, now.minusDays(7).minusMinutes(1))
+            val result = feedRepository.findPopularFeedsByBoardId(board.id!!, 5, 7)
+
+            assertThat(result.map { it.id!!.value }).containsExactly(inside.id!!.value)
+        }
+
+        private fun setFeedCreatedAt(feedId: Long, createdAt: LocalDateTime) {
+            jdbcTemplate.update("UPDATE feed SET created_at = ? WHERE id = ?", createdAt, feedId)
         }
 
         private fun createLikers(): List<MemberJpaEntity> = (1..3).map {

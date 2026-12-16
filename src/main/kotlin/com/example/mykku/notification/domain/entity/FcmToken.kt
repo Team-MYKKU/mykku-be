@@ -1,6 +1,7 @@
 package com.example.mykku.notification.domain.entity
 
 import com.example.mykku.common.domain.requirePersistedId
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.notification.domain.vo.FcmTokenId
 import java.time.LocalDateTime
 
@@ -27,7 +28,7 @@ class FcmToken private constructor(
             deviceId: String,
             deviceType: String? = null
         ): FcmToken {
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return FcmToken(
                 id = null,
                 memberId = memberId,

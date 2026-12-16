@@ -2,6 +2,7 @@ package com.example.mykku.achievement.domain.entity
 
 import com.example.mykku.achievement.domain.vo.ActivityCountId
 import com.example.mykku.achievement.domain.vo.ActivityType
+import com.example.mykku.common.time.DomainClock
 import java.time.LocalDateTime
 
 class MemberActivityCount private constructor(
@@ -14,7 +15,7 @@ class MemberActivityCount private constructor(
 ) {
     companion object {
         fun create(memberId: Long, activityType: ActivityType): MemberActivityCount {
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return MemberActivityCount(
                 id = ActivityCountId(0),
                 memberId = memberId,

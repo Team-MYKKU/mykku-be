@@ -1,6 +1,7 @@
 package com.example.mykku.feed.domain.entity
 
 import com.example.mykku.common.domain.requirePersistedId
+import com.example.mykku.common.time.DomainClock
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.exception.FeedException
 import java.time.LocalDateTime
@@ -28,7 +29,7 @@ class Feed private constructor(
             memberId: Long
         ): Feed {
             validateContent(content)
-            val now = LocalDateTime.now()
+            val now = DomainClock.now()
             return Feed(
                 id = null,
                 title = title,
@@ -90,7 +91,7 @@ class Feed private constructor(
             boardId = this.boardId,
             memberId = this.memberId,
             createdAt = this.createdAt,
-            updatedAt = LocalDateTime.now()
+            updatedAt = DomainClock.now()
         )
     }
 
