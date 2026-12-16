@@ -6,14 +6,14 @@ import com.example.mykku.like.application.dto.LikeDailyMessageCommentResult
 import com.example.mykku.like.application.dto.LikeFeedCommentResult
 import com.example.mykku.like.application.dto.LikeFeedResult
 
-data class LikeFeedWebResponse(
+data class LikeFeedResponse(
     val id: Long,
     val memberId: String?,
     val feedId: Long
 ) {
     companion object {
-        fun from(result: LikeFeedResult, memberId: String?): LikeFeedWebResponse {
-            return LikeFeedWebResponse(
+        fun from(result: LikeFeedResult, memberId: String?): LikeFeedResponse {
+            return LikeFeedResponse(
                 id = result.id,
                 memberId = memberId,
                 feedId = result.feedId
@@ -22,14 +22,14 @@ data class LikeFeedWebResponse(
     }
 }
 
-data class LikeFeedCommentWebResponse(
+data class LikeFeedCommentResponse(
     val id: Long,
     val memberId: String?,
     val feedCommentId: Long
 ) {
     companion object {
-        fun from(result: LikeFeedCommentResult, memberId: String?): LikeFeedCommentWebResponse {
-            return LikeFeedCommentWebResponse(
+        fun from(result: LikeFeedCommentResult, memberId: String?): LikeFeedCommentResponse {
+            return LikeFeedCommentResponse(
                 id = result.id,
                 memberId = memberId,
                 feedCommentId = result.feedCommentId
@@ -38,14 +38,14 @@ data class LikeFeedCommentWebResponse(
     }
 }
 
-data class LikeBoardWebResponse(
+data class LikeBoardResponse(
     val id: Long,
     val memberId: String?,
     val boardId: Long
 ) {
     companion object {
-        fun from(result: LikeBoardResult, memberId: String?): LikeBoardWebResponse {
-            return LikeBoardWebResponse(
+        fun from(result: LikeBoardResult, memberId: String?): LikeBoardResponse {
+            return LikeBoardResponse(
                 id = result.id,
                 memberId = memberId,
                 boardId = result.boardId
@@ -54,14 +54,14 @@ data class LikeBoardWebResponse(
     }
 }
 
-data class LikeBoardInfoWebResponse(
+data class LikeBoardInfoResponse(
     val id: Long,
     val title: String,
     val logo: String
 ) {
     companion object {
-        fun from(result: LikeBoardInfoResult): LikeBoardInfoWebResponse {
-            return LikeBoardInfoWebResponse(
+        fun from(result: LikeBoardInfoResult): LikeBoardInfoResponse {
+            return LikeBoardInfoResponse(
                 id = result.id,
                 title = result.title,
                 logo = result.logo
@@ -70,14 +70,14 @@ data class LikeBoardInfoWebResponse(
     }
 }
 
-data class LikeDailyMessageCommentWebResponse(
+data class LikeDailyMessageCommentResponse(
     val id: Long,
     val memberId: String?,
     val dailyMessageCommentId: Long
 ) {
     companion object {
-        fun from(result: LikeDailyMessageCommentResult, memberId: String?): LikeDailyMessageCommentWebResponse {
-            return LikeDailyMessageCommentWebResponse(
+        fun from(result: LikeDailyMessageCommentResult, memberId: String?): LikeDailyMessageCommentResponse {
+            return LikeDailyMessageCommentResponse(
                 id = result.id,
                 memberId = memberId,
                 dailyMessageCommentId = result.dailyMessageCommentId

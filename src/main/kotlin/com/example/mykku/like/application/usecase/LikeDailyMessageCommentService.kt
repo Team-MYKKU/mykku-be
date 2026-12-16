@@ -26,7 +26,7 @@ class LikeDailyMessageCommentService(
 
     @Transactional
     override fun likeDailyMessageComment(command: LikeDailyMessageCommentCommand): LikeDailyMessageCommentResult {
-        validateNotAlreadyLiked(command.memberId, command.dailyMessageCommentId)
+        requireNotLiked(command.memberId, command.dailyMessageCommentId)
         validateDailyMessageCommentExists(command.dailyMessageCommentId)
 
         val likeDailyMessageComment = LikeDailyMessageCommentEntity.create(
@@ -46,14 +46,14 @@ class LikeDailyMessageCommentService(
 
     @Transactional
     override fun unlikeDailyMessageComment(command: UnlikeDailyMessageCommentCommand) {
-        validateAlreadyLiked(command.memberId, command.dailyMessageCommentId)
+        requireLiked(command.memberId, command.dailyMessageCommentId)
         likeDailyMessageCommentPort.deleteByMemberIdAndDailyMessageCommentId(
             command.memberId,
             command.dailyMessageCommentId
         )
     }
 
-    private fun validateNotAlreadyLiked(memberId: Long, dailyMessageCommentId: Long) {
+    private fun requireNotLiked(memberId: Long, dailyMessageCommentId: Long) {
         if (likeDailyMessageCommentPort.existsByMemberIdAndDailyMessageCommentId(memberId, dailyMessageCommentId)) {
             throw LikeException.likeDailyMessageCommentAlreadyLiked()
         }
@@ -64,7 +64,7 @@ class LikeDailyMessageCommentService(
             ?: throw DailyMessageException.dailyMessageCommentNotFound()
     }
 
-    private fun validateAlreadyLiked(memberId: Long, dailyMessageCommentId: Long) {
+    private fun requireLiked(memberId: Long, dailyMessageCommentId: Long) {
         if (!likeDailyMessageCommentPort.existsByMemberIdAndDailyMessageCommentId(memberId, dailyMessageCommentId)) {
             throw LikeException.likeDailyMessageCommentNotFound()
         }

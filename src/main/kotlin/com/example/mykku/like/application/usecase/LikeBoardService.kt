@@ -25,7 +25,7 @@ class LikeBoardService(
 
     @Transactional
     override fun likeBoard(command: LikeBoardCommand): LikeBoardResult {
-        validateNotAlreadyLiked(command.memberId, command.boardId)
+        requireNotLiked(command.memberId, command.boardId)
         validateBoardExists(command.boardId)
 
         val likeBoard = LikeBoardEntity.create(
@@ -43,7 +43,7 @@ class LikeBoardService(
 
     @Transactional
     override fun unlikeBoard(command: UnlikeBoardCommand) {
-        validateAlreadyLiked(command.memberId, command.boardId)
+        requireLiked(command.memberId, command.boardId)
         likeBoardPort.deleteByMemberIdAndBoardId(command.memberId, command.boardId)
     }
 
@@ -53,7 +53,7 @@ class LikeBoardService(
             .map { LikeBoardInfoResult(id = it.id, title = it.title, logo = it.logo) }
     }
 
-    private fun validateNotAlreadyLiked(memberId: Long, boardId: Long) {
+    private fun requireNotLiked(memberId: Long, boardId: Long) {
         if (likeBoardPort.existsByMemberIdAndBoardId(memberId, boardId)) {
             throw LikeException.likeBoardAlreadyLiked()
         }
@@ -63,7 +63,7 @@ class LikeBoardService(
         boardRepository.findById(BoardId.of(boardId)) ?: throw BoardException.boardNotFound()
     }
 
-    private fun validateAlreadyLiked(memberId: Long, boardId: Long) {
+    private fun requireLiked(memberId: Long, boardId: Long) {
         if (!likeBoardPort.existsByMemberIdAndBoardId(memberId, boardId)) {
             throw LikeException.likeBoardNotFound()
         }

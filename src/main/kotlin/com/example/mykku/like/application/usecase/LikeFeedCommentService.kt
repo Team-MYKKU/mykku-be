@@ -26,7 +26,7 @@ class LikeFeedCommentService(
 
     @Transactional
     override fun likeFeedComment(command: LikeFeedCommentCommand): LikeFeedCommentResult {
-        validateNotAlreadyLiked(command.memberId, command.feedCommentId)
+        requireNotLiked(command.memberId, command.feedCommentId)
         validateFeedCommentExists(command.feedCommentId)
 
         val likeFeedComment = LikeFeedCommentEntity.create(
@@ -46,11 +46,11 @@ class LikeFeedCommentService(
 
     @Transactional
     override fun unlikeFeedComment(command: UnlikeFeedCommentCommand) {
-        validateAlreadyLiked(command.memberId, command.feedCommentId)
+        requireLiked(command.memberId, command.feedCommentId)
         likeFeedCommentPort.deleteByMemberIdAndFeedCommentId(command.memberId, command.feedCommentId)
     }
 
-    private fun validateNotAlreadyLiked(memberId: Long, feedCommentId: Long) {
+    private fun requireNotLiked(memberId: Long, feedCommentId: Long) {
         if (likeFeedCommentPort.existsByMemberIdAndFeedCommentId(memberId, feedCommentId)) {
             throw LikeException.likeFeedCommentAlreadyLiked()
         }
@@ -60,7 +60,7 @@ class LikeFeedCommentService(
         feedCommentRepository.findById(FeedCommentId.of(feedCommentId)) ?: throw FeedException.feedCommentNotFound()
     }
 
-    private fun validateAlreadyLiked(memberId: Long, feedCommentId: Long) {
+    private fun requireLiked(memberId: Long, feedCommentId: Long) {
         if (!likeFeedCommentPort.existsByMemberIdAndFeedCommentId(memberId, feedCommentId)) {
             throw LikeException.likeFeedCommentNotFound()
         }
