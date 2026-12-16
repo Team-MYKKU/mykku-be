@@ -79,6 +79,8 @@ GET /api/v1/members/me/feeds auth=required (query page:Int default="0", query si
 PATCH /api/v1/members/me/member-id auth=required (member, body:json valid)
 PUT /api/v1/members/password auth=required (member, body:json valid)
 POST /api/v1/members/setup-profile auth=required (member, body:json valid)
+GET /api/v1/notices auth=none (query page:Int default="0", query size:Int default="20")
+GET /api/v1/notices/{noticeId} auth=none (path noticeId:Long)
 GET /api/v1/notification-settings auth=required (member)
 PATCH /api/v1/notification-settings auth=required (member, body:json valid)
 GET /api/v1/notifications auth=required (member, query page:Int default="0", query size:Int default="20")
