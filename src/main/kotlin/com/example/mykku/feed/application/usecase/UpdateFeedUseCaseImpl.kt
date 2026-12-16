@@ -4,7 +4,6 @@ import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.board.exception.BoardException
 import com.example.mykku.common.util.AfterCommit
-import com.example.mykku.contest.application.port.output.ContestTagRepository
 import com.example.mykku.feed.application.dto.AuthorResult
 import com.example.mykku.feed.application.dto.FeedDetailResult
 import com.example.mykku.feed.application.dto.FeedImageResult
@@ -13,6 +12,7 @@ import com.example.mykku.feed.application.dto.UpdateFeedCommand
 import com.example.mykku.feed.application.port.input.UpdateFeedUseCase
 import com.example.mykku.feed.application.port.output.FeedBlockFilterPort
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
+import com.example.mykku.feed.application.port.output.FeedContestTagPort
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.application.port.output.FeedTagRepository
@@ -26,8 +26,8 @@ import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.dto.ImageUploadResult
 import com.example.mykku.like.application.port.output.LikeFeedPort
 import com.example.mykku.member.domain.entity.Member
-import org.slf4j.LoggerFactory
 import com.example.mykku.role.application.usecase.RepresentativeRoleReader
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -40,7 +40,7 @@ class UpdateFeedUseCaseImpl(
     private val feedCommentRepository: FeedCommentRepository,
     private val boardRepository: BoardRepository,
     private val representativeRoleReader: RepresentativeRoleReader,
-    private val contestTagRepository: ContestTagRepository,
+    private val feedContestTagPort: FeedContestTagPort,
     private val imageUploadService: ImageUploadService,
     private val likeFeedPort: LikeFeedPort,
     private val feedBlockFilterPort: FeedBlockFilterPort,
@@ -165,8 +165,7 @@ class UpdateFeedUseCaseImpl(
     }
 
     private fun getContestTagTitles(tagTitles: List<String>): Set<String> {
-        val contestTags = contestTagRepository.findAllByTitleIn(tagTitles)
-        return contestTags.map { it.title }.toSet()
+        return feedContestTagPort.findContestTagTitles(tagTitles)
     }
 
     private fun countVisibleComments(feedId: FeedId, viewerId: Long?): Int =
