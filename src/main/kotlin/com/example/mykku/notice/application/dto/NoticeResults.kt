@@ -90,7 +90,8 @@ data class PagedNoticesResult(
                 size = page.size,
                 totalElements = page.totalElements,
                 totalPages = page.totalPages,
-                isLast = page.isLast
+                // PageImpl.isLast는 number + 1을 Int로 더해 page = Int.MAX_VALUE에서 음수로 넘어간다.
+                isLast = page.number.toLong() + 1 >= page.totalPages
             )
         }
     }

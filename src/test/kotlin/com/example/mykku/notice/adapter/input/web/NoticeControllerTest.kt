@@ -162,6 +162,26 @@ class NoticeControllerTest : BaseControllerTest() {
         }
 
         @Test
+        @DisplayName("page가 Int 최대값(오프셋 = Int 최대값, size 1)이어도 isLast는 true다 — PageImpl.isLast의 Int 넘침을 쓰지 않는다")
+        fun `page Int 최대값의 isLast`() {
+            save("공지", NoticeStatus.PUBLISHED, PAST)
+
+            list(mapOf("page" to Int.MAX_VALUE.toString(), "size" to "1")).then().statusCode(200)
+                .body("data.content", empty<Any>())
+                .body("data.page", equalTo(Int.MAX_VALUE))
+                .body("data.totalElements", equalTo(1))
+                .body("data.isLast", equalTo(true))
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = ["page=2147483648", "size=2147483648", "page=-2147483649"])
+        @DisplayName("Int 범위를 넘는 page·size는 범위 검사(C103·C104) 전에 400 C106이다")
+        fun `Int 범위 밖 숫자는 C106`(query: String) {
+            val (key, value) = query.split("=")
+            ErrorResponseBytes.assertExact(list(mapOf(key to value)), CommonErrorCode.INVALID_PARAMETER_TYPE)
+        }
+
+        @Test
         @DisplayName("보이는 공지가 없으면 빈 content·전체 수 0·쪽 수 0·마지막 쪽이다")
         fun `빈 목록`() {
             save("비공개 초안", NoticeStatus.DRAFT, null)
