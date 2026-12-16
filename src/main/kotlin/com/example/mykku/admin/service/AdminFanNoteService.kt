@@ -100,13 +100,6 @@ class AdminFanNoteService(
 
     @Transactional
     fun deleteById(id: Long) {
-        val imageUrls = collectImageUrls(id)
         deleteFanNoteUseCase.execute(id)
-        imageCleanupPort.deleteAfterCommit(imageUrls)
-    }
-
-    private fun collectImageUrls(id: Long): List<String> {
-        val detail = getFanNoteDetailUseCase.execute(id, null)
-        return listOfNotNull(detail.coverImageUrl) + detail.pages.map { it.imageUrl }
     }
 }

@@ -58,7 +58,7 @@ class AdminBoundaryWriteSqlCurrentBehaviorTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("덕질노트 삭제는 덕질노트·페이지를 읽고 페이지를 지운 뒤 덕질노트를 지운다")
+    @DisplayName("덕질노트 삭제는 덕질노트·페이지를 읽고 페이지를 지운 뒤 덕질노트를 지운다 (ARCH-11 뒤 existsById 조회가 빠진다)")
     fun `덕질노트 삭제 SQL`() {
         val fanNote = saveFanNote("지울 덕질노트")
         savePages(fanNote, "p1.jpg", "p2.jpg")
@@ -309,7 +309,7 @@ class AdminBoundaryWriteSqlCurrentBehaviorTest : BaseControllerTest() {
         val TABLE_KEYWORD = Regex("\\b(from|into|update)\\s")
         val TABLE = Regex("[a-z_]+")
         val FAN_NOTE_DELETE_SQL = arrayOf(
-            "select fan_note", "select fan_note_page", "select fan_note", "select fan_note_page",
+            "select fan_note", "select fan_note_page", "select fan_note_page",
             "delete fan_note_page", "delete fan_note_page", "delete fan_note"
         )
         val MOVE_DELETE_SQL = arrayOf(
