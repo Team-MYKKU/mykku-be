@@ -3,9 +3,9 @@ package com.example.mykku.admin.service
 import com.example.mykku.admin.dto.fannote.FanNoteCreateRequest
 import com.example.mykku.admin.dto.fannote.FanNoteUpdateRequest
 import com.example.mykku.common.util.blankToNull
-import com.example.mykku.fannote.adapter.input.web.FanNoteDetailResponse
-import com.example.mykku.fannote.adapter.input.web.FanNoteListResponse
 import com.example.mykku.fannote.application.dto.CreateFanNoteCommand
+import com.example.mykku.fannote.application.dto.FanNoteDetailResult
+import com.example.mykku.fannote.application.dto.FanNoteListResult
 import com.example.mykku.fannote.application.dto.UpdateFanNoteCommand
 import com.example.mykku.fannote.application.port.input.CreateFanNoteUseCase
 import com.example.mykku.fannote.application.port.input.DeleteFanNoteUseCase
@@ -36,12 +36,11 @@ class AdminFanNoteService(
 ) {
 
     @Transactional
-    fun create(request: FanNoteCreateRequest): FanNoteDetailResponse {
+    fun create(request: FanNoteCreateRequest): FanNoteDetailResult {
         val uploadResult = s3ImageUploadService.uploadFanNoteImages(request.coverImage, request.pageImages)
         imageCleanupPort.deleteOnRollback(uploadResult.allUrls)
 
-        val result = createFanNoteUseCase.execute(toCreateCommand(request, uploadResult))
-        return FanNoteDetailResponse.from(result)
+        return createFanNoteUseCase.execute(toCreateCommand(request, uploadResult))
     }
 
     private fun toCreateCommand(
@@ -88,14 +87,12 @@ class AdminFanNoteService(
         )
     }
 
-    fun findAll(pageable: Pageable): Page<FanNoteListResponse> {
+    fun findAll(pageable: Pageable): Page<FanNoteListResult> {
         return getFanNoteListUseCase.execute(pageable)
-            .map { FanNoteListResponse.from(it) }
     }
 
-    fun findById(id: Long): FanNoteDetailResponse {
-        val result = getFanNoteDetailUseCase.execute(id, null)
-        return FanNoteDetailResponse.from(result)
+    fun findById(id: Long): FanNoteDetailResult {
+        return getFanNoteDetailUseCase.execute(id, null)
     }
 
     @Transactional

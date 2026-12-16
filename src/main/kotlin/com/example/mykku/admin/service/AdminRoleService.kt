@@ -3,10 +3,10 @@ package com.example.mykku.admin.service
 import com.example.mykku.admin.dto.role.CreateRoleRequest
 import com.example.mykku.admin.dto.role.UpdateRoleRequest
 import com.example.mykku.common.util.AfterCommit
-import com.example.mykku.role.adapter.input.web.MemberRoleResponse
-import com.example.mykku.role.adapter.input.web.RoleResponse
 import com.example.mykku.role.application.dto.AcquireRoleCommand
 import com.example.mykku.role.application.dto.CreateRoleCommand
+import com.example.mykku.role.application.dto.MemberRoleResult
+import com.example.mykku.role.application.dto.RoleResult
 import com.example.mykku.role.application.dto.UpdateRoleCommand
 import com.example.mykku.role.application.port.input.AcquireRoleUseCase
 import com.example.mykku.role.application.port.input.CreateRoleUseCase
@@ -26,20 +26,19 @@ class AdminRoleService(
     private val acquireRoleUseCase: AcquireRoleUseCase,
     private val getRolesUseCase: GetRolesUseCase
 ) {
-    fun getAllRoles(): List<RoleResponse> {
-        return getRolesUseCase.getRoles().map { RoleResponse.from(it) }
+    fun getAllRoles(): List<RoleResult> {
+        return getRolesUseCase.getRoles()
     }
 
     @Transactional
-    fun createRole(request: CreateRoleRequest): RoleResponse {
-        val command = CreateRoleCommand(name = request.name, description = request.description)
-        return RoleResponse.from(createRoleUseCase.execute(command))
+    fun createRole(request: CreateRoleRequest): RoleResult {
+        return createRoleUseCase.execute(CreateRoleCommand(name = request.name, description = request.description))
     }
 
     @Transactional
-    fun updateRole(roleId: Long, request: UpdateRoleRequest): RoleResponse {
+    fun updateRole(roleId: Long, request: UpdateRoleRequest): RoleResult {
         val command = UpdateRoleCommand(roleId = roleId, name = request.name, description = request.description)
-        return RoleResponse.from(updateRoleUseCase.execute(command))
+        return updateRoleUseCase.execute(command)
     }
 
     @Transactional
@@ -48,10 +47,10 @@ class AdminRoleService(
     }
 
     @Transactional
-    fun assignRoleToMember(roleId: Long, memberPk: Long): MemberRoleResponse {
+    fun assignRoleToMember(roleId: Long, memberPk: Long): MemberRoleResult {
         val result = acquireRoleUseCase.acquireRole(AcquireRoleCommand(memberId = memberPk, roleId = roleId))
         AfterCommit.run { log.info(ASSIGNED, roleId, memberPk, result.acquired) }
-        return MemberRoleResponse.from(result.memberRole)
+        return result.memberRole
     }
 
     companion object {

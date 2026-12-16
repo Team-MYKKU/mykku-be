@@ -25,7 +25,7 @@ class AdminRoleApiController(
 ) {
     @GetMapping
     fun getAllRoles(): ResponseEntity<ApiResponse<List<RoleResponse>>> {
-        val roles = adminRoleService.getAllRoles()
+        val roles = adminRoleService.getAllRoles().map { RoleResponse.from(it) }
         return ResponseEntity.ok(
             ApiResponse(
                 message = "칭호 목록 조회 성공",
@@ -38,7 +38,7 @@ class AdminRoleApiController(
     fun createRole(
         @RequestBody @Valid request: CreateRoleRequest
     ): ResponseEntity<ApiResponse<RoleResponse>> {
-        val role = adminRoleService.createRole(request)
+        val role = RoleResponse.from(adminRoleService.createRole(request))
         return ResponseEntity.status(HttpStatus.CREATED).body(
             ApiResponse(
                 message = "칭호 생성 성공",
@@ -52,7 +52,7 @@ class AdminRoleApiController(
         @PathVariable roleId: Long,
         @RequestBody @Valid request: UpdateRoleRequest
     ): ResponseEntity<ApiResponse<RoleResponse>> {
-        val role = adminRoleService.updateRole(roleId, request)
+        val role = RoleResponse.from(adminRoleService.updateRole(roleId, request))
         return ResponseEntity.ok(
             ApiResponse(
                 message = "칭호 수정 성공",
@@ -79,7 +79,7 @@ class AdminRoleApiController(
         @PathVariable roleId: Long,
         @PathVariable("memberId") memberPk: Long
     ): ResponseEntity<ApiResponse<MemberRoleResponse>> {
-        val memberRole = adminRoleService.assignRoleToMember(roleId, memberPk)
+        val memberRole = MemberRoleResponse.from(adminRoleService.assignRoleToMember(roleId, memberPk))
         return ResponseEntity.status(HttpStatus.CREATED).body(
             ApiResponse(
                 message = "칭호 부여 성공",

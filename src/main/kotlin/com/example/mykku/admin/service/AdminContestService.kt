@@ -2,11 +2,11 @@ package com.example.mykku.admin.service
 
 import com.example.mykku.admin.dto.contest.ContestCreateRequest
 import com.example.mykku.admin.dto.contest.ContestUpdateRequest
-import com.example.mykku.admin.dto.contest.CreateContestResponse
 import com.example.mykku.common.util.blankToNull
 import com.example.mykku.contest.application.dto.ContestImageCommand
 import com.example.mykku.contest.application.dto.ContestListQuery
 import com.example.mykku.contest.application.dto.CreateContestCommand
+import com.example.mykku.contest.application.dto.CreateContestResult
 import com.example.mykku.contest.application.dto.PagedContestsResult
 import com.example.mykku.contest.application.dto.UpdateContestCommand
 import com.example.mykku.contest.application.port.input.CreateContestUseCase
@@ -37,7 +37,7 @@ class AdminContestService(
 ) {
 
     @Transactional
-    fun create(request: ContestCreateRequest): CreateContestResponse {
+    fun create(request: ContestCreateRequest): CreateContestResult {
         Contest.validatePeriod(request.startedAt, request.expiredAt)
         validateImageCount(request.images?.size ?: 0)
         val tags = ContestTag.normalizeAndValidate(request.tags ?: emptyList())
@@ -49,8 +49,7 @@ class AdminContestService(
         )
         imageCleanupPort.deleteOnRollback(uploadResult.allUrls)
 
-        val result = createContestUseCase.execute(toCommand(request, uploadResult, tags))
-        return CreateContestResponse.from(result)
+        return createContestUseCase.execute(toCommand(request, uploadResult, tags))
     }
 
     private fun toCommand(

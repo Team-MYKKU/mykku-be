@@ -1,6 +1,8 @@
 package com.example.mykku.admin.controller
 
 import com.example.mykku.admin.service.AdminFanNoteService
+import com.example.mykku.fannote.adapter.input.web.FanNoteDetailResponse
+import com.example.mykku.fannote.adapter.input.web.FanNoteListResponse
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Sort
 import org.springframework.data.web.PageableDefault
@@ -22,7 +24,7 @@ class AdminFanNoteViewController(
         pageable: Pageable,
         model: Model
     ): String {
-        val fanNotes = adminFanNoteService.findAll(pageable)
+        val fanNotes = adminFanNoteService.findAll(pageable).map { FanNoteListResponse.from(it) }
         model.addAttribute("fanNotes", fanNotes)
         return "admin/fannote/list"
     }
@@ -34,7 +36,7 @@ class AdminFanNoteViewController(
 
     @GetMapping("/{id}/edit")
     fun editForm(@PathVariable id: Long, model: Model): String {
-        model.addAttribute("fanNote", adminFanNoteService.findById(id))
+        model.addAttribute("fanNote", FanNoteDetailResponse.from(adminFanNoteService.findById(id)))
         return "admin/fannote/edit"
     }
 }
