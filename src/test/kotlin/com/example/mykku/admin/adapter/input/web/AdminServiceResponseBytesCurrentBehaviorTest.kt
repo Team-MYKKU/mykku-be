@@ -80,19 +80,21 @@ class AdminServiceResponseBytesCurrentBehaviorTest : BaseControllerTest() {
         roleJpaRepository.save(RoleJpaEntity(name = name, description = "설명"))
 
     private fun mask(body: String): String =
-        body.replace(URL, "\"#\"").replace(TIME, "\"#\"").replace(NUMBER, "$1#")
+        body.replace(URL, "\"#\"").replace(TIME, "$1\"#\"").replace(NUMBER, "$1#")
 
     private companion object {
         const val ROLES_PATH = "/admin/api/v1/roles"
         const val ROLE_PATH = "/admin/api/v1/roles/{roleId}"
         val URL = Regex("\"https?://[^\"]*\"")
-        val TIME = Regex("\"\\d{4}-\\d{2}-\\d{2}T[^\"]*\"")
+        val TIME = Regex("(\"(?:createdAt|updatedAt|earnedAt)\":)\"[^\"]*\"")
         val NUMBER = Regex("(\"id\":|\"[a-zA-Z]*Id\":)\\d+")
         const val CONTEST_CREATED = """{"message":"공모전이 성공적으로 생성되었습니다.","data":{"id":#,"title":"Contest",""" +
-            """"subTitle":"Sub","description":"Desc","startedAt":"#","expiredAt":"#",""" +
+            """"subTitle":"Sub","description":"Desc",""" +
+            """"startedAt":"2026-08-01T00:00:00","expiredAt":"2026-09-01T00:00:00",""" +
             """"thumbnailUrl":"#","images":[],"tags":["fandom"],"createdAt":"#"}}"""
         const val EVENT_CREATED = """{"message":"이벤트가 성공적으로 생성되었습니다.","data":{"id":#,"title":"Event",""" +
-            """"subTitle":"Sub","description":"Desc","startedAt":"#","expiredAt":"#",""" +
+            """"subTitle":"Sub","description":"Desc",""" +
+            """"startedAt":"2026-08-01T00:00:00","expiredAt":"2026-09-01T00:00:00",""" +
             """"thumbnailUrl":"#","images":[],"createdAt":"#"}}"""
         const val FAN_NOTE_CREATED = """{"message":"팬노트가 생성되었습니다","data":{"id":#,"title":"FanNote",""" +
             """"subtitle":null,"content":null,"productionDate":"2026-01-01","coverImageUrl":"#",""" +
