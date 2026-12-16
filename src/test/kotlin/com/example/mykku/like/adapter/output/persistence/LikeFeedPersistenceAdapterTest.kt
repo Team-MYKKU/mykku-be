@@ -2,6 +2,7 @@ package com.example.mykku.like.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.like.application.port.output.LikeFeedPort
@@ -143,15 +144,14 @@ class LikeFeedPersistenceAdapterTest : BaseRepositoryTest() {
         @DisplayName("조회한 회원이 좋아요한 피드 ID만 반환하고 다른 회원의 좋아요와 대상 외 피드는 빠진다")
         fun `좋아요한 피드 ID 조회 - 정상 케이스`() {
             val other = createAndSaveMember(memberId = "otherliker", email = "other@example.com", socialId = "33333")
-            val feed2 = feedJpaRepository.save(createFeedJpaEntity(savedBoard, savedMember))
-            val feed3 = feedJpaRepository.save(createFeedJpaEntity(savedBoard, savedMember))
-            likeFeedPort.save(LikeFeedEntity.create(savedMember.id, savedFeed.id!!))
-            likeFeedPort.save(LikeFeedEntity.create(savedMember.id, feed3.id!!))
-            likeFeedPort.save(LikeFeedEntity.create(other.id, feed2.id!!))
+            val feedId = requirePersistedId(savedFeed.id, "FeedJpaEntity")
+            val (liked, otherOnly, outOfScope) = List(3) { saveFeedId() }
+            listOf(feedId, liked, outOfScope).forEach { likeFeedPort.save(LikeFeedEntity.create(savedMember.id, it)) }
+            likeFeedPort.save(LikeFeedEntity.create(other.id, otherOnly))
 
-            val likedIds = likeFeedPort.findLikedIds(savedMember.id, listOf(savedFeed.id!!, feed2.id!!))
+            val likedIds = likeFeedPort.findLikedIds(savedMember.id, listOf(feedId, liked, otherOnly))
 
-            assertThat(likedIds).containsExactly(savedFeed.id!!)
+            assertThat(likedIds).containsExactlyInAnyOrder(feedId, liked)
         }
 
         @Test
@@ -286,6 +286,9 @@ class LikeFeedPersistenceAdapterTest : BaseRepositoryTest() {
             assertThat(counts).doesNotContainKey(otherFeed.id!!)
         }
     }
+
+    private fun saveFeedId(): Long =
+        requirePersistedId(feedJpaRepository.save(createFeedJpaEntity(savedBoard, savedMember)).id, "FeedJpaEntity")
 
     private fun createFeedJpaEntity(board: BoardJpaEntity, member: MemberJpaEntity): FeedJpaEntity {
         return FeedJpaEntity(

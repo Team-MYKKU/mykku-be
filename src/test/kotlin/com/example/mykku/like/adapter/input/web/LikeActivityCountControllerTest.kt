@@ -6,6 +6,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.achievement.domain.vo.ActivityType
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageCommentJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageCommentJpaRepository
@@ -70,7 +71,7 @@ class LikeActivityCountControllerTest : BaseControllerTest() {
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(Target::class)
-    @DisplayName("취소 SQL은 회원 조회 → 존재 확인 → 파생 삭제의 행 조회 → 행 삭제 순서다")
+    @DisplayName("취소 SQL은 회원 조회 → 존재 확인(id만) → 파생 삭제의 행 조회(전체 열) → 행 삭제 순서다")
     fun `취소 SQL 순서`(target: Target) {
         val id = create(target)
         send(Method.POST, target, id).statusCode(200)
@@ -78,7 +79,7 @@ class LikeActivityCountControllerTest : BaseControllerTest() {
         val sql = captureSql { send(Method.DELETE, target, id).statusCode(200) }
 
         assertThat(sql).containsExactly(
-            "select member", "select ${target.table}", "select ${target.table}", "delete ${target.table}"
+            "select member", "select ${target.table} id-only", "select ${target.table} row", "delete ${target.table}"
         )
     }
 
@@ -99,15 +100,19 @@ class LikeActivityCountControllerTest : BaseControllerTest() {
         )
 
     private fun saveFeedComment(): Long =
-        feedCommentJpaRepository.save(FeedCommentJpaEntity(content = "댓글", feed = saveFeed(), member = author)).id!!
+        requirePersistedId(
+            feedCommentJpaRepository.save(FeedCommentJpaEntity(content = "댓글", feed = saveFeed(), member = author)).id,
+            "FeedCommentJpaEntity"
+        )
 
     private fun saveDailyMessageComment(): Long {
         val message = dailyMessageJpaRepository.save(
             DailyMessageJpaEntity(title = "덕담", content = "좋은 하루", date = LocalDate.of(2026, 1, 15))
         )
-        return dailyMessageCommentJpaRepository.save(
+        val comment = dailyMessageCommentJpaRepository.save(
             DailyMessageCommentJpaEntity(content = "댓글", dailyMessage = message, member = author)
-        ).id!!
+        )
+        return requirePersistedId(comment.id, "DailyMessageCommentJpaEntity")
     }
 
     private fun captureSql(action: () -> Unit): List<String> {
@@ -130,12 +135,18 @@ class LikeActivityCountControllerTest : BaseControllerTest() {
     private fun shape(sql: String): String {
         val lower = sql.trim().lowercase().replace(WS, " ")
         val table = TABLE.find(lower.substringAfter(TABLE_KEYWORD.find(lower)?.value ?: ""))?.value
-        return "${lower.substringBefore(' ')} $table"
+        val verb = lower.substringBefore(' ')
+        return if (verb == "select" && table != "member") "$verb $table ${projection(lower)}" else "$verb $table"
+    }
+
+    private fun projection(lower: String): String {
+        val columns = lower.substringAfter("select ").substringBefore(" from ").split(",")
+        return if (columns.size == 1 && columns.single().trim().endsWith(".id")) "id-only" else "row"
     }
 
     private fun create(target: Target): Long = when (target) {
-        Target.BOARD -> createAndSaveBoard().id!!
-        Target.FEED -> saveFeed().id!!
+        Target.BOARD -> requirePersistedId(createAndSaveBoard().id, "BoardJpaEntity")
+        Target.FEED -> requirePersistedId(saveFeed().id, "FeedJpaEntity")
         Target.FEED_COMMENT -> saveFeedComment()
         Target.DAILY_MESSAGE_COMMENT -> saveDailyMessageComment()
     }

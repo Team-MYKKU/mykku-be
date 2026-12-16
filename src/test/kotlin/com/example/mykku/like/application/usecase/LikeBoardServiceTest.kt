@@ -24,8 +24,10 @@ import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.same
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.verifyNoMoreInteractions
@@ -119,13 +121,14 @@ class LikeBoardServiceTest {
     @DisplayName("즐겨찾기 목록 - 컨트롤러가 만든 Pageable을 그대로 넘기고 행을 id·title·logo 결과로 바꾼다")
     fun `getLikedBoards - Query의 Pageable을 포트에 그대로 넘긴다`() {
         val pageable = PageRequest.of(2, 5, Sort.by(Sort.Direction.DESC, "createdAt"))
-        whenever(likeBoardPort.findAllByMemberIdWithBoardInfo(MEMBER_ID, pageable))
+        whenever(likeBoardPort.findAllByMemberIdWithBoardInfo(eq(MEMBER_ID), same(pageable)))
             .thenReturn(PageImpl(listOf(LikedBoard(LIKE_ID, "게시판", "logo.png")), pageable, 11))
 
         val page = likeBoardService.getLikedBoards(GetLikedBoardsQuery(MEMBER_ID, pageable))
 
         assertThat(page.content).containsExactly(LikeBoardInfoResult(LIKE_ID, "게시판", "logo.png"))
         assertThat(page.pageable to page.totalElements).isEqualTo(pageable to 11L)
+        verify(likeBoardPort).findAllByMemberIdWithBoardInfo(eq(MEMBER_ID), same(pageable))
         verifyNoInteractions(boardRepository)
     }
 
