@@ -70,6 +70,12 @@ class NotificationContentUtilTest {
         assertThat(NotificationContentUtil.singleLineNickname("덕후 123")).isEqualTo("덕후 123")
     }
 
+    @Test
+    @DisplayName("닉네임 - CR+LF처럼 이어진 제어 공백은 공백 한 칸으로 합친다")
+    fun `singleLineNickname - 이어진 제어 공백은 한 칸으로 합친다`() {
+        assertThat(NotificationContentUtil.singleLineNickname("가\r\n나\t\t다")).isEqualTo("가 나 다")
+    }
+
     private fun unpairedSurrogateIndexes(text: String): List<Int> = text.indices.filter { index ->
         val char = text[index]
         val next = text.getOrNull(index + 1)

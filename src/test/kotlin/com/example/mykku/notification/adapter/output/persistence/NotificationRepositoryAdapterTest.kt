@@ -5,6 +5,8 @@ import com.example.mykku.notification.application.port.output.NotificationReposi
 import com.example.mykku.notification.domain.entity.Notification
 import com.example.mykku.notification.domain.vo.NotificationId
 import com.example.mykku.notification.domain.vo.NotificationType
+import com.example.mykku.util.HibernateStatisticsDelta
+import jakarta.persistence.EntityManagerFactory
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -24,6 +26,9 @@ class NotificationRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
+
+    @Autowired
+    private lateinit var entityManagerFactory: EntityManagerFactory
 
     private var receiverId: Long = 0
     private var senderId: Long = 0
@@ -369,6 +374,18 @@ class NotificationRepositoryAdapterTest : BaseRepositoryTest() {
         }
 
         @Test
+        @DisplayName("같은 키의 알림이 여러 건이어도 첫 행 하나만 읽어 판정한다")
+        fun `같은 키가 여러 건이어도 한 행만 읽는다`() {
+            repeat(3) { saveFeedNotification(NotificationType.FEED_LIKE, senderId, FEED_ID) }
+
+            val work = HibernateStatisticsDelta(entityManagerFactory).work {
+                assertThat(existsSame(receiverId, senderId, NotificationType.FEED_LIKE, FEED_ID)).isTrue()
+            }
+
+            assertThat(work.rowsReturned).isEqualTo(1)
+        }
+
+        @Test
         @DisplayName("보낸 회원이 탈퇴해 sender_id가 NULL인 알림은 어느 보낸 회원과도 같지 않다")
         fun `sender_id가 NULL인 알림은 false`() {
             saveFeedNotification(NotificationType.FEED_LIKE, null, FEED_ID)
@@ -398,6 +415,18 @@ class NotificationRepositoryAdapterTest : BaseRepositoryTest() {
             moveCreatedAt(saveFeedNotification(NotificationType.FEED_LIKE, saveOtherSender(), FEED_ID), SINCE)
 
             assertThat(recent(senderId, NotificationType.FEED_LIKE, FEED_ID)).isTrue()
+        }
+
+        @Test
+        @DisplayName("기준 시각 이후 조건에 맞는 알림이 여러 건이어도 첫 행 하나만 읽어 판정한다")
+        fun `여러 건이 맞아도 한 행만 읽는다`() {
+            repeat(3) { moveCreatedAt(saveFeedNotification(NotificationType.FEED_LIKE, senderId, FEED_ID), SINCE) }
+
+            val work = HibernateStatisticsDelta(entityManagerFactory).work {
+                assertThat(recent(senderId, NotificationType.FEED_LIKE, FEED_ID)).isTrue()
+            }
+
+            assertThat(work.rowsReturned).isEqualTo(1)
         }
 
         @Test

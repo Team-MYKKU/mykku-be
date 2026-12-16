@@ -52,27 +52,29 @@ interface NotificationJpaRepository : JpaRepository<NotificationJpaEntity, Long>
     fun markAllAsReadByReceiverId(@Param("receiverId") receiverId: Long): Int
 
     @Query(
-        "SELECT CASE WHEN COUNT(n) > 0 THEN true ELSE false END FROM NotificationJpaEntity n " +
+        "SELECT n.id FROM NotificationJpaEntity n " +
         "WHERE n.receiver.id = :receiverId AND n.sender.id = :senderId " +
         "AND n.type = :type AND n.relatedResourceId = :relatedResourceId"
     )
-    fun existsSameNotification(
+    fun findSameNotificationIds(
         @Param("receiverId") receiverId: Long,
         @Param("senderId") senderId: Long,
         @Param("type") type: NotificationType,
-        @Param("relatedResourceId") relatedResourceId: Long
-    ): Boolean
+        @Param("relatedResourceId") relatedResourceId: Long,
+        pageable: Pageable
+    ): List<Long>
 
     @Query(
-        "SELECT CASE WHEN COUNT(n) > 0 THEN true ELSE false END FROM NotificationJpaEntity n " +
+        "SELECT n.id FROM NotificationJpaEntity n " +
         "WHERE n.receiver.id = :receiverId AND n.createdAt >= :since " +
         "AND (n.sender.id = :senderId OR (n.type = :type AND n.relatedResourceId = :relatedResourceId))"
     )
-    fun existsRecentForPush(
+    fun findRecentForPushIds(
         @Param("receiverId") receiverId: Long,
         @Param("senderId") senderId: Long?,
         @Param("type") type: NotificationType,
         @Param("relatedResourceId") relatedResourceId: Long?,
-        @Param("since") since: LocalDateTime
-    ): Boolean
+        @Param("since") since: LocalDateTime,
+        pageable: Pageable
+    ): List<Long>
 }

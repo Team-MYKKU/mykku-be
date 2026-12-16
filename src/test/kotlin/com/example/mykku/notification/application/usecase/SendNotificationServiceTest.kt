@@ -25,6 +25,8 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
@@ -319,6 +321,84 @@ class SendNotificationServiceTest {
         val sent = argumentCaptor<PushMessage>().apply { verify(pushNotificationPort).send(capture()) }.firstValue
         assertThat(sent.body).isEqualTo(CONTENT)
     }
+
+    @Test
+    @DisplayName("알림 생성 - 댓글 알림도 보낸 회원이 처리 전에 탈퇴해 없으면 저장·발송하지 않고 null을 돌려준다 (명세 D10)")
+    fun `createAndSendNotification - 댓글 명령도 발신자 회원이 없으면 null이고 save와 send를 부르지 않는다`() {
+        val command = command(NotificationType.FEED_COMMENT)
+        whenever(notificationSettingRepository.findByMemberIdAndNotificationType(RECEIVER_ID, command.type))
+            .thenReturn(null)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(null)
+
+        assertThat(sendNotificationService.createAndSendNotification(command)).isNull()
+
+        verifyNoInteractions(notificationRepository, pushNotificationPort)
+    }
+
+    @Test
+    @DisplayName("관찰 로그 - 저장하면 커밋 뒤 ID와 푸시 결정만 담은 INFO 한 줄을 남기고 문구는 남기지 않는다")
+    fun `createAndSendNotification - 저장하면 type·보낸 회원·받는 회원·리소스·알림 id와 push=SUBMITTED를 INFO로 남긴다`() {
+        val command = command(NotificationType.FEED_LIKE)
+        stubSettingAndSave(command.type, setting = null)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+
+        val infos = infoLogsWhile { sendNotificationService.createAndSendNotification(command) }
+
+        assertThat(infos).containsExactly(createdLog(command.type, "SUBMITTED"))
+    }
+
+    @Test
+    @DisplayName("관찰 로그 - 쿨다운으로 푸시를 건너뛰면 push=COOLDOWN으로 남긴다")
+    fun `createAndSendNotification - 쿨다운이면 push=COOLDOWN INFO 한 줄을 남긴다`() {
+        val command = command(NotificationType.FEED_COMMENT)
+        stubSettingAndSave(command.type, setting = null)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+        whenever(notificationRepository.existsRecentForPush(any(), anyOrNull(), any(), anyOrNull(), any()))
+            .thenReturn(true)
+
+        val infos = infoLogsWhile { sendNotificationService.createAndSendNotification(command) }
+
+        assertThat(infos).containsExactly(createdLog(command.type, "COOLDOWN"))
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(SkipCase::class)
+    @DisplayName("관찰 로그 - 만들지 않으면 이유와 ID만 담은 INFO 한 줄을 남긴다")
+    fun `createAndSendNotification - 만들지 않은 이유를 INFO로 남긴다`(case: SkipCase) {
+        val command = command(NotificationType.FEED_LIKE).copy(dedupe = true)
+        stubSkip(case, command)
+
+        val infos = infoLogsWhile { assertThat(sendNotificationService.createAndSendNotification(command)).isNull() }
+
+        assertThat(infos).containsExactly(
+            "알림을 만들지 않습니다: reason=${case.name}, type=FEED_LIKE, senderId=$SENDER_ID, " +
+                "receiverId=$RECEIVER_ID, relatedResourceId=$FEED_ID"
+        )
+    }
+
+    private fun infoLogsWhile(action: () -> Unit): List<String> =
+        LogCapture(SendNotificationService::class.java).use { logs ->
+            action()
+            logs.messages(Level.INFO)
+        }
+
+    private fun createdLog(type: NotificationType, push: String): String =
+        "알림을 저장했습니다: type=${type.name}, senderId=$SENDER_ID, receiverId=$RECEIVER_ID, " +
+            "relatedResourceId=$FEED_ID, notificationId=$NOTIFICATION_ID, push=$push"
+
+    private fun stubSkip(case: SkipCase, command: CreateNotificationCommand) {
+        val setting = if (case == SkipCase.TURNED_OFF) setting(command.type, isEnabled = false) else null
+        whenever(notificationSettingRepository.findByMemberIdAndNotificationType(RECEIVER_ID, command.type))
+            .thenReturn(setting)
+        if (case == SkipCase.TURNED_OFF) return
+        val sender = if (case == SkipCase.SENDER_GONE) null else sender()
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender)
+        if (case != SkipCase.DUPLICATE) return
+        whenever(notificationRepository.existsSameNotification(RECEIVER_ID, SENDER_ID, command.type, FEED_ID))
+            .thenReturn(true)
+    }
+
+    enum class SkipCase { TURNED_OFF, SENDER_GONE, DUPLICATE }
 
     private fun stubSettingAndSender(type: NotificationType) {
         whenever(notificationSettingRepository.findByMemberIdAndNotificationType(RECEIVER_ID, type)).thenReturn(null)

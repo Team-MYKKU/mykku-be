@@ -12,6 +12,7 @@ import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.vo.MemberPk
+import com.example.mykku.notification.application.event.FeedCommentedEvent
 import com.example.mykku.notification.domain.vo.NotificationType
 import com.example.mykku.notification.support.CapturedNotificationLogs
 import com.example.mykku.notification.support.CommunityApi
@@ -27,6 +28,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.core.env.Environment
 import org.springframework.transaction.support.TransactionTemplate
 import java.nio.charset.StandardCharsets.UTF_8
@@ -43,6 +45,9 @@ class FeedCommentNotificationControllerTest : CommunityNotificationControllerTes
 
     @Autowired
     private lateinit var transactionTemplate: TransactionTemplate
+
+    @Autowired
+    private lateinit var eventPublisher: ApplicationEventPublisher
 
     @Autowired
     private lateinit var dailyMessageJpaRepository: DailyMessageJpaRepository
@@ -86,6 +91,42 @@ class FeedCommentNotificationControllerTest : CommunityNotificationControllerTes
         assertThat(notificationRows()).containsExactly(commentRow(actor, feed, REPLY))
         assertThat(CommunityApi.notifications(token(other))).isEmpty()
         assertThat(logs.pushedReceiverIds).containsExactly(author.id)
+        assertThat(logs.errors).isEmpty()
+    }
+
+    @Test
+    fun `피드 작성자의 최상위 댓글에 다른 회원이 답글을 달면 작성자가 FEED_COMMENT 알림 한 건을 받는다`() {
+        val parent = saveComment(feed, author)
+
+        val logs = CommunityNotificationLogs.during { commentOk(actor, feed, REPLY, parent.id) }
+
+        assertThat(notificationRows()).containsExactly(commentRow(actor, feed, REPLY))
+        assertThat(logs.pushedReceiverIds).containsExactly(author.id)
+        assertThat(logs.errors).isEmpty()
+    }
+
+    @Test
+    fun `답글 작성자가 자기 최상위 댓글에 답글을 달아도 피드 작성자가 알림 한 건을 받는다`() {
+        val parent = saveComment(feed, actor)
+
+        val logs = CommunityNotificationLogs.during { commentOk(actor, feed, REPLY, parent.id) }
+
+        assertThat(notificationRows()).containsExactly(commentRow(actor, feed, REPLY))
+        assertThat(logs.pushedReceiverIds).containsExactly(author.id)
+        assertThat(logs.errors).isEmpty()
+    }
+
+    @Test
+    fun `커밋 뒤 리스너가 돌기 전에 댓글 단 회원이 탈퇴했으면 원문이 든 알림을 만들지 않는다`() {
+        val logs = CommunityNotificationLogs.during {
+            transactionTemplate.executeWithoutResult {
+                eventPublisher.publishEvent(
+                    FeedCommentedEvent(feed.id!!, author.id, MISSING_MEMBER_PK, "떠난덕후", COMMENT)
+                )
+            }
+        }
+
+        assertNothingCreated(logs)
     }
 
     @Test
@@ -121,6 +162,7 @@ class FeedCommentNotificationControllerTest : CommunityNotificationControllerTes
 
         assertThat(notificationRows()).containsExactly(commentRow(actor, feed, COMMENT))
         assertThat(logs.pushedReceiverIds).containsExactly(author.id)
+        assertThat(logs.errors).isEmpty()
     }
 
     @Test
@@ -148,6 +190,7 @@ class FeedCommentNotificationControllerTest : CommunityNotificationControllerTes
 
         assertThat(notificationRows()).containsExactly(commentRow(actor, feed, COMMENT), commentRow(actor, feed, REPLY))
         assertThat(logs.pushedReceiverIds).containsExactly(author.id)
+        assertThat(logs.errors).isEmpty()
     }
 
     @Test
@@ -253,6 +296,7 @@ class FeedCommentNotificationControllerTest : CommunityNotificationControllerTes
 
         assertThat(notificationRows().map { it.type }).containsExactly(NotificationType.FEED_LIKE.name)
         assertThat(logs.pushedReceiverIds).containsExactly(author.id)
+        assertThat(logs.errors).isEmpty()
     }
 
     @Test
@@ -369,6 +413,7 @@ class FeedCommentNotificationControllerTest : CommunityNotificationControllerTes
         const val COMMENT = "멋져요"
         const val REPLY = "답글이에요"
         const val MISSING_COMMENT_ID = 999_999L
+        const val MISSING_MEMBER_PK = 999_999_999L
         const val LONG_COMMENT_LENGTH = 1000
         const val MAX_CONTENT_LENGTH = 500
         const val RELATED_RESOURCE_TYPE = "FEED"

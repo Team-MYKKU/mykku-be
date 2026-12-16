@@ -30,18 +30,30 @@ class SendNotificationService(
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     override fun createAndSendNotification(command: CreateNotificationCommand): NotificationResult? {
-        if (isTurnedOffByReceiver(command)) return null
+        if (isTurnedOffByReceiver(command)) return skip(command, SKIP_TURNED_OFF)
         val notification = newNotification(command)
         val senderId = command.senderId
         val sender = senderId?.let { memberRepository.findById(MemberPk.of(it)) }
-        if (senderId != null && sender == null) return null
-        if (isDuplicate(command)) return null
+        if (senderId != null && sender == null) return skip(command, SKIP_SENDER_GONE)
+        if (isDuplicate(command)) return skip(command, SKIP_DUPLICATE)
 
         val pushAllowed = !isWithinPushCooldown(command)
         val savedNotification = notificationRepository.save(notification)
-        if (pushAllowed) submitPushAfterCommit(PushMessage.from(command))
+        AfterCommit.run { afterSaved(command, savedNotification, pushAllowed) }
 
         return NotificationResult.from(savedNotification, sender?.nickname, sender?.profileImage)
+    }
+
+    private fun skip(command: CreateNotificationCommand, reason: String): NotificationResult? {
+        log.info(NOT_CREATED, reason, command.type, command.senderId, command.receiverId, command.relatedResourceId)
+        return null
+    }
+
+    private fun afterSaved(command: CreateNotificationCommand, saved: Notification, pushAllowed: Boolean) {
+        val push = if (pushAllowed) PUSH_DECISION_SUBMITTED else PUSH_DECISION_COOLDOWN
+        val id = saved.requireId().value
+        log.info(CREATED, command.type, command.senderId, command.receiverId, command.relatedResourceId, id, push)
+        if (pushAllowed) submitPush(PushMessage.from(command))
     }
 
     private fun isTurnedOffByReceiver(command: CreateNotificationCommand): Boolean {
@@ -70,10 +82,6 @@ class SendNotificationService(
             since = LocalDateTime.now(clock).minus(PUSH_COOLDOWN)
         )
 
-    private fun submitPushAfterCommit(message: PushMessage) {
-        AfterCommit.run { submitPush(message) }
-    }
-
     private fun submitPush(message: PushMessage) {
         runCatching { pushNotificationPort.send(message) }
             .onFailure { log.warn(PUSH_NOT_SUBMITTED, message.receiverId, it.toString()) }
@@ -93,5 +101,13 @@ class SendNotificationService(
         val log = LoggerFactory.getLogger(SendNotificationService::class.java)
         val PUSH_COOLDOWN: Duration = Duration.ofMinutes(10)
         const val PUSH_NOT_SUBMITTED = "알림은 저장했지만 푸시 발송을 맡기지 못해 건너뜁니다: receiverId={}, error={}"
+        const val CREATED =
+            "알림을 저장했습니다: type={}, senderId={}, receiverId={}, relatedResourceId={}, notificationId={}, push={}"
+        const val NOT_CREATED = "알림을 만들지 않습니다: reason={}, type={}, senderId={}, receiverId={}, relatedResourceId={}"
+        const val SKIP_TURNED_OFF = "TURNED_OFF"
+        const val SKIP_SENDER_GONE = "SENDER_GONE"
+        const val SKIP_DUPLICATE = "DUPLICATE"
+        const val PUSH_DECISION_SUBMITTED = "SUBMITTED"
+        const val PUSH_DECISION_COOLDOWN = "COOLDOWN"
     }
 }

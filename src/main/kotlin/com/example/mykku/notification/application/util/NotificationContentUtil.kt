@@ -4,7 +4,7 @@ object NotificationContentUtil {
     private const val MAX_CONTENT_LENGTH = 500
     private const val ELLIPSIS = "..."
     private const val SPACE = " "
-    private val CONTROL_WHITESPACE = Regex("[\\t\\n\\r\\u000B\\f]")
+    private val CONTROL_WHITESPACE = Regex("[\\t\\n\\r\\u000B\\f]+")
 
     fun singleLineNickname(nickname: String): String = nickname.replace(CONTROL_WHITESPACE, SPACE)
 

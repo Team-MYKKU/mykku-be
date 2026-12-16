@@ -28,6 +28,7 @@ import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
@@ -111,6 +112,7 @@ class CreateFeedCommentNotificationPublishTest {
         useCase.execute(command(parentCommentId = MISSING_PARENT_ID), member())
 
         verify(feedCommentRepository).save(any(), FeedId(eq(FEED_ID)), eq(MEMBER_PK))
+        verify(feedCommentRepository, never()).findById(any())
         verify(notificationEventPublisher).publish(event(parentAuthorId = null))
     }
 

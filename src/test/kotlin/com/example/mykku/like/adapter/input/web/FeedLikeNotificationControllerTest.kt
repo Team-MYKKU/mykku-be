@@ -222,6 +222,7 @@ class FeedLikeNotificationControllerTest : CommunityNotificationControllerTestSu
         assertThat(notificationIds()).hasSize(1).doesNotContain(firstId)
         assertThat(notificationRows()).containsExactly(likeRow(actor, feed))
         assertThat(logs.pushedReceiverIds).containsExactly(author.id)
+        assertThat(logs.errors).isEmpty()
     }
 
     @Test
@@ -245,6 +246,7 @@ class FeedLikeNotificationControllerTest : CommunityNotificationControllerTestSu
 
         assertThat(notificationRows()).containsExactly(likeRow(actor, feed), likeRow(other, feed))
         assertThat(logs.pushedReceiverIds).containsExactly(author.id)
+        assertThat(logs.errors).isEmpty()
     }
 
     @Test
@@ -258,6 +260,7 @@ class FeedLikeNotificationControllerTest : CommunityNotificationControllerTestSu
 
         assertThat(notificationRows()).containsExactly(likeRow(actor, feed), likeRow(actor, secondFeed))
         assertThat(logs.pushedReceiverIds).containsExactly(author.id)
+        assertThat(logs.errors).isEmpty()
     }
 
     @Test
@@ -269,6 +272,7 @@ class FeedLikeNotificationControllerTest : CommunityNotificationControllerTestSu
 
         assertThat(notificationCount()).isEqualTo(2)
         assertThat(logs.pushedReceiverIds).containsExactly(author.id)
+        assertThat(logs.errors).isEmpty()
     }
 
     @Test
@@ -280,6 +284,7 @@ class FeedLikeNotificationControllerTest : CommunityNotificationControllerTestSu
 
         assertThat(notificationCount()).isEqualTo(2)
         assertThat(logs.pushedReceiverIds).isEmpty()
+        assertThat(logs.errors).isEmpty()
     }
 
     @Test
@@ -305,6 +310,7 @@ class FeedLikeNotificationControllerTest : CommunityNotificationControllerTestSu
 
         assertThat(notificationRows()).containsExactly(likeRow(actor, feed))
         assertThat(logs.pushedReceiverIds).containsExactly(author.id)
+        assertThat(logs.errors).isEmpty()
     }
 
     @Test
