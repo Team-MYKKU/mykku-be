@@ -7,12 +7,8 @@ import com.example.mykku.fannote.domain.entity.FanNote
 import com.example.mykku.fannote.domain.entity.FanNotePage
 import com.example.mykku.fannote.domain.vo.FanNoteId
 import com.example.mykku.fannote.domain.vo.FanNotePageId
-import com.example.mykku.preference.application.port.output.GenrePreferenceRepository
-import com.example.mykku.preference.application.port.output.GoodsPreferenceRepository
-import com.example.mykku.preference.application.port.output.MoodPreferenceRepository
-import com.example.mykku.preference.domain.entity.MemberGenrePreference
-import com.example.mykku.preference.domain.entity.MemberGoodsPreference
-import com.example.mykku.preference.domain.entity.MemberMoodPreference
+import com.example.mykku.preference.application.port.output.PreferenceRepository
+import com.example.mykku.preference.domain.entity.MemberPreference
 import com.example.mykku.preference.domain.vo.GenreType
 import com.example.mykku.preference.domain.vo.GoodsType
 import com.example.mykku.preference.domain.vo.MoodType
@@ -36,9 +32,9 @@ class AuditTimestampCurrentBehaviorTest : BaseRepositoryTest() {
 
     @Autowired private lateinit var fanNoteRepository: FanNoteRepository
     @Autowired private lateinit var fanNotePageRepository: FanNotePageRepository
-    @Autowired private lateinit var genrePreferenceRepository: GenrePreferenceRepository
-    @Autowired private lateinit var goodsPreferenceRepository: GoodsPreferenceRepository
-    @Autowired private lateinit var moodPreferenceRepository: MoodPreferenceRepository
+    @Autowired private lateinit var genrePreferenceRepository: PreferenceRepository<GenreType>
+    @Autowired private lateinit var goodsPreferenceRepository: PreferenceRepository<GoodsType>
+    @Autowired private lateinit var moodPreferenceRepository: PreferenceRepository<MoodType>
     @Autowired private lateinit var jdbcTemplate: JdbcTemplate
 
     private val timestampRow = RowMapper { rs, _ ->
@@ -150,13 +146,13 @@ class AuditTimestampCurrentBehaviorTest : BaseRepositoryTest() {
             val memberId = createAndSaveMember(memberId = "audit1", email = "audit1@example.com", socialId = "a1").id!!
             val id = PreferenceId(0)
             genrePreferenceRepository.saveAll(
-                listOf(MemberGenrePreference.reconstitute(id, memberId, GenreType.KPOP))
+                listOf(MemberPreference.reconstitute(id, memberId, GenreType.KPOP))
             )
             goodsPreferenceRepository.saveAll(
-                listOf(MemberGoodsPreference.reconstitute(id, memberId, GoodsType.entries[0]))
+                listOf(MemberPreference.reconstitute(id, memberId, GoodsType.entries[0]))
             )
             moodPreferenceRepository.saveAll(
-                listOf(MemberMoodPreference.reconstitute(id, memberId, MoodType.entries[0]))
+                listOf(MemberPreference.reconstitute(id, memberId, MoodType.entries[0]))
             )
             flushAndClear()
             listOf("member_genre_preference", "member_goods_preference", "member_mood_preference").forEach { table ->

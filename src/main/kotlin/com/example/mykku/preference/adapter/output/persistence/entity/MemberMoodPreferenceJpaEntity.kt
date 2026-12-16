@@ -2,7 +2,7 @@ package com.example.mykku.preference.adapter.output.persistence.entity
 
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
-import com.example.mykku.preference.domain.entity.MemberMoodPreference
+import com.example.mykku.preference.domain.entity.MemberPreference
 import com.example.mykku.preference.domain.vo.MoodType
 import com.example.mykku.preference.domain.vo.PreferenceId
 import jakarta.persistence.Column
@@ -33,20 +33,20 @@ class MemberMoodPreferenceJpaEntity(
     val moodType: MoodType
 ) : BaseJpaEntity() {
 
-    fun toDomain(): MemberMoodPreference {
-        return MemberMoodPreference.reconstitute(
+    fun toDomain(): MemberPreference<MoodType> {
+        return MemberPreference.reconstitute(
             id = PreferenceId.of(id),
             memberId = member.id,
-            moodType = moodType
+            type = moodType
         )
     }
 
     companion object {
-        fun fromDomain(domain: MemberMoodPreference, member: MemberJpaEntity): MemberMoodPreferenceJpaEntity {
+        fun fromDomain(domain: MemberPreference<MoodType>, member: MemberJpaEntity): MemberMoodPreferenceJpaEntity {
             return MemberMoodPreferenceJpaEntity(
                 id = domain.id.value,
                 member = member,
-                moodType = domain.moodType
+                moodType = domain.type
             )
         }
     }

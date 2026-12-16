@@ -1,8 +1,6 @@
 package com.example.mykku.preference.domain
 
-import com.example.mykku.preference.domain.entity.MemberGenrePreference
-import com.example.mykku.preference.domain.entity.MemberGoodsPreference
-import com.example.mykku.preference.domain.entity.MemberMoodPreference
+import com.example.mykku.preference.domain.entity.MemberPreference
 import com.example.mykku.preference.domain.vo.GenreType
 import com.example.mykku.preference.domain.vo.GoodsType
 import com.example.mykku.preference.domain.vo.MoodType
@@ -18,52 +16,41 @@ class MemberPreferenceTest {
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(Category::class)
     @DisplayName("create는 모든 값에 대해 id 0과 회원 id, 값을 가진 취향을 만든다")
-    fun `create`(category: Category) {
-        category.types.forEach { type ->
-            assertThat(category.create(3L, type)).isEqualTo(Triple(PreferenceId(0), 3L, type))
+    fun `create`(category: Category) = category.accept(object : TypesCheck {
+        override fun <T : Enum<T>> run(types: List<T>) = types.forEach { type ->
+            assertThat(fields(MemberPreference.create(3L, type))).isEqualTo(Triple(PreferenceId(0), 3L, type))
         }
-    }
+    })
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(Category::class)
     @DisplayName("reconstitute는 모든 값에 대해 저장된 id·회원 id·값을 그대로 복원한다")
-    fun `reconstitute`(category: Category) {
-        category.types.forEachIndexed { index, type ->
-            val id = PreferenceId(index + 42L)
-            assertThat(category.reconstitute(id, index + 1L, type)).isEqualTo(Triple(id, index + 1L, type))
+    fun `reconstitute`(category: Category) = category.accept(object : TypesCheck {
+        override fun <T : Enum<T>> run(types: List<T>) = types.forEach { type ->
+            val id = PreferenceId(type.ordinal + 42L)
+            val memberId = type.ordinal + 1L
+            assertThat(fields(MemberPreference.reconstitute(id, memberId, type))).isEqualTo(Triple(id, memberId, type))
         }
+    })
+
+    private fun <T : Enum<T>> fields(preference: MemberPreference<T>) =
+        Triple(preference.id, preference.memberId, preference.type)
+
+    interface TypesCheck {
+        fun <T : Enum<T>> run(types: List<T>)
     }
 
-    enum class Category(val types: List<Enum<*>>) {
-        GENRE(GenreType.entries) {
-            override fun create(memberId: Long, type: Enum<*>) =
-                MemberGenrePreference.create(memberId, type as GenreType)
-                    .let { Triple(it.id, it.memberId, it.genreType) }
-
-            override fun reconstitute(id: PreferenceId, memberId: Long, type: Enum<*>) =
-                MemberGenrePreference.reconstitute(id, memberId, type as GenreType)
-                    .let { Triple(it.id, it.memberId, it.genreType) }
+    enum class Category {
+        GENRE {
+            override fun accept(check: TypesCheck) = check.run(GenreType.entries)
         },
-        GOODS(GoodsType.entries) {
-            override fun create(memberId: Long, type: Enum<*>) =
-                MemberGoodsPreference.create(memberId, type as GoodsType)
-                    .let { Triple(it.id, it.memberId, it.goodsType) }
-
-            override fun reconstitute(id: PreferenceId, memberId: Long, type: Enum<*>) =
-                MemberGoodsPreference.reconstitute(id, memberId, type as GoodsType)
-                    .let { Triple(it.id, it.memberId, it.goodsType) }
+        GOODS {
+            override fun accept(check: TypesCheck) = check.run(GoodsType.entries)
         },
-        MOOD(MoodType.entries) {
-            override fun create(memberId: Long, type: Enum<*>) =
-                MemberMoodPreference.create(memberId, type as MoodType)
-                    .let { Triple(it.id, it.memberId, it.moodType) }
-
-            override fun reconstitute(id: PreferenceId, memberId: Long, type: Enum<*>) =
-                MemberMoodPreference.reconstitute(id, memberId, type as MoodType)
-                    .let { Triple(it.id, it.memberId, it.moodType) }
+        MOOD {
+            override fun accept(check: TypesCheck) = check.run(MoodType.entries)
         };
 
-        abstract fun create(memberId: Long, type: Enum<*>): Triple<PreferenceId, Long, Enum<*>>
-        abstract fun reconstitute(id: PreferenceId, memberId: Long, type: Enum<*>): Triple<PreferenceId, Long, Enum<*>>
+        abstract fun accept(check: TypesCheck)
     }
 }

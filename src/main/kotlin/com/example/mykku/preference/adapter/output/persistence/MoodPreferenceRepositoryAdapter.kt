@@ -1,38 +1,34 @@
 package com.example.mykku.preference.adapter.output.persistence
 
 import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
+import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.preference.adapter.output.persistence.entity.MemberMoodPreferenceJpaEntity
 import com.example.mykku.preference.adapter.output.persistence.repository.MemberMoodPreferenceJpaRepository
-import com.example.mykku.preference.application.port.output.MoodPreferenceRepository
-import com.example.mykku.preference.domain.entity.MemberMoodPreference
+import com.example.mykku.preference.domain.entity.MemberPreference
+import com.example.mykku.preference.domain.vo.MoodType
+import com.example.mykku.preference.domain.vo.PreferenceCategory
 import org.springframework.stereotype.Component
 
 @Component
 class MoodPreferenceRepositoryAdapter(
     private val jpaRepository: MemberMoodPreferenceJpaRepository,
-    private val memberJpaRepository: MemberJpaRepository
-) : MoodPreferenceRepository {
+    memberJpaRepository: MemberJpaRepository
+) : PreferenceRepositoryAdapter<MoodType, MemberMoodPreferenceJpaEntity>(
+    PreferenceCategory.MOOD, jpaRepository, memberJpaRepository
+) {
 
-    override fun saveAll(preferences: List<MemberMoodPreference>): List<MemberMoodPreference> {
-        if (preferences.isEmpty()) return emptyList()
+    override fun findEntitiesByMemberId(memberId: Long): List<MemberMoodPreferenceJpaEntity> =
+        jpaRepository.findByMemberId(memberId)
 
-        val memberId = preferences.first().memberId
-        val member = memberJpaRepository.findById(memberId).orElseThrow {
-            IllegalArgumentException("Member not found: $memberId")
-        }
-
-        val entities = preferences.map { preference ->
-            MemberMoodPreferenceJpaEntity.fromDomain(preference, member)
-        }
-
-        return jpaRepository.saveAll(entities).map { it.toDomain() }
-    }
-
-    override fun findByMemberId(memberId: Long): List<MemberMoodPreference> {
-        return jpaRepository.findByMemberId(memberId).map { it.toDomain() }
-    }
-
-    override fun deleteByMemberId(memberId: Long) {
+    override fun deleteEntitiesByMemberId(memberId: Long) {
         jpaRepository.deleteByMemberId(memberId)
     }
+
+    override fun toEntity(
+        preference: MemberPreference<MoodType>,
+        member: MemberJpaEntity
+    ): MemberMoodPreferenceJpaEntity =
+        MemberMoodPreferenceJpaEntity.fromDomain(preference, member)
+
+    override fun toDomain(entity: MemberMoodPreferenceJpaEntity): MemberPreference<MoodType> = entity.toDomain()
 }

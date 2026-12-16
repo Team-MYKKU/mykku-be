@@ -1,9 +1,7 @@
 package com.example.mykku.preference.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
-import com.example.mykku.preference.application.port.output.GenrePreferenceRepository
-import com.example.mykku.preference.application.port.output.GoodsPreferenceRepository
-import com.example.mykku.preference.application.port.output.MoodPreferenceRepository
+import com.example.mykku.preference.application.port.output.PreferenceRepository
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.params.ParameterizedTest
@@ -14,15 +12,9 @@ import org.springframework.beans.factory.annotation.Autowired
 class PreferenceSaveAllOwnerCurrentBehaviorTest : BaseRepositoryTest() {
 
     @Autowired
-    private lateinit var genre: GenrePreferenceRepository
+    private lateinit var repositories: List<PreferenceRepository<*>>
 
-    @Autowired
-    private lateinit var goods: GoodsPreferenceRepository
-
-    @Autowired
-    private lateinit var mood: MoodPreferenceRepository
-
-    private val store by lazy { PreferenceStore(genre, goods, mood) }
+    private val store by lazy { PreferenceStore(repositories) }
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(PreferenceCategoryCase::class)
