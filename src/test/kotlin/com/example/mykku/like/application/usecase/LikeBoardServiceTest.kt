@@ -4,10 +4,13 @@ import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.board.exception.BoardErrorCode
 import com.example.mykku.board.exception.BoardException
+import com.example.mykku.like.application.dto.GetLikedBoardsQuery
 import com.example.mykku.like.application.dto.LikeBoardCommand
+import com.example.mykku.like.application.dto.LikeBoardInfoResult
 import com.example.mykku.like.application.dto.LikeBoardResult
 import com.example.mykku.like.application.dto.UnlikeBoardCommand
 import com.example.mykku.like.application.port.output.LikeBoardPort
+import com.example.mykku.like.application.port.output.LikedBoard
 import com.example.mykku.like.domain.entity.LikeBoardEntity
 import com.example.mykku.like.exception.LikeErrorCode
 import com.example.mykku.like.exception.LikeException
@@ -27,6 +30,9 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
+import org.springframework.data.domain.PageImpl
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
 import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
@@ -106,6 +112,20 @@ class LikeBoardServiceTest {
 
         verify(likeBoardPort).deleteByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)
         verifyNoMoreInteractions(likeBoardPort)
+        verifyNoInteractions(boardRepository)
+    }
+
+    @Test
+    @DisplayName("즐겨찾기 목록 - 컨트롤러가 만든 Pageable을 그대로 넘기고 행을 id·title·logo 결과로 바꾼다")
+    fun `getLikedBoards - Query의 Pageable을 포트에 그대로 넘긴다`() {
+        val pageable = PageRequest.of(2, 5, Sort.by(Sort.Direction.DESC, "createdAt"))
+        whenever(likeBoardPort.findAllByMemberIdWithBoardInfo(MEMBER_ID, pageable))
+            .thenReturn(PageImpl(listOf(LikedBoard(LIKE_ID, "게시판", "logo.png")), pageable, 11))
+
+        val page = likeBoardService.getLikedBoards(GetLikedBoardsQuery(MEMBER_ID, pageable))
+
+        assertThat(page.content).containsExactly(LikeBoardInfoResult(LIKE_ID, "게시판", "logo.png"))
+        assertThat(page.pageable to page.totalElements).isEqualTo(pageable to 11L)
         verifyNoInteractions(boardRepository)
     }
 

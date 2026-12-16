@@ -14,8 +14,6 @@ import com.example.mykku.like.application.port.output.LikeBoardPort
 import com.example.mykku.like.domain.entity.LikeBoardEntity
 import com.example.mykku.like.exception.LikeException
 import org.springframework.data.domain.Page
-import org.springframework.data.domain.PageRequest
-import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -51,12 +49,7 @@ class LikeBoardService(
 
     @Transactional(readOnly = true)
     override fun getLikedBoards(query: GetLikedBoardsQuery): Page<LikeBoardInfoResult> {
-        val pageable = PageRequest.of(
-            query.page,
-            query.size,
-            Sort.by(Sort.Direction.DESC, "createdAt")
-        )
-        return likeBoardPort.findAllByMemberIdWithBoardInfo(query.memberId, pageable)
+        return likeBoardPort.findAllByMemberIdWithBoardInfo(query.memberId, query.pageable)
             .map { LikeBoardInfoResult(id = it.id, title = it.title, logo = it.logo) }
     }
 

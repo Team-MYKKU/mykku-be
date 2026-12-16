@@ -48,11 +48,9 @@ class LikeWebController(
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int
     ): ResponseEntity<ApiResponse<Page<LikeBoardInfoWebResponse>>> {
-        PageableValidator.validateAndCreate(page, size, "createdAt", Sort.Direction.DESC)
         val query = GetLikedBoardsQuery(
             memberId = member.id.value,
-            page = page,
-            size = size
+            pageable = PageableValidator.validateAndCreate(page, size, "createdAt", Sort.Direction.DESC)
         )
         val result = likeBoardUseCase.getLikedBoards(query)
         val response = result.map { LikeBoardInfoWebResponse.from(it) }

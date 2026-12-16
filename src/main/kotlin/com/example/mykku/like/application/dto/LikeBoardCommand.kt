@@ -1,5 +1,7 @@
 package com.example.mykku.like.application.dto
 
+import org.springframework.data.domain.Pageable
+
 data class LikeBoardCommand(
     val memberId: Long,
     val boardId: Long
@@ -12,6 +14,5 @@ data class UnlikeBoardCommand(
 
 data class GetLikedBoardsQuery(
     val memberId: Long,
-    val page: Int,
-    val size: Int
+    val pageable: Pageable
 )
