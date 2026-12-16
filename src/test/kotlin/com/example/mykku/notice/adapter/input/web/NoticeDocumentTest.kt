@@ -124,7 +124,7 @@ class NoticeDocumentTest : BaseDocumentTest() {
         val DETAIL = NoticeDetailResult(
             id = PINNED_ID,
             title = PINNED_TITLE,
-            content = "12월 20일(토) 02:00~04:00 서버 점검이 있습니다.\n점검 중에는 앱을 사용할 수 없습니다.",
+            content = "12월 19일(토) 02:00~04:00 서버 점검이 있습니다.\n점검 중에는 앱을 사용할 수 없습니다.",
             isPinned = true,
             publishedAt = PINNED_PUBLISHED_AT
         )
@@ -156,7 +156,7 @@ class NoticeDocumentTest : BaseDocumentTest() {
             fieldWithPath("data.id").type(JsonFieldType.NUMBER).description("공지 ID"),
             fieldWithPath("data.title").type(JsonFieldType.STRING).description("제목 (평문, 최대 100자)"),
             fieldWithPath("data.content").type(JsonFieldType.STRING)
-                .description("본문 (평문, 최대 10,000자). 줄바꿈은 \\n 문자이며 서버는 가공하지 않음"),
+                .description("본문 (평문, 최대 10,000자). 줄바꿈은 보통 \\n이고 \\r\\n이 올 수도 있음. 서버는 가공하지 않음"),
             fieldWithPath("data.isPinned").type(JsonFieldType.BOOLEAN).description("고정 여부"),
             fieldWithPath("data.publishedAt").type(JsonFieldType.STRING).description(PUBLISHED_AT_DESCRIPTION)
         )

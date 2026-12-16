@@ -41,17 +41,21 @@ class NoticeControllerTest : BaseControllerTest() {
     inner class Visibility {
 
         @Test
-        @DisplayName("목록에는 게시 공지만 나오고, 비공개 초안·비공개로 내린 공지·게시 시각이 미래인 공지는 항목에도 전체 수에도 없다")
+        @DisplayName(
+            "목록에는 게시 공지만 나오고, 비공개 초안·비공개로 내린 공지·게시 시각이 미래인 공지는 항목에도 없고 " +
+                "쪽이 꽉 차 count 쿼리가 따로 돌 때의 전체 수에도 없다"
+        )
         fun `목록은 보이는 공지만`() {
-            val published = save("게시 공지", NoticeStatus.PUBLISHED, PAST)
+            val published = listOf(PAST, PAST.plusDays(2)).map { save("게시 공지", NoticeStatus.PUBLISHED, it) }
             save("비공개 초안", NoticeStatus.DRAFT, null, pinned = true)
             save("내린 공지", NoticeStatus.DRAFT, PAST.plusDays(1), pinned = true)
             insertFuture("미래 공지")
 
-            list().then().statusCode(200)
-                .body("data.content.id", contains(published.toInt()))
-                .body("data.totalElements", equalTo(1))
-                .body("data.totalPages", equalTo(1))
+            list().then().statusCode(200).body("data.content.id", contains(published[1].toInt(), published[0].toInt()))
+            list(mapOf("size" to "1")).then().statusCode(200)
+                .body("data.content.id", contains(published[1].toInt()))
+                .body("data.totalElements", equalTo(2))
+                .body("data.totalPages", equalTo(2))
         }
 
         @Test

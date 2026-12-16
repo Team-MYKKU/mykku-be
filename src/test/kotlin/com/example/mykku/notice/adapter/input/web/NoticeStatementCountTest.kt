@@ -1,0 +1,81 @@
+package com.example.mykku.notice.adapter.input.web
+
+import com.example.mykku.BaseControllerTest
+import com.example.mykku.notice.adapter.output.persistence.entity.NoticeJpaEntity
+import com.example.mykku.notice.adapter.output.persistence.repository.NoticeJpaRepository
+import com.example.mykku.notice.domain.vo.NoticeStatus
+import com.example.mykku.util.HibernateStatisticsDelta
+import com.example.mykku.util.NoticeSeedTime.SEED_TIME
+import io.restassured.RestAssured
+import jakarta.persistence.EntityManagerFactory
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.HttpHeaders
+import java.time.LocalDateTime
+
+@DisplayName("앱 공지 목록·상세의 요청당 SQL 수(N+1 없음, 토큰과 무관)")
+class NoticeStatementCountTest : BaseControllerTest() {
+
+    @Autowired
+    private lateinit var noticeJpaRepository: NoticeJpaRepository
+
+    @Autowired
+    private lateinit var entityManagerFactory: EntityManagerFactory
+
+    @Test
+    @DisplayName(
+        "목록은 덜 찬 첫 쪽 1문장(count 생략)·꽉 찬 쪽 2문장·마지막 쪽 너머 2문장이고, " +
+            "상세는 보이든 안 보이든 1문장이며, 유효 토큰을 보내도 같다"
+    )
+    fun `요청당 SQL 수`() {
+        val id = (1L..3L).map { save(PAST.plusDays(it)) }.first()
+        val token = getBearerToken(createAndSaveMember().id!!)
+
+        val actual = linkedMapOf(
+            "목록 덜 찬 첫 쪽" to statements(LIST_PATH),
+            "목록 꽉 찬 첫 쪽" to statements(LIST_PATH, mapOf("size" to "2")),
+            "목록 마지막 쪽 너머" to statements(LIST_PATH, mapOf("page" to "5", "size" to "2")),
+            "목록 유효 토큰" to statements(LIST_PATH, authorization = token),
+            "상세" to statements("$LIST_PATH/$id"),
+            "상세 유효 토큰" to statements("$LIST_PATH/$id", authorization = token),
+            "상세 안 보임" to statements("$LIST_PATH/999999", status = 404)
+        )
+
+        assertThat(actual).containsExactlyEntriesOf(EXPECTED)
+    }
+
+    private fun statements(
+        path: String,
+        query: Map<String, String> = emptyMap(),
+        authorization: String? = null,
+        status: Int = 200
+    ): Long = HibernateStatisticsDelta(entityManagerFactory).statements {
+        val spec = RestAssured.given().queryParams(query)
+        authorization?.let { spec.header(HttpHeaders.AUTHORIZATION, it) }
+        assertThat(spec.get(path).statusCode).`as`(path).isEqualTo(status)
+    }
+
+    private fun save(publishedAt: LocalDateTime): Long {
+        val entity = NoticeJpaEntity(
+            title = "공지", content = "본문", status = NoticeStatus.PUBLISHED, isPinned = false,
+            publishedAt = publishedAt, createdAt = SEED_TIME, updatedAt = SEED_TIME
+        )
+        return noticeJpaRepository.save(entity).id!!
+    }
+
+    private companion object {
+        const val LIST_PATH = "/api/v1/notices"
+        val PAST: LocalDateTime = LocalDateTime.of(2026, 1, 5, 9, 0)
+        val EXPECTED = linkedMapOf(
+            "목록 덜 찬 첫 쪽" to 1L,
+            "목록 꽉 찬 첫 쪽" to 2L,
+            "목록 마지막 쪽 너머" to 2L,
+            "목록 유효 토큰" to 1L,
+            "상세" to 1L,
+            "상세 유효 토큰" to 1L,
+            "상세 안 보임" to 1L
+        )
+    }
+}
