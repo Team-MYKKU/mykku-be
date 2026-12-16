@@ -9,8 +9,8 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import java.time.LocalDateTime
 
@@ -34,20 +34,21 @@ class RepresentativeRoleReaderTest {
         whenever(roleRepository.findById(RoleId.of(8L))).thenReturn(null)
 
         assertThat(reader.read(null)).isNull()
+        verifyNoInteractions(roleRepository)
         assertThat(reader.read(8L)).isNull()
-        verify(roleRepository, never()).findById(RoleId.of(7L))
     }
 
     @Test
     @DisplayName("여러 칭호는 중복 id를 한 번만 조회해 id별로 묶고, id가 없으면 조회하지 않는다")
     fun `readAll - 중복 없이 한 번에 읽는다`() {
+        assertThat(reader.readAll(emptyList())).isEmpty()
+        verifyNoInteractions(roleRepository)
         whenever(roleRepository.findByIds(listOf(RoleId.of(1L), RoleId.of(2L))))
             .thenReturn(listOf(role(1L, "설명1"), role(2L, null)))
 
         assertThat(reader.readAll(listOf(1L, 2L, 1L))).containsExactlyEntriesOf(
             mapOf(1L to RoleResult(1L, "칭호1", "설명1"), 2L to RoleResult(2L, "칭호2", null))
         )
-        assertThat(reader.readAll(emptyList())).isEmpty()
         verify(roleRepository).findByIds(any())
     }
 
