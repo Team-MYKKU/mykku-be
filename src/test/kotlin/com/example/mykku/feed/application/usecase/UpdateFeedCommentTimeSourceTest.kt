@@ -6,7 +6,6 @@ import com.example.mykku.feed.application.dto.UpdateFeedCommentCommand
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
 import com.example.mykku.feed.domain.entity.FeedComment
 import com.example.mykku.feed.domain.vo.FeedCommentId
-import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.SocialProvider
 import org.assertj.core.api.Assertions.assertThat
@@ -38,12 +37,12 @@ class UpdateFeedCommentTimeSourceTest {
 
     @Test
     @DisplayName(
-        "현재 동작: 응답은 save가 돌려준 값(감사 시각)이 아니라 도메인 수정 사본(updatedAt = now())으로 만든다"
+        "현재 동작: 응답은 update가 돌려준 값(감사 시각)이 아니라 도메인 수정 사본(updatedAt = now())으로 만든다"
     )
     fun `execute - readOne에는 save 결과가 아닌 도메인 수정 사본을 넘긴다`() {
         whenever(feedCommentRepository.findByIdOrThrow(FeedCommentId.of(COMMENT_ID)))
             .thenReturn(comment(STORED_UPDATED_AT))
-        whenever(feedCommentRepository.save(any(), FeedId(eq(FEED_ID)), eq(MEMBER_PK)))
+        whenever(feedCommentRepository.update(any()))
             .thenReturn(comment(AUDITED_UPDATED_AT))
         whenever(feedCommentResultReader.readOne(any(), eq(MEMBER_PK))).thenReturn(RESULT)
 

@@ -12,6 +12,7 @@ import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
 import org.slf4j.LoggerFactory
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Repository
 
 @Repository
@@ -23,16 +24,25 @@ class FeedCommentRepositoryAdapter(
 
     private val log = LoggerFactory.getLogger(FeedCommentRepositoryAdapter::class.java)
 
-    override fun save(feedComment: FeedComment, feedId: FeedId, memberId: Long): FeedComment {
-        val feed = feedJpaRepository.findById(feedId.value)
-            .orElseThrow { IllegalArgumentException("Feed not found: ${feedId.value}") }
-        val member = memberJpaRepository.findById(memberId)
-            .orElseThrow { IllegalArgumentException("Member not found: $memberId") }
-        val parentComment = feedComment.parentCommentId?.let {
-            feedCommentJpaRepository.findById(it.value).orElse(null)
-        }
-        if (feedComment.id == null) warnIfParentInOtherFeed(feedId, parentComment, memberId)
-        val jpaEntity = FeedCommentJpaEntity.fromDomain(feedComment, feed, member, parentComment)
+    override fun save(feedComment: FeedComment): FeedComment {
+        check(feedComment.id == null) { "이미 저장된 피드 댓글은 update로 수정합니다: ${feedComment.id?.value}" }
+        val memberId = checkNotNull(feedComment.memberId) { "작성자 없는 피드 댓글은 새로 저장할 수 없습니다" }
+        val parentComment = feedComment.parentCommentId?.let { feedCommentJpaRepository.findByIdOrNull(it.value) }
+        warnIfParentInOtherFeed(feedComment.feedId, parentComment, memberId)
+        val jpaEntity = FeedCommentJpaEntity.fromDomain(
+            feedComment = feedComment,
+            feed = feedJpaRepository.getReferenceById(feedComment.feedId.value),
+            member = memberJpaRepository.getReferenceById(memberId),
+            parentComment = parentComment
+        )
+        return feedCommentJpaRepository.save(jpaEntity).toDomain()
+    }
+
+    override fun update(feedComment: FeedComment): FeedComment {
+        val id = requirePersistedId(feedComment.id?.value, "FeedComment")
+        val jpaEntity = feedCommentJpaRepository.findByIdOrNull(id)
+            ?: throw IllegalStateException("수정할 피드 댓글 행이 없습니다: $id")
+        jpaEntity.updateContent(feedComment.content)
         return feedCommentJpaRepository.save(jpaEntity).toDomain()
     }
 

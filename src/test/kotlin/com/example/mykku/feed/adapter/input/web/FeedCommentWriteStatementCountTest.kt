@@ -22,7 +22,7 @@ import org.springframework.core.env.Environment
 import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDateTime
 
-@DisplayName("피드 댓글 작성·수정의 SQL 수와 수정 뒤 DB 행 현재 동작 (P34-③ MAINT-38 기준)")
+@DisplayName("피드 댓글 작성·수정의 SQL 수와 수정 뒤 DB 행 (P34-③ MAINT-38)")
 class FeedCommentWriteStatementCountTest : BaseControllerTest() {
 
     @Autowired
@@ -117,14 +117,14 @@ class FeedCommentWriteStatementCountTest : BaseControllerTest() {
         val EXPECTED_OSIV_ON = linkedMapOf(
             "최상위 작성" to 13L,
             "답글 작성" to 13L,
-            "다른 내용 수정" to 10L,
-            "같은 내용 수정" to 10L
+            "다른 내용 수정" to 8L,
+            "같은 내용 수정" to 7L
         )
         val EXPECTED_OSIV_OFF = linkedMapOf(
-            "최상위 작성" to 14L,
-            "답글 작성" to 14L,
-            "다른 내용 수정" to 11L,
-            "같은 내용 수정" to 11L
+            "최상위 작성" to 13L,
+            "답글 작성" to 13L,
+            "다른 내용 수정" to 8L,
+            "같은 내용 수정" to 7L
         )
     }
 }

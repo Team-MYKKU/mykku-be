@@ -17,7 +17,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 
-@DisplayName("피드 댓글 저장의 SQL 수 - 부모 댓글은 id로 한 번만 읽고 부모의 피드는 읽지 않는다 (BUG-03 현재 동작)")
+@DisplayName("피드 댓글 저장의 SQL 수 - 피드·회원은 참조로 잇고, 부모 댓글은 id로 한 번만 읽으며 부모의 피드는 읽지 않는다 (BUG-03·MAINT-38)")
 class FeedCommentSaveStatementTest : BaseRepositoryTest() {
 
     @Autowired
@@ -45,41 +45,41 @@ class FeedCommentSaveStatementTest : BaseRepositoryTest() {
     }
 
     @Test
-    @DisplayName("현재 동작 - 다른 피드의 댓글을 부모로 준 답글 저장은 SQL 4번(경로 피드·회원·부모 댓글 조회, INSERT)이고 부모의 피드 프록시는 초기화되지 않는다")
-    fun `다른 피드 댓글을 부모로 준 답글 저장은 SQL 4번이고 부모의 피드를 읽지 않는다`() {
+    @DisplayName("다른 피드의 댓글을 부모로 준 답글 저장은 SQL 2번(부모 댓글 조회, INSERT)이고 부모의 피드 프록시는 초기화되지 않는다")
+    fun `다른 피드 댓글을 부모로 준 답글 저장은 SQL 2번이고 부모의 피드를 읽지 않는다`() {
         val parentId = saveComment(otherFeed)
         flushAndClear()
 
         val statements = countStatements { saveReply(parentId) }
 
-        assertThat(statements).isEqualTo(4)
+        assertThat(statements).isEqualTo(2)
         val parent = feedCommentJpaRepository.findById(parentId).orElseThrow()
         assertThat(Hibernate.isInitialized(parent.feed)).isFalse()
     }
 
     @Test
-    @DisplayName("현재 동작 - 같은 피드의 댓글을 부모로 준 답글 저장은 SQL 4번(경로 피드·회원·부모 댓글 조회, INSERT)이다")
-    fun `같은 피드 댓글을 부모로 준 답글 저장은 SQL 4번이다`() {
+    @DisplayName("같은 피드의 댓글을 부모로 준 답글 저장은 SQL 2번(부모 댓글 조회, INSERT)이다")
+    fun `같은 피드 댓글을 부모로 준 답글 저장은 SQL 2번이다`() {
         val parentId = saveComment(pathFeed)
         flushAndClear()
 
-        assertThat(countStatements { saveReply(parentId) }).isEqualTo(4)
+        assertThat(countStatements { saveReply(parentId) }).isEqualTo(2)
     }
 
     @Test
-    @DisplayName("현재 동작 - 없는 댓글 id를 부모로 준 저장은 SQL 4번(경로 피드·회원·부모 댓글 조회, INSERT)이다")
-    fun `없는 댓글 id를 부모로 준 저장은 SQL 4번이다`() {
+    @DisplayName("없는 댓글 id를 부모로 준 저장은 SQL 2번(부모 댓글 조회, INSERT)이다")
+    fun `없는 댓글 id를 부모로 준 저장은 SQL 2번이다`() {
         flushAndClear()
 
-        assertThat(countStatements { saveReply(MISSING_COMMENT_ID) }).isEqualTo(4)
+        assertThat(countStatements { saveReply(MISSING_COMMENT_ID) }).isEqualTo(2)
     }
 
     @Test
-    @DisplayName("현재 동작 - 부모 없는 댓글 저장은 SQL 3번(경로 피드·회원 조회, INSERT)이다")
-    fun `부모 없는 댓글 저장은 SQL 3번이다`() {
+    @DisplayName("부모 없는 댓글 저장은 SQL 1번(INSERT)이다")
+    fun `부모 없는 댓글 저장은 SQL 1번이다`() {
         flushAndClear()
 
-        assertThat(countStatements { saveReply(null) }).isEqualTo(3)
+        assertThat(countStatements { saveReply(null) }).isEqualTo(1)
     }
 
     private fun saveComment(feed: FeedJpaEntity): Long =
@@ -93,7 +93,7 @@ class FeedCommentSaveStatementTest : BaseRepositoryTest() {
             memberId = member.id,
             parentCommentId = parentId?.let { FeedCommentId.of(it) }
         )
-        feedCommentRepository.save(reply, feedId, member.id)
+        feedCommentRepository.save(reply)
     }
 
     private fun countStatements(action: () -> Unit): Long =
