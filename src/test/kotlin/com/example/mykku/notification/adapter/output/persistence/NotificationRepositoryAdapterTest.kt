@@ -13,12 +13,17 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
+import org.springframework.jdbc.core.JdbcTemplate
+import java.time.LocalDateTime
 
 @DisplayName("NotificationRepositoryAdapter 통합 테스트")
 class NotificationRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
     private lateinit var notificationRepository: NotificationRepository
+
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
 
     private var receiverId: Long = 0
     private var senderId: Long = 0
@@ -339,6 +344,118 @@ class NotificationRepositoryAdapterTest : BaseRepositoryTest() {
         }
     }
 
+    @Nested
+    @DisplayName("existsSameNotification 메서드 - 다시 누른 좋아요 중복 확인 (명세 D4)")
+    inner class ExistsSameNotification {
+
+        @Test
+        @DisplayName("받는 회원·보낸 회원·타입·관련 리소스 id가 모두 같은 알림이 있으면 true다")
+        fun `같은 키의 알림이 있으면 true`() {
+            saveFeedNotification(NotificationType.FEED_LIKE, senderId, FEED_ID)
+
+            assertThat(existsSame(receiverId, senderId, NotificationType.FEED_LIKE, FEED_ID)).isTrue()
+        }
+
+        @Test
+        @DisplayName("받는 회원·보낸 회원·타입·관련 리소스 id 가운데 하나만 달라도 false다")
+        fun `키 가운데 하나만 달라도 false`() {
+            saveFeedNotification(NotificationType.FEED_LIKE, senderId, FEED_ID)
+            val other = saveOtherReceiver()
+
+            assertThat(existsSame(other, senderId, NotificationType.FEED_LIKE, FEED_ID)).isFalse()
+            assertThat(existsSame(receiverId, other, NotificationType.FEED_LIKE, FEED_ID)).isFalse()
+            assertThat(existsSame(receiverId, senderId, NotificationType.FEED_COMMENT, FEED_ID)).isFalse()
+            assertThat(existsSame(receiverId, senderId, NotificationType.FEED_LIKE, OTHER_FEED_ID)).isFalse()
+        }
+
+        @Test
+        @DisplayName("보낸 회원이 탈퇴해 sender_id가 NULL인 알림은 어느 보낸 회원과도 같지 않다")
+        fun `sender_id가 NULL인 알림은 false`() {
+            saveFeedNotification(NotificationType.FEED_LIKE, null, FEED_ID)
+
+            assertThat(existsSame(receiverId, senderId, NotificationType.FEED_LIKE, FEED_ID)).isFalse()
+        }
+
+        private fun existsSame(receiver: Long, sender: Long, type: NotificationType, feedId: Long): Boolean =
+            notificationRepository.existsSameNotification(receiver, sender, type, feedId)
+    }
+
+    @Nested
+    @DisplayName("existsRecentForPush 메서드 - 푸시 쿨다운 확인 (명세 D15)")
+    inner class ExistsRecentForPush {
+
+        @Test
+        @DisplayName("기준 시각 이후 같은 보낸 회원의 알림이 있으면 타입·리소스가 달라도 true다")
+        fun `기준 시각 이후 같은 보낸 회원이면 true`() {
+            moveCreatedAt(saveFeedNotification(NotificationType.FEED_COMMENT, senderId, OTHER_FEED_ID), SINCE)
+
+            assertThat(recent(senderId, NotificationType.FEED_LIKE, FEED_ID)).isTrue()
+        }
+
+        @Test
+        @DisplayName("기준 시각 이후 같은 타입·같은 리소스 알림이 있으면 보낸 회원이 달라도 true다")
+        fun `기준 시각 이후 같은 타입과 리소스면 true`() {
+            moveCreatedAt(saveFeedNotification(NotificationType.FEED_LIKE, saveOtherSender(), FEED_ID), SINCE)
+
+            assertThat(recent(senderId, NotificationType.FEED_LIKE, FEED_ID)).isTrue()
+        }
+
+        @Test
+        @DisplayName("기준 시각보다 앞선 알림만 있으면 false다")
+        fun `기준 시각 이전 알림은 false`() {
+            val notificationId = saveFeedNotification(NotificationType.FEED_LIKE, senderId, FEED_ID)
+            moveCreatedAt(notificationId, SINCE.minusSeconds(1))
+
+            assertThat(recent(senderId, NotificationType.FEED_LIKE, FEED_ID)).isFalse()
+        }
+
+        @Test
+        @DisplayName("다른 받는 회원의 알림이면 false다")
+        fun `다른 받는 회원의 알림은 false`() {
+            val other = saveOtherReceiver()
+            moveCreatedAt(saveFeedNotification(NotificationType.FEED_LIKE, senderId, FEED_ID, other), SINCE)
+
+            assertThat(recent(senderId, NotificationType.FEED_LIKE, FEED_ID)).isFalse()
+        }
+
+        @Test
+        @DisplayName("다른 보낸 회원의 다른 타입이나 다른 리소스 알림이면 false다")
+        fun `다른 보낸 회원이고 타입이나 리소스가 다르면 false`() {
+            val otherSender = saveOtherSender()
+            moveCreatedAt(saveFeedNotification(NotificationType.FEED_COMMENT, otherSender, FEED_ID), SINCE)
+            moveCreatedAt(saveFeedNotification(NotificationType.FEED_LIKE, otherSender, OTHER_FEED_ID), SINCE)
+
+            assertThat(recent(senderId, NotificationType.FEED_LIKE, FEED_ID)).isFalse()
+        }
+
+        private fun recent(sender: Long, type: NotificationType, feedId: Long): Boolean =
+            notificationRepository.existsRecentForPush(receiverId, sender, type, feedId, SINCE)
+    }
+
+    private fun saveFeedNotification(
+        type: NotificationType,
+        sender: Long?,
+        feedId: Long,
+        receiver: Long = receiverId
+    ): Long {
+        val notification = Notification.create(
+            type = type, senderId = sender, receiverId = receiver, content = "알림", relatedResourceId = feedId,
+            relatedResourceType = "FEED"
+        )
+        return notificationRepository.save(notification).requireId().value
+    }
+
+    private fun moveCreatedAt(notificationId: Long, createdAt: LocalDateTime) {
+        jdbcTemplate.update("UPDATE notification SET created_at = ? WHERE id = ?", createdAt, notificationId)
+    }
+
+    private fun saveOtherSender(): Long = createAndSaveMember(
+        memberId = "othersender",
+        nickname = "다른발신자",
+        email = "othersender@example.com",
+        socialId = "othersender123"
+    ).id
+
     private fun createNotification(receiver: Long = receiverId): Notification {
         return Notification.create(
             type = NotificationType.FEED_LIKE,
@@ -354,4 +471,10 @@ class NotificationRepositoryAdapterTest : BaseRepositoryTest() {
         email = "other@example.com",
         socialId = "other123"
     ).id
+
+    private companion object {
+        const val FEED_ID = 100L
+        const val OTHER_FEED_ID = 200L
+        val SINCE: LocalDateTime = LocalDateTime.of(2026, 12, 16, 21, 20, 0)
+    }
 }

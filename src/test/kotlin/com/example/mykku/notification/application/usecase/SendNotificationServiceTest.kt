@@ -19,17 +19,19 @@ import com.example.mykku.notification.domain.vo.NotificationId
 import com.example.mykku.notification.domain.vo.NotificationSettingId
 import com.example.mykku.notification.domain.vo.NotificationType
 import com.example.mykku.util.LogCapture
+import com.example.mykku.util.MutableClock
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doThrow
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -38,6 +40,7 @@ import org.mockito.kotlin.whenever
 import org.springframework.core.task.TaskRejectedException
 import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
+import java.time.Clock
 import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
@@ -56,8 +59,13 @@ class SendNotificationServiceTest {
     @Mock
     private lateinit var memberRepository: MemberRepository
 
-    @InjectMocks
-    private lateinit var sendNotificationService: SendNotificationService
+    private val clock: Clock = MutableClock.fixedAt(NOW)
+
+    private val sendNotificationService: SendNotificationService by lazy {
+        SendNotificationService(
+            notificationRepository, notificationSettingRepository, pushNotificationPort, memberRepository, clock
+        )
+    }
 
     @Test
     @DisplayName("알림 생성 - 수신자가 그 타입 알림을 꺼 두면 null을 돌려주고 저장·푸시 발송·발신자 조회를 하지 않는다")
@@ -116,16 +124,101 @@ class SendNotificationServiceTest {
     }
 
     @Test
-    @DisplayName("알림 생성 - 발신자 회원을 찾지 못해도 알림을 저장·발송하고 발신자 닉네임·프로필을 null로 돌려준다")
-    fun `createAndSendNotification - 발신자 회원이 없으면 senderId는 그대로이고 senderNickname과 senderProfileImage가 null이다`() {
-        val command = command(NotificationType.FEED_LIKE)
-        stubSettingAndSave(command.type, setting = null)
+    @DisplayName("알림 생성 - 보낸 회원이 처리 전에 탈퇴해 없으면 알림을 저장·발송하지 않고 null을 돌려준다 (명세 D10)")
+    fun `createAndSendNotification - 발신자 회원이 없으면 null이고 중복·쿨다운 조회와 save·send를 하지 않는다`() {
+        val command = command(NotificationType.FEED_LIKE).copy(dedupe = true)
+        whenever(notificationSettingRepository.findByMemberIdAndNotificationType(RECEIVER_ID, command.type))
+            .thenReturn(null)
         whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(null)
 
         val result = sendNotificationService.createAndSendNotification(command)
 
+        assertThat(result).isNull()
+        verifyNoInteractions(notificationRepository, pushNotificationPort)
+    }
+
+    @Test
+    @DisplayName("중복 확인 - 다시 누른 좋아요처럼 같은 받는 회원·보낸 회원·타입·피드 알림이 남아 있으면 저장·발송하지 않는다 (명세 D4)")
+    fun `createAndSendNotification - dedupe이고 같은 알림이 있으면 null이고 save와 send를 부르지 않는다`() {
+        val command = command(NotificationType.FEED_LIKE).copy(dedupe = true)
+        stubSettingAndSender(command.type)
+        whenever(notificationRepository.existsSameNotification(RECEIVER_ID, SENDER_ID, command.type, FEED_ID))
+            .thenReturn(true)
+
+        val result = sendNotificationService.createAndSendNotification(command)
+
+        assertThat(result).isNull()
+        verify(notificationRepository, never()).save(any())
+        verifyNoInteractions(pushNotificationPort)
+    }
+
+    @Test
+    @DisplayName("중복 확인 - 같은 알림이 없으면 저장하고 푸시한다")
+    fun `createAndSendNotification - dedupe이고 같은 알림이 없으면 save한 뒤 send를 부른다`() {
+        val command = command(NotificationType.FEED_LIKE).copy(dedupe = true)
+        stubSettingAndSave(command.type, setting = null)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+
+        val result = sendNotificationService.createAndSendNotification(command)
+
         val saved = verifySavedThenSent(command)
-        assertThat(result).isEqualTo(expectedResult(command, saved.createdAt, null, null))
+        verify(notificationRepository).existsSameNotification(RECEIVER_ID, SENDER_ID, command.type, FEED_ID)
+        assertThat(result).isEqualTo(expectedResult(command, saved.createdAt, SENDER_NICKNAME, SENDER_PROFILE_IMAGE))
+    }
+
+    @Test
+    @DisplayName("중복 확인 - 중복 확인을 요청하지 않은 명령(댓글)은 같은 알림을 조회하지 않고 저장한다")
+    fun `createAndSendNotification - dedupe가 아니면 existsSameNotification을 부르지 않는다`() {
+        val command = command(NotificationType.FEED_COMMENT)
+        stubSettingAndSave(command.type, setting = null)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+
+        sendNotificationService.createAndSendNotification(command)
+
+        verifySavedThenSent(command)
+        verify(notificationRepository, never()).existsSameNotification(any(), any(), any(), any())
+    }
+
+    @Test
+    @DisplayName("설정 끔 - 수신자가 그 타입을 끄면 중복·쿨다운 조회도 하지 않는다")
+    fun `createAndSendNotification - 설정이 꺼져 있으면 notificationRepository를 전혀 부르지 않는다`() {
+        val command = command(NotificationType.FEED_LIKE).copy(dedupe = true)
+        whenever(notificationSettingRepository.findByMemberIdAndNotificationType(RECEIVER_ID, command.type))
+            .thenReturn(setting(command.type, isEnabled = false))
+
+        assertThat(sendNotificationService.createAndSendNotification(command)).isNull()
+
+        verifyNoInteractions(notificationRepository, pushNotificationPort, memberRepository)
+    }
+
+    @Test
+    @DisplayName("푸시 쿨다운 - 최근 10분 안에 같은 보낸 회원이나 같은 피드·타입 알림을 받았으면 저장만 하고 푸시는 맡기지 않는다 (명세 D15)")
+    fun `createAndSendNotification - 쿨다운 안이면 save하고 send를 부르지 않으며 결과를 돌려준다`() {
+        val command = command(NotificationType.FEED_COMMENT)
+        stubSettingAndSave(command.type, setting = null)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+        whenever(notificationRepository.existsRecentForPush(any(), anyOrNull(), any(), anyOrNull(), any()))
+            .thenReturn(true)
+
+        val result = sendNotificationService.createAndSendNotification(command)
+
+        verify(notificationRepository).save(any())
+        verifyNoInteractions(pushNotificationPort)
+        assertThat(result?.id).isEqualTo(NOTIFICATION_ID)
+    }
+
+    @Test
+    @DisplayName("푸시 쿨다운 - 받는 회원·보낸 회원·타입·피드와 주입된 시계의 지금에서 10분 전을 기준으로 조회한다")
+    fun `createAndSendNotification - existsRecentForPush에 명령 값과 시계 기준 10분 전을 넘긴다`() {
+        val command = command(NotificationType.FEED_LIKE)
+        stubSettingAndSave(command.type, setting = null)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+
+        sendNotificationService.createAndSendNotification(command)
+
+        verify(notificationRepository).existsRecentForPush(
+            eq(RECEIVER_ID), eq(SENDER_ID), eq(command.type), eq(FEED_ID), eq(NOW.minusMinutes(10))
+        )
     }
 
     @Test
@@ -197,6 +290,11 @@ class SendNotificationServiceTest {
         } finally {
             TransactionSynchronizationManager.clearSynchronization()
         }
+    }
+
+    private fun stubSettingAndSender(type: NotificationType) {
+        whenever(notificationSettingRepository.findByMemberIdAndNotificationType(RECEIVER_ID, type)).thenReturn(null)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
     }
 
     private fun stubSettingAndSave(type: NotificationType, setting: NotificationSetting?) {
@@ -291,5 +389,6 @@ class SendNotificationServiceTest {
         const val SENDER_NICKNAME = "보낸덕후"
         const val SENDER_PROFILE_IMAGE = "https://example.com/profile/sender.png"
         val FIXED_TIME: LocalDateTime = LocalDateTime.of(2026, 1, 15, 12, 0)
+        val NOW: LocalDateTime = LocalDateTime.of(2026, 12, 16, 21, 30, 15)
     }
 }

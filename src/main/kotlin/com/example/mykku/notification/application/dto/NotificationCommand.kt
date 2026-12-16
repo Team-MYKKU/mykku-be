@@ -8,7 +8,8 @@ data class CreateNotificationCommand(
     val receiverId: Long,
     val content: String,
     val relatedResourceId: Long? = null,
-    val relatedResourceType: String? = null
+    val relatedResourceType: String? = null,
+    val dedupe: Boolean = false
 )
 
 data class MarkAsReadCommand(

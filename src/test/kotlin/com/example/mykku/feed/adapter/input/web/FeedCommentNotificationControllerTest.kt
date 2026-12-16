@@ -17,14 +17,17 @@ import com.example.mykku.notification.support.CapturedNotificationLogs
 import com.example.mykku.notification.support.CommunityApi
 import com.example.mykku.notification.support.CommunityNotificationControllerTestSupport
 import com.example.mykku.notification.support.CommunityNotificationLogs
+import com.example.mykku.util.HibernateStatisticsDelta
 import com.example.mykku.util.LogCapture
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import io.restassured.response.Response
+import jakarta.persistence.EntityManagerFactory
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.core.env.Environment
 import org.springframework.transaction.support.TransactionTemplate
 import java.nio.charset.StandardCharsets.UTF_8
 import java.time.LocalDate
@@ -43,6 +46,12 @@ class FeedCommentNotificationControllerTest : CommunityNotificationControllerTes
 
     @Autowired
     private lateinit var dailyMessageJpaRepository: DailyMessageJpaRepository
+
+    @Autowired
+    private lateinit var entityManagerFactory: EntityManagerFactory
+
+    @Autowired
+    private lateinit var environment: Environment
 
     @Test
     fun `다른 회원이 댓글을 달면 작성자가 댓글을 붙인 FEED_COMMENT 알림 한 건을 받고 로그에 댓글·닉네임이 없다`() {
@@ -128,6 +137,17 @@ class FeedCommentNotificationControllerTest : CommunityNotificationControllerTes
         block(blocker = other, blocked = author)
 
         assertNothingCreated(CommunityNotificationLogs.during { commentOk(actor, feed, REPLY, parent.id) })
+    }
+
+    @Test
+    fun `같은 회원이 댓글 두 개를 달면 알림은 둘이고 푸시는 쿨다운으로 한 번이다`() {
+        val logs = CommunityNotificationLogs.during {
+            commentOk(actor, feed, COMMENT)
+            commentOk(actor, feed, REPLY)
+        }
+
+        assertThat(notificationRows()).containsExactly(commentRow(actor, feed, COMMENT), commentRow(actor, feed, REPLY))
+        assertThat(logs.pushedReceiverIds).containsExactly(author.id)
     }
 
     @Test
@@ -243,6 +263,18 @@ class FeedCommentNotificationControllerTest : CommunityNotificationControllerTes
     }
 
     @Test
+    fun `켠 상태 댓글·답글 작성의 SQL 수 - 끈 상태 수에 리스너의 차단·설정·보낸 회원·쿨다운 확인과 저장만 더해진다`() {
+        val parent = saveComment(feed, other)
+
+        val commentStatements = countStatements { commentOk(actor, feed, COMMENT) }
+        val replyStatements = countStatements { commentOk(actor, feed, REPLY, parent.id) }
+
+        assertThat(commentStatements).isEqualTo(OFF_COMMENT_STATEMENTS + LISTENER_STATEMENTS + osivOffExtra())
+        assertThat(replyStatements).isEqualTo(OFF_REPLY_STATEMENTS + LISTENER_STATEMENTS + osivOffExtra())
+        assertThat(notificationCount()).isEqualTo(2)
+    }
+
+    @Test
     fun `끈 상태에서는 다른 회원이 댓글을 달아도 알림과 푸시가 없다`() {
         communityNotificationProperties.enabled = false
 
@@ -324,6 +356,12 @@ class FeedCommentNotificationControllerTest : CommunityNotificationControllerTes
             """"likeCount":0,"isLiked":false,"replies":[],"replyCount":0,""" +
             """"createdAt":"$MASKED_TIME","updatedAt":"$MASKED_TIME"}}"""
 
+    private fun countStatements(action: () -> Unit): Long =
+        HibernateStatisticsDelta(entityManagerFactory).statements(action)
+
+    private fun osivOffExtra(): Long =
+        if (environment.getProperty("spring.jpa.open-in-view", Boolean::class.java, true)) 0L else 1L
+
     private fun feedCommentCount(): Int =
         jdbcTemplate.queryForObject("SELECT COUNT(*) FROM feed_comment", Int::class.java)!!
 
@@ -335,6 +373,9 @@ class FeedCommentNotificationControllerTest : CommunityNotificationControllerTes
         const val MAX_CONTENT_LENGTH = 500
         const val RELATED_RESOURCE_TYPE = "FEED"
         const val MASKED_TIME = "<TIME>"
+        const val OFF_COMMENT_STATEMENTS = 13L
+        const val OFF_REPLY_STATEMENTS = 13L
+        const val LISTENER_STATEMENTS = 7L
         val TIMESTAMP = Regex(
             "\"(createdAt|updatedAt)\":\"\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?\""
         )

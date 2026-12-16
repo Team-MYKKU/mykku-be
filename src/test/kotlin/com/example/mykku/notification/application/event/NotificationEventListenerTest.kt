@@ -17,6 +17,7 @@ import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
@@ -54,7 +55,8 @@ class NotificationEventListenerTest {
                 receiverId = AUTHOR_ID,
                 content = "좋아요덕후님이 회원님의 피드를 좋아합니다.",
                 relatedResourceId = FEED_ID,
-                relatedResourceType = "FEED"
+                relatedResourceType = "FEED",
+                dedupe = true
             )
         )
     }
@@ -97,6 +99,19 @@ class NotificationEventListenerTest {
             .firstValue
         assertThat(command.content).isEqualTo(prefix + "가".repeat(MAX_CONTENT_LENGTH - prefix.length - 3) + "...")
         assertThat(command.content).hasSize(MAX_CONTENT_LENGTH)
+    }
+
+    @Test
+    @DisplayName("중복 확인 - 다시 누른 좋아요는 같은 알림이 남아 있으면 만들지 않도록 좋아요 명령만 중복 확인을 요청한다")
+    fun `좋아요 명령은 dedupe가 true이고 댓글 명령은 dedupe가 false다`() {
+        notificationEventListener.handleFeedLikedEvent(likedEvent(ACTOR_ID))
+        notificationEventListener.handleFeedCommentedEvent(commentedEvent(ACTOR_ID, "댓글"))
+
+        val commands = argumentCaptor<CreateNotificationCommand>()
+            .apply { verify(sendNotificationUseCase, times(2)).createAndSendNotification(capture()) }
+            .allValues
+        assertThat(commands.map { it.type to it.dedupe })
+            .containsExactly(NotificationType.FEED_LIKE to true, NotificationType.FEED_COMMENT to false)
     }
 
     @Test

@@ -64,7 +64,8 @@ class NotificationEventListener(
             receiverId = receiverId,
             content = "${event.likerNickname}님이 회원님의 피드를 좋아합니다.",
             relatedResourceId = event.feedId,
-            relatedResourceType = RELATED_RESOURCE_TYPE
+            relatedResourceType = RELATED_RESOURCE_TYPE,
+            dedupe = true
         )
 
     private fun commentCommand(event: FeedCommentedEvent, receiverId: Long): CreateNotificationCommand =
