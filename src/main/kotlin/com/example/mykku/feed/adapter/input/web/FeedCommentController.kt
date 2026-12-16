@@ -36,36 +36,6 @@ class FeedCommentController(
     private val deleteFeedCommentUseCase: DeleteFeedCommentUseCase,
     private val getFeedCommentsUseCase: GetFeedCommentsUseCase
 ) {
-    @GetMapping("/{feedId}/comments")
-    fun getComments(
-        @PathVariable feedId: Long,
-        @RequestParam(defaultValue = "0") page: Int,
-        @RequestParam(defaultValue = "20") size: Int,
-        @CurrentMember(required = false) member: Member?
-    ): ResponseEntity<ApiResponse<CommentPageResponse>> {
-        val pageable = PageableValidator.validateAndCreate(
-            page,
-            size,
-            "createdAt",
-            Sort.Direction.DESC
-        )
-
-        val query = GetFeedCommentsQuery(
-            feedId = feedId,
-            memberId = member?.id?.value,
-            pageable = pageable
-        )
-
-        val result = getFeedCommentsUseCase.execute(query)
-
-        return ResponseEntity.ok(
-            ApiResponse(
-                message = "댓글 목록을 성공적으로 조회했습니다.",
-                data = CommentPageResponse.from(result)
-            )
-        )
-    }
-
     @PostMapping("/{feedId}/comments")
     fun createComment(
         @PathVariable feedId: Long,
@@ -124,6 +94,36 @@ class FeedCommentController(
             ApiResponse(
                 message = "댓글이 성공적으로 삭제되었습니다.",
                 data = Unit
+            )
+        )
+    }
+
+    @GetMapping("/{feedId}/comments")
+    fun getComments(
+        @PathVariable feedId: Long,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int,
+        @CurrentMember(required = false) member: Member?
+    ): ResponseEntity<ApiResponse<CommentPageResponse>> {
+        val pageable = PageableValidator.validateAndCreate(
+            page,
+            size,
+            "createdAt",
+            Sort.Direction.DESC
+        )
+
+        val query = GetFeedCommentsQuery(
+            feedId = feedId,
+            memberId = member?.id?.value,
+            pageable = pageable
+        )
+
+        val result = getFeedCommentsUseCase.execute(query)
+
+        return ResponseEntity.ok(
+            ApiResponse(
+                message = "댓글 목록을 성공적으로 조회했습니다.",
+                data = CommentPageResponse.from(result)
             )
         )
     }
