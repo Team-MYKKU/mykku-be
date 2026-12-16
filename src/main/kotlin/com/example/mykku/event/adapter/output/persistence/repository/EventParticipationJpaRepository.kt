@@ -18,7 +18,7 @@ interface EventParticipationJpaRepository : JpaRepository<EventParticipationJpaE
 
     @Query(
         "SELECT ep.event FROM EventParticipationJpaEntity ep " +
-            "WHERE ep.member.id = :memberId ORDER BY ep.createdAt DESC"
+            "WHERE ep.memberId = :memberId ORDER BY ep.createdAt DESC"
     )
     fun findEventsByMemberId(@Param("memberId") memberId: Long, pageable: Pageable): Page<EventJpaEntity>
     @Query(

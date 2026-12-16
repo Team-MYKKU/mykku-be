@@ -16,7 +16,7 @@ interface EventWinnerJpaRepository : JpaRepository<EventWinnerJpaEntity, Long> {
     @Query(
         "SELECT w FROM EventWinnerJpaEntity w " +
             "JOIN w.participation p " +
-            "WHERE w.event.id = :eventId AND p.member.id = :memberId"
+            "WHERE w.event.id = :eventId AND p.memberId = :memberId"
     )
     fun findByEventIdAndMemberId(
         @Param("eventId") eventId: Long,
@@ -26,7 +26,7 @@ interface EventWinnerJpaRepository : JpaRepository<EventWinnerJpaEntity, Long> {
     @Query(
         "SELECT w FROM EventWinnerJpaEntity w " +
             "JOIN w.participation p " +
-            "WHERE p.member.id = :memberId " +
+            "WHERE p.memberId = :memberId " +
             "ORDER BY w.createdAt DESC"
     )
     fun findByMemberId(
@@ -37,7 +37,7 @@ interface EventWinnerJpaRepository : JpaRepository<EventWinnerJpaEntity, Long> {
     @Query(
         "SELECT w FROM EventWinnerJpaEntity w " +
             "JOIN w.participation p " +
-            "WHERE p.member.id = :memberId AND w.event.id IN :eventIds"
+            "WHERE p.memberId = :memberId AND w.event.id IN :eventIds"
     )
     fun findByMemberIdAndEventIdIn(
         @Param("memberId") memberId: Long,

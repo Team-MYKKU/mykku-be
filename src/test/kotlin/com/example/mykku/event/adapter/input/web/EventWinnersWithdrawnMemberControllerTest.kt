@@ -125,7 +125,7 @@ class EventWinnersWithdrawnMemberControllerTest : BaseControllerTest() {
 
     private fun saveWinnersInReverseOrder(target: EventJpaEntity, vararg members: MemberJpaEntity): List<Long> {
         val participations = members.map {
-            eventParticipationJpaRepository.save(EventParticipationJpaEntity(member = it, event = target))
+            eventParticipationJpaRepository.save(EventParticipationJpaEntity(memberId = it.id, event = target))
         }
         val winnerIds = participations.reversed()
             .map { eventWinnerJpaRepository.save(EventWinnerJpaEntity(event = target, participation = it)).id!! }
