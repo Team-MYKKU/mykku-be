@@ -87,7 +87,7 @@ aws:
 admin:
   token: ${secret.admin.token}
   official-account:
-    member-pk:
+    member-pk: 18
     member-id: mykku
 
 firebase:
