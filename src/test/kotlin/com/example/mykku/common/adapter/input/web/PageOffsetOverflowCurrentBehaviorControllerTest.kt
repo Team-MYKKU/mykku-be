@@ -214,6 +214,7 @@ class PageOffsetOverflowCurrentBehaviorControllerTest : BaseControllerTest() {
         val query: Map<String, String> = emptyMap()
     ) {
         FAN_NOTES("/api/v1/fan-notes", Target.NONE, false),
+        NOTICES("/api/v1/notices", Target.NONE, false),
         DAILY_MESSAGES("/api/v1/daily-messages", Target.NONE, false, mapOf("date" to "2026-01-01")),
         DAILY_MESSAGE_COMMENTS("/api/v1/daily-messages/{id}/comments", Target.DAILY_MESSAGE, false),
         FEED_COMMENTS("/api/v1/feeds/{id}/comments", Target.FEED, false),
