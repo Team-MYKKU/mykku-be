@@ -82,17 +82,17 @@
 
 ## 공지사항 — `/admin/api/v1/notices`
 
-앱 공지사항을 쓰는 API다. 게시판 글·이벤트와 콘테스트의 당첨자 발표 공지와는 별개다. 어드민 화면은 `/admin/notice`(목록)·`/admin/notice/create`(작성)·`/admin/notice/{noticeId}/edit`(수정)이다. 앱에서 공지를 읽는 API는 아직 없다(후속 PR).
+앱 공지사항을 쓰는 API다. 게시판 글·이벤트와 콘테스트의 당첨자 발표 공지와는 별개다. 어드민 화면은 `/admin/notice`(목록)·`/admin/notice/create`(작성)·`/admin/notice/{noticeId}/edit`(수정)이다. 앱은 인증 없는 공개 API `GET /api/v1/notices`(목록)·`GET /api/v1/notices/{noticeId}`(상세)로 읽는다(API 문서 '공지사항 API').
 
 - 상태는 `DRAFT`(비공개)·`PUBLISHED`(게시) 두 값이다. `publishedAt`은 처음 게시한 시각(KST, 마이크로초까지)이다. 비공개로 내려도 지우지 않고 다시 게시해도 바꾸지 않으며, 한 번도 게시하지 않은 공지는 `null`이다.
-- 앱 공지 API(후속 PR)가 배포되면 앱에 보이는 공지는 `PUBLISHED`이고 `publishedAt`이 지금(KST) 이하인 공지다. 어드민 목록 화면은 그중 고정 공지 수를 보여 주고 3개를 넘으면 경고만 띄운다. 서버는 고정 수를 막지 않는다.
-- 앱 공지 API가 배포되기 전에 `PUBLISHED`로 둔 공지는 그 API가 배포되는 순간 바로 앱에 보인다. 그때까지 준비하는 공지와 시험 공지는 `DRAFT`로 둔다.
+- 앱에 보이는 공지는 `PUBLISHED`이고 `publishedAt`이 지금(KST) 이하인 공지다. 앱 목록은 고정 공지를 먼저, 그다음 `publishedAt` 최신순(같으면 id가 큰 순)으로 준다. 어드민 목록 화면은 그중 고정 공지 수를 보여 주고 3개를 넘으면 경고만 띄운다. 서버는 고정 수를 막지 않는다.
+- `PUBLISHED`로 두는 순간 앱 공지 API에 보인다. 공개 API라 로그인하지 않아도 읽을 수 있으므로 준비하는 공지와 시험 공지는 `DRAFT`로 둔다.
 - 응답 `data`는 `id`·`title`·`content`·`status`·`isPinned`·`publishedAt`·`createdAt`·`updatedAt` 순서다. 작성·수정·전환 모두 저장한 뒤 DB에서 다시 읽은 값(시각은 마이크로초까지)이다.
 
 ### 작성 — `POST /admin/api/v1/notices`
 
 - JSON `{"title": "…", "content": "…", "isPinned": true, "status": "DRAFT"}`다. 200이고 `message`는 `공지사항이 생성되었습니다`다.
-- `status`가 `PUBLISHED`면 `publishedAt`이 지금 시각이 된다(앱 공지 API 배포 뒤라면 바로 앱에 보인다). `DRAFT`면 `publishedAt`은 `null`이다.
+- `status`가 `PUBLISHED`면 `publishedAt`이 지금 시각이 되고 바로 앱에 보인다. `DRAFT`면 `publishedAt`은 `null`이다.
 
 ### 수정 — `PUT /admin/api/v1/notices/{noticeId}`
 

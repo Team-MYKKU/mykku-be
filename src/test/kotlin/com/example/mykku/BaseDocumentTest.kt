@@ -78,6 +78,8 @@ import com.example.mykku.member.application.port.input.GetMemberProfileUseCase
 import com.example.mykku.member.application.port.input.UpdateMemberProfileUseCase
 import com.example.mykku.event.application.port.input.GetMyParticipatedEventsUseCase
 import com.example.mykku.member.domain.vo.SocialProvider
+import com.example.mykku.notice.application.port.input.GetVisibleNoticeUseCase
+import com.example.mykku.notice.application.port.input.ListVisibleNoticesUseCase
 import com.example.mykku.notification.application.port.input.DeleteNotificationUseCase
 import com.example.mykku.notification.application.port.input.GetNotificationsUseCase
 import com.example.mykku.notification.application.port.input.ManageFcmTokenUseCase
@@ -387,6 +389,12 @@ abstract class BaseDocumentTest : SnippetIdentifierSource, RequestResponseLogSou
 
     @MockitoBean
     protected lateinit var createReportUseCase: CreateReportUseCase
+
+    @MockitoBean
+    protected lateinit var listVisibleNoticesUseCase: ListVisibleNoticesUseCase
+
+    @MockitoBean
+    protected lateinit var getVisibleNoticeUseCase: GetVisibleNoticeUseCase
 
     companion object {
         const val TEST_MEMBER_EMAIL = "test@example.com"

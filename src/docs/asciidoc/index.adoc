@@ -246,7 +246,7 @@ include::{snippets}/common/UNAUTHORIZED/http-response.adoc[]
 |`page` 형식
 |`content`
 |`page`(현재 페이지), `size`, `totalElements`, `totalPages`, `isLast`
-|콘테스트 목록, 이벤트 목록, 내가 참여한 콘테스트·이벤트 목록, 내 수상 콘테스트 목록, 내 당첨 이벤트 목록
+|콘테스트 목록, 이벤트 목록, 내가 참여한 콘테스트·이벤트 목록, 내 수상 콘테스트 목록, 내 당첨 이벤트 목록, 공지사항 목록
 
 |`currentPage` 형식 (피드)
 |`feeds`
@@ -559,6 +559,11 @@ include::api/notification.adoc[]
 == 알림 설정 API
 
 include::api/notification-setting.adoc[]
+
+[[notice-api]]
+== 공지사항 API
+
+include::api/notice.adoc[]
 
 [[role-api]]
 == 칭호 API
