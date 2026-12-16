@@ -22,6 +22,7 @@ abstract class PreferenceRepositoryAdapter<T : Enum<T>, E : Any>(
         if (preferences.isEmpty()) return emptyList()
 
         val memberId = preferences.first().memberId
+        require(preferences.all { it.memberId == memberId }) { "Preferences must belong to one member: $memberId" }
         val member = memberJpaRepository.findById(memberId).orElseThrow {
             IllegalArgumentException("Member not found: $memberId")
         }
