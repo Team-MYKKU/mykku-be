@@ -2,6 +2,7 @@ package com.example.mykku.notice.adapter.output.persistence.repository
 
 import com.example.mykku.notice.adapter.output.persistence.entity.NoticeJpaEntity
 import com.example.mykku.notice.application.dto.AdminNoticeSummaryResult
+import com.example.mykku.notice.application.dto.NoticeSummaryResult
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
@@ -79,4 +80,32 @@ interface NoticeJpaRepository : JpaRepository<NoticeJpaEntity, Long> {
         """
     )
     fun countVisiblePinned(@Param("now") now: LocalDateTime): Long
+
+    @Query(
+        value = """
+        SELECT new com.example.mykku.notice.application.dto.NoticeSummaryResult(
+            n.id, n.title, n.isPinned, n.publishedAt
+        )
+        FROM NoticeJpaEntity n
+        WHERE n.status = com.example.mykku.notice.domain.vo.NoticeStatus.PUBLISHED
+          AND n.publishedAt <= :now
+        ORDER BY n.isPinned DESC, n.publishedAt DESC, n.id DESC
+        """,
+        countQuery = """
+        SELECT COUNT(n) FROM NoticeJpaEntity n
+        WHERE n.status = com.example.mykku.notice.domain.vo.NoticeStatus.PUBLISHED
+          AND n.publishedAt <= :now
+        """
+    )
+    fun findVisible(@Param("now") now: LocalDateTime, pageable: Pageable): Page<NoticeSummaryResult>
+
+    @Query(
+        """
+        SELECT n FROM NoticeJpaEntity n
+        WHERE n.id = :id
+          AND n.status = com.example.mykku.notice.domain.vo.NoticeStatus.PUBLISHED
+          AND n.publishedAt <= :now
+        """
+    )
+    fun findVisibleById(@Param("id") id: Long, @Param("now") now: LocalDateTime): NoticeJpaEntity?
 }

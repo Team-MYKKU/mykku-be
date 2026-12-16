@@ -3,6 +3,7 @@ package com.example.mykku.notice.adapter.output.persistence
 import com.example.mykku.notice.adapter.output.persistence.entity.NoticeJpaEntity
 import com.example.mykku.notice.adapter.output.persistence.repository.NoticeJpaRepository
 import com.example.mykku.notice.application.dto.AdminNoticeSummaryResult
+import com.example.mykku.notice.application.dto.NoticeSummaryResult
 import com.example.mykku.notice.application.port.output.NoticeRepository
 import com.example.mykku.notice.domain.entity.Notice
 import com.example.mykku.notice.domain.vo.NoticeId
@@ -56,5 +57,13 @@ class NoticeRepositoryAdapter(
 
     override fun countVisiblePinned(now: LocalDateTime): Long {
         return noticeJpaRepository.countVisiblePinned(now)
+    }
+
+    override fun findVisible(now: LocalDateTime, pageable: Pageable): Page<NoticeSummaryResult> {
+        return noticeJpaRepository.findVisible(now, pageable)
+    }
+
+    override fun findVisibleById(id: NoticeId, now: LocalDateTime): Notice? {
+        return noticeJpaRepository.findVisibleById(id.value, now)?.toDomain()
     }
 }

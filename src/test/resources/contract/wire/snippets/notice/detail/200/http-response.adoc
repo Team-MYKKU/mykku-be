@@ -1,0 +1,16 @@
+[source,http,options="nowrap"]
+----
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "message" : "공지사항을 성공적으로 조회했습니다.",
+  "data" : {
+    "id" : 12,
+    "title" : "12월 정기 점검 안내",
+    "content" : "12월 19일(토) 02:00~04:00 서버 점검이 있습니다.\n점검 중에는 앱을 사용할 수 없습니다.",
+    "isPinned" : true,
+    "publishedAt" : "2026-11-10T15:52:36"
+  }
+}
+----

@@ -1,6 +1,7 @@
 package com.example.mykku.notice.application.port.output
 
 import com.example.mykku.notice.application.dto.AdminNoticeSummaryResult
+import com.example.mykku.notice.application.dto.NoticeSummaryResult
 import com.example.mykku.notice.domain.entity.Notice
 import com.example.mykku.notice.domain.vo.NoticeId
 import org.springframework.data.domain.Page
@@ -16,4 +17,6 @@ interface NoticeRepository {
     fun deleteById(id: NoticeId): Int
     fun findAllForAdmin(pageable: Pageable): Page<AdminNoticeSummaryResult>
     fun countVisiblePinned(now: LocalDateTime): Long
+    fun findVisible(now: LocalDateTime, pageable: Pageable): Page<NoticeSummaryResult>
+    fun findVisibleById(id: NoticeId, now: LocalDateTime): Notice?
 }
