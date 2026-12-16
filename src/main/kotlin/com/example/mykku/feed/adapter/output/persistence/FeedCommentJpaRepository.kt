@@ -6,6 +6,7 @@ import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 import org.springframework.stereotype.Repository
@@ -116,4 +117,8 @@ interface FeedCommentJpaRepository : JpaRepository<FeedCommentJpaEntity, Long> {
 
     @Query("SELECT fc.id FROM FeedCommentJpaEntity fc WHERE fc.feed.id = :feedId")
     fun findIdsByFeedId(@Param("feedId") feedId: Long): List<Long>
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("DELETE FROM FeedCommentJpaEntity fc WHERE fc.id IN :ids")
+    fun deleteAllByIdIn(@Param("ids") ids: List<Long>)
 }

@@ -1,5 +1,6 @@
 package com.example.mykku.dailymessage.application.usecase
 
+import com.example.mykku.comment.application.usecase.CommentSubtree
 import com.example.mykku.dailymessage.application.port.input.AdminDeleteDailyMessageCommentUseCase
 import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
 import com.example.mykku.dailymessage.domain.vo.DailyMessageCommentId
@@ -23,19 +24,9 @@ class AdminDeleteDailyMessageCommentUseCaseImpl(
             comment.dailyMessageId.value,
             comment.memberId
         )
-        collectDescendantLevels(comment.id.value).reversed()
-            .forEach { dailyMessageCommentRepository.deleteAllByIds(it) }
-        dailyMessageCommentRepository.delete(comment)
-    }
-
-    private fun collectDescendantLevels(commentId: Long): List<List<Long>> {
-        val levels = mutableListOf<List<Long>>()
-        var parentIds = listOf(commentId)
-        while (parentIds.isNotEmpty()) {
-            parentIds = dailyMessageCommentRepository.findByParentCommentIds(parentIds).map { it.id.value }
-            if (parentIds.isNotEmpty()) levels += parentIds
-        }
-        return levels
+        CommentSubtree.levelsDeepestFirst(comment.id.value) { parentIds ->
+            dailyMessageCommentRepository.findByParentCommentIds(parentIds).map { it.id.value }
+        }.forEach { dailyMessageCommentRepository.deleteAllByIds(it) }
     }
 
     companion object {

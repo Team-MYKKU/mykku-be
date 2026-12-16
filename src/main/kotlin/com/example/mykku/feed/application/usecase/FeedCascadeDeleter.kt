@@ -1,6 +1,7 @@
 package com.example.mykku.feed.application.usecase
 
 import com.example.mykku.board.application.port.output.BoardRepository
+import com.example.mykku.comment.application.usecase.CommentSubtree
 import com.example.mykku.contest.application.port.output.ContestParticipationRepository
 import com.example.mykku.contest.application.port.output.ContestWinnerRepository
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
@@ -44,9 +45,12 @@ class FeedCascadeDeleter(
     }
 
     fun deleteComment(comment: FeedComment) {
-        val deepestFirst = collectDescendants(comment.requireId()).reversed() + comment
-        likeFeedCommentPort.deleteAllByFeedCommentIdIn(deepestFirst.map { it.requireId().value })
-        deepestFirst.forEach { feedCommentRepository.delete(it) }
+        val levels = CommentSubtree.levelsDeepestFirst(comment.requireId().value) { parentIds ->
+            feedCommentRepository.findByParentCommentIds(parentIds.map { FeedCommentId.of(it) })
+                .map { it.requireId().value }
+        }
+        likeFeedCommentPort.deleteAllByFeedCommentIdIn(levels.flatten())
+        levels.forEach { ids -> feedCommentRepository.deleteAllByIds(ids.map { FeedCommentId.of(it) }) }
     }
 
     private fun deleteComments(feedId: FeedId) {
@@ -58,16 +62,5 @@ class FeedCascadeDeleter(
         val participations = contestParticipationRepository.findByFeedId(feedId.value)
         contestWinnerRepository.deleteAllByParticipationIds(participations.map { it.id })
         contestParticipationRepository.deleteAll(participations)
-    }
-
-    private fun collectDescendants(commentId: FeedCommentId): List<FeedComment> {
-        val descendants = mutableListOf<FeedComment>()
-        var parentIds = listOf(commentId)
-        while (parentIds.isNotEmpty()) {
-            val children = feedCommentRepository.findByParentCommentIds(parentIds)
-            descendants += children
-            parentIds = children.map { it.requireId() }
-        }
-        return descendants
     }
 }

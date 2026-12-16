@@ -21,7 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDate
 
-@DisplayName("관리자 댓글 삭제의 하위 댓글·좋아요 삭제 결과와 SQL 수 (P34-④ MAINT-01 기준)")
+@DisplayName("관리자 댓글 삭제의 하위 댓글·좋아요 삭제 결과와 SQL 수 (P34-④ MAINT-01)")
 class AdminCommentSubtreeDeleteTest : BaseControllerTest() {
 
     @Autowired
@@ -152,8 +152,8 @@ class AdminCommentSubtreeDeleteTest : BaseControllerTest() {
         jdbcTemplate.queryForList("SELECT $column FROM $table", Long::class.java).filterNotNull()
 
     private companion object {
-        const val FEED_TREE_STATEMENTS = 13L
+        const val FEED_TREE_STATEMENTS = 12L
         const val FEED_REPLY_STATEMENTS = 6L
-        const val DAILY_TREE_STATEMENTS = 8L
+        const val DAILY_TREE_STATEMENTS = 7L
     }
 }
