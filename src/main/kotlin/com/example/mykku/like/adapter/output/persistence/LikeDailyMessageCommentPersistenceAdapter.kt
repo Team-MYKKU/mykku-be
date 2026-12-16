@@ -36,16 +36,14 @@ class LikeDailyMessageCommentPersistenceAdapter(
         likeDailyMessageCommentJpaRepository.deleteByMemberIdAndDailyMessageCommentId(memberId, dailyMessageCommentId)
     }
 
-    override fun findLikedCommentIds(memberId: Long, dailyMessageCommentIds: List<Long>): Set<Long> {
-        if (dailyMessageCommentIds.isEmpty()) {
-            return emptySet()
-        }
+    override fun findLikedIds(memberId: Long, dailyMessageCommentIds: List<Long>): Set<Long> {
+        if (dailyMessageCommentIds.isEmpty()) return emptySet()
         return likeDailyMessageCommentJpaRepository
             .findLikedDailyMessageCommentIds(memberId, dailyMessageCommentIds)
             .toSet()
     }
 
-    override fun countByCommentIdIn(dailyMessageCommentIds: List<Long>): Map<Long, Int> {
+    override fun countByTargetIdIn(dailyMessageCommentIds: List<Long>): Map<Long, Int> {
         if (dailyMessageCommentIds.isEmpty()) return emptyMap()
         return likeDailyMessageCommentJpaRepository
             .countGroupedByDailyMessageCommentIdIn(dailyMessageCommentIds)

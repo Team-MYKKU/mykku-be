@@ -72,7 +72,7 @@ class FeedResultAssembler(
             boardTitlesById = loadBoardTitles(feeds.map { it.boardId }),
             firstCommentByFeedId = firstComments,
             commentAuthorsById = memberRoleReader.findMembers(firstComments.values.mapNotNull { it.memberId }),
-            likeCountByFeedId = likeFeedPort.countByFeedIdIn(feedIdValues),
+            likeCountByFeedId = likeFeedPort.countByTargetIdIn(feedIdValues),
             commentCountByFeedId = feedCommentRepository.countByFeedIdIn(feedIds, hiddenMemberIds),
             likedFeedIds = loadLikedFeedIds(viewerId, feedIdValues)
         )
@@ -132,7 +132,7 @@ class FeedResultAssembler(
 
     private fun loadLikedFeedIds(viewerId: Long?, feedIds: List<Long>): Set<Long> {
         if (viewerId == null) return emptySet()
-        return likeFeedPort.findByMemberIdAndFeedIdIn(viewerId, feedIds).map { it.feedId }.toSet()
+        return likeFeedPort.findLikedIds(viewerId, feedIds)
     }
 
     private data class FeedAssemblyContext(

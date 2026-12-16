@@ -136,30 +136,30 @@ class LikeFeedPersistenceAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("findByMemberIdAndFeedIdIn 메서드")
-    inner class FindByMemberIdAndFeedIdIn {
+    @DisplayName("findLikedIds 메서드")
+    inner class FindLikedIds {
 
         @Test
-        @DisplayName("회원이 좋아요한 피드 목록을 조회한다")
-        fun `좋아요한 피드 조회 - 정상 케이스`() {
+        @DisplayName("조회한 회원이 좋아요한 피드 ID만 반환하고 다른 회원의 좋아요와 대상 외 피드는 빠진다")
+        fun `좋아요한 피드 ID 조회 - 정상 케이스`() {
+            val other = createAndSaveMember(memberId = "otherliker", email = "other@example.com", socialId = "33333")
             val feed2 = feedJpaRepository.save(createFeedJpaEntity(savedBoard, savedMember))
+            val feed3 = feedJpaRepository.save(createFeedJpaEntity(savedBoard, savedMember))
             likeFeedPort.save(LikeFeedEntity.create(savedMember.id, savedFeed.id!!))
-            likeFeedPort.save(LikeFeedEntity.create(savedMember.id, feed2.id!!))
+            likeFeedPort.save(LikeFeedEntity.create(savedMember.id, feed3.id!!))
+            likeFeedPort.save(LikeFeedEntity.create(other.id, feed2.id!!))
 
-            val likes = likeFeedPort.findByMemberIdAndFeedIdIn(
-                savedMember.id,
-                listOf(savedFeed.id!!, feed2.id!!)
-            )
+            val likedIds = likeFeedPort.findLikedIds(savedMember.id, listOf(savedFeed.id!!, feed2.id!!))
 
-            assertThat(likes).hasSize(2)
+            assertThat(likedIds).containsExactly(savedFeed.id!!)
         }
 
         @Test
-        @DisplayName("빈 피드 ID 목록으로 조회하면 빈 리스트를 반환한다")
-        fun `좋아요한 피드 조회 - 빈 목록`() {
-            val likes = likeFeedPort.findByMemberIdAndFeedIdIn(savedMember.id, emptyList())
+        @DisplayName("빈 피드 ID 목록으로 조회하면 좋아요가 있어도 빈 집합을 반환한다")
+        fun `좋아요한 피드 ID 조회 - 빈 목록`() {
+            likeFeedPort.save(LikeFeedEntity.create(savedMember.id, savedFeed.id!!))
 
-            assertThat(likes).isEmpty()
+            assertThat(likeFeedPort.findLikedIds(savedMember.id, emptyList())).isEmpty()
         }
     }
 
@@ -227,8 +227,8 @@ class LikeFeedPersistenceAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("countByFeedIdIn 메서드")
-    inner class CountByFeedIdIn {
+    @DisplayName("countByTargetIdIn 메서드")
+    inner class CountByTargetIdIn {
 
         @Test
         @DisplayName("피드별 좋아요 개수를 맵으로 반환한다")
@@ -244,7 +244,7 @@ class LikeFeedPersistenceAdapterTest : BaseRepositoryTest() {
             likeFeedPort.save(LikeFeedEntity.create(member2.id, savedFeed.id!!))
             likeFeedPort.save(LikeFeedEntity.create(savedMember.id, feed2.id!!))
 
-            val counts = likeFeedPort.countByFeedIdIn(listOf(savedFeed.id!!, feed2.id!!, feed3.id!!))
+            val counts = likeFeedPort.countByTargetIdIn(listOf(savedFeed.id!!, feed2.id!!, feed3.id!!))
 
             assertThat(counts).containsEntry(savedFeed.id!!, 2)
             assertThat(counts).containsEntry(feed2.id!!, 1)
@@ -257,7 +257,7 @@ class LikeFeedPersistenceAdapterTest : BaseRepositoryTest() {
             val feedWithoutLike = feedJpaRepository.save(createFeedJpaEntity(savedBoard, savedMember))
             likeFeedPort.save(LikeFeedEntity.create(savedMember.id, savedFeed.id!!))
 
-            val counts = likeFeedPort.countByFeedIdIn(listOf(savedFeed.id!!, feedWithoutLike.id!!))
+            val counts = likeFeedPort.countByTargetIdIn(listOf(savedFeed.id!!, feedWithoutLike.id!!))
 
             assertThat(counts).hasSize(1)
             assertThat(counts).containsEntry(savedFeed.id!!, 1)
@@ -267,7 +267,7 @@ class LikeFeedPersistenceAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("빈 피드 ID 목록으로 조회하면 빈 맵을 반환한다")
         fun `좋아요 개수 일괄 조회 - 빈 목록`() {
-            val counts = likeFeedPort.countByFeedIdIn(emptyList())
+            val counts = likeFeedPort.countByTargetIdIn(emptyList())
 
             assertThat(counts).isEmpty()
         }
@@ -279,7 +279,7 @@ class LikeFeedPersistenceAdapterTest : BaseRepositoryTest() {
             likeFeedPort.save(LikeFeedEntity.create(savedMember.id, savedFeed.id!!))
             likeFeedPort.save(LikeFeedEntity.create(savedMember.id, otherFeed.id!!))
 
-            val counts = likeFeedPort.countByFeedIdIn(listOf(savedFeed.id!!))
+            val counts = likeFeedPort.countByTargetIdIn(listOf(savedFeed.id!!))
 
             assertThat(counts).hasSize(1)
             assertThat(counts).containsEntry(savedFeed.id!!, 1)
