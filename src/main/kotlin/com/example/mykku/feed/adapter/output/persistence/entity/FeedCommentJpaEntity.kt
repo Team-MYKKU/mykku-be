@@ -13,6 +13,7 @@ import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
+import java.time.LocalDateTime
 
 @Entity
 @Table(name = "feed_comment")
@@ -69,7 +70,8 @@ class FeedCommentJpaEntity(
         updatedAt = updatedAt
     )
 
-    fun updateContent(newContent: String) {
+    fun updateContent(newContent: String, modifiedAt: LocalDateTime) {
         this.content = newContent
+        this.updatedAt = modifiedAt
     }
 }

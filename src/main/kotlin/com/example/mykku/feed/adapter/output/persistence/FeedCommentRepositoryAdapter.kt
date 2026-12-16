@@ -42,7 +42,7 @@ class FeedCommentRepositoryAdapter(
         val id = requirePersistedId(feedComment.id?.value, "FeedComment")
         val jpaEntity = feedCommentJpaRepository.findByIdOrNull(id)
             ?: throw IllegalStateException("수정할 피드 댓글 행이 없습니다: $id")
-        jpaEntity.updateContent(feedComment.content)
+        jpaEntity.updateContent(feedComment.content, feedComment.updatedAt)
         return feedCommentJpaRepository.save(jpaEntity).toDomain()
     }
 

@@ -118,13 +118,13 @@ class FeedCommentWriteStatementCountTest : BaseControllerTest() {
             "최상위 작성" to 13L,
             "답글 작성" to 13L,
             "다른 내용 수정" to 8L,
-            "같은 내용 수정" to 7L
+            "같은 내용 수정" to 8L
         )
         val EXPECTED_OSIV_OFF = linkedMapOf(
             "최상위 작성" to 13L,
             "답글 작성" to 13L,
             "다른 내용 수정" to 8L,
-            "같은 내용 수정" to 7L
+            "같은 내용 수정" to 8L
         )
     }
 }
