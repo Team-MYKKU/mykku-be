@@ -66,3 +66,52 @@ data class AdminNoticeListResult(
     val notices: AdminNoticePageResult,
     val visiblePinnedCount: Long
 )
+
+data class NoticeSummaryResult(
+    val id: Long,
+    val title: String,
+    val isPinned: Boolean,
+    val publishedAt: LocalDateTime
+)
+
+data class PagedNoticesResult(
+    val content: List<NoticeSummaryResult>,
+    val page: Int,
+    val size: Int,
+    val totalElements: Long,
+    val totalPages: Int,
+    val isLast: Boolean
+) {
+    companion object {
+        fun of(page: Page<NoticeSummaryResult>): PagedNoticesResult {
+            return PagedNoticesResult(
+                content = page.content,
+                page = page.number,
+                size = page.size,
+                totalElements = page.totalElements,
+                totalPages = page.totalPages,
+                isLast = page.isLast
+            )
+        }
+    }
+}
+
+data class NoticeDetailResult(
+    val id: Long,
+    val title: String,
+    val content: String,
+    val isPinned: Boolean,
+    val publishedAt: LocalDateTime
+) {
+    companion object {
+        fun from(notice: Notice): NoticeDetailResult {
+            return NoticeDetailResult(
+                id = notice.id.value,
+                title = notice.title,
+                content = notice.content,
+                isPinned = notice.isPinned,
+                publishedAt = checkNotNull(notice.publishedAt) { "보이는 공지는 게시 시각이 있어야 합니다: ${notice.id}" }
+            )
+        }
+    }
+}
