@@ -15,9 +15,6 @@ class KeywordBlock private constructor(
 ) {
 
     companion object {
-        const val KEYWORD_MAX_LENGTH = BlockedKeyword.MAX_LENGTH
-        const val MAX_KEYWORD_COUNT = 100
-
         fun create(
             memberId: Long,
             keyword: String

@@ -14,6 +14,8 @@ import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.domain.vo.SearchKeyword
 import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.feed.exception.FeedException
+import com.example.mykku.feed.policy.FeedLimits
+import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -28,7 +30,6 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
-import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
 @DisplayName("게시판별 피드 검색 UseCase 단위 테스트")
@@ -155,7 +156,8 @@ class SearchFeedsUseCaseImplTest {
     @DisplayName("51자 검색어는 SEARCH_KEYWORD_TOO_LONG 예외를 던지고 검색하지 않는다")
     fun `검색어 검증 - 너무 긴 검색어`() {
         val exception = assertThrows<FeedException> {
-            useCase.execute(SearchFeedsQuery(keyword = "가".repeat(SearchKeyword.MAX_LENGTH + 1), memberId = null))
+            val keyword = "가".repeat(FeedLimits.SEARCH_KEYWORD_MAX_LENGTH + 1)
+            useCase.execute(SearchFeedsQuery(keyword = keyword, memberId = null))
         }
 
         assertThat(exception.errorCode).isEqualTo(FeedErrorCode.SEARCH_KEYWORD_TOO_LONG)

@@ -1,13 +1,14 @@
 package com.example.mykku.dailymessage.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
+import com.example.mykku.dailymessage.application.dto.DailyMessageResult
+import com.example.mykku.dailymessage.exception.DailyMessageErrorCode
+import com.example.mykku.dailymessage.exception.DailyMessageException
+import com.example.mykku.dailymessage.policy.DailyMessageLimits
 import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.DocumentFixtureTime
 import com.example.mykku.docs.RestDocumentationResponse
-import com.example.mykku.dailymessage.application.dto.DailyMessageResult
-import com.example.mykku.dailymessage.domain.entity.DailyMessage
-import com.example.mykku.dailymessage.exception.DailyMessageErrorCode
-import com.example.mykku.dailymessage.exception.DailyMessageException
+import java.time.LocalDate
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -26,7 +27,6 @@ import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
-import java.time.LocalDate
 
 class DailyMessageDocumentTest : BaseDocumentTest() {
 
@@ -82,7 +82,7 @@ class DailyMessageDocumentTest : BaseDocumentTest() {
                             fieldWithPath("data.content[].title").type(JsonFieldType.STRING)
                                 .description("덕담 제목 (최대 255자)"),
                             fieldWithPath("data.content[].content").type(JsonFieldType.STRING)
-                                .description("덕담 내용 (최대 ${DailyMessage.CONTENT_MAX_LENGTH}자)"),
+                                .description("덕담 내용 (최대 ${DailyMessageLimits.CONTENT_MAX_LENGTH}자)"),
                             fieldWithPath("data.content[].date").type(JsonFieldType.STRING)
                                 .description("덕담이 배정된 게시 날짜 (yyyy-MM-dd, 날짜별 최대 1개)"),
                             fieldWithPath("data.pageable").type(JsonFieldType.OBJECT)
@@ -183,7 +183,7 @@ class DailyMessageDocumentTest : BaseDocumentTest() {
                             fieldWithPath("data.id").type(JsonFieldType.NUMBER).description("덕담 ID"),
                             fieldWithPath("data.title").type(JsonFieldType.STRING).description("덕담 제목 (최대 255자)"),
                             fieldWithPath("data.content").type(JsonFieldType.STRING)
-                                .description("덕담 내용 (최대 ${DailyMessage.CONTENT_MAX_LENGTH}자)"),
+                                .description("덕담 내용 (최대 ${DailyMessageLimits.CONTENT_MAX_LENGTH}자)"),
                             fieldWithPath("data.date").type(JsonFieldType.STRING)
                                 .description("덕담이 배정된 게시 날짜 (yyyy-MM-dd, 날짜별 최대 1개)"),
                             fieldWithPath("data.createdAt").type(JsonFieldType.STRING)

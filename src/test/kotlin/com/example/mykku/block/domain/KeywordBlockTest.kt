@@ -4,6 +4,7 @@ import com.example.mykku.block.domain.entity.KeywordBlock
 import com.example.mykku.block.domain.vo.KeywordBlockId
 import com.example.mykku.block.exception.BlockErrorCode
 import com.example.mykku.block.exception.BlockException
+import com.example.mykku.block.policy.BlockLimits
 import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
@@ -47,20 +48,20 @@ class KeywordBlockTest {
         @Test
         @DisplayName("키워드 길이가 정확히 50자일 때 성공한다")
         fun `키워드 차단 생성 - 길이 경계값 성공`() {
-            val keyword = "a".repeat(KeywordBlock.KEYWORD_MAX_LENGTH)
+            val keyword = "a".repeat(BlockLimits.KEYWORD_MAX_LENGTH)
 
             val keywordBlock = KeywordBlock.create(
                 memberId = 1L,
                 keyword = keyword
             )
 
-            assertThat(keywordBlock.keyword.length).isEqualTo(KeywordBlock.KEYWORD_MAX_LENGTH)
+            assertThat(keywordBlock.keyword.length).isEqualTo(BlockLimits.KEYWORD_MAX_LENGTH)
         }
 
         @Test
         @DisplayName("키워드 길이가 50자를 초과하면 예외가 발생한다")
         fun `키워드 차단 생성 - 길이 초과 실패`() {
-            val keyword = "a".repeat(KeywordBlock.KEYWORD_MAX_LENGTH + 1)
+            val keyword = "a".repeat(BlockLimits.KEYWORD_MAX_LENGTH + 1)
 
             val exception = assertThrows<BlockException> {
                 KeywordBlock.create(
@@ -140,7 +141,7 @@ class KeywordBlockTest {
         @Test
         @DisplayName("복원시 키워드 길이 검증을 하지 않는다")
         fun `복원 - 길이 검증 없음`() {
-            val longKeyword = "a".repeat(KeywordBlock.KEYWORD_MAX_LENGTH + 10)
+            val longKeyword = "a".repeat(BlockLimits.KEYWORD_MAX_LENGTH + 10)
             val now = LocalDateTime.now()
 
             val keywordBlock = KeywordBlock.reconstitute(

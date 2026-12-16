@@ -5,12 +5,13 @@ import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.domain.vo.ContestTagId
 import com.example.mykku.contest.exception.ContestErrorCode
 import com.example.mykku.contest.exception.ContestException
+import com.example.mykku.contest.policy.ContestLimits
+import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import java.time.LocalDateTime
 
 @DisplayName("ContestTag 도메인 엔티티 테스트")
 class ContestTagTest {
@@ -90,14 +91,14 @@ class ContestTagTest {
         @Test
         @DisplayName("최대 길이(20자) 태그를 생성할 수 있다")
         fun `콘테스트 태그 생성 - 최대 길이`() {
-            val maxLengthTitle = "가".repeat(ContestTag.TITLE_MAX_LENGTH)
+            val maxLengthTitle = "가".repeat(ContestLimits.TAG_TITLE_MAX_LENGTH)
 
             val contestTag = ContestTag.create(
                 title = maxLengthTitle,
                 contestId = ContestId(1L)
             )
 
-            assertThat(contestTag.title).hasSize(ContestTag.TITLE_MAX_LENGTH)
+            assertThat(contestTag.title).hasSize(ContestLimits.TAG_TITLE_MAX_LENGTH)
         }
     }
 
@@ -108,7 +109,7 @@ class ContestTagTest {
         @Test
         @DisplayName("태그 제목이 최대 길이를 초과하면 예외가 발생한다")
         fun `유효성 검증 실패 - 제목 길이 초과`() {
-            val tooLongTitle = "가".repeat(ContestTag.TITLE_MAX_LENGTH + 1)
+            val tooLongTitle = "가".repeat(ContestLimits.TAG_TITLE_MAX_LENGTH + 1)
 
             val exception = assertThrows<ContestException> {
                 ContestTag.create(
@@ -242,7 +243,7 @@ class ContestTagTest {
         @Test
         @DisplayName("TITLE_MAX_LENGTH가 20이다")
         fun `상수 검증 - TITLE_MAX_LENGTH`() {
-            assertThat(ContestTag.TITLE_MAX_LENGTH).isEqualTo(20)
+            assertThat(ContestLimits.TAG_TITLE_MAX_LENGTH).isEqualTo(20)
         }
 
         @Test

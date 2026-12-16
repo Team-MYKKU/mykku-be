@@ -21,6 +21,7 @@ import com.example.mykku.feed.domain.entity.FeedImage
 import com.example.mykku.feed.domain.entity.FeedTag
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.exception.FeedException
+import com.example.mykku.feed.policy.FeedLimits
 import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.dto.ImageUploadResult
@@ -105,7 +106,7 @@ class UpdateFeedUseCaseImpl(
         val newImageCount = command.newImages.size
         val finalImageCount = existingImageCount - deleteImageCount + newImageCount
 
-        if (finalImageCount > Feed.IMAGE_MAX_COUNT) {
+        if (finalImageCount > FeedLimits.IMAGE_MAX_COUNT) {
             throw FeedException.feedImageLimitExceeded()
         }
     }
@@ -154,7 +155,7 @@ class UpdateFeedUseCaseImpl(
             .distinct()
             .toList()
 
-        if (normalizedDistinctTags.size > Feed.TAG_MAX_COUNT) {
+        if (normalizedDistinctTags.size > FeedLimits.TAG_MAX_COUNT) {
             throw FeedException.feedTagLimitExceeded()
         }
 

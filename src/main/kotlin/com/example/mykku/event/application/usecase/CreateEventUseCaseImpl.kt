@@ -9,6 +9,7 @@ import com.example.mykku.event.application.port.output.EventRepository
 import com.example.mykku.event.domain.entity.Event
 import com.example.mykku.event.domain.entity.EventImage
 import com.example.mykku.event.exception.EventException
+import com.example.mykku.event.policy.EventLimits
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -30,7 +31,7 @@ class CreateEventUseCaseImpl(
     }
 
     private fun validateImages(command: CreateEventCommand) {
-        if (command.images.size > Event.IMAGE_MAX_COUNT) {
+        if (command.images.size > EventLimits.IMAGE_MAX_COUNT) {
             throw EventException.eventImageLimitExceeded()
         }
     }
