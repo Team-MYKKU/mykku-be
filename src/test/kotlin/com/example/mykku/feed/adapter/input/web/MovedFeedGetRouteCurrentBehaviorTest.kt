@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test
 class MovedFeedGetRouteCurrentBehaviorTest : BaseControllerTest() {
 
     @Test
-    @DisplayName("옮길 경로에 정의되지 않은 메서드와 OPTIONS를 보내면 상태·code·Allow 헤더가 지금과 같다")
+    @DisplayName("옮길 경로에 정의되지 않은 메서드와 OPTIONS를 보내면 상태·code·Allow 메서드 집합이 지금과 같다(순서는 Spring이 보장하지 않음)")
     fun `옮길 경로의 메서드별 응답`() {
         val member = createAndSaveMember()
         val boardId = requirePersistedId(createAndSaveBoard().id, "BoardJpaEntity")
@@ -32,7 +32,8 @@ class MovedFeedGetRouteCurrentBehaviorTest : BaseControllerTest() {
         val response = RestAssured.given().headers(createAuthHeaders(memberPk))
             .`when`().request(method, path).then().extract()
         val code = if (method == Method.OPTIONS) "-" else response.path<String?>("code") ?: "-"
-        return "${path.substringAfterLast("/")} $method ${response.statusCode()} $code ${response.header("Allow")}"
+        val allow = response.header("Allow")?.split(",")?.sorted()?.joinToString(",")
+        return "${path.substringAfterLast("/")} $method ${response.statusCode()} $code $allow"
     }
 
     private companion object {
@@ -57,7 +58,7 @@ class MovedFeedGetRouteCurrentBehaviorTest : BaseControllerTest() {
             "comments PUT 405 C202 null",
             "comments PATCH 405 C202 null",
             "comments DELETE 405 C202 null",
-            "comments OPTIONS 200 - GET,HEAD,POST,OPTIONS"
+            "comments OPTIONS 200 - GET,HEAD,OPTIONS,POST"
         )
     }
 }
