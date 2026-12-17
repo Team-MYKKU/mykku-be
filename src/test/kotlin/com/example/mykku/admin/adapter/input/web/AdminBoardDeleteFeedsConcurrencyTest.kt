@@ -107,6 +107,7 @@ class AdminBoardDeleteFeedsConcurrencyTest : BaseControllerTest() {
             raceWithInsert("feed_comment", last.comments.reply, NEW_REPLY, last.feedId, last.comments.root)
 
         ErrorResponseBytes.assertExact(response, CommonErrorCode.DATA_INTEGRITY_VIOLATION)
+        assertThat(rows.commentLink(replyId)).isEqualTo(FeedFixtureRows.CommentLink(last.feedId, last.comments.root))
         TableSnapshot.take(jdbcTemplate).withoutRows("feed_comment", listOf(replyId)).assertSameAs(before)
         assertThat(cleanupCalls()).isEmpty()
     }

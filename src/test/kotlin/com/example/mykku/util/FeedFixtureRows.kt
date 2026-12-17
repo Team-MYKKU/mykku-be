@@ -72,6 +72,21 @@ class FeedFixtureRows(private val jdbcTemplate: JdbcTemplate) {
 
     fun execute(sql: String, vararg args: Any?): Int = jdbcTemplate.update(sql, *args)
 
+    fun manyCommentsWithLikes(feedId: Long, memberId: Long, count: Int): Map<String, List<Long>> {
+        jdbcTemplate.batchUpdate(MANY_COMMENT, (1..count).map { arrayOf<Any>(feedId, memberId) })
+        jdbcTemplate.update(LIKE_MANY_COMMENTS, memberId, feedId)
+        return mapOf(
+            "feed_comment" to ids(MANY_COMMENT_IDS, feedId),
+            "like_feed_comment" to ids(MANY_COMMENT_LIKE_IDS, feedId)
+        )
+    }
+
+    fun commentLink(commentId: Long): CommentLink? = jdbcTemplate.query(
+        "SELECT feed_id, parent_comment_id FROM feed_comment WHERE id = ?",
+        { row, _ -> CommentLink(row.getLong(1), row.getObject(2, java.lang.Long::class.java)?.toLong()) },
+        commentId
+    ).singleOrNull()
+
     fun deleteRow(table: String, id: Long): Int = jdbcTemplate.update("DELETE FROM `$table` WHERE id = ?", id)
 
     private fun comments(feedId: Long, members: Members): FeedTree.Comments {
@@ -92,6 +107,9 @@ class FeedFixtureRows(private val jdbcTemplate: JdbcTemplate) {
         commentLike(comments.nested, members.liker)
     )
 
+    private fun ids(sql: String, feedId: Long): List<Long> =
+        jdbcTemplate.queryForList(sql, Long::class.java, feedId).filterNotNull()
+
     private fun insert(sql: String, vararg args: Any?): Long {
         val keys = GeneratedKeyHolder()
         jdbcTemplate.update({ connection ->
@@ -107,8 +125,18 @@ class FeedFixtureRows(private val jdbcTemplate: JdbcTemplate) {
 
     data class Image(val id: Long, val url: String)
 
+    data class CommentLink(val feedId: Long, val parentId: Long?)
+
     private companion object {
         val EXTRA_TABLES = listOf("like_feed_comment", "like_feed", "feed_tag", "feed_image")
+        const val MANY_CONTENT = "대량 댓글"
+        const val MANY_COMMENT = "INSERT INTO feed_comment (content, like_count, feed_id, parent_comment_id, " +
+            "member_id, created_at, updated_at) VALUES ('$MANY_CONTENT', 0, ?, NULL, ?, NOW(6), NOW(6))"
+        const val LIKE_MANY_COMMENTS = "INSERT INTO like_feed_comment (member_id, feed_comment_id, created_at, " +
+            "updated_at) SELECT ?, id, NOW(6), NOW(6) FROM feed_comment WHERE feed_id = ? AND content = '$MANY_CONTENT'"
+        const val MANY_COMMENT_IDS = "SELECT id FROM feed_comment WHERE feed_id = ? AND content = '$MANY_CONTENT'"
+        const val MANY_COMMENT_LIKE_IDS = "SELECT l.id FROM like_feed_comment l JOIN feed_comment c " +
+            "ON c.id = l.feed_comment_id WHERE c.feed_id = ? AND c.content = '$MANY_CONTENT'"
         const val IMAGE_BASE = "https://test-bucket.s3.amazonaws.com/feed-images"
         const val TIMES = "NOW(6), NOW(6)"
         const val FEED = "INSERT INTO feed (title, content, like_count, comment_count, board_id, member_id, " +
