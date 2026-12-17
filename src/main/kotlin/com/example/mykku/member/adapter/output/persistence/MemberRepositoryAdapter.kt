@@ -9,7 +9,6 @@ import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.role.adapter.output.persistence.repository.RoleJpaRepository
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
-import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Repository
 import java.time.Clock
 import java.time.LocalDateTime
@@ -24,7 +23,7 @@ class MemberRepositoryAdapter(
     override fun save(member: Member): Member {
         val existingEntity = if (member.id.value != 0L) memberJpaRepository.findById(member.id.value).orElse(null) else null
 
-        val role = member.roleId?.let { roleJpaRepository.findByIdOrNull(it) }
+        val role = member.roleId?.let { roleJpaRepository.getReferenceById(it) }
 
         val entityToSave = if (existingEntity != null) {
             existingEntity.updateFromDomain(member)
