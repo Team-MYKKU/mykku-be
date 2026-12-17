@@ -4,7 +4,6 @@ import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
 import com.example.mykku.feed.domain.entity.Feed
-import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
@@ -45,8 +44,6 @@ class FeedJpaEntity(
 ) : BaseJpaEntity() {
 
     companion object {
-        const val CONTENT_MAX_LENGTH = 1000
-
         fun fromDomain(
             feed: Feed,
             board: BoardJpaEntity,
@@ -61,12 +58,6 @@ class FeedJpaEntity(
                 board = board,
                 member = member
             )
-        }
-    }
-
-    init {
-        if (content.length > CONTENT_MAX_LENGTH) {
-            throw FeedException.feedContentTooLong()
         }
     }
 

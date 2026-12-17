@@ -41,6 +41,7 @@ class CreateFeedUseCaseImpl(
 ) : CreateFeedUseCase {
 
     override fun execute(command: CreateFeedCommand, member: Member): CreateFeedResult {
+        validateImageCount(command.images.size)
         member.requireProfileCompleted()
 
         val board = boardRepository.findById(BoardId(command.boardId))
@@ -48,7 +49,6 @@ class CreateFeedUseCaseImpl(
 
         val imageResults = uploadImages(command.images)
         imageCleanupPort.deleteOnRollback(imageResults.map { it.url })
-        validateImageCount(imageResults.size)
 
         val normalizedTags = normalizeTags(command.tags)
         validateTagCount(normalizedTags.size)
