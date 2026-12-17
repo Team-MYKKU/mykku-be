@@ -23,7 +23,7 @@ class DailyMessageControllerTest : BaseControllerTest() {
     private lateinit var dailyMessageJpaRepository: DailyMessageJpaRepository
 
     @ParameterizedTest(name = "{displayName} [sort={0}]")
-    @ValueSource(strings = ["ASC", "DESC"])
+    @ValueSource(strings = ["ASC", "DESC", "asc", "abc"])
     @DisplayName("하루 덕담 리스트 조회 - 구버전 파라미터 limit=10·sort는 무시해 둘을 뺀 요청과 같은 200 본문(size 20·number 0·date 내림차순)이다")
     fun `getDailyMessages - 구버전 파라미터 limit과 sort는 무시하고 200을 반환한다`(sort: String) {
         saveDailyMessage("이틀 전 덕담", TWO_DAYS_BEFORE)

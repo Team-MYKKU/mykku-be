@@ -31,7 +31,7 @@ class RedisFlushGuardTest {
         val SOURCE_ROOT: Path = Path.of("src/test/kotlin")
         const val SELF = "RedisFlushGuardTest.kt"
         val FORBIDDEN = listOf("deleteReservationLock", "flushall")
-        const val GUIDE = "fork마다 같은 Redis 서버의 DB를 하나씩 쓴다. FLUSHALL(운영 deleteReservationLock 포함)은 " +
+        const val GUIDE = "fork마다 같은 Redis 서버의 DB를 하나씩 쓴다. FLUSHALL은 " +
             "모든 fork의 DB를 지운다. 인증 키는 deleteByPattern(\"email:verification:*\")로 지운다"
     }
 }

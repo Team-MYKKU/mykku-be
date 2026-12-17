@@ -13,15 +13,15 @@ class BlockFilterService(
     private val keywordBlockRepository: KeywordBlockRepository
 ) : BlockFilterUseCase {
 
-    override fun getBlockedMemberIds(memberId: Long): Set<Long> {
+    private fun getBlockedMemberIds(memberId: Long): Set<Long> {
         return memberBlockRepository.findBlockedIdsByBlockerId(memberId).toSet()
     }
 
-    override fun getBlockerMemberIds(memberId: Long): Set<Long> {
+    private fun getBlockerMemberIds(memberId: Long): Set<Long> {
         return memberBlockRepository.findBlockerIdsByBlockedId(memberId).toSet()
     }
 
-    override fun getAllBlockRelatedMemberIds(memberId: Long): Set<Long> {
+    private fun getAllBlockRelatedMemberIds(memberId: Long): Set<Long> {
         val blockedByMe = getBlockedMemberIds(memberId)
         val blockedMe = getBlockerMemberIds(memberId)
         return blockedByMe + blockedMe
@@ -31,7 +31,7 @@ class BlockFilterService(
         return viewerId?.let { getAllBlockRelatedMemberIds(it) } ?: emptySet()
     }
 
-    override fun getBlockedKeywords(memberId: Long): List<String> {
+    private fun getBlockedKeywords(memberId: Long): List<String> {
         return keywordBlockRepository.findKeywordsByMemberId(memberId)
     }
 
@@ -62,46 +62,17 @@ class BlockFilterService(
             val authorId = memberIdExtractor(item)
             if (authorId != null && authorId in hiddenMemberIds) return@filter false
 
-            val hasBlockedKeyword = contentExtractors.any { extractor ->
-                val content = extractor(item)?.lowercase() ?: return@any false
-                blockedKeywords.any { keyword -> content.contains(keyword) }
-            }
-
-            !hasBlockedKeyword
+            !hasBlockedKeyword(item, contentExtractors, blockedKeywords)
         }
     }
 
-    override fun <T> filterByBlockedMembers(
-        items: List<T>,
-        memberId: Long?,
-        memberIdExtractor: (T) -> Long?
-    ): List<T> {
-        if (memberId == null || items.isEmpty()) return items
-
-        val blockedMemberIds = getAllBlockRelatedMemberIds(memberId)
-
-        return items.filter { item ->
-            val authorId = memberIdExtractor(item)
-            authorId == null || authorId !in blockedMemberIds
+    private fun <T> hasBlockedKeyword(
+        item: T,
+        contentExtractors: List<(T) -> String?>,
+        keywords: List<String>
+    ): Boolean =
+        contentExtractors.any { extractor ->
+            val content = extractor(item)?.lowercase() ?: return@any false
+            keywords.any { keyword -> content.contains(keyword) }
         }
-    }
-
-    override fun <T> filterByBlockedKeywords(
-        items: List<T>,
-        memberId: Long?,
-        contentExtractors: List<(T) -> String?>
-    ): List<T> {
-        if (memberId == null || items.isEmpty()) return items
-
-        val blockedKeywords = getBlockedKeywords(memberId)
-        if (blockedKeywords.isEmpty()) return items
-
-        return items.filter { item ->
-            val hasBlockedKeyword = contentExtractors.any { extractor ->
-                val content = extractor(item)?.lowercase() ?: return@any false
-                blockedKeywords.any { keyword -> content.contains(keyword) }
-            }
-            !hasBlockedKeyword
-        }
-    }
 }

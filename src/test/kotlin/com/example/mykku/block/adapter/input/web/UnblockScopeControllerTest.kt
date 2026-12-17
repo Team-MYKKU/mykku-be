@@ -40,7 +40,7 @@ class UnblockScopeControllerTest : BaseControllerTest() {
 
         delete(viewer, "/api/v1/blocks/members/{memberId}", "target").statusCode(200)
 
-        assertThat(memberBlockJpaRepository.findByBlockerIdAndBlockedId(viewer.id, target.id)).isNull()
+        assertThat(memberBlockJpaRepository.existsByBlockerIdAndBlockedId(viewer.id, target.id)).isFalse()
         assertThat(memberBlockRows())
             .containsExactlyInAnyOrder(other.id to target.id, viewer.id to other.id, target.id to viewer.id)
     }
@@ -54,7 +54,7 @@ class UnblockScopeControllerTest : BaseControllerTest() {
 
         delete(viewer, "/api/v1/blocks/keywords/{keyword}", "spoiler").statusCode(200)
 
-        assertThat(keywordBlockJpaRepository.findByMemberIdAndKeyword(viewer.id, "spoiler")).isNull()
+        assertThat(keywordBlockJpaRepository.existsByMemberIdAndKeyword(viewer.id, "spoiler")).isFalse()
         assertThat(keywordBlockRows()).containsExactlyInAnyOrder(viewer.id to "광고", other.id to "spoiler")
     }
 

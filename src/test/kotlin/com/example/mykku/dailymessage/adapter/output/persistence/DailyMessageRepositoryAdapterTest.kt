@@ -4,7 +4,6 @@ import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.dailymessage.application.port.output.DailyMessageRepository
 import com.example.mykku.dailymessage.domain.entity.DailyMessage
 import com.example.mykku.dailymessage.domain.vo.DailyMessageId
-import com.example.mykku.dailymessage.domain.vo.SortDirection
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -144,81 +143,29 @@ class DailyMessageRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("findByDateBeforeOrEqualWithSort 메서드")
-    inner class FindByDateBeforeOrEqualWithSort {
+    @DisplayName("findAllByDate 메서드")
+    inner class FindAllByDate {
 
         @Test
-        @DisplayName("날짜 내림차순으로 조회한다")
-        fun `조회 - 내림차순`() {
-            val date1 = LocalDate.of(2025, 1, 23)
-            val date2 = LocalDate.of(2025, 1, 24)
-            val date3 = LocalDate.of(2025, 1, 25)
-            val message1 = dailyMessageRepository.save(createDailyMessage(date = date1))
-            val message2 = dailyMessageRepository.save(createDailyMessage(date = date2))
-            val message3 = dailyMessageRepository.save(createDailyMessage(date = date3))
+        @DisplayName("같은 날짜의 덕담을 모두 돌려주고 다른 날짜의 덕담은 돌려주지 않는다")
+        fun `조회 - 같은 날짜만`() {
+            val date = LocalDate.of(2025, 3, 10)
+            val first = dailyMessageRepository.save(createDailyMessage(title = "첫째", date = date))
+            val second = dailyMessageRepository.save(createDailyMessage(title = "둘째", date = date))
+            dailyMessageRepository.save(createDailyMessage(date = date.minusDays(1)))
+            dailyMessageRepository.save(createDailyMessage(date = date.plusDays(1)))
 
-            val result = dailyMessageRepository.findByDateBeforeOrEqualWithSort(
-                date = LocalDate.of(2025, 1, 25),
-                limit = 10,
-                sort = SortDirection.DESC
-            )
+            val result = dailyMessageRepository.findAllByDate(date)
 
-            assertThat(result.map { it.id }).containsExactlyInAnyOrder(message1.id, message2.id, message3.id)
-            assertThat(result[0].date).isEqualTo(date3)
-            assertThat(result[1].date).isEqualTo(date2)
-            assertThat(result[2].date).isEqualTo(date1)
+            assertThat(result.map { it.id }).containsExactlyInAnyOrder(first.id, second.id)
         }
 
         @Test
-        @DisplayName("날짜 오름차순으로 조회한다")
-        fun `조회 - 오름차순`() {
-            val date1 = LocalDate.of(2025, 1, 23)
-            val date2 = LocalDate.of(2025, 1, 24)
-            val date3 = LocalDate.of(2025, 1, 25)
-            val message1 = dailyMessageRepository.save(createDailyMessage(date = date1))
-            val message2 = dailyMessageRepository.save(createDailyMessage(date = date2))
-            val message3 = dailyMessageRepository.save(createDailyMessage(date = date3))
-
-            val result = dailyMessageRepository.findByDateBeforeOrEqualWithSort(
-                date = LocalDate.of(2025, 1, 25),
-                limit = 10,
-                sort = SortDirection.ASC
-            )
-
-            assertThat(result.map { it.id }).containsExactlyInAnyOrder(message1.id, message2.id, message3.id)
-            assertThat(result[0].date).isEqualTo(date1)
-            assertThat(result[1].date).isEqualTo(date2)
-            assertThat(result[2].date).isEqualTo(date3)
-        }
-
-        @Test
-        @DisplayName("limit 만큼만 조회한다")
-        fun `조회 - limit 제한`() {
-            for (i in 1..5) {
-                dailyMessageRepository.save(createDailyMessage(date = LocalDate.of(2025, 1, i)))
-            }
-
-            val result = dailyMessageRepository.findByDateBeforeOrEqualWithSort(
-                date = LocalDate.of(2025, 1, 5),
-                limit = 3,
-                sort = SortDirection.DESC
-            )
-
-            assertThat(result).hasSize(3)
-        }
-
-        @Test
-        @DisplayName("결과가 없으면 빈 리스트를 반환한다")
+        @DisplayName("그 날짜의 덕담이 없으면 빈 목록을 돌려준다")
         fun `조회 - 결과 없음`() {
-            dailyMessageRepository.save(createDailyMessage(date = LocalDate.of(2025, 2, 1)))
+            dailyMessageRepository.save(createDailyMessage(date = LocalDate.of(2025, 3, 11)))
 
-            val result = dailyMessageRepository.findByDateBeforeOrEqualWithSort(
-                date = LocalDate.of(2025, 1, 1),
-                limit = 10,
-                sort = SortDirection.DESC
-            )
-
-            assertThat(result).isEmpty()
+            assertThat(dailyMessageRepository.findAllByDate(LocalDate.of(2025, 3, 12))).isEmpty()
         }
     }
 

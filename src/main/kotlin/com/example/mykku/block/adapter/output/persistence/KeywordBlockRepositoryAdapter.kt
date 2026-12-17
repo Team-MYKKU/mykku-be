@@ -4,7 +4,6 @@ import com.example.mykku.block.adapter.output.persistence.entity.KeywordBlockJpa
 import com.example.mykku.block.adapter.output.persistence.repository.KeywordBlockJpaRepository
 import com.example.mykku.block.application.port.output.KeywordBlockRepository
 import com.example.mykku.block.domain.entity.KeywordBlock
-import com.example.mykku.block.domain.vo.KeywordBlockId
 import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -24,16 +23,6 @@ class KeywordBlockRepositoryAdapter(
         return keywordBlockJpaRepository.save(entity).toDomain()
     }
 
-    override fun findById(id: KeywordBlockId): KeywordBlock? {
-        return keywordBlockJpaRepository.findById(id.value)
-            .map { it.toDomain() }
-            .orElse(null)
-    }
-
-    override fun findByMemberIdAndKeyword(memberId: Long, keyword: String): KeywordBlock? {
-        return keywordBlockJpaRepository.findByMemberIdAndKeyword(memberId, keyword)?.toDomain()
-    }
-
     override fun existsByMemberIdAndKeyword(memberId: Long, keyword: String): Boolean {
         return keywordBlockJpaRepository.existsByMemberIdAndKeyword(memberId, keyword)
     }
@@ -49,12 +38,6 @@ class KeywordBlockRepositoryAdapter(
 
     override fun countByMemberId(memberId: Long): Long {
         return keywordBlockJpaRepository.countByMemberId(memberId)
-    }
-
-    override fun delete(keywordBlock: KeywordBlock) {
-        keywordBlock.id?.let { id ->
-            keywordBlockJpaRepository.deleteById(id.value)
-        }
     }
 
     override fun deleteByMemberIdAndKeyword(memberId: Long, keyword: String) {
