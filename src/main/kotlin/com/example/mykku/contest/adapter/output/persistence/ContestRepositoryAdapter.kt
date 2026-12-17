@@ -8,10 +8,11 @@ import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.domain.vo.ContestListFilter
 import com.example.mykku.contest.domain.vo.ContestSortType
 import com.example.mykku.contest.domain.vo.ContestStatusType
+import java.time.LocalDateTime
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Repository
-import java.time.LocalDateTime
 
 @Repository
 class ContestRepositoryAdapter(
@@ -19,13 +20,12 @@ class ContestRepositoryAdapter(
 ) : ContestRepository {
 
     override fun save(contest: Contest): Contest {
-        val jpaEntity = if (contest.id.value == 0L) {
-            ContestJpaEntity.fromDomain(contest)
-        } else {
-            contestJpaRepository.findById(contest.id.value)
-                .map { it.apply { updateFromDomain(contest) } }
-                .orElseGet { ContestJpaEntity.fromDomain(contest) }
+        if (contest.id.value == 0L) {
+            return contestJpaRepository.save(ContestJpaEntity.fromDomain(contest)).toDomain()
         }
+        val jpaEntity = contestJpaRepository.findByIdOrNull(contest.id.value)
+            ?: throw IllegalStateException("수정할 콘테스트 행이 없습니다: ${contest.id.value}")
+        jpaEntity.updateFromDomain(contest)
         return contestJpaRepository.save(jpaEntity).toDomain()
     }
 
