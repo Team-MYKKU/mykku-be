@@ -223,11 +223,13 @@ Consider:
 
 ### Quality Gate Commands
 
-This project has no coverage or lint tooling (no jacoco, ktlint, detekt, spotless, kover). Use:
+This project has no local Gradle coverage or lint task (no jacoco, ktlint, detekt, spotless, kover plugin). PR review still runs Detekt and other linters through CodeRabbit (`.coderabbit.yaml`), so Kotlin lint findings can appear on the PR. Run locally:
 ```bash
 ./gradlew clean build
 ./gradlew asciidoctor
 ```
+
+For a phase that adds an approved endpoint, error code, or field, new REST Docs snippets have no golden yet and fail in comparison mode. After the production code commit, create goldens in a separate commit with `./gradlew clean test -Pcontract.update=true`, then run `scripts/contract-additive-check.sh` on a clean tree (CLAUDE.md, 4. ContractTest, 'feature PR'). Ordinary builds stay in comparison mode.
 ### Common Test Patterns
 
 **Arrange-Act-Assert (AAA) Pattern**:

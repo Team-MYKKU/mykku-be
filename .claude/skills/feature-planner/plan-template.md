@@ -72,14 +72,14 @@
 src/test/kotlin/com/example/mykku/[domain]/
 ├── domain/                  # domain unit tests
 ├── application/             # service tests
-└── adapter/input/web/       # ControllerTest (BaseControllerTest), DocumentTest (BaseDocumentTest)
+└── adapter/input/web/       # ControllerTest (BaseControllerTest), DocumentTest (BaseDocumentTest, not for /admin/**)
 ```
 See CLAUDE.md test sections for base classes and rules.
 
 ### Test Scope by Phase
 - **Phase 1 (Foundation)**: Unit tests for core models/entities 
 - **Phase 2 (Business Logic)**: Logic + repository tests
-- **Phase 3 (Integration)**: ControllerTest and DocumentTest for the API
+- **Phase 3 (Integration)**: ControllerTest and DocumentTest for public API endpoints; ControllerTest only for `/admin/**` (no DocumentTest)
 - **Phase 4 (E2E)**: End-to-end user flow test (1+ critical path)
 
 ### Test Naming Convention
@@ -112,7 +112,7 @@ describe/group: Feature or component name
     - Error conditions
 
 - [ ] **Test 1.2**: Write integration tests for [component interaction]
-  - File(s): `src/test/kotlin/com/example/mykku/[domain]/adapter/input/web/[Feature]ControllerTest.kt` (and `[Feature]DocumentTest.kt`)
+  - File(s): `src/test/kotlin/com/example/mykku/[domain]/adapter/input/web/[Feature]ControllerTest.kt` (plus `[Feature]DocumentTest.kt` for public API endpoints only; none for `/admin/**`)
   - Expected: Tests FAIL (red) because integration doesn't exist yet
   - Details: Test interaction between [list components]
 
@@ -203,7 +203,7 @@ describe/group: Feature or component name
     - Error conditions
 
 - [ ] **Test 2.2**: Write integration tests for [component interaction]
-  - File(s): `src/test/kotlin/com/example/mykku/[domain]/adapter/input/web/[Feature]ControllerTest.kt` (and `[Feature]DocumentTest.kt`)
+  - File(s): `src/test/kotlin/com/example/mykku/[domain]/adapter/input/web/[Feature]ControllerTest.kt` (plus `[Feature]DocumentTest.kt` for public API endpoints only; none for `/admin/**`)
   - Expected: Tests FAIL (red) because integration doesn't exist yet
   - Details: Test interaction between [list components]
 
@@ -294,7 +294,7 @@ describe/group: Feature or component name
     - Error conditions
 
 - [ ] **Test 3.2**: Write integration tests for [component interaction]
-  - File(s): `src/test/kotlin/com/example/mykku/[domain]/adapter/input/web/[Feature]ControllerTest.kt` (and `[Feature]DocumentTest.kt`)
+  - File(s): `src/test/kotlin/com/example/mykku/[domain]/adapter/input/web/[Feature]ControllerTest.kt` (plus `[Feature]DocumentTest.kt` for public API endpoints only; none for `/admin/**`)
   - Expected: Tests FAIL (red) because integration doesn't exist yet
   - Details: Test interaction between [list components]
 
