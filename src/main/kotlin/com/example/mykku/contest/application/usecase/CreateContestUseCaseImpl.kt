@@ -11,6 +11,7 @@ import com.example.mykku.contest.domain.entity.Contest
 import com.example.mykku.contest.domain.entity.ContestImage
 import com.example.mykku.contest.domain.entity.ContestTag
 import com.example.mykku.contest.exception.ContestException
+import com.example.mykku.contest.policy.ContestLimits
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -35,7 +36,7 @@ class CreateContestUseCaseImpl(
     }
 
     private fun validateImages(command: CreateContestCommand) {
-        if (command.images.size > Contest.IMAGE_MAX_COUNT) {
+        if (command.images.size > ContestLimits.IMAGE_MAX_COUNT) {
             throw ContestException.contestImageLimitExceeded()
         }
     }

@@ -16,6 +16,8 @@ import com.example.mykku.event.exception.EventException
 import com.example.mykku.event.exception.InvalidWinnerMemberIdsException
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
+import com.example.mykku.member.domain.vo.MemberPk
+import com.example.mykku.member.exception.MemberException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -102,15 +104,18 @@ class SetEventWinnersUseCaseImpl(
         val removedIds = plan.removedParticipations.map { it.id }
         eventWinnerRepository.deleteAllByParticipationIds(removedIds)
         eventParticipationRepository.deleteAllByIdIn(removedIds)
-        val createdParticipations = plan.membersWithoutParticipation.map {
-            eventParticipationRepository.save(EventParticipation.create(eventId = event.id, memberId = it))
-        }
+        val createdParticipations = plan.membersWithoutParticipation.map { createParticipation(event, it) }
         val newWinners = (plan.participationsWithoutWinner + createdParticipations).map {
             EventWinner.create(eventId = event.id, participationId = it.id)
         }
         eventWinnerRepository.saveAll(newWinners)
         event.markWinnerSelected()
         eventRepository.save(event)
+    }
+
+    private fun createParticipation(event: Event, memberId: Long): EventParticipation {
+        memberRepository.findById(MemberPk.of(memberId)) ?: throw MemberException.memberNotFound()
+        return eventParticipationRepository.save(EventParticipation.create(eventId = event.id, memberId = memberId))
     }
 
     private fun buildResult(

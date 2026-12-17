@@ -5,6 +5,7 @@ import com.example.mykku.common.time.DomainClock
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.domain.vo.FeedTagId
 import com.example.mykku.feed.exception.FeedException
+import com.example.mykku.feed.policy.FeedLimits
 import java.time.LocalDateTime
 
 class FeedTag private constructor(
@@ -15,7 +16,6 @@ class FeedTag private constructor(
     val updatedAt: LocalDateTime
 ) {
     companion object {
-        const val TITLE_MAX_LENGTH = 20
         val VALID_PATTERN = Regex("^[가-힣a-zA-Z0-9]+$")
 
         fun create(
@@ -50,7 +50,7 @@ class FeedTag private constructor(
         }
 
         private fun validateTitle(title: String) {
-            if (title.length > TITLE_MAX_LENGTH) {
+            if (title.length > FeedLimits.TAG_TITLE_MAX_LENGTH) {
                 throw FeedException.tagTitleTooLong()
             }
             if (!VALID_PATTERN.matches(title)) {

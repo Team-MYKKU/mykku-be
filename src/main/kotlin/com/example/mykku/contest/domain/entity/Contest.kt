@@ -86,9 +86,6 @@ class Contest private constructor(
     }
 
     companion object {
-        const val IMAGE_MAX_COUNT = 10
-        const val TAG_MAX_COUNT = 7
-
         fun validatePeriod(startedAt: LocalDateTime, expiredAt: LocalDateTime) {
             if (startedAt.isAfter(expiredAt)) {
                 throw ContestException.invalidContestPeriod()

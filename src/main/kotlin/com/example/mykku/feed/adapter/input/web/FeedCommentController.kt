@@ -1,24 +1,31 @@
 package com.example.mykku.feed.adapter.input.web
 
 import com.example.mykku.auth.config.CurrentMember
+import com.example.mykku.comment.adapter.input.web.dto.CommentPageResponse
 import com.example.mykku.comment.adapter.input.web.dto.CommentResponse
 import com.example.mykku.common.dto.ApiResponse
+import com.example.mykku.common.util.PageableValidator
 import com.example.mykku.feed.adapter.input.web.dto.CreateFeedCommentRequest
 import com.example.mykku.feed.adapter.input.web.dto.UpdateFeedCommentRequest
 import com.example.mykku.feed.application.dto.CreateFeedCommentCommand
 import com.example.mykku.feed.application.dto.DeleteFeedCommentCommand
+import com.example.mykku.feed.application.dto.GetFeedCommentsQuery
 import com.example.mykku.feed.application.dto.UpdateFeedCommentCommand
 import com.example.mykku.feed.application.port.input.CreateFeedCommentUseCase
 import com.example.mykku.feed.application.port.input.DeleteFeedCommentUseCase
+import com.example.mykku.feed.application.port.input.GetFeedCommentsUseCase
 import com.example.mykku.feed.application.port.input.UpdateFeedCommentUseCase
 import com.example.mykku.member.domain.entity.Member
+import org.springframework.data.domain.Sort
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
@@ -26,8 +33,39 @@ import org.springframework.web.bind.annotation.RestController
 class FeedCommentController(
     private val createFeedCommentUseCase: CreateFeedCommentUseCase,
     private val updateFeedCommentUseCase: UpdateFeedCommentUseCase,
-    private val deleteFeedCommentUseCase: DeleteFeedCommentUseCase
+    private val deleteFeedCommentUseCase: DeleteFeedCommentUseCase,
+    private val getFeedCommentsUseCase: GetFeedCommentsUseCase
 ) {
+    @GetMapping("/{feedId}/comments")
+    fun getComments(
+        @PathVariable feedId: Long,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int,
+        @CurrentMember(required = false) member: Member?
+    ): ResponseEntity<ApiResponse<CommentPageResponse>> {
+        val pageable = PageableValidator.validateAndCreate(
+            page,
+            size,
+            "createdAt",
+            Sort.Direction.DESC
+        )
+
+        val query = GetFeedCommentsQuery(
+            feedId = feedId,
+            memberId = member?.id?.value,
+            pageable = pageable
+        )
+
+        val result = getFeedCommentsUseCase.execute(query)
+
+        return ResponseEntity.ok(
+            ApiResponse(
+                message = "댓글 목록을 성공적으로 조회했습니다.",
+                data = CommentPageResponse.from(result)
+            )
+        )
+    }
+
     @PostMapping("/{feedId}/comments")
     fun createComment(
         @PathVariable feedId: Long,
