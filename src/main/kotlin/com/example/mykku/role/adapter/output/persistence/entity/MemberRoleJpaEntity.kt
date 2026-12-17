@@ -44,15 +44,4 @@ class MemberRoleJpaEntity(
             updatedAt = updatedAt
         )
     }
-
-    companion object {
-        fun fromDomain(domain: MemberRole, role: RoleJpaEntity): MemberRoleJpaEntity {
-            return MemberRoleJpaEntity(
-                id = if (domain.id.value == 0L) null else domain.id.value,
-                memberId = domain.memberId,
-                role = role,
-                checkedAt = domain.checkedAt
-            )
-        }
-    }
 }

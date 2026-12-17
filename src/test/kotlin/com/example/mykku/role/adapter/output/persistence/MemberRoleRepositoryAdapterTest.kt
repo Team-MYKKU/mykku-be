@@ -2,7 +2,6 @@ package com.example.mykku.role.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.role.application.port.output.MemberRoleRepository
-import com.example.mykku.role.domain.entity.MemberRole
 import com.example.mykku.role.domain.vo.MemberRoleId
 import com.example.mykku.role.domain.vo.RoleId
 import com.example.mykku.util.HibernateStatisticsDelta
@@ -21,13 +20,6 @@ class MemberRoleRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
     private lateinit var entityManagerFactory: EntityManagerFactory
-
-    private fun createMemberRole(
-        memberId: Long,
-        roleId: RoleId
-    ): MemberRole {
-        return MemberRole.create(memberId = memberId, roleId = roleId)
-    }
 
     @Nested
     @DisplayName("saveIfAbsent 메서드")
@@ -59,7 +51,7 @@ class MemberRoleRepositoryAdapterTest : BaseRepositoryTest() {
             val role = createAndSaveRole(name = "findById_role", description = "조회 테스트 역할")
             val member = createAndSaveMember(email = "findById_member1@test.com", socialId = "findById_social1")
 
-            val savedMemberRole = saveMemberRole(createMemberRole(memberId = member.id, roleId = RoleId(role.id!!)))
+            val savedMemberRole = saveMemberRole(member.id, role)
 
             val foundMemberRole = memberRoleRepository.findById(savedMemberRole.id)
 
@@ -122,8 +114,8 @@ class MemberRoleRepositoryAdapterTest : BaseRepositoryTest() {
             val role2 = createAndSaveRole(name = "fwr_USER", description = "일반 사용자")
             val member = createAndSaveMember(email = "fwr_m1@test.com", socialId = "fwr_s1")
 
-            saveMemberRole(createMemberRole(memberId = member.id, roleId = RoleId(role1.id!!)))
-            saveMemberRole(createMemberRole(memberId = member.id, roleId = RoleId(role2.id!!)))
+            saveMemberRole(member.id, role1)
+            saveMemberRole(member.id, role2)
 
             val memberRolesWithRole = memberRoleRepository.findByMemberIdWithRole(member.id)
 
@@ -150,7 +142,7 @@ class MemberRoleRepositoryAdapterTest : BaseRepositoryTest() {
             val role = createAndSaveRole(name = "emr_role", description = "존재 확인 역할")
             val member = createAndSaveMember(email = "emr_m1@test.com", socialId = "emr_s1")
 
-            val saved = saveMemberRole(createMemberRole(memberId = member.id, roleId = RoleId(role.id!!)))
+            val saved = saveMemberRole(member.id, role)
 
             val found = memberRoleRepository.findByMemberIdAndRoleId(member.id, RoleId(role.id!!))
 
@@ -181,7 +173,7 @@ class MemberRoleRepositoryAdapterTest : BaseRepositoryTest() {
             val role = createAndSaveRole(name = "eri_role", description = "역할 존재 확인")
             val member = createAndSaveMember(email = "eri_m1@test.com", socialId = "eri_s1")
 
-            saveMemberRole(createMemberRole(memberId = member.id, roleId = RoleId(role.id!!)))
+            saveMemberRole(member.id, role)
 
             val exists = memberRoleRepository.existsByRoleId(RoleId(role.id!!))
 
@@ -208,8 +200,8 @@ class MemberRoleRepositoryAdapterTest : BaseRepositoryTest() {
             val role2 = createAndSaveRole(name = "unchecked_role2", description = "미확인2")
             val member = createAndSaveMember(email = "unchecked_m1@test.com", socialId = "unchecked_s1")
 
-            val target = saveMemberRole(createMemberRole(member.id, RoleId(role1.id!!)))
-            val checked = saveMemberRole(createMemberRole(member.id, RoleId(role2.id!!)))
+            val target = saveMemberRole(member.id, role1)
+            val checked = saveMemberRole(member.id, role2)
             memberRoleRepository.markChecked(checked.id)
 
             val unchecked = memberRoleRepository.findUncheckedByMemberIdWithRole(member.id)
@@ -224,7 +216,7 @@ class MemberRoleRepositoryAdapterTest : BaseRepositoryTest() {
         fun markCheckedEmptiesUnchecked() {
             val role = createAndSaveRole(name = "mark_role", description = "마킹")
             val member = createAndSaveMember(email = "mark_m1@test.com", socialId = "mark_s1")
-            val saved = saveMemberRole(createMemberRole(member.id, RoleId(role.id!!)))
+            val saved = saveMemberRole(member.id, role)
 
             memberRoleRepository.markChecked(saved.id)
 
@@ -236,7 +228,7 @@ class MemberRoleRepositoryAdapterTest : BaseRepositoryTest() {
         fun markCheckedIsIdempotent() {
             val role = createAndSaveRole(name = "idem_role", description = "멱등")
             val member = createAndSaveMember(email = "idem_m1@test.com", socialId = "idem_s1")
-            val saved = saveMemberRole(createMemberRole(member.id, RoleId(role.id!!)))
+            val saved = saveMemberRole(member.id, role)
 
             memberRoleRepository.markChecked(saved.id)
             val firstCheckedAt = memberRoleRepository.findById(saved.id)!!.checkedAt
@@ -251,7 +243,7 @@ class MemberRoleRepositoryAdapterTest : BaseRepositoryTest() {
         fun markCheckedRefreshesUpdatedAt() {
             val role = createAndSaveRole(name = "audit_role", description = "감사")
             val member = createAndSaveMember(email = "audit_m1@test.com", socialId = "audit_s1")
-            val saved = saveMemberRole(createMemberRole(member.id, RoleId(role.id!!)))
+            val saved = saveMemberRole(member.id, role)
             val updatedAtBeforeCheck = memberRoleRepository.findById(saved.id)!!.updatedAt
 
             memberRoleRepository.markChecked(saved.id)
@@ -267,7 +259,7 @@ class MemberRoleRepositoryAdapterTest : BaseRepositoryTest() {
         fun markCheckedReturnsTrueOnlyOnFirstCall() {
             val role = createAndSaveRole(name = "rowcount_role", description = "행수")
             val member = createAndSaveMember(email = "rowcount_m1@test.com", socialId = "rowcount_s1")
-            val saved = saveMemberRole(createMemberRole(member.id, RoleId(role.id!!)))
+            val saved = saveMemberRole(member.id, role)
 
             assertThat(memberRoleRepository.markChecked(saved.id)).isTrue()
             assertThat(memberRoleRepository.markChecked(saved.id)).isFalse()
@@ -279,7 +271,7 @@ class MemberRoleRepositoryAdapterTest : BaseRepositoryTest() {
             val role = createAndSaveRole(name = "fresh_role", description = "신규")
             val member = createAndSaveMember(email = "fresh_m1@test.com", socialId = "fresh_s1")
 
-            val saved = saveMemberRole(createMemberRole(member.id, RoleId(role.id!!)))
+            val saved = saveMemberRole(member.id, role)
 
             assertThat(memberRoleRepository.findById(saved.id)!!.checkedAt).isNull()
         }

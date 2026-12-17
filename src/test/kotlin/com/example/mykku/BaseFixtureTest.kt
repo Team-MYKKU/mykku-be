@@ -26,10 +26,8 @@ abstract class BaseFixtureTest {
     @Autowired
     private lateinit var fixtureMemberRoleJpaRepository: MemberRoleJpaRepository
 
-    protected fun saveMemberRole(memberRole: MemberRole): MemberRole {
-        val role = roleJpaRepository.findById(memberRole.roleId.value).orElseThrow()
-        return fixtureMemberRoleJpaRepository.save(MemberRoleJpaEntity.fromDomain(memberRole, role)).toDomain()
-    }
+    protected fun saveMemberRole(memberId: Long, role: RoleJpaEntity): MemberRole =
+        fixtureMemberRoleJpaRepository.save(MemberRoleJpaEntity(memberId = memberId, role = role)).toDomain()
 
     protected fun createAndSaveMember(
         memberId: String? = "testmember",
