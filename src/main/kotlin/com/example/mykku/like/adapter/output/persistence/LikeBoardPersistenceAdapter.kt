@@ -38,11 +38,6 @@ class LikeBoardPersistenceAdapter(
         likeBoardJpaRepository.deleteByMemberIdAndBoardId(memberId, boardId)
     }
 
-    override fun findAllByMemberId(memberId: Long): List<LikeBoardEntity> {
-        return likeBoardJpaRepository.findAllByMemberId(memberId)
-            .map { it.toDomain() }
-    }
-
     override fun findAllByMemberIdWithBoardInfo(memberId: Long, pageable: Pageable): Page<LikedBoard> {
         return likeBoardJpaRepository.findAllByMemberId(memberId, pageable)
             .map { jpaEntity ->

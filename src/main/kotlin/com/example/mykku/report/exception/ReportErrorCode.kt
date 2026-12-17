@@ -1,7 +1,7 @@
 package com.example.mykku.report.exception
 
 import com.example.mykku.common.exception.DomainErrorCode
-import com.example.mykku.report.domain.entity.Report
+import com.example.mykku.report.policy.ReportLimits
 import org.springframework.http.HttpStatus
 
 enum class ReportErrorCode(
@@ -18,7 +18,7 @@ enum class ReportErrorCode(
     REPORT_DETAIL_TOO_LONG(
         "RP103",
         HttpStatus.BAD_REQUEST,
-        "상세 내용은 ${Report.DETAIL_MAX_LENGTH}자 이하여야 합니다"
+        "상세 내용은 ${ReportLimits.DETAIL_MAX_LENGTH}자 이하여야 합니다"
     ),
     REPORT_STATUS_NOT_PROCESSABLE(
         "RP104",

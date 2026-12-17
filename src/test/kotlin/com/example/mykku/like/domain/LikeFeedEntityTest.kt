@@ -29,19 +29,15 @@ class LikeFeedEntityTest {
         }
 
         @Test
-        @DisplayName("좋아요 생성시 createdAt과 updatedAt이 설정된다")
-        fun `좋아요 생성 - 시간 설정 검증`() {
-            val beforeCreate = LocalDateTime.now()
-
+        @DisplayName("생성 시에는 시각을 채우지 않는다. 저장 시각은 JPA Auditing이 정한다")
+        fun `좋아요 생성 - 시각은 비어 있다`() {
             val likeFeed = LikeFeedEntity.create(
                 memberId = 1L,
                 feedId = 1L
             )
 
-            val afterCreate = LocalDateTime.now()
-
-            assertThat(likeFeed.createdAt).isEqualTo(likeFeed.updatedAt)
-            assertThat(likeFeed.createdAt).isBetween(beforeCreate, afterCreate)
+            assertThat(likeFeed.createdAt).isNull()
+            assertThat(likeFeed.updatedAt).isNull()
         }
     }
 

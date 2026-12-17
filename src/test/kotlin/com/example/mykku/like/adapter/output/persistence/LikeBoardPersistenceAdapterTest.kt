@@ -136,31 +136,6 @@ class LikeBoardPersistenceAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("findAllByMemberId 메서드")
-    inner class FindAllByMemberId {
-
-        @Test
-        @DisplayName("회원이 좋아요한 게시판 목록을 조회한다")
-        fun `좋아요한 게시판 조회 - 정상 케이스`() {
-            val board2 = createAndSaveBoard(title = "테스트 게시판 2")
-            likeBoardPort.save(LikeBoardEntity.create(savedMember.id, savedBoard.id!!))
-            likeBoardPort.save(LikeBoardEntity.create(savedMember.id, board2.id!!))
-
-            val likes = likeBoardPort.findAllByMemberId(savedMember.id)
-
-            assertThat(likes).hasSize(2)
-        }
-
-        @Test
-        @DisplayName("좋아요한 게시판이 없으면 빈 리스트를 반환한다")
-        fun `좋아요한 게시판 조회 - 빈 목록`() {
-            val likes = likeBoardPort.findAllByMemberId(savedMember.id)
-
-            assertThat(likes).isEmpty()
-        }
-    }
-
-    @Nested
     @DisplayName("findAllByMemberIdWithBoardInfo 메서드")
     inner class FindAllByMemberIdWithBoardInfo {
 

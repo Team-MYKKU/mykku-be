@@ -2,7 +2,6 @@ package com.example.mykku.feed.application.usecase
 
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.vo.BoardId
-import com.example.mykku.contest.application.port.output.ContestTagRepository
 import com.example.mykku.feed.application.dto.AuthorResult
 import com.example.mykku.feed.application.dto.CommentPreviewResult
 import com.example.mykku.feed.application.dto.FeedImageResult
@@ -10,6 +9,7 @@ import com.example.mykku.feed.application.dto.FeedResult
 import com.example.mykku.feed.application.dto.TagResult
 import com.example.mykku.feed.application.port.output.FeedBlockFilterPort
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
+import com.example.mykku.feed.application.port.output.FeedContestTagPort
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedTagRepository
 import com.example.mykku.feed.domain.entity.Feed
@@ -29,7 +29,7 @@ class FeedResultAssembler(
     private val feedCommentRepository: FeedCommentRepository,
     private val boardRepository: BoardRepository,
     private val memberRoleReader: MemberRoleReader,
-    private val contestTagRepository: ContestTagRepository,
+    private val feedContestTagPort: FeedContestTagPort,
     private val likeFeedPort: LikeFeedPort,
     private val feedBlockFilterPort: FeedBlockFilterPort
 ) {
@@ -72,7 +72,7 @@ class FeedResultAssembler(
             boardTitlesById = loadBoardTitles(feeds.map { it.boardId }),
             firstCommentByFeedId = firstComments,
             commentAuthorsById = memberRoleReader.findMembers(firstComments.values.mapNotNull { it.memberId }),
-            likeCountByFeedId = likeFeedPort.countByFeedIdIn(feedIdValues),
+            likeCountByFeedId = likeFeedPort.countByTargetIdIn(feedIdValues),
             commentCountByFeedId = feedCommentRepository.countByFeedIdIn(feedIds, hiddenMemberIds),
             likedFeedIds = loadLikedFeedIds(viewerId, feedIdValues)
         )
@@ -127,12 +127,12 @@ class FeedResultAssembler(
     private fun contestTagTitles(feedTags: List<FeedTag>): Set<String> {
         val titles = feedTags.map { it.title }.distinct()
         if (titles.isEmpty()) return emptySet()
-        return contestTagRepository.findAllByTitleIn(titles).map { it.title }.toSet()
+        return feedContestTagPort.findContestTagTitles(titles)
     }
 
     private fun loadLikedFeedIds(viewerId: Long?, feedIds: List<Long>): Set<Long> {
         if (viewerId == null) return emptySet()
-        return likeFeedPort.findByMemberIdAndFeedIdIn(viewerId, feedIds).map { it.feedId }.toSet()
+        return likeFeedPort.findLikedIds(viewerId, feedIds)
     }
 
     private data class FeedAssemblyContext(

@@ -230,7 +230,7 @@ class EventWinnerRepositoryAdapterTest : BaseRepositoryTest() {
         member: MemberJpaEntity
     ): EventParticipationJpaEntity {
         return eventParticipationJpaRepository.save(
-            EventParticipationJpaEntity(member = member, event = event)
+            EventParticipationJpaEntity(memberId = member.id, event = event)
         )
     }
 

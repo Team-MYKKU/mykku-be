@@ -6,15 +6,12 @@ import com.example.mykku.common.exception.BaseExceptionHandler
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.contract.header.HeaderSummary
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
-import com.example.mykku.preference.application.port.output.GenrePreferenceRepository
-import com.example.mykku.preference.application.port.output.GoodsPreferenceRepository
-import com.example.mykku.preference.application.port.output.MoodPreferenceRepository
-import com.example.mykku.preference.application.usecase.GenrePreferenceService
-import com.example.mykku.preference.application.usecase.GoodsPreferenceService
-import com.example.mykku.preference.application.usecase.MoodPreferenceService
+import com.example.mykku.preference.application.port.output.PreferenceRepository
+import com.example.mykku.preference.application.usecase.PreferenceService
 import com.example.mykku.preference.domain.vo.GenreType
 import com.example.mykku.preference.domain.vo.GoodsType
 import com.example.mykku.preference.domain.vo.MoodType
+import com.example.mykku.preference.domain.vo.PreferenceCategory
 import com.example.mykku.util.ArgumentGrid
 import com.example.mykku.util.ErrorResponseBytes
 import com.example.mykku.util.LogCapture
@@ -51,13 +48,7 @@ private val THIRD_VALUES = mapOf(
 class PreferenceConcurrentReplaceControllerTest : BaseControllerTest() {
 
     @Autowired
-    private lateinit var genrePreferenceService: GenrePreferenceService
-
-    @Autowired
-    private lateinit var goodsPreferenceService: GoodsPreferenceService
-
-    @Autowired
-    private lateinit var moodPreferenceService: MoodPreferenceService
+    private lateinit var preferenceService: PreferenceService
 
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
@@ -126,27 +117,23 @@ class PreferenceConcurrentReplaceControllerTest : BaseControllerTest() {
     }
 
     private fun <T> withGatedDelete(kind: PreferenceKind, action: () -> T): T {
-        val (service, field) = repositoryFieldOf(kind)
-        val original = checkNotNull(ReflectionTestUtils.getField(service, field))
-        ReflectionTestUtils.setField(service, field, gated(kind, original))
+        val original = checkNotNull(ReflectionTestUtils.getField(preferenceService, REPOSITORIES_FIELD)) as Map<*, *>
+        ReflectionTestUtils.setField(preferenceService, REPOSITORIES_FIELD, gated(categoryOf(kind), original))
         try {
             return action()
         } finally {
-            ReflectionTestUtils.setField(service, field, original)
+            ReflectionTestUtils.setField(preferenceService, REPOSITORIES_FIELD, original)
         }
     }
 
-    private fun repositoryFieldOf(kind: PreferenceKind): Pair<Any, String> = when (kind) {
-        PreferenceKind.GENRE -> genrePreferenceService to "genrePreferenceRepository"
-        PreferenceKind.GOODS -> goodsPreferenceService to "goodsPreferenceRepository"
-        PreferenceKind.MOOD -> moodPreferenceService to "moodPreferenceRepository"
+    private fun categoryOf(kind: PreferenceKind): PreferenceCategory<*> = when (kind) {
+        PreferenceKind.GENRE -> PreferenceCategory.GENRE
+        PreferenceKind.GOODS -> PreferenceCategory.GOODS
+        PreferenceKind.MOOD -> PreferenceCategory.MOOD
     }
 
-    private fun gated(kind: PreferenceKind, original: Any): Any = when (kind) {
-        PreferenceKind.GENRE -> GatedGenreRepository(original as GenrePreferenceRepository, gate)
-        PreferenceKind.GOODS -> GatedGoodsRepository(original as GoodsPreferenceRepository, gate)
-        PreferenceKind.MOOD -> GatedMoodRepository(original as MoodPreferenceRepository, gate)
-    }
+    private fun gated(category: PreferenceCategory<*>, original: Map<*, *>): Map<*, *> =
+        original + (category to GatedRepository(original[category] as PreferenceRepository<*>, gate))
 
     private fun submit(kind: PreferenceKind, values: List<String>): CompletableFuture<Response> {
         val headers = createAuthHeaders(member.id)
@@ -220,30 +207,10 @@ class PreferenceConcurrentReplaceControllerTest : BaseControllerTest() {
         fun timedOut(): Int = timeouts.get()
     }
 
-    private class GatedGenreRepository(
-        private val delegate: GenrePreferenceRepository,
+    private class GatedRepository<T : Enum<T>>(
+        private val delegate: PreferenceRepository<T>,
         private val gate: DeleteGate
-    ) : GenrePreferenceRepository by delegate {
-        override fun deleteByMemberId(memberId: Long) {
-            delegate.deleteByMemberId(memberId)
-            gate.hold()
-        }
-    }
-
-    private class GatedGoodsRepository(
-        private val delegate: GoodsPreferenceRepository,
-        private val gate: DeleteGate
-    ) : GoodsPreferenceRepository by delegate {
-        override fun deleteByMemberId(memberId: Long) {
-            delegate.deleteByMemberId(memberId)
-            gate.hold()
-        }
-    }
-
-    private class GatedMoodRepository(
-        private val delegate: MoodPreferenceRepository,
-        private val gate: DeleteGate
-    ) : MoodPreferenceRepository by delegate {
+    ) : PreferenceRepository<T> by delegate {
         override fun deleteByMemberId(memberId: Long) {
             delegate.deleteByMemberId(memberId)
             gate.hold()
@@ -251,6 +218,7 @@ class PreferenceConcurrentReplaceControllerTest : BaseControllerTest() {
     }
 
     companion object {
+        private const val REPOSITORIES_FIELD = "repositoryByCategory"
         private const val PARTIES = 2
         private const val TIMEOUT_SECONDS = 20L
         private const val LOCK_FAILURE_TYPE = "ObjectOptimisticLockingFailureException"

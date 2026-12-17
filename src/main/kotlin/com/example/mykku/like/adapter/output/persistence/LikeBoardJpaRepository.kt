@@ -10,9 +10,6 @@ import org.springframework.stereotype.Repository
 @Repository
 interface LikeBoardJpaRepository : JpaRepository<LikeBoardJpaEntity, Long> {
     @EntityGraph(attributePaths = ["member", "board"])
-    fun findAllByMemberId(memberId: Long): List<LikeBoardJpaEntity>
-
-    @EntityGraph(attributePaths = ["member", "board"])
     fun findAllByMemberId(memberId: Long, pageable: Pageable): Page<LikeBoardJpaEntity>
 
     fun existsByMemberIdAndBoardId(memberId: Long, boardId: Long): Boolean

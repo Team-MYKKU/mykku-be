@@ -7,6 +7,7 @@ import com.example.mykku.fannote.domain.entity.FanNote
 import com.example.mykku.fannote.domain.vo.FanNoteId
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
 
 @Component
@@ -15,16 +16,12 @@ class FanNoteRepositoryAdapter(
 ) : FanNoteRepository {
 
     override fun save(fanNote: FanNote): FanNote {
-        val jpaEntity = if (fanNote.id.value == 0L) {
-            FanNoteJpaEntity.fromDomain(fanNote)
-        } else {
-            fanNoteJpaRepository.findById(fanNote.id.value)
-                .map { entity ->
-                    entity.updateFromDomain(fanNote)
-                    entity
-                }
-                .orElseGet { FanNoteJpaEntity.fromDomain(fanNote) }
+        if (fanNote.id.value == 0L) {
+            return fanNoteJpaRepository.save(FanNoteJpaEntity.fromDomain(fanNote)).toDomain()
         }
+        val jpaEntity = fanNoteJpaRepository.findByIdOrNull(fanNote.id.value)
+            ?: throw IllegalStateException("수정할 덕질노트 행이 없습니다: ${fanNote.id.value}")
+        jpaEntity.updateFromDomain(fanNote)
         return fanNoteJpaRepository.save(jpaEntity).toDomain()
     }
 
