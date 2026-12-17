@@ -28,7 +28,7 @@ data class CreateFeedResponse(
             authorId = result.authorId,
             authorNickname = result.authorNickname,
             authorProfileUrl = result.authorProfileUrl,
-            images = result.images.map { FeedImageResponse(it.id, it.url, it.width, it.height) },
+            images = result.images.map { FeedImageResponse.from(it) },
             tags = result.tags,
             likeCount = result.likeCount,
             commentCount = result.commentCount,

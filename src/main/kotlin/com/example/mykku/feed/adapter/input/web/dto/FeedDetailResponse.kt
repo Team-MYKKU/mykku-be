@@ -1,7 +1,6 @@
 package com.example.mykku.feed.adapter.input.web.dto
 
 import com.example.mykku.feed.application.dto.FeedDetailResult
-import com.example.mykku.role.adapter.input.web.RoleResponse
 import java.time.LocalDateTime
 
 data class FeedDetailResponse(
@@ -22,22 +21,15 @@ data class FeedDetailResponse(
     companion object {
         fun from(result: FeedDetailResult): FeedDetailResponse = FeedDetailResponse(
             id = result.id,
-            author = result.author?.let {
-                AuthorResponse(
-                    memberId = it.memberId,
-                    nickname = it.nickname,
-                    profileImage = it.profileImage,
-                    role = it.role?.let { role -> RoleResponse.from(role) }
-                )
-            },
+            author = result.author?.let { AuthorResponse.from(it) },
             boardId = result.boardId,
             boardTitle = result.boardTitle,
             createdAt = result.createdAt,
             updatedAt = result.updatedAt,
             title = result.title,
             content = result.content,
-            images = result.images.map { FeedImageResponse(it.id, it.url, it.width, it.height) },
-            tags = result.tags.map { TagResponse(it.title, it.isContest) },
+            images = result.images.map { FeedImageResponse.from(it) },
+            tags = result.tags.map { TagResponse.from(it) },
             likeCount = result.likeCount,
             isLiked = result.isLiked,
             commentCount = result.commentCount
