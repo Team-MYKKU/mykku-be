@@ -1,7 +1,7 @@
 package com.example.mykku.admin.dto.feed
 
 import com.example.mykku.feed.application.dto.CreateFeedCommand
-import com.example.mykku.feed.domain.entity.Feed
+import com.example.mykku.feed.policy.FeedLimits
 import com.fasterxml.jackson.annotation.JsonIgnore
 import jakarta.validation.constraints.AssertTrue
 import jakarta.validation.constraints.NotBlank
@@ -14,10 +14,10 @@ data class OfficialFeedCreateRequest(
     val title: String,
 
     @field:NotBlank(message = OfficialFeedLimits.CONTENT_REQUIRED_MESSAGE)
-    @field:Size(max = Feed.CONTENT_MAX_LENGTH, message = OfficialFeedLimits.CONTENT_SIZE_MESSAGE)
+    @field:Size(max = FeedLimits.CONTENT_MAX_LENGTH, message = OfficialFeedLimits.CONTENT_SIZE_MESSAGE)
     val content: String,
 
-    @field:Size(max = Feed.TAG_MAX_COUNT, message = OfficialFeedLimits.TAG_COUNT_MESSAGE)
+    @field:Size(max = FeedLimits.TAG_MAX_COUNT, message = OfficialFeedLimits.TAG_COUNT_MESSAGE)
     val tags: List<String?> = emptyList()
 ) {
     @get:JsonIgnore

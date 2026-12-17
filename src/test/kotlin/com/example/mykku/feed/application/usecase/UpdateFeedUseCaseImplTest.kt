@@ -3,10 +3,10 @@ package com.example.mykku.feed.application.usecase
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
-import com.example.mykku.contest.application.port.output.ContestTagRepository
 import com.example.mykku.feed.application.dto.UpdateFeedCommand
 import com.example.mykku.feed.application.port.output.FeedBlockFilterPort
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
+import com.example.mykku.feed.application.port.output.FeedContestTagPort
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.application.port.output.FeedTagRepository
@@ -21,6 +21,7 @@ import com.example.mykku.like.application.port.output.LikeFeedPort
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.role.application.usecase.RepresentativeRoleReader
+import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -36,7 +37,6 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.mock.web.MockMultipartFile
 import org.springframework.web.multipart.MultipartFile
-import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
 @DisplayName("피드 수정 UseCase 단위 테스트")
@@ -61,7 +61,7 @@ class UpdateFeedUseCaseImplTest {
     private lateinit var representativeRoleReader: RepresentativeRoleReader
 
     @Mock
-    private lateinit var contestTagRepository: ContestTagRepository
+    private lateinit var feedContestTagPort: FeedContestTagPort
 
     @Mock
     private lateinit var imageUploadService: ImageUploadService

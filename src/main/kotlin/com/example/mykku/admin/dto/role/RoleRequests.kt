@@ -1,4 +1,4 @@
-package com.example.mykku.role.adapter.input.web
+package com.example.mykku.admin.dto.role
 
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size

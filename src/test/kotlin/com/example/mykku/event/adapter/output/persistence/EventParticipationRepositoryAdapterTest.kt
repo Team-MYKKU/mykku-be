@@ -10,8 +10,6 @@ import com.example.mykku.event.domain.vo.EventStatusType
 import com.example.mykku.event.exception.EventErrorCode
 import com.example.mykku.event.exception.EventException
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
-import com.example.mykku.member.exception.MemberErrorCode
-import com.example.mykku.member.exception.MemberException
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.BeforeEach
@@ -71,21 +69,6 @@ class EventParticipationRepositoryAdapterTest : BaseRepositoryTest() {
             }.isInstanceOf(EventException::class.java)
                 .extracting("errorCode")
                 .isEqualTo(EventErrorCode.EVENT_NOT_FOUND)
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 회원이 참여하면 예외가 발생한다")
-        fun `이벤트 참여 저장 - 존재하지 않는 회원`() {
-            val participation = createEventParticipation(
-                eventId = EventId(savedEvent.id!!),
-                memberId = 999999L
-            )
-
-            assertThatThrownBy {
-                eventParticipationRepository.save(participation)
-            }.isInstanceOf(MemberException::class.java)
-                .extracting("errorCode")
-                .isEqualTo(MemberErrorCode.MEMBER_NOT_FOUND)
         }
     }
 

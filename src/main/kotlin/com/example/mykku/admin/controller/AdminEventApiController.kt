@@ -40,7 +40,7 @@ class AdminEventApiController(
         return ResponseEntity.ok(
             ApiResponse(
                 message = "이벤트가 성공적으로 생성되었습니다.",
-                data = created
+                data = CreateEventResponse.from(created)
             )
         )
     }

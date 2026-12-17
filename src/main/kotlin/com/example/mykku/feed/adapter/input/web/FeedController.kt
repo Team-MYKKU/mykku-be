@@ -1,9 +1,7 @@
 package com.example.mykku.feed.adapter.input.web
 
 import com.example.mykku.auth.config.CurrentMember
-import com.example.mykku.comment.adapter.input.web.dto.CommentPageResponse
 import com.example.mykku.common.dto.ApiResponse
-import com.example.mykku.common.util.PageableValidator
 import com.example.mykku.feed.adapter.input.web.dto.CreateFeedRequest
 import com.example.mykku.feed.adapter.input.web.dto.CreateFeedRequestDto
 import com.example.mykku.feed.adapter.input.web.dto.CreateFeedResponse
@@ -12,18 +10,15 @@ import com.example.mykku.feed.adapter.input.web.dto.UpdateFeedRequest
 import com.example.mykku.feed.adapter.input.web.dto.UpdateFeedRequestDto
 import com.example.mykku.feed.application.dto.CreateFeedCommand
 import com.example.mykku.feed.application.dto.DeleteFeedCommand
-import com.example.mykku.feed.application.dto.GetFeedCommentsQuery
 import com.example.mykku.feed.application.dto.GetFeedDetailQuery
 import com.example.mykku.feed.application.dto.UpdateFeedCommand
 import com.example.mykku.feed.application.port.input.CreateFeedUseCase
 import com.example.mykku.feed.application.port.input.DeleteFeedUseCase
-import com.example.mykku.feed.application.port.input.GetFeedCommentsUseCase
 import com.example.mykku.feed.application.port.input.GetFeedDetailUseCase
 import com.example.mykku.feed.application.port.input.UpdateFeedUseCase
 import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.member.domain.entity.Member
 import jakarta.validation.Valid
-import org.springframework.data.domain.Sort
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -31,7 +26,6 @@ import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestMapping
-import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RequestPart
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.multipart.MultipartFile
@@ -42,8 +36,7 @@ class FeedController(
     private val createFeedUseCase: CreateFeedUseCase,
     private val getFeedDetailUseCase: GetFeedDetailUseCase,
     private val updateFeedUseCase: UpdateFeedUseCase,
-    private val deleteFeedUseCase: DeleteFeedUseCase,
-    private val getFeedCommentsUseCase: GetFeedCommentsUseCase
+    private val deleteFeedUseCase: DeleteFeedUseCase
 ) {
     @PostMapping(consumes = ["multipart/form-data"])
     fun createFeed(
@@ -104,36 +97,6 @@ class FeedController(
             ApiResponse(
                 message = "피드 상세 정보를 성공적으로 조회했습니다.",
                 data = FeedDetailResponse.from(result)
-            )
-        )
-    }
-
-    @GetMapping("/{feedId}/comments")
-    fun getComments(
-        @PathVariable feedId: Long,
-        @RequestParam(defaultValue = "0") page: Int,
-        @RequestParam(defaultValue = "20") size: Int,
-        @CurrentMember(required = false) member: Member?
-    ): ResponseEntity<ApiResponse<CommentPageResponse>> {
-        val pageable = PageableValidator.validateAndCreate(
-            page,
-            size,
-            "createdAt",
-            Sort.Direction.DESC
-        )
-
-        val query = GetFeedCommentsQuery(
-            feedId = feedId,
-            memberId = member?.id?.value,
-            pageable = pageable
-        )
-
-        val result = getFeedCommentsUseCase.execute(query)
-
-        return ResponseEntity.ok(
-            ApiResponse(
-                message = "댓글 목록을 성공적으로 조회했습니다.",
-                data = CommentPageResponse.from(result)
             )
         )
     }

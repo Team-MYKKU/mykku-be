@@ -1,9 +1,9 @@
 package com.example.mykku.admin.service
 
-import com.example.mykku.admin.dto.event.CreateEventResponse
 import com.example.mykku.admin.dto.event.EventCreateRequest
 import com.example.mykku.admin.dto.event.EventUpdateRequest
 import com.example.mykku.event.application.dto.CreateEventCommand
+import com.example.mykku.event.application.dto.CreateEventResult
 import com.example.mykku.event.application.dto.EventImageCommand
 import com.example.mykku.event.application.dto.EventListQuery
 import com.example.mykku.event.application.dto.PagedEventsResult
@@ -17,6 +17,7 @@ import com.example.mykku.event.domain.vo.EventSortType
 import com.example.mykku.event.domain.vo.EventType
 import com.example.mykku.event.domain.vo.GoogleFormUrl
 import com.example.mykku.event.exception.EventException
+import com.example.mykku.event.policy.EventLimits
 import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.dto.EntityImagesUpdateUploadResult
@@ -37,7 +38,7 @@ class AdminEventService(
 ) {
 
     @Transactional
-    fun create(request: EventCreateRequest): CreateEventResponse {
+    fun create(request: EventCreateRequest): CreateEventResult {
         val googleFormUrl = validateAndNormalizeGoogleFormUrl(request.type, request.googleFormUrl)
         Event.validatePeriod(request.startedAt, request.expiredAt)
         validateImageCount(request.images?.size ?: 0)
@@ -49,8 +50,7 @@ class AdminEventService(
         )
         imageCleanupPort.deleteOnRollback(uploadResult.allUrls)
 
-        val result = createEventUseCase.execute(toCreateCommand(request, uploadResult, googleFormUrl))
-        return CreateEventResponse.from(result)
+        return createEventUseCase.execute(toCreateCommand(request, uploadResult, googleFormUrl))
     }
 
     private fun validateAndNormalizeGoogleFormUrl(type: EventType, rawGoogleFormUrl: String?): String? {
@@ -109,7 +109,7 @@ class AdminEventService(
     }
 
     private fun validateImageCount(imageCount: Int) {
-        if (imageCount > Event.IMAGE_MAX_COUNT) {
+        if (imageCount > EventLimits.IMAGE_MAX_COUNT) {
             throw EventException.eventImageLimitExceeded()
         }
     }

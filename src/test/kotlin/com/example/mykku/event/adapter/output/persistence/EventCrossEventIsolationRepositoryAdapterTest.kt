@@ -183,7 +183,7 @@ class EventCrossEventIsolationRepositoryAdapterTest : BaseRepositoryTest() {
 
     private fun saveWinnersInReverseOrder(event: EventJpaEntity, members: List<MemberJpaEntity>): List<SeededWinner> {
         val participations = members.map {
-            eventParticipationJpaRepository.save(EventParticipationJpaEntity(member = it, event = event))
+            eventParticipationJpaRepository.save(EventParticipationJpaEntity(memberId = it.id, event = event))
         }
         val winnerIds = participations.reversed()
             .map { eventWinnerJpaRepository.save(EventWinnerJpaEntity(event = event, participation = it)).id!! }

@@ -8,6 +8,9 @@ import com.example.mykku.event.domain.vo.EventStatusType
 import com.example.mykku.event.domain.vo.EventType
 import com.example.mykku.event.exception.EventErrorCode
 import com.example.mykku.event.exception.EventException
+import com.example.mykku.event.policy.EventLimits
+import java.time.LocalDate
+import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatCode
 import org.junit.jupiter.api.DisplayName
@@ -18,8 +21,6 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.ValueSource
-import java.time.LocalDate
-import java.time.LocalDateTime
 
 @DisplayName("Event 도메인 엔티티 테스트")
 class EventTest {
@@ -206,7 +207,7 @@ class EventTest {
         @Test
         @DisplayName("IMAGE_MAX_COUNT가 10이다")
         fun `상수 검증 - IMAGE_MAX_COUNT`() {
-            assertThat(Event.IMAGE_MAX_COUNT).isEqualTo(10)
+            assertThat(EventLimits.IMAGE_MAX_COUNT).isEqualTo(10)
         }
     }
 
