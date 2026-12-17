@@ -36,15 +36,16 @@ class LikeFeedCommentPersistenceAdapter(
     }
 
     override fun deleteAllByFeedCommentIdIn(feedCommentIds: List<Long>) {
+        if (feedCommentIds.isEmpty()) return
         likeFeedCommentJpaRepository.deleteAllByFeedCommentIdIn(feedCommentIds)
     }
 
-    override fun countByFeedCommentIdIn(feedCommentIds: List<Long>): Map<Long, Int> {
+    override fun countByTargetIdIn(feedCommentIds: List<Long>): Map<Long, Int> {
         if (feedCommentIds.isEmpty()) return emptyMap()
         return likeFeedCommentJpaRepository.countGroupedByFeedCommentIdIn(feedCommentIds).toCountMap()
     }
 
-    override fun findLikedFeedCommentIds(memberId: Long, feedCommentIds: List<Long>): Set<Long> {
+    override fun findLikedIds(memberId: Long, feedCommentIds: List<Long>): Set<Long> {
         if (feedCommentIds.isEmpty()) return emptySet()
         return likeFeedCommentJpaRepository.findLikedFeedCommentIds(memberId, feedCommentIds).toSet()
     }

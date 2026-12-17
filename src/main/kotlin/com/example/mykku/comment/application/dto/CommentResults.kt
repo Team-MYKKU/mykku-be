@@ -10,7 +10,8 @@ data class CommentSnapshot(
     val content: String,
     val memberId: Long?,
     val createdAt: LocalDateTime,
-    val updatedAt: LocalDateTime
+    val updatedAt: LocalDateTime,
+    val parentId: Long? = null
 )
 
 data class CommentLikeStats(

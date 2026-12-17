@@ -35,9 +35,9 @@ class LikeFeedPersistenceAdapter(
         likeFeedJpaRepository.deleteByMemberIdAndFeedId(memberId, feedId)
     }
 
-    override fun findByMemberIdAndFeedIdIn(memberId: Long, feedIds: List<Long>): List<LikeFeedEntity> {
-        return likeFeedJpaRepository.findByMemberIdAndFeedIdIn(memberId, feedIds)
-            .map { it.toDomain() }
+    override fun findLikedIds(memberId: Long, feedIds: List<Long>): Set<Long> {
+        if (feedIds.isEmpty()) return emptySet()
+        return likeFeedJpaRepository.findLikedFeedIds(memberId, feedIds).toSet()
     }
 
     override fun deleteAllByFeedId(feedId: Long) {
@@ -48,7 +48,7 @@ class LikeFeedPersistenceAdapter(
         return likeFeedJpaRepository.countByFeedId(feedId).toInt()
     }
 
-    override fun countByFeedIdIn(feedIds: List<Long>): Map<Long, Int> {
+    override fun countByTargetIdIn(feedIds: List<Long>): Map<Long, Int> {
         if (feedIds.isEmpty()) return emptyMap()
         return likeFeedJpaRepository.countGroupedByFeedIdIn(feedIds).toCountMap()
     }

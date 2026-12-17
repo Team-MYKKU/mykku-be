@@ -59,7 +59,7 @@ class MemberEventControllerTest : BaseControllerTest() {
             )
         )
         val participation = eventParticipationJpaRepository.save(
-            EventParticipationJpaEntity(member = member, event = event)
+            EventParticipationJpaEntity(memberId = member.id, event = event)
         )
         eventWinnerJpaRepository.save(EventWinnerJpaEntity(event = event, participation = participation))
 
@@ -93,7 +93,7 @@ class MemberEventControllerTest : BaseControllerTest() {
                 thumbnailUrl = "https://example.com/thumbnail.jpg"
             )
         )
-        eventParticipationJpaRepository.save(EventParticipationJpaEntity(member = member, event = event))
+        eventParticipationJpaRepository.save(EventParticipationJpaEntity(memberId = member.id, event = event))
 
         RestAssured.given()
             .header("Authorization", authHeader)
@@ -124,7 +124,7 @@ class MemberEventControllerTest : BaseControllerTest() {
                 thumbnailUrl = "https://example.com/thumbnail.jpg"
             )
         )
-        eventParticipationJpaRepository.save(EventParticipationJpaEntity(member = member, event = event))
+        eventParticipationJpaRepository.save(EventParticipationJpaEntity(memberId = member.id, event = event))
 
         RestAssured.given()
             .header("Authorization", authHeader)
@@ -191,7 +191,7 @@ class MemberEventControllerTest : BaseControllerTest() {
                     thumbnailUrl = "https://example.com/thumbnail.jpg"
                 )
             )
-            eventParticipationJpaRepository.save(EventParticipationJpaEntity(member = member, event = event))
+            eventParticipationJpaRepository.save(EventParticipationJpaEntity(memberId = member.id, event = event))
         }
 
         // when & then
@@ -250,7 +250,7 @@ class MemberEventControllerTest : BaseControllerTest() {
     private fun createAndSaveWonEvent(member: MemberJpaEntity, type: EventType): EventJpaEntity {
         val event = createAndSaveTypedEvent(type)
         val participation = eventParticipationJpaRepository.save(
-            EventParticipationJpaEntity(member = member, event = event)
+            EventParticipationJpaEntity(memberId = member.id, event = event)
         )
         eventWinnerJpaRepository.save(EventWinnerJpaEntity(event = event, participation = participation))
         return event
@@ -385,7 +385,7 @@ class MemberEventControllerTest : BaseControllerTest() {
     }
 
     private fun participate(member: MemberJpaEntity, event: EventJpaEntity): EventParticipationJpaEntity {
-        return eventParticipationJpaRepository.save(EventParticipationJpaEntity(member = member, event = event))
+        return eventParticipationJpaRepository.save(EventParticipationJpaEntity(memberId = member.id, event = event))
     }
 
     private fun saveWinner(participation: EventParticipationJpaEntity): EventWinnerJpaEntity {

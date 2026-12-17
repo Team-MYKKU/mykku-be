@@ -304,7 +304,7 @@ class EventWinnerControllerTest : BaseControllerTest() {
         event: EventJpaEntity
     ): EventParticipationJpaEntity {
         return eventParticipationJpaRepository.save(
-            EventParticipationJpaEntity(member = member, event = event)
+            EventParticipationJpaEntity(memberId = member.id, event = event)
         )
     }
 

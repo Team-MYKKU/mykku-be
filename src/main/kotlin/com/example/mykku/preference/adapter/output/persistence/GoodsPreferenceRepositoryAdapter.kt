@@ -1,43 +1,34 @@
 package com.example.mykku.preference.adapter.output.persistence
 
 import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
+import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.preference.adapter.output.persistence.entity.MemberGoodsPreferenceJpaEntity
 import com.example.mykku.preference.adapter.output.persistence.repository.MemberGoodsPreferenceJpaRepository
-import com.example.mykku.preference.application.port.output.GoodsPreferenceRepository
-import com.example.mykku.preference.domain.entity.MemberGoodsPreference
+import com.example.mykku.preference.domain.entity.MemberPreference
 import com.example.mykku.preference.domain.vo.GoodsType
+import com.example.mykku.preference.domain.vo.PreferenceCategory
 import org.springframework.stereotype.Component
 
 @Component
 class GoodsPreferenceRepositoryAdapter(
     private val jpaRepository: MemberGoodsPreferenceJpaRepository,
-    private val memberJpaRepository: MemberJpaRepository
-) : GoodsPreferenceRepository {
+    memberJpaRepository: MemberJpaRepository
+) : PreferenceRepositoryAdapter<GoodsType, MemberGoodsPreferenceJpaEntity>(
+    PreferenceCategory.GOODS, jpaRepository, memberJpaRepository
+) {
 
-    override fun saveAll(preferences: List<MemberGoodsPreference>): List<MemberGoodsPreference> {
-        if (preferences.isEmpty()) return emptyList()
+    override fun findEntitiesByMemberId(memberId: Long): List<MemberGoodsPreferenceJpaEntity> =
+        jpaRepository.findByMemberId(memberId)
 
-        val memberId = preferences.first().memberId
-        val member = memberJpaRepository.findById(memberId).orElseThrow {
-            IllegalArgumentException("Member not found: $memberId")
-        }
-
-        val entities = preferences.map { preference ->
-            MemberGoodsPreferenceJpaEntity.fromDomain(preference, member)
-        }
-
-        return jpaRepository.saveAll(entities).map { it.toDomain() }
-    }
-
-    override fun findByMemberId(memberId: Long): List<MemberGoodsPreference> {
-        return jpaRepository.findByMemberId(memberId).map { it.toDomain() }
-    }
-
-    override fun deleteByMemberId(memberId: Long) {
+    override fun deleteEntitiesByMemberId(memberId: Long) {
         jpaRepository.deleteByMemberId(memberId)
     }
 
-    override fun existsByMemberIdAndGoodsType(memberId: Long, goodsType: GoodsType): Boolean {
-        return jpaRepository.existsByMemberIdAndGoodsType(memberId, goodsType)
-    }
+    override fun toEntity(
+        preference: MemberPreference<GoodsType>,
+        member: MemberJpaEntity
+    ): MemberGoodsPreferenceJpaEntity =
+        MemberGoodsPreferenceJpaEntity.fromDomain(preference, member)
+
+    override fun toDomain(entity: MemberGoodsPreferenceJpaEntity): MemberPreference<GoodsType> = entity.toDomain()
 }

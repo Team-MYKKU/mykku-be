@@ -23,5 +23,6 @@ interface FeedCommentRepository {
     fun findIdsByFeedId(feedId: FeedId): List<Long>
     fun findAllByFeedId(feedId: FeedId): List<FeedComment>
     fun delete(feedComment: FeedComment)
+    fun deleteAllByIds(ids: List<FeedCommentId>)
     fun deleteAllByFeedId(feedId: FeedId)
 }

@@ -3,16 +3,15 @@ package com.example.mykku.feed.application.usecase
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.board.exception.BoardException
-import com.example.mykku.contest.application.port.output.ContestTagRepository
 import com.example.mykku.feed.application.dto.AuthorResult
 import com.example.mykku.feed.application.dto.FeedDetailResult
 import com.example.mykku.feed.application.dto.FeedImageResult
 import com.example.mykku.feed.application.dto.GetFeedDetailQuery
 import com.example.mykku.feed.application.dto.TagResult
-import com.example.mykku.role.application.dto.RoleResult
 import com.example.mykku.feed.application.port.input.GetFeedDetailUseCase
 import com.example.mykku.feed.application.port.output.FeedBlockFilterPort
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
+import com.example.mykku.feed.application.port.output.FeedContestTagPort
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.application.port.output.FeedTagRepository
@@ -20,8 +19,7 @@ import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.like.application.port.output.LikeFeedPort
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.vo.MemberPk
-import com.example.mykku.role.application.port.output.RoleRepository
-import com.example.mykku.role.domain.vo.RoleId
+import com.example.mykku.role.application.usecase.RepresentativeRoleReader
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -34,8 +32,8 @@ class GetFeedDetailUseCaseImpl(
     private val feedCommentRepository: FeedCommentRepository,
     private val boardRepository: BoardRepository,
     private val memberRepository: MemberRepository,
-    private val roleRepository: RoleRepository,
-    private val contestTagRepository: ContestTagRepository,
+    private val representativeRoleReader: RepresentativeRoleReader,
+    private val feedContestTagPort: FeedContestTagPort,
     private val likeFeedPort: LikeFeedPort,
     private val feedBlockFilterPort: FeedBlockFilterPort
 ) : GetFeedDetailUseCase {
@@ -50,8 +48,7 @@ class GetFeedDetailUseCaseImpl(
             ?: throw BoardException.boardNotFound()
         val member = feed.memberId?.let { memberRepository.findById(MemberPk.of(it)) }
         val authorResult = member?.let {
-            val role = it.roleId?.let { roleId -> roleRepository.findById(RoleId.of(roleId)) }
-            val roleResult = role?.let { r -> RoleResult(r.id.value, r.name, r.description) }
+            val roleResult = representativeRoleReader.read(it.roleId)
             AuthorResult(
                 memberId = it.memberId,
                 nickname = it.nickname,
@@ -83,8 +80,7 @@ class GetFeedDetailUseCaseImpl(
     }
 
     private fun getContestTagTitles(tagTitles: List<String>): Set<String> {
-        val contestTags = contestTagRepository.findAllByTitleIn(tagTitles)
-        return contestTags.map { it.title }.toSet()
+        return feedContestTagPort.findContestTagTitles(tagTitles)
     }
 
     private fun countVisibleComments(feedId: FeedId, viewerId: Long?): Int =

@@ -13,8 +13,11 @@ interface LikeDailyMessageCommentJpaRepository : JpaRepository<LikeDailyMessageC
     fun deleteByMemberIdAndDailyMessageCommentId(memberId: Long, dailyMessageCommentId: Long)
 
     @Query(
-        "SELECT l.dailyMessageComment.id FROM LikeDailyMessageCommentJpaEntity l " +
-            "WHERE l.member.id = :memberId AND l.dailyMessageComment.id IN :dailyMessageCommentIds"
+        """
+        SELECT l.dailyMessageComment.id
+        FROM LikeDailyMessageCommentJpaEntity l
+        WHERE l.member.id = :memberId AND l.dailyMessageComment.id IN :dailyMessageCommentIds
+        """
     )
     fun findLikedDailyMessageCommentIds(
         @Param("memberId") memberId: Long,

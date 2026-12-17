@@ -9,9 +9,7 @@ import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.application.port.output.ProfileImageObservationPort
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.exception.MemberException
-import com.example.mykku.role.application.dto.RoleResult
-import com.example.mykku.role.application.port.output.RoleRepository
-import com.example.mykku.role.domain.vo.RoleId
+import com.example.mykku.role.application.usecase.RepresentativeRoleReader
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -19,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional
 @Transactional
 class UpdateMemberProfileUseCaseImpl(
     private val memberRepository: MemberRepository,
-    private val roleRepository: RoleRepository,
+    private val representativeRoleReader: RepresentativeRoleReader,
     private val imageUploadService: ImageUploadService,
     private val imageCleanupPort: ImageCleanupPort,
     private val profileImageObservation: ProfileImageObservationPort
@@ -34,7 +32,7 @@ class UpdateMemberProfileUseCaseImpl(
         val savedMember = memberRepository.save(member)
         newProfileImage?.let { profileImageObservation.profileImageSaved(member.id.value, previousProfileImage, it) }
 
-        return MemberProfileResult.from(savedMember, resolveRole(savedMember))
+        return MemberProfileResult.from(savedMember, representativeRoleReader.read(savedMember.roleId))
     }
 
     private fun validateNicknameNotDuplicated(member: Member, newNickname: String?) {
@@ -48,11 +46,6 @@ class UpdateMemberProfileUseCaseImpl(
         val file = command.profileImageFile?.takeIf { !it.isEmpty } ?: return command.profileImage
         return imageUploadService.uploadImage(file, PROFILE_IMAGE_PATH_PREFIX).url
             .also { imageCleanupPort.deleteOnRollback(listOf(it)) }
-    }
-
-    private fun resolveRole(member: Member): RoleResult? {
-        val role = member.roleId?.let { roleRepository.findById(RoleId.of(it)) } ?: return null
-        return RoleResult(role.id.value, role.name, role.description)
     }
 
     companion object {

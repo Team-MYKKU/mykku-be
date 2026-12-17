@@ -126,6 +126,11 @@ class FeedCommentRepositoryAdapter(
         feedCommentJpaRepository.deleteById(id)
     }
 
+    override fun deleteAllByIds(ids: List<FeedCommentId>) {
+        if (ids.isEmpty()) return
+        feedCommentJpaRepository.deleteAllByIdIn(ids.map { it.value })
+    }
+
     override fun deleteAllByFeedId(feedId: FeedId) {
         val feed = feedJpaRepository.findById(feedId.value).orElse(null) ?: return
         val comments = feedCommentJpaRepository.findAllByFeed(feed)

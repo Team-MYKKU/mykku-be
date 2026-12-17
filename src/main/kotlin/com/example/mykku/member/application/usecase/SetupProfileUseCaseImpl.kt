@@ -6,9 +6,7 @@ import com.example.mykku.member.application.port.input.SetupProfileUseCase
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.exception.MemberException
-import com.example.mykku.role.application.dto.RoleResult
-import com.example.mykku.role.application.port.output.RoleRepository
-import com.example.mykku.role.domain.vo.RoleId
+import com.example.mykku.role.application.usecase.RepresentativeRoleReader
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -16,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional
 @Transactional
 class SetupProfileUseCaseImpl(
     private val memberRepository: MemberRepository,
-    private val roleRepository: RoleRepository
+    private val representativeRoleReader: RepresentativeRoleReader
 ) : SetupProfileUseCase {
 
     override fun setupProfile(member: Member, command: SetupProfileCommand): MemberProfileResult {
@@ -27,8 +25,7 @@ class SetupProfileUseCaseImpl(
         member.setupProfile(command.memberId, command.nickname)
         val savedMember = memberRepository.save(member)
 
-        val role = savedMember.roleId?.let { roleRepository.findById(RoleId.of(it)) }
-        val roleResult = role?.let { RoleResult(it.id.value, it.name, it.description) }
+        val roleResult = representativeRoleReader.read(savedMember.roleId)
         return MemberProfileResult.from(savedMember, roleResult)
     }
 }

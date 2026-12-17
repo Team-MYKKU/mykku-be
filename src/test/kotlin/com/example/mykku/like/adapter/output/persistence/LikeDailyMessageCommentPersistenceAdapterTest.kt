@@ -148,15 +148,15 @@ class LikeDailyMessageCommentPersistenceAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("countByCommentIdIn 메서드")
-    inner class CountByCommentIdIn {
+    @DisplayName("countByTargetIdIn 메서드")
+    inner class CountByTargetIdIn {
 
         @Test
         @DisplayName("빈 댓글 ID 목록으로 조회하면 좋아요가 있어도 빈 맵을 반환한다")
         fun `댓글 좋아요 수 일괄 조회 - 빈 목록`() {
             like(savedMember, savedComment)
 
-            assertThat(likeDailyMessageCommentPort.countByCommentIdIn(emptyList())).isEmpty()
+            assertThat(likeDailyMessageCommentPort.countByTargetIdIn(emptyList())).isEmpty()
         }
 
         @Test
@@ -168,7 +168,7 @@ class LikeDailyMessageCommentPersistenceAdapterTest : BaseRepositoryTest() {
             listOf(savedMember, other, another).forEach { like(it, savedComment) }
             like(other, comment2)
 
-            val counts = likeDailyMessageCommentPort.countByCommentIdIn(listOf(savedComment.id!!, comment2.id!!))
+            val counts = likeDailyMessageCommentPort.countByTargetIdIn(listOf(savedComment.id!!, comment2.id!!))
 
             assertThat(counts).isEqualTo(mapOf(savedComment.id!! to 3, comment2.id!! to 1))
         }
@@ -179,7 +179,7 @@ class LikeDailyMessageCommentPersistenceAdapterTest : BaseRepositoryTest() {
             val commentWithoutLike = saveComment()
             like(savedMember, savedComment)
 
-            val counts = likeDailyMessageCommentPort.countByCommentIdIn(
+            val counts = likeDailyMessageCommentPort.countByTargetIdIn(
                 listOf(savedComment.id!!, commentWithoutLike.id!!)
             )
 
@@ -196,22 +196,22 @@ class LikeDailyMessageCommentPersistenceAdapterTest : BaseRepositoryTest() {
             like(savedMember, outOfTarget)
             like(other, outOfTarget)
 
-            val counts = likeDailyMessageCommentPort.countByCommentIdIn(listOf(savedComment.id!!))
+            val counts = likeDailyMessageCommentPort.countByTargetIdIn(listOf(savedComment.id!!))
 
             assertThat(counts).isEqualTo(mapOf(savedComment.id!! to 1))
         }
     }
 
     @Nested
-    @DisplayName("findLikedCommentIds 메서드")
-    inner class FindLikedCommentIds {
+    @DisplayName("findLikedIds 메서드")
+    inner class FindLikedIds {
 
         @Test
         @DisplayName("빈 댓글 ID 목록으로 조회하면 좋아요가 있어도 빈 집합을 반환한다")
         fun `좋아요한 댓글 ID 조회 - 빈 목록`() {
             like(savedMember, savedComment)
 
-            assertThat(likeDailyMessageCommentPort.findLikedCommentIds(savedMember.id, emptyList())).isEmpty()
+            assertThat(likeDailyMessageCommentPort.findLikedIds(savedMember.id, emptyList())).isEmpty()
         }
 
         @Test
@@ -223,7 +223,7 @@ class LikeDailyMessageCommentPersistenceAdapterTest : BaseRepositoryTest() {
             like(savedMember, comment2)
             val targetIds = listOf(savedComment.id!!, comment2.id!!, notLiked.id!!)
 
-            val likedIds = likeDailyMessageCommentPort.findLikedCommentIds(savedMember.id, targetIds)
+            val likedIds = likeDailyMessageCommentPort.findLikedIds(savedMember.id, targetIds)
 
             assertThat(likedIds).isEqualTo(setOf(savedComment.id!!, comment2.id!!))
         }
@@ -239,7 +239,7 @@ class LikeDailyMessageCommentPersistenceAdapterTest : BaseRepositoryTest() {
             like(other, likedByOther)
             like(savedMember, outOfTarget)
 
-            val likedIds = likeDailyMessageCommentPort.findLikedCommentIds(
+            val likedIds = likeDailyMessageCommentPort.findLikedIds(
                 savedMember.id,
                 listOf(savedComment.id!!, likedByOther.id!!)
             )

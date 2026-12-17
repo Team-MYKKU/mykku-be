@@ -4,16 +4,15 @@ import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.board.exception.BoardException
 import com.example.mykku.common.util.AfterCommit
-import com.example.mykku.contest.application.port.output.ContestTagRepository
 import com.example.mykku.feed.application.dto.AuthorResult
 import com.example.mykku.feed.application.dto.FeedDetailResult
 import com.example.mykku.feed.application.dto.FeedImageResult
 import com.example.mykku.feed.application.dto.TagResult
 import com.example.mykku.feed.application.dto.UpdateFeedCommand
-import com.example.mykku.role.application.dto.RoleResult
 import com.example.mykku.feed.application.port.input.UpdateFeedUseCase
 import com.example.mykku.feed.application.port.output.FeedBlockFilterPort
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
+import com.example.mykku.feed.application.port.output.FeedContestTagPort
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.application.port.output.FeedTagRepository
@@ -22,13 +21,13 @@ import com.example.mykku.feed.domain.entity.FeedImage
 import com.example.mykku.feed.domain.entity.FeedTag
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.exception.FeedException
+import com.example.mykku.feed.policy.FeedLimits
 import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.dto.ImageUploadResult
 import com.example.mykku.like.application.port.output.LikeFeedPort
 import com.example.mykku.member.domain.entity.Member
-import com.example.mykku.role.application.port.output.RoleRepository
-import com.example.mykku.role.domain.vo.RoleId
+import com.example.mykku.role.application.usecase.RepresentativeRoleReader
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -41,8 +40,8 @@ class UpdateFeedUseCaseImpl(
     private val feedTagRepository: FeedTagRepository,
     private val feedCommentRepository: FeedCommentRepository,
     private val boardRepository: BoardRepository,
-    private val roleRepository: RoleRepository,
-    private val contestTagRepository: ContestTagRepository,
+    private val representativeRoleReader: RepresentativeRoleReader,
+    private val feedContestTagPort: FeedContestTagPort,
     private val imageUploadService: ImageUploadService,
     private val likeFeedPort: LikeFeedPort,
     private val feedBlockFilterPort: FeedBlockFilterPort,
@@ -67,8 +66,7 @@ class UpdateFeedUseCaseImpl(
 
         val board = boardRepository.findById(BoardId(savedFeed.boardId))
             ?: throw BoardException.boardNotFound()
-        val role = member.roleId?.let { roleRepository.findById(RoleId.of(it)) }
-        val roleResult = role?.let { RoleResult(it.id.value, it.name, it.description) }
+        val roleResult = representativeRoleReader.read(member.roleId)
 
         val contestTagTitles = getContestTagTitles(updatedTags.map { it.title })
         val isLiked = likeFeedPort.existsByMemberIdAndFeedId(member.id.value, savedFeed.requireId().value)
@@ -108,7 +106,7 @@ class UpdateFeedUseCaseImpl(
         val newImageCount = command.newImages.size
         val finalImageCount = existingImageCount - deleteImageCount + newImageCount
 
-        if (finalImageCount > Feed.IMAGE_MAX_COUNT) {
+        if (finalImageCount > FeedLimits.IMAGE_MAX_COUNT) {
             throw FeedException.feedImageLimitExceeded()
         }
     }
@@ -157,7 +155,7 @@ class UpdateFeedUseCaseImpl(
             .distinct()
             .toList()
 
-        if (normalizedDistinctTags.size > Feed.TAG_MAX_COUNT) {
+        if (normalizedDistinctTags.size > FeedLimits.TAG_MAX_COUNT) {
             throw FeedException.feedTagLimitExceeded()
         }
 
@@ -168,8 +166,7 @@ class UpdateFeedUseCaseImpl(
     }
 
     private fun getContestTagTitles(tagTitles: List<String>): Set<String> {
-        val contestTags = contestTagRepository.findAllByTitleIn(tagTitles)
-        return contestTags.map { it.title }.toSet()
+        return feedContestTagPort.findContestTagTitles(tagTitles)
     }
 
     private fun countVisibleComments(feedId: FeedId, viewerId: Long?): Int =
