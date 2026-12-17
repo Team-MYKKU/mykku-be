@@ -94,6 +94,12 @@ GET /api/v1/members/me/feeds?size=0 | 400 application/json {"code":"C104","messa
 GET /api/v1/members/me/feeds?size=1001 | 400 application/json {"code":"C104","message":"페이지 크기는 1 이상 1000 이하여야 합니다"}
 GET /api/v1/members/me/feeds?page=abc | 400 application/json {"code":"C106","message":"요청 값의 형식이 올바르지 않습니다"}
 GET /api/v1/members/me/feeds?size=1000 | 200 application/json {"message":"내 피드 목록을 성공적으로 조회했습니다.","data":{"feeds":[],"currentPage":0,"totalPages":0,"totalElements":0,"size":1000,"hasNext":false,"hasPrevious":false}}
+GET /api/v1/notices | 200 application/json {"message":"공지사항 목록을 성공적으로 조회했습니다.","data":{"content":[],"page":0,"size":20,"totalElements":0,"totalPages":0,"isLast":true}}
+GET /api/v1/notices?page=-1 | 400 application/json {"code":"C103","message":"페이지 번호는 0 이상이어야 합니다"}
+GET /api/v1/notices?size=0 | 400 application/json {"code":"C104","message":"페이지 크기는 1 이상 1000 이하여야 합니다"}
+GET /api/v1/notices?size=1001 | 400 application/json {"code":"C104","message":"페이지 크기는 1 이상 1000 이하여야 합니다"}
+GET /api/v1/notices?page=abc | 400 application/json {"code":"C106","message":"요청 값의 형식이 올바르지 않습니다"}
+GET /api/v1/notices?size=1000 | 200 application/json {"message":"공지사항 목록을 성공적으로 조회했습니다.","data":{"content":[],"page":0,"size":1000,"totalElements":0,"totalPages":0,"isLast":true}}
 GET /api/v1/notifications | 200 application/json {"message":"알림 목록을 성공적으로 조회했습니다.","data":{"content":[],"empty":true,"first":true,"last":true,"number":0,"numberOfElements":0,"pageable":{"offset":0,"pageNumber":0,"pageSize":20,"paged":true,"sort":{"empty":false,"sorted":true,"unsorted":false},"unpaged":false},"size":20,"sort":{"empty":false,"sorted":true,"unsorted":false},"totalElements":0,"totalPages":0}}
 GET /api/v1/notifications?page=-1 | 400 application/json {"code":"C103","message":"페이지 번호는 0 이상이어야 합니다"}
 GET /api/v1/notifications?size=0 | 400 application/json {"code":"C104","message":"페이지 크기는 1 이상 1000 이하여야 합니다"}

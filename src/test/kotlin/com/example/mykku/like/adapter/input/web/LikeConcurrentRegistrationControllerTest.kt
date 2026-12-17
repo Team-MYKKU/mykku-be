@@ -11,6 +11,7 @@ import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.notification.adapter.output.event.CommunityNotificationProperties
 import io.restassured.RestAssured
 import io.restassured.response.ExtractableResponse
 import io.restassured.response.Response
@@ -50,6 +51,9 @@ class LikeConcurrentRegistrationControllerTest : BaseControllerTest() {
     @Autowired
     private lateinit var dataSource: DataSource
 
+    @Autowired
+    private lateinit var communityNotificationProperties: CommunityNotificationProperties
+
     private val liker: MemberJpaEntity by lazy { createMember("raceliker") }
 
     private val author: MemberJpaEntity by lazy { createMember("raceauthor") }
@@ -78,6 +82,19 @@ class LikeConcurrentRegistrationControllerTest : BaseControllerTest() {
         val responses = raceBehindRowLock("feed", feed.id!!, "/api/v1/likes/feeds/{feedId}")
 
         assertOneCreatedAndOneConflict(responses, "like_feed")
+    }
+
+    @Test
+    @DisplayName("피드 좋아요 - 알림을 켠 상태에서 같은 회원의 같은 피드 좋아요 요청 두 건의 저장이 겹친 경우 (명세 D14)")
+    fun `likeFeed - 알림을 켜도 겹친 두 요청은 200과 409 C302이고 좋아요 행과 작성자 알림은 하나씩이다`() {
+        val feed = saveFeed()
+
+        val responses = withCommunityNotification {
+            raceBehindRowLock("feed", feed.id!!, "/api/v1/likes/feeds/{feedId}")
+        }
+
+        assertOneCreatedAndOneConflict(responses, "like_feed")
+        assertThat(notificationReceiverIds()).containsExactly(author.id)
     }
 
     @Test
@@ -148,6 +165,19 @@ class LikeConcurrentRegistrationControllerTest : BaseControllerTest() {
         val createdId = responses.single { it.statusCode() == 200 }.jsonPath().getLong("data.id")
         assertThat(likeIdsOf(likeTable)).containsExactly(createdId)
     }
+
+    private fun <T> withCommunityNotification(block: () -> T): T {
+        val original = communityNotificationProperties.enabled
+        communityNotificationProperties.enabled = true
+        try {
+            return block()
+        } finally {
+            communityNotificationProperties.enabled = original
+        }
+    }
+
+    private fun notificationReceiverIds(): List<Long> =
+        jdbcTemplate.queryForList("SELECT receiver_id FROM notification", Long::class.java).requireNoNulls()
 
     private fun likeIdsOf(likeTable: String): List<Long> =
         jdbcTemplate.queryForList("SELECT id FROM $likeTable WHERE member_id = ?", Long::class.java, liker.id)

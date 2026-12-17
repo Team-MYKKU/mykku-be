@@ -39,6 +39,7 @@ DELETE /api/v1/likes/feed-comments/999999 | 404 application/json {"code":"LK003"
 POST /api/v1/likes/feed-comments/999999 | 404 application/json {"code":"FD002","message":"피드 댓글을 찾을 수 없습니다"}
 DELETE /api/v1/likes/feeds/999999 | 404 application/json {"code":"LK002","message":"좋아요한 피드를 찾을 수 없습니다"}
 POST /api/v1/likes/feeds/999999 | 404 application/json {"code":"FD001","message":"피드를 찾을 수 없습니다"}
+GET /api/v1/notices/999999 | 404 application/json {"code":"NT001","message":"공지사항을 찾을 수 없습니다"}
 DELETE /api/v1/notifications/999999 | 404 application/json {"code":"NF001","message":"알림을 찾을 수 없습니다"}
 PATCH /api/v1/notifications/999999/read | 404 application/json {"code":"NF001","message":"알림을 찾을 수 없습니다"}
 PATCH /api/v1/roles/999999/representative | 404 application/json {"code":"RL002","message":"보유하지 않은 칭호입니다"}

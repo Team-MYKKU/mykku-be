@@ -6,9 +6,12 @@ import com.example.mykku.notification.adapter.output.persistence.repository.Noti
 import com.example.mykku.notification.application.port.output.NotificationRepository
 import com.example.mykku.notification.domain.entity.Notification
 import com.example.mykku.notification.domain.vo.NotificationId
+import com.example.mykku.notification.domain.vo.NotificationType
 import org.springframework.data.domain.Page
+import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Repository
+import java.time.LocalDateTime
 
 @Repository
 class NotificationRepositoryAdapter(
@@ -66,5 +69,28 @@ class NotificationRepositoryAdapter(
         notification.id?.let { id ->
             notificationJpaRepository.deleteById(id.value)
         }
+    }
+
+    override fun existsSameNotification(
+        receiverId: Long,
+        senderId: Long,
+        type: NotificationType,
+        relatedResourceId: Long
+    ): Boolean =
+        notificationJpaRepository.findSameNotificationIds(receiverId, senderId, type, relatedResourceId, FIRST_ROW)
+            .isNotEmpty()
+
+    override fun existsRecentForPush(
+        receiverId: Long,
+        senderId: Long?,
+        type: NotificationType,
+        relatedResourceId: Long?,
+        since: LocalDateTime
+    ): Boolean =
+        notificationJpaRepository.findRecentForPushIds(receiverId, senderId, type, relatedResourceId, since, FIRST_ROW)
+            .isNotEmpty()
+
+    private companion object {
+        val FIRST_ROW: Pageable = PageRequest.of(0, 1)
     }
 }

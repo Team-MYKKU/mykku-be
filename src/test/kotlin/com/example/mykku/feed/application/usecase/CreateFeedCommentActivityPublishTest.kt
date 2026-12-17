@@ -18,6 +18,7 @@ import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.member.exception.MemberException
+import com.example.mykku.notification.application.port.output.NotificationEventPublisher
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -49,6 +50,9 @@ class CreateFeedCommentActivityPublishTest {
 
     @Mock
     private lateinit var feedCommentResultReader: FeedCommentResultReader
+
+    @Mock
+    private lateinit var notificationEventPublisher: NotificationEventPublisher
 
     @InjectMocks
     private lateinit var useCase: CreateFeedCommentUseCaseImpl
@@ -109,7 +113,13 @@ class CreateFeedCommentActivityPublishTest {
         }
 
         assertThat(exception.errorCode).isEqualTo(MemberErrorCode.PROFILE_NOT_COMPLETED)
-        verifyNoInteractions(feedRepository, feedCommentRepository, activityEventPublisher, feedCommentResultReader)
+        verifyNoInteractions(
+            feedRepository,
+            feedCommentRepository,
+            activityEventPublisher,
+            feedCommentResultReader,
+            notificationEventPublisher
+        )
     }
 
     @Test
@@ -122,7 +132,12 @@ class CreateFeedCommentActivityPublishTest {
         }
 
         assertThat(exception.errorCode).isEqualTo(FeedErrorCode.FEED_NOT_FOUND)
-        verifyNoInteractions(feedCommentRepository, activityEventPublisher, feedCommentResultReader)
+        verifyNoInteractions(
+            feedCommentRepository,
+            activityEventPublisher,
+            feedCommentResultReader,
+            notificationEventPublisher
+        )
     }
 
     private fun stubCreation(): CommentResult {

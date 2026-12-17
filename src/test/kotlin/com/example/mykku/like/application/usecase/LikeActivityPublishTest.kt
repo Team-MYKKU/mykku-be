@@ -19,6 +19,7 @@ import com.example.mykku.like.application.port.output.LikeFeedPort
 import com.example.mykku.like.domain.entity.LikeDailyMessageCommentEntity
 import com.example.mykku.like.domain.entity.LikeFeedCommentEntity
 import com.example.mykku.like.domain.entity.LikeFeedEntity
+import com.example.mykku.notification.application.port.output.NotificationEventPublisher
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -58,15 +59,18 @@ class LikeActivityPublishTest {
     @Mock
     private lateinit var dailyMessageCommentRepository: DailyMessageCommentRepository
 
+    @Mock
+    private lateinit var notificationEventPublisher: NotificationEventPublisher
+
     @Test
     @DisplayName("피드 좋아요는 LIKE_PRESS 이벤트를 발행한다")
     fun likeFeedPublishes() {
-        val service = LikeFeedService(likeFeedPort, feedRepository, activityEventPublisher)
+        val service = LikeFeedService(likeFeedPort, feedRepository, activityEventPublisher, notificationEventPublisher)
         whenever(likeFeedPort.existsByMemberIdAndFeedId(1L, 2L)).thenReturn(false)
         whenever(feedRepository.findById(FeedId.of(2L))).thenReturn(mock())
         whenever(likeFeedPort.save(any())).thenReturn(savedLikeFeed())
 
-        service.likeFeed(LikeFeedCommand(memberId = 1L, feedId = 2L))
+        service.likeFeed(LikeFeedCommand(memberId = 1L, feedId = 2L, likerNickname = "좋아요덕후"))
 
         verify(activityEventPublisher, times(1)).publish(ActivityEvent(1L, ActivityType.LIKE_PRESS))
         verifyNoMoreInteractions(activityEventPublisher)
@@ -75,7 +79,7 @@ class LikeActivityPublishTest {
     @Test
     @DisplayName("피드 좋아요 취소는 이벤트를 발행하지 않는다")
     fun unlikeFeedDoesNotPublish() {
-        val service = LikeFeedService(likeFeedPort, feedRepository, activityEventPublisher)
+        val service = LikeFeedService(likeFeedPort, feedRepository, activityEventPublisher, notificationEventPublisher)
         whenever(likeFeedPort.existsByMemberIdAndFeedId(1L, 2L)).thenReturn(true)
 
         service.unlikeFeed(UnlikeFeedCommand(memberId = 1L, feedId = 2L))

@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Profile
 import java.io.FileInputStream
+import java.io.InputStream
 
 @Configuration
 @Profile("!test & !local")
@@ -37,16 +38,19 @@ class FirebaseConfig(
             FileInputStream(serviceAccountKeyPath)
         }
 
-        inputStream.use { serviceAccount ->
-            val options = FirebaseOptions.builder()
-                .setCredentials(GoogleCredentials.fromStream(serviceAccount))
-                .build()
-
-            FirebaseApp.initializeApp(options)
-        }
+        inputStream.use { serviceAccount -> FirebaseApp.initializeApp(options(serviceAccount)) }
     }
 
+    private fun options(serviceAccount: InputStream): FirebaseOptions =
+        FirebaseOptions.builder()
+            .setCredentials(GoogleCredentials.fromStream(serviceAccount))
+            .setConnectTimeout(FCM_TIMEOUT_MILLIS)
+            .setReadTimeout(FCM_TIMEOUT_MILLIS)
+            .setWriteTimeout(FCM_TIMEOUT_MILLIS)
+            .build()
+
     private companion object {
+        const val FCM_TIMEOUT_MILLIS = 10_000
         const val SKIPPED_FOR_BLANK_KEY_PATH =
             "firebase.service-account-key-path가 비어 있어 FCM 초기화를 건너뜁니다. FCM 푸시는 발송되지 않습니다"
     }

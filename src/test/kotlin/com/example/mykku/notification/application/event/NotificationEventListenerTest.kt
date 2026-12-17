@@ -17,6 +17,7 @@ import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
@@ -54,7 +55,8 @@ class NotificationEventListenerTest {
                 receiverId = AUTHOR_ID,
                 content = "좋아요덕후님이 회원님의 피드를 좋아합니다.",
                 relatedResourceId = FEED_ID,
-                relatedResourceType = "FEED"
+                relatedResourceType = "FEED",
+                dedupe = true
             )
         )
     }
@@ -79,9 +81,41 @@ class NotificationEventListenerTest {
                 receiverId = AUTHOR_ID,
                 content = "${COMMENTER_NICKNAME}님이 회원님의 피드에 댓글을 남겼습니다: 멋진 사진이에요",
                 relatedResourceId = FEED_ID,
-                relatedResourceType = "FEED"
+                relatedResourceType = "FEED",
+                pushBody = "${COMMENTER_NICKNAME}님이 회원님의 피드에 댓글을 남겼습니다."
             )
         )
+    }
+
+    @Test
+    @DisplayName("푸시 본문 - 댓글 알림 푸시 본문에는 댓글 원문을 넣지 않고 좋아요 알림은 content를 그대로 쓴다 (명세 D23)")
+    fun `댓글 명령의 pushBody는 원문 없는 문구이고 좋아요 명령의 pushBody는 null이다`() {
+        notificationEventListener.handleFeedLikedEvent(likedEvent(ACTOR_ID))
+        notificationEventListener.handleFeedCommentedEvent(commentedEvent(ACTOR_ID, "잠금 화면에 뜨면 안 되는 원문"))
+
+        val commands = argumentCaptor<CreateNotificationCommand>()
+            .apply { verify(sendNotificationUseCase, times(2)).createAndSendNotification(capture()) }
+            .allValues
+        assertThat(commands.map { it.pushBody })
+            .containsExactly(null, "${COMMENTER_NICKNAME}님이 회원님의 피드에 댓글을 남겼습니다.")
+    }
+
+    @Test
+    @DisplayName("문구 - 닉네임의 줄바꿈·탭 같은 제어 공백은 문구와 푸시 본문에서 한 칸 공백으로 바꾼다 (명세 D12)")
+    fun `닉네임의 제어 공백을 한 칸 공백으로 바꿔 좋아요·댓글 문구와 댓글 푸시 본문을 만든다`() {
+        notificationEventListener.handleFeedLikedEvent(likedEvent(ACTOR_ID).copy(likerNickname = CONTROL_NICKNAME))
+        notificationEventListener.handleFeedCommentedEvent(
+            commentedEvent(ACTOR_ID, "줄\n바꿈").copy(commenterNickname = CONTROL_NICKNAME)
+        )
+
+        val commands = argumentCaptor<CreateNotificationCommand>()
+            .apply { verify(sendNotificationUseCase, times(2)).createAndSendNotification(capture()) }
+            .allValues
+        assertThat(commands.map { it.content }).containsExactly(
+            "${SINGLE_LINE_NICKNAME}님이 회원님의 피드를 좋아합니다.",
+            "${SINGLE_LINE_NICKNAME}님이 회원님의 피드에 댓글을 남겼습니다: 줄\n바꿈"
+        )
+        assertThat(commands.last().pushBody).isEqualTo("${SINGLE_LINE_NICKNAME}님이 회원님의 피드에 댓글을 남겼습니다.")
     }
 
     @Test
@@ -97,6 +131,19 @@ class NotificationEventListenerTest {
             .firstValue
         assertThat(command.content).isEqualTo(prefix + "가".repeat(MAX_CONTENT_LENGTH - prefix.length - 3) + "...")
         assertThat(command.content).hasSize(MAX_CONTENT_LENGTH)
+    }
+
+    @Test
+    @DisplayName("중복 확인 - 다시 누른 좋아요는 같은 알림이 남아 있으면 만들지 않도록 좋아요 명령만 중복 확인을 요청한다")
+    fun `좋아요 명령은 dedupe가 true이고 댓글 명령은 dedupe가 false다`() {
+        notificationEventListener.handleFeedLikedEvent(likedEvent(ACTOR_ID))
+        notificationEventListener.handleFeedCommentedEvent(commentedEvent(ACTOR_ID, "댓글"))
+
+        val commands = argumentCaptor<CreateNotificationCommand>()
+            .apply { verify(sendNotificationUseCase, times(2)).createAndSendNotification(capture()) }
+            .allValues
+        assertThat(commands.map { it.type to it.dedupe })
+            .containsExactly(NotificationType.FEED_LIKE to true, NotificationType.FEED_COMMENT to false)
     }
 
     @Test
@@ -127,6 +174,29 @@ class NotificationEventListenerTest {
         notificationEventListener.handleFeedLikedEvent(likedEvent(ACTOR_ID))
 
         verify(sendNotificationUseCase).createAndSendNotification(any())
+    }
+
+    @Test
+    @DisplayName("답글 - 부모 댓글 작성자가 작성자 기준 차단 관계면 그 스레드가 작성자에게 보이지 않으므로 알림을 만들지 않는다")
+    fun `handleFeedCommentedEvent - 부모 댓글 작성자가 수신자의 숨김 집합에 있으면 알림을 만들지 않는다`() {
+        whenever(notificationBlockFilterPort.getHiddenMemberIds(AUTHOR_ID)).thenReturn(setOf(OTHER_ID))
+
+        notificationEventListener.handleFeedCommentedEvent(replyEvent(parentAuthorId = OTHER_ID))
+
+        verifyNoInteractions(sendNotificationUseCase)
+    }
+
+    @Test
+    @DisplayName("답글 - 부모 댓글 작성자가 차단 관계가 아니면 답글 작성자가 보내고 피드 작성자가 받는 알림을 만든다")
+    fun `handleFeedCommentedEvent - 부모 댓글 작성자가 숨김 집합에 없으면 피드 작성자에게 알림을 만든다`() {
+        whenever(notificationBlockFilterPort.getHiddenMemberIds(AUTHOR_ID)).thenReturn(setOf(UNRELATED_ID))
+
+        notificationEventListener.handleFeedCommentedEvent(replyEvent(parentAuthorId = OTHER_ID))
+
+        val command = argumentCaptor<CreateNotificationCommand>()
+            .apply { verify(sendNotificationUseCase).createAndSendNotification(capture()) }
+            .firstValue
+        assertThat(command.senderId to command.receiverId).isEqualTo(ACTOR_ID to AUTHOR_ID)
     }
 
     @Test
@@ -182,12 +252,18 @@ class NotificationEventListenerTest {
             commentContent = comment
         )
 
+    private fun replyEvent(parentAuthorId: Long): FeedCommentedEvent =
+        commentedEvent(ACTOR_ID, "답글").copy(parentCommentAuthorId = parentAuthorId)
+
     private companion object {
         const val FEED_ID = 42L
         const val AUTHOR_ID = 7L
         const val ACTOR_ID = 9L
         const val OTHER_ID = 11L
+        const val UNRELATED_ID = 13L
         const val COMMENTER_NICKNAME = "댓글덕후"
+        const val CONTROL_NICKNAME = "가\t나\n다\r라\u000B마\u000C바 사"
+        const val SINGLE_LINE_NICKNAME = "가 나 다 라 마 바 사"
         const val MAX_CONTENT_LENGTH = 500
     }
 }

@@ -1,5 +1,6 @@
 package com.example.mykku.notice.adapter.output.persistence.entity
 
+import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.notice.domain.entity.Notice
 import com.example.mykku.notice.domain.vo.NoticeId
 import com.example.mykku.notice.domain.vo.NoticeStatus
@@ -46,7 +47,7 @@ class NoticeJpaEntity(
 
     fun toDomain(): Notice {
         return Notice.reconstitute(
-            id = NoticeId.of(id!!),
+            id = NoticeId.of(requirePersistedId(id, "NoticeJpaEntity")),
             title = title,
             content = content,
             isPinned = isPinned,

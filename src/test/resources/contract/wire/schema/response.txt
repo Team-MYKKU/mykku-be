@@ -1826,6 +1826,32 @@ $.data.provider string nullable
 $.data.emailVerified boolean non-null
 $.data.createdAt string non-null format=date-time java=LocalDateTime
 
+## GET /api/v1/notices
+$ object non-null
+$.message string non-null
+$.data object non-null
+$.data.content array non-null
+$.data.content[] object non-null
+$.data.content[].id integer non-null
+$.data.content[].title string non-null
+$.data.content[].isPinned boolean non-null
+$.data.content[].publishedAt string non-null format=date-time java=LocalDateTime
+$.data.page integer non-null
+$.data.size integer non-null
+$.data.totalElements integer non-null
+$.data.totalPages integer non-null
+$.data.isLast boolean non-null
+
+## GET /api/v1/notices/{noticeId}
+$ object non-null
+$.message string non-null
+$.data object non-null
+$.data.id integer non-null
+$.data.title string non-null
+$.data.content string non-null
+$.data.isPinned boolean non-null
+$.data.publishedAt string non-null format=date-time java=LocalDateTime
+
 ## GET /api/v1/notification-settings
 $ object non-null
 $.message string non-null
