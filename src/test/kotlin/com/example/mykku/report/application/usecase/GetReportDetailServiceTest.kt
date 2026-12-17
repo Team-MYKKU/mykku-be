@@ -147,7 +147,7 @@ class GetReportDetailServiceTest {
     private fun stubReport(report: Report) {
         whenever(reportRepository.findById(ReportId.of(1L))).thenReturn(report)
         whenever(reportRepository.findAllByTarget(report.targetType, 10L)).thenReturn(listOf(report))
-        whenever(reportMemberIdResolver.toResults(listOf(report))).thenReturn(listOf(result(1L)))
+        whenever(reportMemberIdResolver.toResults(listOf(report))).thenReturn(listOf(result(report)))
     }
 
     private fun report(
@@ -172,6 +172,10 @@ class GetReportDetailServiceTest {
 
     private fun result(id: Long): ReportResult {
         return ReportResult.from(report(id, targetMemberId = 7L), "reporter", "author")
+    }
+
+    private fun result(report: Report): ReportResult {
+        return ReportResult.from(report, "reporter", "author")
     }
 
     private fun dailyMessageComment(): ReportedDailyMessageCommentResult {
