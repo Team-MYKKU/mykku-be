@@ -9,6 +9,7 @@ import com.example.mykku.event.domain.entity.Event
 import com.example.mykku.event.domain.entity.EventImage
 import com.example.mykku.event.domain.vo.EventId
 import com.example.mykku.event.exception.EventException
+import com.example.mykku.event.policy.EventLimits
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -28,7 +29,7 @@ class UpdateEventUseCaseImpl(
             existingUrls = existingUrls,
             keepUrls = command.keepImageUrls,
             newUrls = command.newImageUrls,
-            maxCount = Event.IMAGE_MAX_COUNT,
+            maxCount = EventLimits.IMAGE_MAX_COUNT,
             invalidKeepUrls = { EventException.invalidKeepImageUrls() },
             limitExceeded = { EventException.eventImageLimitExceeded() }
         )

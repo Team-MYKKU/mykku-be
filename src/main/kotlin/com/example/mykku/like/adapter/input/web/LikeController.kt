@@ -3,11 +3,11 @@ package com.example.mykku.like.adapter.input.web
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.common.util.PageableValidator
-import com.example.mykku.like.adapter.input.web.dto.LikeBoardInfoWebResponse
-import com.example.mykku.like.adapter.input.web.dto.LikeBoardWebResponse
-import com.example.mykku.like.adapter.input.web.dto.LikeDailyMessageCommentWebResponse
-import com.example.mykku.like.adapter.input.web.dto.LikeFeedCommentWebResponse
-import com.example.mykku.like.adapter.input.web.dto.LikeFeedWebResponse
+import com.example.mykku.like.adapter.input.web.dto.LikeBoardInfoResponse
+import com.example.mykku.like.adapter.input.web.dto.LikeBoardResponse
+import com.example.mykku.like.adapter.input.web.dto.LikeDailyMessageCommentResponse
+import com.example.mykku.like.adapter.input.web.dto.LikeFeedCommentResponse
+import com.example.mykku.like.adapter.input.web.dto.LikeFeedResponse
 import com.example.mykku.like.application.dto.GetLikedBoardsQuery
 import com.example.mykku.like.application.dto.LikeBoardCommand
 import com.example.mykku.like.application.dto.LikeDailyMessageCommentCommand
@@ -35,7 +35,7 @@ import org.springframework.web.bind.annotation.RestController
 
 @RestController
 @RequestMapping("/api/v1/likes")
-class LikeWebController(
+class LikeController(
     private val likeFeedUseCase: LikeFeedUseCase,
     private val likeFeedCommentUseCase: LikeFeedCommentUseCase,
     private val likeBoardUseCase: LikeBoardUseCase,
@@ -47,15 +47,13 @@ class LikeWebController(
         @CurrentMember member: Member,
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int
-    ): ResponseEntity<ApiResponse<Page<LikeBoardInfoWebResponse>>> {
-        PageableValidator.validateAndCreate(page, size, "createdAt", Sort.Direction.DESC)
+    ): ResponseEntity<ApiResponse<Page<LikeBoardInfoResponse>>> {
         val query = GetLikedBoardsQuery(
             memberId = member.id.value,
-            page = page,
-            size = size
+            pageable = PageableValidator.validateAndCreate(page, size, "createdAt", Sort.Direction.DESC)
         )
         val result = likeBoardUseCase.getLikedBoards(query)
-        val response = result.map { LikeBoardInfoWebResponse.from(it) }
+        val response = result.map { LikeBoardInfoResponse.from(it) }
         return ResponseEntity.ok(
             ApiResponse(
                 message = "즐겨찾기한 게시판 목록을 성공적으로 조회하였습니다.",
@@ -68,7 +66,7 @@ class LikeWebController(
     fun likeBoard(
         @PathVariable boardId: Long,
         @CurrentMember member: Member
-    ): ResponseEntity<ApiResponse<LikeBoardWebResponse>> {
+    ): ResponseEntity<ApiResponse<LikeBoardResponse>> {
         val command = LikeBoardCommand(
             memberId = member.id.value,
             boardId = boardId
@@ -77,7 +75,7 @@ class LikeWebController(
         return ResponseEntity.ok(
             ApiResponse(
                 message = "게시판 즐겨찾기가 성공적으로 처리되었습니다.",
-                data = LikeBoardWebResponse.from(result, member.memberId)
+                data = LikeBoardResponse.from(result, member.memberId)
             )
         )
     }
@@ -104,7 +102,7 @@ class LikeWebController(
     fun likeFeed(
         @PathVariable feedId: Long,
         @CurrentMember member: Member
-    ): ResponseEntity<ApiResponse<LikeFeedWebResponse>> {
+    ): ResponseEntity<ApiResponse<LikeFeedResponse>> {
         val command = LikeFeedCommand(
             memberId = member.id.value,
             feedId = feedId
@@ -113,7 +111,7 @@ class LikeWebController(
         return ResponseEntity.ok(
             ApiResponse(
                 message = "피드 좋아요가 성공적으로 처리되었습니다.",
-                data = LikeFeedWebResponse.from(result, member.memberId)
+                data = LikeFeedResponse.from(result, member.memberId)
             )
         )
     }
@@ -140,7 +138,7 @@ class LikeWebController(
     fun likeDailyMessageComment(
         @PathVariable dailyMessageCommentId: Long,
         @CurrentMember member: Member
-    ): ResponseEntity<ApiResponse<LikeDailyMessageCommentWebResponse>> {
+    ): ResponseEntity<ApiResponse<LikeDailyMessageCommentResponse>> {
         val command = LikeDailyMessageCommentCommand(
             memberId = member.id.value,
             dailyMessageCommentId = dailyMessageCommentId
@@ -149,7 +147,7 @@ class LikeWebController(
         return ResponseEntity.ok(
             ApiResponse(
                 message = "댓글 좋아요가 성공적으로 처리되었습니다.",
-                data = LikeDailyMessageCommentWebResponse.from(result, member.memberId)
+                data = LikeDailyMessageCommentResponse.from(result, member.memberId)
             )
         )
     }
@@ -176,7 +174,7 @@ class LikeWebController(
     fun likeFeedComment(
         @PathVariable feedCommentId: Long,
         @CurrentMember member: Member
-    ): ResponseEntity<ApiResponse<LikeFeedCommentWebResponse>> {
+    ): ResponseEntity<ApiResponse<LikeFeedCommentResponse>> {
         val command = LikeFeedCommentCommand(
             memberId = member.id.value,
             feedCommentId = feedCommentId
@@ -185,7 +183,7 @@ class LikeWebController(
         return ResponseEntity.ok(
             ApiResponse(
                 message = "댓글 좋아요가 성공적으로 처리되었습니다.",
-                data = LikeFeedCommentWebResponse.from(result, member.memberId)
+                data = LikeFeedCommentResponse.from(result, member.memberId)
             )
         )
     }

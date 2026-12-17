@@ -4,6 +4,7 @@ import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.member.exception.MemberException
+import com.example.mykku.member.policy.MemberLimits
 import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
@@ -124,7 +125,7 @@ class MemberTest {
         @Test
         @DisplayName("아이디가 16자를 초과하면 예외가 발생한다")
         fun `아이디 검증 - 길이 초과`() {
-            val longMemberId = "a".repeat(Member.MEMBER_ID_MAX_LENGTH + 1)
+            val longMemberId = "a".repeat(MemberLimits.MEMBER_ID_MAX_LENGTH + 1)
 
             val exception = assertThrows<MemberException> {
                 Member.validateMemberId(longMemberId)
@@ -136,7 +137,7 @@ class MemberTest {
         @Test
         @DisplayName("아이디가 정확히 16자일 때는 통과한다")
         fun `아이디 검증 - 길이 경계값`() {
-            val exactMemberId = "a".repeat(Member.MEMBER_ID_MAX_LENGTH)
+            val exactMemberId = "a".repeat(MemberLimits.MEMBER_ID_MAX_LENGTH)
 
             Member.validateMemberId(exactMemberId)
         }
@@ -305,7 +306,7 @@ class MemberTest {
         @Test
         @DisplayName("닉네임이 10자를 초과하면 예외가 발생한다")
         fun `닉네임 검증 - 길이 초과`() {
-            val longNickname = "가".repeat(Member.NICKNAME_MAX_LENGTH + 1)
+            val longNickname = "가".repeat(MemberLimits.NICKNAME_MAX_LENGTH + 1)
             val member = reconstitutedEmailMember()
 
             val exception = assertThrows<MemberException> {
@@ -318,12 +319,12 @@ class MemberTest {
         @Test
         @DisplayName("닉네임이 정확히 10자일 때는 통과한다")
         fun `닉네임 검증 - 길이 경계값`() {
-            val exactNickname = "가".repeat(Member.NICKNAME_MAX_LENGTH)
+            val exactNickname = "가".repeat(MemberLimits.NICKNAME_MAX_LENGTH)
             val member = reconstitutedEmailMember()
 
             member.setupProfile("testuser1", exactNickname)
 
-            assertThat(member.nickname!!.length).isEqualTo(Member.NICKNAME_MAX_LENGTH)
+            assertThat(member.nickname!!.length).isEqualTo(MemberLimits.NICKNAME_MAX_LENGTH)
         }
 
         @Test
@@ -377,7 +378,7 @@ class MemberTest {
         @DisplayName("수정할 닉네임이 10자를 초과하면 예외가 발생한다")
         fun `프로필 수정 - 닉네임 길이 초과`() {
             val member = reconstitutedEmailMember()
-            val longNickname = "가".repeat(Member.NICKNAME_MAX_LENGTH + 1)
+            val longNickname = "가".repeat(MemberLimits.NICKNAME_MAX_LENGTH + 1)
 
             val exception = assertThrows<MemberException> {
                 member.updateProfile(newNickname = longNickname, newProfileImage = null)

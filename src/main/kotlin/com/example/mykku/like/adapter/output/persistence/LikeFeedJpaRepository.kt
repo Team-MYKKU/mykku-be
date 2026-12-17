@@ -11,7 +11,6 @@ import org.springframework.stereotype.Repository
 interface LikeFeedJpaRepository : JpaRepository<LikeFeedJpaEntity, Long> {
     fun existsByMemberIdAndFeedId(memberId: Long, feedId: Long): Boolean
     fun deleteByMemberIdAndFeedId(memberId: Long, feedId: Long)
-    fun findByMemberIdAndFeedIdIn(memberId: Long, feedIds: List<Long>): List<LikeFeedJpaEntity>
     fun deleteAllByFeedId(feedId: Long)
     fun countByFeedId(feedId: Long): Long
 
@@ -24,4 +23,13 @@ interface LikeFeedJpaRepository : JpaRepository<LikeFeedJpaEntity, Long> {
         """
     )
     fun countGroupedByFeedIdIn(@Param("feedIds") feedIds: List<Long>): List<IdCountRow>
+
+    @Query(
+        """
+        SELECT l.feed.id
+        FROM LikeFeedJpaEntity l
+        WHERE l.member.id = :memberId AND l.feed.id IN :feedIds
+        """
+    )
+    fun findLikedFeedIds(@Param("memberId") memberId: Long, @Param("feedIds") feedIds: List<Long>): List<Long>
 }

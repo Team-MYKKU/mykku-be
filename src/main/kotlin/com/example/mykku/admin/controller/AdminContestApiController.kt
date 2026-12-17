@@ -40,7 +40,7 @@ class AdminContestApiController(
         return ResponseEntity.ok(
             ApiResponse(
                 message = "공모전이 성공적으로 생성되었습니다.",
-                data = created
+                data = CreateContestResponse.from(created)
             )
         )
     }

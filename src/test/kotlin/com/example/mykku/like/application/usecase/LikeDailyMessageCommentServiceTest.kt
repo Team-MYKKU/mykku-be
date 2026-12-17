@@ -59,7 +59,7 @@ class LikeDailyMessageCommentServiceTest {
             .apply { verify(likeDailyMessageCommentPort).save(capture()) }.firstValue
         assertThat(saved.memberId to saved.dailyMessageCommentId).isEqualTo(MEMBER_ID to COMMENT_ID)
         assertThat(result).isEqualTo(
-            LikeDailyMessageCommentResult(id = LIKE_ID, memberId = MEMBER_ID, dailyMessageCommentId = COMMENT_ID)
+            LikeDailyMessageCommentResult(id = LIKE_ID, dailyMessageCommentId = COMMENT_ID)
         )
     }
 

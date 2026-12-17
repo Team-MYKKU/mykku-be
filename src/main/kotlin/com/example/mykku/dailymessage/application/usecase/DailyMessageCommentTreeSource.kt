@@ -16,10 +16,10 @@ class DailyMessageCommentTreeSource(
         dailyMessageCommentRepository.findByParentCommentIds(parentIds).map { it.toSnapshot() }
 
     override fun countLikes(commentIds: List<Long>): Map<Long, Int> =
-        likeDailyMessageCommentPort.countByCommentIdIn(commentIds)
+        likeDailyMessageCommentPort.countByTargetIdIn(commentIds)
 
     override fun findLikedIds(viewerId: Long, commentIds: List<Long>): Set<Long> =
-        likeDailyMessageCommentPort.findLikedCommentIds(viewerId, commentIds)
+        likeDailyMessageCommentPort.findLikedIds(viewerId, commentIds)
 }
 
 internal fun DailyMessageComment.toSnapshot(): CommentSnapshot =

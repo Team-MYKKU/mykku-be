@@ -2,6 +2,7 @@ package com.example.mykku.feed.domain.vo
 
 import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.feed.exception.FeedException
+import com.example.mykku.feed.policy.FeedLimits
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -50,7 +51,7 @@ class SearchKeywordTest {
         @Test
         @DisplayName("50자 검색어를 허용한다")
         fun `검색어 생성 - 50자`() {
-            val raw = "a".repeat(SearchKeyword.MAX_LENGTH)
+            val raw = "a".repeat(FeedLimits.SEARCH_KEYWORD_MAX_LENGTH)
 
             val keyword = SearchKeyword.of(raw)
 
@@ -60,11 +61,11 @@ class SearchKeywordTest {
         @Test
         @DisplayName("앞뒤 공백을 제거한 뒤 길이를 검사한다")
         fun `검색어 생성 - 공백 제거 후 50자`() {
-            val raw = "  " + "a".repeat(SearchKeyword.MAX_LENGTH) + "  "
+            val raw = "  " + "a".repeat(FeedLimits.SEARCH_KEYWORD_MAX_LENGTH) + "  "
 
             val keyword = SearchKeyword.of(raw)
 
-            assertThat(keyword.value).hasSize(SearchKeyword.MAX_LENGTH)
+            assertThat(keyword.value).hasSize(FeedLimits.SEARCH_KEYWORD_MAX_LENGTH)
         }
 
         @Test
@@ -91,7 +92,7 @@ class SearchKeywordTest {
         @DisplayName("51자면 예외가 발생한다")
         fun `검색어 생성 - 51자`() {
             val exception = assertThrows<FeedException> {
-                SearchKeyword.of("a".repeat(SearchKeyword.MAX_LENGTH + 1))
+                SearchKeyword.of("a".repeat(FeedLimits.SEARCH_KEYWORD_MAX_LENGTH + 1))
             }
 
             assertThat(exception.errorCode).isEqualTo(FeedErrorCode.SEARCH_KEYWORD_TOO_LONG)

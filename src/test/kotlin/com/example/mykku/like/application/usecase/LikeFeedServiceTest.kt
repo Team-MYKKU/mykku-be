@@ -57,7 +57,7 @@ class LikeFeedServiceTest {
 
         val saved = argumentCaptor<LikeFeedEntity>().apply { verify(likeFeedPort).save(capture()) }.firstValue
         assertThat(saved.memberId to saved.feedId).isEqualTo(MEMBER_ID to FEED_ID)
-        assertThat(result).isEqualTo(LikeFeedResult(id = LIKE_ID, memberId = MEMBER_ID, feedId = FEED_ID))
+        assertThat(result).isEqualTo(LikeFeedResult(id = LIKE_ID, feedId = FEED_ID))
     }
 
     @Test

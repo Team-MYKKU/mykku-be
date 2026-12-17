@@ -109,7 +109,7 @@ class MyEventAwardsControllerTest : BaseControllerTest() {
 
     private fun saveWinner(member: MemberJpaEntity, event: EventJpaEntity): EventWinnerJpaEntity {
         val participation = eventParticipationJpaRepository.save(
-            EventParticipationJpaEntity(member = member, event = event)
+            EventParticipationJpaEntity(memberId = member.id, event = event)
         )
         return eventWinnerJpaRepository.save(EventWinnerJpaEntity(event = event, participation = participation))
     }

@@ -2,8 +2,9 @@ package com.example.mykku.feed.domain
 
 import com.example.mykku.feed.domain.entity.FeedTag
 import com.example.mykku.feed.domain.vo.FeedId
-import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.feed.exception.FeedErrorCode
+import com.example.mykku.feed.exception.FeedException
+import com.example.mykku.feed.policy.FeedLimits
 import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
@@ -91,20 +92,20 @@ class FeedTagTest {
         @Test
         @DisplayName("태그 제목이 정확히 20자일 때 생성된다")
         fun `피드 태그 생성 - 길이 경계값`() {
-            val exactTitle = "a".repeat(FeedTag.TITLE_MAX_LENGTH)
+            val exactTitle = "a".repeat(FeedLimits.TAG_TITLE_MAX_LENGTH)
 
             val feedTag = FeedTag.create(
                 title = exactTitle,
                 feedId = FeedId.of(1L)
             )
 
-            assertThat(feedTag.title.length).isEqualTo(FeedTag.TITLE_MAX_LENGTH)
+            assertThat(feedTag.title.length).isEqualTo(FeedLimits.TAG_TITLE_MAX_LENGTH)
         }
 
         @Test
         @DisplayName("태그 제목이 20자를 초과하면 예외가 발생한다")
         fun `피드 태그 생성 - 길이 초과시 예외`() {
-            val longTitle = "a".repeat(FeedTag.TITLE_MAX_LENGTH + 1)
+            val longTitle = "a".repeat(FeedLimits.TAG_TITLE_MAX_LENGTH + 1)
 
             val exception = assertThrows<FeedException> {
                 FeedTag.create(

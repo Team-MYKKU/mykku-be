@@ -2,11 +2,11 @@ package com.example.mykku.admin.service
 
 import com.example.mykku.admin.dto.contest.ContestCreateRequest
 import com.example.mykku.admin.dto.contest.ContestUpdateRequest
-import com.example.mykku.admin.dto.contest.CreateContestResponse
 import com.example.mykku.common.util.blankToNull
 import com.example.mykku.contest.application.dto.ContestImageCommand
 import com.example.mykku.contest.application.dto.ContestListQuery
 import com.example.mykku.contest.application.dto.CreateContestCommand
+import com.example.mykku.contest.application.dto.CreateContestResult
 import com.example.mykku.contest.application.dto.PagedContestsResult
 import com.example.mykku.contest.application.dto.UpdateContestCommand
 import com.example.mykku.contest.application.port.input.CreateContestUseCase
@@ -17,6 +17,7 @@ import com.example.mykku.contest.domain.entity.ContestTag
 import com.example.mykku.contest.domain.vo.ContestListFilter
 import com.example.mykku.contest.domain.vo.ContestSortType
 import com.example.mykku.contest.exception.ContestException
+import com.example.mykku.contest.policy.ContestLimits
 import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.dto.EntityImagesUpdateUploadResult
@@ -37,7 +38,7 @@ class AdminContestService(
 ) {
 
     @Transactional
-    fun create(request: ContestCreateRequest): CreateContestResponse {
+    fun create(request: ContestCreateRequest): CreateContestResult {
         Contest.validatePeriod(request.startedAt, request.expiredAt)
         validateImageCount(request.images?.size ?: 0)
         val tags = ContestTag.normalizeAndValidate(request.tags ?: emptyList())
@@ -49,8 +50,7 @@ class AdminContestService(
         )
         imageCleanupPort.deleteOnRollback(uploadResult.allUrls)
 
-        val result = createContestUseCase.execute(toCommand(request, uploadResult, tags))
-        return CreateContestResponse.from(result)
+        return createContestUseCase.execute(toCommand(request, uploadResult, tags))
     }
 
     private fun toCommand(
@@ -103,7 +103,7 @@ class AdminContestService(
     }
 
     private fun validateImageCount(imageCount: Int) {
-        if (imageCount > Contest.IMAGE_MAX_COUNT) {
+        if (imageCount > ContestLimits.IMAGE_MAX_COUNT) {
             throw ContestException.contestImageLimitExceeded()
         }
     }

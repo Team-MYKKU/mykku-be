@@ -87,53 +87,18 @@ class AuditTimestampCurrentBehaviorTest : BaseRepositoryTest() {
     inner class FanNotePageCase {
 
         @Test
-        @DisplayName("save·saveAll 삽입 모두 감사 시각이 같은 값으로 남는다")
+        @DisplayName("saveAll 삽입은 감사 시각이 같은 값으로 남는다")
         fun `삽입`() {
             val fanNoteId = saveFanNote().id.value
-            val viaSave = fanNotePageRepository.save(pastPage(fanNoteId, 1)).id.value
-            val viaSaveAll = fanNotePageRepository.saveAll(listOf(pastPage(fanNoteId, 2), pastPage(fanNoteId, 3)))
+            val ids = fanNotePageRepository.saveAll(listOf(pastPage(fanNoteId, 1), pastPage(fanNoteId, 2)))
                 .map { it.id.value }
             flushAndClear()
 
-            (listOf(viaSave) + viaSaveAll).forEach { assertAuditInsert(timestamps("fan_note_page", it)) }
+            ids.forEach { assertAuditInsert(timestamps("fan_note_page", it)) }
         }
 
         private fun pastPage(fanNoteId: Long, pageNumber: Int) =
             FanNotePage.reconstitute(FanNotePageId(0), fanNoteId, pageNumber, IMAGE_URL)
-
-        @Test
-        @DisplayName("필드가 바뀐 수정은 updated_at만 갱신하고 created_at은 그대로다")
-        fun `필드가 바뀐 수정`() {
-            val id = savePastPage()
-
-            val page = fanNotePageRepository.findById(FanNotePageId(id))!!
-            fanNotePageRepository.save(page.updatePage(2, IMAGE_URL))
-            flushAndClear()
-
-            val (createdAt, updatedAt) = timestamps("fan_note_page", id)
-            assertThat(createdAt).isEqualTo(PAST)
-            assertThat(updatedAt).isAfter(PAST)
-        }
-
-        @Test
-        @DisplayName("필드가 같은 수정은 UPDATE가 없어 updated_at도 그대로다")
-        fun `필드가 같은 수정`() {
-            val id = savePastPage()
-
-            val page = fanNotePageRepository.findById(FanNotePageId(id))!!
-            fanNotePageRepository.save(page.updatePage(1, IMAGE_URL))
-            flushAndClear()
-
-            assertThat(timestamps("fan_note_page", id)).isEqualTo(PAST to PAST)
-        }
-
-        private fun savePastPage(): Long {
-            val fanNoteId = saveFanNote().id.value
-            val id = fanNotePageRepository.save(FanNotePage.create(fanNoteId, 1, IMAGE_URL)).id.value
-            flushAndClear()
-            setTimestamps("fan_note_page", id)
-            return id
-        }
     }
 
     @Nested
