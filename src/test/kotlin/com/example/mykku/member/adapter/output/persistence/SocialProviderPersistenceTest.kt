@@ -43,7 +43,7 @@ class SocialProviderPersistenceTest : BaseRepositoryTest() {
 
         saved.forEach { (provider, id) ->
             assertThat(storedProvider(id)).isEqualTo(provider.name)
-            assertThat(memberRepository.findById(MemberPk.of(id))?.provider).isEqualTo(provider)
+            assertThat(memberRepository.findById(MemberPk.of(id))).extracting { it?.provider }.isEqualTo(provider)
         }
     }
 
@@ -53,8 +53,10 @@ class SocialProviderPersistenceTest : BaseRepositoryTest() {
         val id = memberRepository.save(memberWithoutProvider()).id.value
         flushAndClear()
 
+        val loaded = memberRepository.findById(MemberPk.of(id))
         assertThat(storedProvider(id)).isNull()
-        assertThat(memberRepository.findById(MemberPk.of(id))?.provider).isNull()
+        assertThat(loaded).isNotNull
+        assertThat(loaded!!.provider).isNull()
     }
 
     private fun saveSocialMember(provider: SocialProvider): Long = memberRepository.save(

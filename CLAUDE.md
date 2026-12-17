@@ -344,20 +344,23 @@ class GetFanNoteDetailUseCaseImpl(
   - 정리하면 그 행이 있는 회원의 응답이 바뀌므로 승인된 규약 변경으로 진행한다 (이미 상수를 지워 남은 행은 500 → 200, 새로 지우거나 이름을 바꾸는 값은 그 값이 응답에서 빠지거나 바뀐다)
 
 ### `member.provider` ENUM 컬럼 (MAINT-62)
-- DB ENUM 컬럼은 `member.provider`(V1·V4) 하나뿐이다. 다른 `@Enumerated(STRING)` 컬럼은 모두 VARCHAR라 상수를 더해도 마이그레이션이 필요 없지만, `SocialProvider`는 다르다
+- DB ENUM 컬럼은 `member.provider`(V1·V4) 하나뿐이다. 다른 `@Enumerated(STRING)` 컬럼은 모두 VARCHAR라 허용 값 목록을 바꿀 필요가 없다. 다만 새 상수 이름이 배포된 컬럼 길이 안에 드는지 확인하고, 넘으면 같은 PR에 컬럼을 넓히는 마이그레이션을 둔다 (예: `DAILY_MESSAGE_COMMENT`가 `report.target_type` 20자를 넘어 V32로 넓혔다). `SocialProvider`는 다르다
 - `SocialProvider`에 상수를 더하는 PR은 같은 PR에 `ALTER TABLE member MODIFY COLUMN provider ENUM(<기존 값 순서 그대로>, <새 값>) NULL` 마이그레이션을 둔다. 빠뜨리면 그 provider의 첫 가입 INSERT가 strict 모드에서 1265(Data truncated)로 실패한다
   - 새 값은 목록 끝에만 붙인다. 기존 값의 순서를 바꾸거나 중간에 끼우면 ENUM 내부 번호가 바뀌어 테이블을 다시 쓰고, `idx_member_provider_social_id`(V38)도 다시 만든다
   - NULL 허용을 유지하고 DEFAULT·CHECK를 더하지 않는다. 문자셋·콜레이션은 지금 컬럼 그대로 둔다
   - 상수 이름을 바꾸거나 지우는 것은 위 'Enum 컬럼 상수 삭제' 규칙과 승인된 규약 변경을 따른다 (응답의 provider 값이 바뀐다)
+  - 이름 바꾸기는 세 단계로 한다. ① ENUM에 새 이름을 끝에 더해 두 이름을 모두 허용한다 ② 옛 이름을 쓰는 코드가 모두 멈춘 뒤 `UPDATE … SET provider = <새 이름> WHERE provider = <옛 이름>`으로 행을 옮긴다 ③ 옛 이름이 0건임을 확인하고 ENUM에서 뺀다. 먼저 ENUM을 좁히면 옛 이름 행 때문에 ALTER가 실패하고, 새 이름을 더하기 전에는 UPDATE가 거부된다
 - `SocialProviderPersistenceTest`가 컬럼의 ENUM 값 목록이 `SocialProvider.entries` 이름·순서와 같은지, 모든 상수와 NULL이 저장·조회되는지 검사한다. 상수만 더하고 마이그레이션을 빠뜨리면 이 테스트가 실패한다
 
 ### 마이그레이션 작성 규칙 (OPS-22)
 - 이미 적용된 `V*__*.sql` 파일은 고치지 않는다. 바꿀 것은 다음 번호의 새 파일로 둔다. 번호는 머지 직전 develop의 최신 번호 다음으로 정한다
-- NOT NULL 컬럼을 더하거나 기존 컬럼을 NOT NULL로 바꿀 때는 DEFAULT를 주거나, NULL 허용으로 더한 뒤 `UPDATE`로 채우고 `NOT NULL`로 바꾸는 순서를 지킨다. 기존 컬럼을 바꾸기 전에는 운영 DB에서 NULL 행 수를 읽기 전용으로 세어 PR 본문에 적는다
+- 새 NOT NULL 컬럼은 DEFAULT를 주거나, NULL 허용으로 더한 뒤 `UPDATE`로 채우고 `NOT NULL`로 바꾼다
+- 기존 컬럼을 NOT NULL로 바꿀 때는 DEFAULT만으로 부족하다. 이미 저장된 NULL은 DEFAULT로 바뀌지 않아 strict 모드에서 ALTER가 실패하고 Flyway 기동이 막힌다. ① 새 NULL을 쓰는 경로를 먼저 막아 배포하고 ② 운영 DB에서 NULL 행 수를 읽기 전용으로 세어 PR 본문에 적고 ③ 남은 NULL을 채운 뒤(채우는 것이 응답을 바꾸면 승인된 규약 변경) 0건을 확인하고 ALTER한다
 - 타입을 바꾸거나 테이블·컬럼을 나눌 때는 기존 행을 옮기는 이관 SQL을 같은 마이그레이션에 둔다. 백필 없이 컬럼만 더하면 기존 행에 빈 값(`''`)이나 NULL이 남는다 (V9·V10·V18)
-- `MODIFY COLUMN`은 지금 컬럼의 타입·길이·NULL 여부·DEFAULT·CHARACTER SET·COLLATE를 모두 적는다. 빠뜨린 속성은 테이블 기본값으로 바뀐다
-- `SET FOREIGN_KEY_CHECKS = 0`을 쓰면 다시 1로 돌리고, 그 뒤에 고아 행이 없는지 확인하는 정합성 쿼리(`LEFT JOIN … WHERE 부모.id IS NULL` 개수)를 PR 본문에 적는다
+- `MODIFY COLUMN`은 `SHOW CREATE TABLE`에 나온 지금 컬럼 정의 전체를 출발점으로 삼고 바꿀 속성만 고친다. 타입·길이·NULL 여부·DEFAULT·CHARACTER SET·COLLATE·`AUTO_INCREMENT`·`ON UPDATE`·COMMENT 중 빠뜨린 속성은 사라지거나 테이블 기본값으로 바뀐다 (예: `member.id`의 AUTO_INCREMENT, 취향 테이블 `updated_at`의 ON UPDATE)
+- `SET FOREIGN_KEY_CHECKS = 0`을 쓰면 다시 1로 돌리고, 그 뒤에 고아 행이 없는지 확인하는 정합성 쿼리(`LEFT JOIN … WHERE 자식.FK IS NOT NULL AND 부모.id IS NULL` 개수. 탈퇴 뒤 `feed.member_id`처럼 FK가 NULL인 행은 정상이라 세지 않는다)를 PR 본문에 적는다
 - 컬럼·테이블 DROP은 그 매핑을 지운 배포가 운영에서 안정된 뒤 다른 배포에 싣는다. 한 배포에 넣으면 롤백한 이전 이미지가 validate에서 실패한다
+  - DEFAULT 없는 NOT NULL 컬럼은 매핑을 지우기 전에 DEFAULT를 주거나 NULL 허용으로 바꾸는 준비 마이그레이션을 먼저 배포한다. 그러지 않으면 validate는 통과해도 그 컬럼을 빼고 쓰는 INSERT가 strict 모드에서 모두 실패한다 (예: V18 `contest.thumbnail_url`)
 - 마이그레이션 PR 본문에는 사전 점검 SELECT와 그 결과(읽기 전용), 적용 순서, 되돌릴 수 없는 변경인지를 적는다
 
 ---
