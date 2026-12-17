@@ -107,7 +107,7 @@ class BlockControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("message", equalTo("사용자 차단을 해제했습니다."))
 
-        assertThat(memberBlockJpaRepository.findByBlockerIdAndBlockedId(blocker.id, blocked.id)).isNull()
+        assertThat(memberBlockJpaRepository.existsByBlockerIdAndBlockedId(blocker.id, blocked.id)).isFalse()
     }
 
     @Test
@@ -182,7 +182,7 @@ class BlockControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("message", equalTo("키워드 차단을 해제했습니다."))
 
-        assertThat(keywordBlockJpaRepository.findByMemberIdAndKeyword(member.id, "스포일러")).isNull()
+        assertThat(keywordBlockJpaRepository.existsByMemberIdAndKeyword(member.id, "스포일러")).isFalse()
     }
 
     @Test
