@@ -27,21 +27,21 @@ Break feature into 3-7 phases where each phase:
 - Delivers working, testable functionality
 - Takes 1-4 hours maximum
 - Follows Red-Green-Refactor cycle
-- Has measurable test coverage requirements
+- Has clear test scenarios for each case it covers
 - Can be rolled back independently
 - Has clear success criteria
 
 **Phase Structure**:
 - Phase Name: Clear deliverable
 - Goal: What working functionality this produces
-- **Test Strategy**: What test types, coverage target, test scenarios
+- **Test Strategy**: What test types and test scenarios
 - Tasks (ordered by TDD workflow):
   1. **RED Tasks**: Write failing tests first
   2. **GREEN Tasks**: Implement minimal code to make tests pass
   3. **REFACTOR Tasks**: Improve code quality while tests stay green
 - Quality Gate: TDD compliance + validation criteria
 - Dependencies: What must exist before starting
-- **Coverage Target**: Specific percentage or checklist for this phase
+- **Test Checklist**: Scenarios this phase must cover
 
 ### Step 3: Plan Document Creation
 Use plan-template.md to generate: `docs/plans/PLAN_<feature-name>.md`
@@ -83,19 +83,18 @@ Each phase MUST validate these items before proceeding to next phase:
 **Test-Driven Development (TDD)**:
 - [ ] Tests written BEFORE production code
 - [ ] Red-Green-Refactor cycle followed
-- [ ] Unit tests: ≥80% coverage for business logic
+- [ ] Unit tests: business logic scenarios covered
 - [ ] Integration tests: Critical user flows validated
 - [ ] Test suite runs in acceptable time (<5 minutes)
 
 **Testing**:
 - [ ] All existing tests pass
 - [ ] New tests added for new functionality
-- [ ] Test coverage maintained or improved
+- [ ] `./gradlew clean build` passes (compile + all tests)
 
 **Code Quality**:
-- [ ] Linting passes with no errors
-- [ ] Type checking passes (if applicable)
-- [ ] Code formatting consistent
+- [ ] `./gradlew asciidoctor` passes (API docs build)
+- [ ] Follows CLAUDE.md code rules (line length, method length, no comments)
 
 **Functionality**:
 - [ ] Manual testing confirms feature works
@@ -108,7 +107,7 @@ Each phase MUST validate these items before proceeding to next phase:
 - [ ] Resource usage acceptable
 
 **Documentation**:
-- [ ] Code comments updated
+- [ ] CLAUDE.md comment rule followed (no code comments)
 - [ ] Documentation reflects changes
 
 ## Progress Tracking Protocol
@@ -206,7 +205,7 @@ Consider:
 - **Dependencies**: None or mocked/stubbed
 - **Speed**: Fast (<100ms per test)
 - **Isolation**: Complete isolation from external systems
-- **Coverage**: ≥80% of business logic
+- **Coverage**: Business logic scenarios
 
 **Integration Tests**:
 - **Target**: Interaction between components/modules
@@ -222,44 +221,13 @@ Consider:
 - **Isolation**: Full system integration
 - **Coverage**: Critical user journeys
 
-### Test Coverage Calculation
+### Quality Gate Commands
 
-**Coverage Thresholds** (adjust for your project):
-- **Business Logic**: ≥90% (critical code paths)
-- **Data Access Layer**: ≥80% (repositories, DAOs)
-- **API/Controller Layer**: ≥70% (endpoints)
-- **UI/Presentation**: Integration tests preferred over coverage
-
-**Coverage Commands by Ecosystem**:
+This project has no coverage or lint tooling (no jacoco, ktlint, detekt, spotless, kover). Use:
 ```bash
-# JavaScript/TypeScript
-jest --coverage
-nyc report --reporter=html
-
-# Python
-pytest --cov=src --cov-report=html
-coverage report
-
-# Java
-mvn jacoco:report
-gradle jacocoTestReport
-
-# Go
-go test -cover ./...
-go tool cover -html=coverage.out
-
-# .NET
-dotnet test /p:CollectCoverage=true /p:CoverageReporter=html
-reportgenerator -reports:coverage.xml -targetdir:coverage
-
-# Ruby
-bundle exec rspec --coverage
-open coverage/index.html
-
-# PHP
-phpunit --coverage-html coverage
+./gradlew clean build
+./gradlew asciidoctor
 ```
-
 ### Common Test Patterns
 
 **Arrange-Act-Assert (AAA) Pattern**:
@@ -309,7 +277,7 @@ test 'component should call dependency':
 1. **Test File Location**: Exact path where tests will be written
 2. **Test Scenarios**: List of specific test cases
 3. **Expected Failures**: What error should tests show initially?
-4. **Coverage Target**: Percentage for this phase
+4. **Test Checklist**: Scenarios this phase must cover
 5. **Dependencies to Mock**: What needs mocking/stubbing?
 6. **Test Data**: What fixtures/factories are needed?
 

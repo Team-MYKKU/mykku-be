@@ -61,28 +61,25 @@
 **TDD Principle**: Write tests FIRST, then implement to make them pass
 
 ### Test Pyramid for This Feature
-| Test Type | Coverage Target | Purpose |
+| Test Type | Scope | Purpose |
 |-----------|-----------------|---------|
-| **Unit Tests** | ≥80% | Business logic, models, core algorithms |
+| **Unit Tests** | Business logic scenarios | Business logic, models, core algorithms |
 | **Integration Tests** | Critical paths | Component interactions, data flow |
 | **E2E Tests** | Key user flows | Full system behavior validation |
 
 ### Test File Organization
 ```
-test/
-├── unit/
-│   ├── [domain/business_logic]/
-│   └── [data/models]/
-├── integration/
-│   └── [feature_name]/
-└── e2e/
-    └── [user_flows]/
+src/test/kotlin/com/example/mykku/[domain]/
+├── domain/                  # domain unit tests
+├── application/             # service tests
+└── adapter/input/web/       # ControllerTest (BaseControllerTest), DocumentTest (BaseDocumentTest)
 ```
+See CLAUDE.md test sections for base classes and rules.
 
-### Coverage Requirements by Phase
-- **Phase 1 (Foundation)**: Unit tests for core models/entities (≥80%)
-- **Phase 2 (Business Logic)**: Logic + repository tests (≥80%)
-- **Phase 3 (Integration)**: Component integration tests (≥70%)
+### Test Scope by Phase
+- **Phase 1 (Foundation)**: Unit tests for core models/entities 
+- **Phase 2 (Business Logic)**: Logic + repository tests
+- **Phase 3 (Integration)**: ControllerTest and DocumentTest for the API
 - **Phase 4 (E2E)**: End-to-end user flow test (1+ critical path)
 
 ### Test Naming Convention
@@ -107,7 +104,7 @@ describe/group: Feature or component name
 
 **🔴 RED: Write Failing Tests First**
 - [ ] **Test 1.1**: Write unit tests for [specific functionality]
-  - File(s): `test/unit/[feature]/[component]_test.*`
+  - File(s): `src/test/kotlin/com/example/mykku/[domain]/domain/[Component]Test.kt`
   - Expected: Tests FAIL (red) because feature doesn't exist yet
   - Details: Test cases covering:
     - Happy path scenarios
@@ -115,7 +112,7 @@ describe/group: Feature or component name
     - Error conditions
 
 - [ ] **Test 1.2**: Write integration tests for [component interaction]
-  - File(s): `test/integration/[feature]_test.*`
+  - File(s): `src/test/kotlin/com/example/mykku/[domain]/adapter/input/web/[Feature]ControllerTest.kt` (and `[Feature]DocumentTest.kt`)
   - Expected: Tests FAIL (red) because integration doesn't exist yet
   - Details: Test interaction between [list components]
 
@@ -138,7 +135,7 @@ describe/group: Feature or component name
     - [ ] Remove duplication (DRY principle)
     - [ ] Improve naming clarity
     - [ ] Extract reusable components
-    - [ ] Add inline documentation
+    - [ ] Follow CLAUDE.md code rules (no comments)
     - [ ] Optimize performance if needed
 
 #### Quality Gate ✋
@@ -149,16 +146,6 @@ describe/group: Feature or component name
 - [ ] **Red Phase**: Tests were written FIRST and initially failed
 - [ ] **Green Phase**: Production code written to make tests pass
 - [ ] **Refactor Phase**: Code improved while tests still pass
-- [ ] **Coverage Check**: Test coverage meets requirements
-  ```bash
-  # Example commands (adapt to your testing framework):
-  # npm test -- --coverage
-  # pytest --cov=src --cov-report=html
-  # dotnet test /p:CollectCoverage=true
-  # go test -cover ./...
-
-  [Your project's coverage command here]
-  ```
 
 **Build & Tests**:
 - [ ] **Build**: Project builds/compiles without errors
@@ -167,10 +154,8 @@ describe/group: Feature or component name
 - [ ] **No Flaky Tests**: Tests pass consistently (run 3+ times)
 
 **Code Quality**:
-- [ ] **Linting**: No linting errors or warnings
-- [ ] **Formatting**: Code formatted per project standards
-- [ ] **Type Safety**: Type checker passes (if applicable)
-- [ ] **Static Analysis**: No critical issues from static analysis tools
+- [ ] **API Docs Build**: `./gradlew asciidoctor` passes
+- [ ] **Code Rules**: Follows CLAUDE.md (line ≤120, method ≤15 lines, no comments)
 
 **Security & Performance**:
 - [ ] **Dependencies**: No known security vulnerabilities
@@ -179,7 +164,7 @@ describe/group: Feature or component name
 - [ ] **Error Handling**: Proper error handling implemented
 
 **Documentation**:
-- [ ] **Code Comments**: Complex logic documented
+- [ ] **Comment Rule**: No code comments (CLAUDE.md)
 - [ ] **API Docs**: Public interfaces documented
 - [ ] **README**: Usage instructions updated if needed
 
@@ -188,33 +173,10 @@ describe/group: Feature or component name
 - [ ] **Edge Cases**: Boundary conditions tested
 - [ ] **Error States**: Error handling verified
 
-**Validation Commands** (customize for your project):
+**Validation Commands**:
 ```bash
-# Test Commands
-[your test runner command]
-
-# Coverage Check
-[your coverage command]
-
-# Code Quality
-[your linter command]
-[your formatter check command]
-[your type checker command]
-
-# Build Verification
-[your build command]
-
-# Security Audit
-[your dependency audit command]
-
-# Example for different ecosystems:
-# JavaScript/TypeScript: npm test && npm run lint && npm run type-check
-# Python: pytest && black --check . && mypy .
-# Java: mvn test && mvn checkstyle:check
-# Go: go test ./... && golangci-lint run
-# .NET: dotnet test && dotnet format --verify-no-changes
-# Ruby: bundle exec rspec && rubocop
-# Rust: cargo test && cargo clippy
+./gradlew clean build
+./gradlew asciidoctor
 ```
 
 **Manual Test Checklist**:
@@ -233,7 +195,7 @@ describe/group: Feature or component name
 
 **🔴 RED: Write Failing Tests First**
 - [ ] **Test 2.1**: Write unit tests for [specific functionality]
-  - File(s): `test/unit/[feature]/[component]_test.*`
+  - File(s): `src/test/kotlin/com/example/mykku/[domain]/domain/[Component]Test.kt`
   - Expected: Tests FAIL (red) because feature doesn't exist yet
   - Details: Test cases covering:
     - Happy path scenarios
@@ -241,7 +203,7 @@ describe/group: Feature or component name
     - Error conditions
 
 - [ ] **Test 2.2**: Write integration tests for [component interaction]
-  - File(s): `test/integration/[feature]_test.*`
+  - File(s): `src/test/kotlin/com/example/mykku/[domain]/adapter/input/web/[Feature]ControllerTest.kt` (and `[Feature]DocumentTest.kt`)
   - Expected: Tests FAIL (red) because integration doesn't exist yet
   - Details: Test interaction between [list components]
 
@@ -264,7 +226,7 @@ describe/group: Feature or component name
     - [ ] Remove duplication (DRY principle)
     - [ ] Improve naming clarity
     - [ ] Extract reusable components
-    - [ ] Add inline documentation
+    - [ ] Follow CLAUDE.md code rules (no comments)
     - [ ] Optimize performance if needed
 
 #### Quality Gate ✋
@@ -275,7 +237,6 @@ describe/group: Feature or component name
 - [ ] **Red Phase**: Tests were written FIRST and initially failed
 - [ ] **Green Phase**: Production code written to make tests pass
 - [ ] **Refactor Phase**: Code improved while tests still pass
-- [ ] **Coverage Check**: Test coverage meets requirements
 
 **Build & Tests**:
 - [ ] **Build**: Project builds/compiles without errors
@@ -284,10 +245,8 @@ describe/group: Feature or component name
 - [ ] **No Flaky Tests**: Tests pass consistently (run 3+ times)
 
 **Code Quality**:
-- [ ] **Linting**: No linting errors or warnings
-- [ ] **Formatting**: Code formatted per project standards
-- [ ] **Type Safety**: Type checker passes (if applicable)
-- [ ] **Static Analysis**: No critical issues from static analysis tools
+- [ ] **API Docs Build**: `./gradlew asciidoctor` passes
+- [ ] **Code Rules**: Follows CLAUDE.md (line ≤120, method ≤15 lines, no comments)
 
 **Security & Performance**:
 - [ ] **Dependencies**: No known security vulnerabilities
@@ -296,7 +255,7 @@ describe/group: Feature or component name
 - [ ] **Error Handling**: Proper error handling implemented
 
 **Documentation**:
-- [ ] **Code Comments**: Complex logic documented
+- [ ] **Comment Rule**: No code comments (CLAUDE.md)
 - [ ] **API Docs**: Public interfaces documented
 - [ ] **README**: Usage instructions updated if needed
 
@@ -307,7 +266,8 @@ describe/group: Feature or component name
 
 **Validation Commands**:
 ```bash
-[Same as Phase 1 - customize for your project]
+./gradlew clean build
+./gradlew asciidoctor
 ```
 
 **Manual Test Checklist**:
@@ -326,7 +286,7 @@ describe/group: Feature or component name
 
 **🔴 RED: Write Failing Tests First**
 - [ ] **Test 3.1**: Write unit tests for [specific functionality]
-  - File(s): `test/unit/[feature]/[component]_test.*`
+  - File(s): `src/test/kotlin/com/example/mykku/[domain]/domain/[Component]Test.kt`
   - Expected: Tests FAIL (red) because feature doesn't exist yet
   - Details: Test cases covering:
     - Happy path scenarios
@@ -334,7 +294,7 @@ describe/group: Feature or component name
     - Error conditions
 
 - [ ] **Test 3.2**: Write integration tests for [component interaction]
-  - File(s): `test/integration/[feature]_test.*`
+  - File(s): `src/test/kotlin/com/example/mykku/[domain]/adapter/input/web/[Feature]ControllerTest.kt` (and `[Feature]DocumentTest.kt`)
   - Expected: Tests FAIL (red) because integration doesn't exist yet
   - Details: Test interaction between [list components]
 
@@ -357,7 +317,7 @@ describe/group: Feature or component name
     - [ ] Remove duplication (DRY principle)
     - [ ] Improve naming clarity
     - [ ] Extract reusable components
-    - [ ] Add inline documentation
+    - [ ] Follow CLAUDE.md code rules (no comments)
     - [ ] Optimize performance if needed
 
 #### Quality Gate ✋
@@ -368,7 +328,6 @@ describe/group: Feature or component name
 - [ ] **Red Phase**: Tests were written FIRST and initially failed
 - [ ] **Green Phase**: Production code written to make tests pass
 - [ ] **Refactor Phase**: Code improved while tests still pass
-- [ ] **Coverage Check**: Test coverage meets requirements
 
 **Build & Tests**:
 - [ ] **Build**: Project builds/compiles without errors
@@ -377,10 +336,8 @@ describe/group: Feature or component name
 - [ ] **No Flaky Tests**: Tests pass consistently (run 3+ times)
 
 **Code Quality**:
-- [ ] **Linting**: No linting errors or warnings
-- [ ] **Formatting**: Code formatted per project standards
-- [ ] **Type Safety**: Type checker passes (if applicable)
-- [ ] **Static Analysis**: No critical issues from static analysis tools
+- [ ] **API Docs Build**: `./gradlew asciidoctor` passes
+- [ ] **Code Rules**: Follows CLAUDE.md (line ≤120, method ≤15 lines, no comments)
 
 **Security & Performance**:
 - [ ] **Dependencies**: No known security vulnerabilities
@@ -389,7 +346,7 @@ describe/group: Feature or component name
 - [ ] **Error Handling**: Proper error handling implemented
 
 **Documentation**:
-- [ ] **Code Comments**: Complex logic documented
+- [ ] **Comment Rule**: No code comments (CLAUDE.md)
 - [ ] **API Docs**: Public interfaces documented
 - [ ] **README**: Usage instructions updated if needed
 
@@ -400,7 +357,8 @@ describe/group: Feature or component name
 
 **Validation Commands**:
 ```bash
-[Same as previous phases - customize for your project]
+./gradlew clean build
+./gradlew asciidoctor
 ```
 
 **Manual Test Checklist**:
@@ -595,7 +553,7 @@ Repeat for next feature →
 **Design**: Tests force you to think about API design first
 **Documentation**: Tests document expected behavior
 **Confidence**: Refactor without fear of breaking things
-**Quality**: Higher code coverage from day one
+**Quality**: Every behavior has a test from day one
 **Debugging**: Failures point to exact problem area
 
 ---
