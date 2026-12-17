@@ -5,7 +5,7 @@ import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.event.domain.entity.EventParticipation
 import com.example.mykku.event.domain.vo.EventId
 import com.example.mykku.event.domain.vo.EventParticipationId
-import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.FetchType
 import jakarta.persistence.GeneratedValue
@@ -22,9 +22,8 @@ class EventParticipationJpaEntity(
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     val id: Long? = null,
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "member_id")
-    val member: MemberJpaEntity? = null,
+    @Column(name = "member_id")
+    val memberId: Long? = null,
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "event_id")
@@ -35,7 +34,7 @@ class EventParticipationJpaEntity(
         return EventParticipation.reconstitute(
             id = EventParticipationId.of(requirePersistedId(id, "EventParticipationJpaEntity")),
             eventId = EventId.of(requirePersistedId(event.id, "EventJpaEntity")),
-            memberId = member?.id,
+            memberId = memberId,
             createdAt = createdAt,
             updatedAt = updatedAt
         )
@@ -44,12 +43,11 @@ class EventParticipationJpaEntity(
     companion object {
         fun fromDomain(
             participation: EventParticipation,
-            eventJpaEntity: EventJpaEntity,
-            member: MemberJpaEntity
+            eventJpaEntity: EventJpaEntity
         ): EventParticipationJpaEntity {
             return EventParticipationJpaEntity(
                 id = if (participation.id.value == 0L) null else participation.id.value,
-                member = member,
+                memberId = participation.memberId,
                 event = eventJpaEntity
             )
         }

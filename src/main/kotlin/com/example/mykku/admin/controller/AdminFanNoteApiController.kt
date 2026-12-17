@@ -29,7 +29,7 @@ class AdminFanNoteApiController(
         return ResponseEntity.ok(
             ApiResponse(
                 message = "팬노트가 생성되었습니다",
-                data = created
+                data = FanNoteDetailResponse.from(created)
             )
         )
     }

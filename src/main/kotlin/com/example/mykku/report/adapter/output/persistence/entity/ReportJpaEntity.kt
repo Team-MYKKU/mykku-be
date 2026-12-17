@@ -7,6 +7,7 @@ import com.example.mykku.report.domain.vo.ReportId
 import com.example.mykku.report.domain.vo.ReportReason
 import com.example.mykku.report.domain.vo.ReportStatus
 import com.example.mykku.report.domain.vo.ReportTargetType
+import com.example.mykku.report.policy.ReportLimits
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
@@ -50,7 +51,7 @@ class ReportJpaEntity(
     @Column(name = "reason", nullable = false, length = 30)
     val reason: ReportReason,
 
-    @Column(name = "detail", length = Report.DETAIL_MAX_LENGTH)
+    @Column(name = "detail", length = ReportLimits.DETAIL_MAX_LENGTH)
     val detail: String? = null,
 
     @Enumerated(EnumType.STRING)

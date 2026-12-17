@@ -4,12 +4,11 @@ import com.example.mykku.BaseDocumentTest
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.RestDocumentationResponse
-import com.example.mykku.preference.application.dto.GenrePreferenceResult
-import com.example.mykku.preference.application.dto.GoodsPreferenceResult
-import com.example.mykku.preference.application.dto.MoodPreferenceResult
+import com.example.mykku.preference.application.dto.PreferenceResult
 import com.example.mykku.preference.domain.vo.GenreType
 import com.example.mykku.preference.domain.vo.GoodsType
 import com.example.mykku.preference.domain.vo.MoodType
+import com.example.mykku.preference.domain.vo.PreferenceCategory
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -18,6 +17,7 @@ import org.mockito.Mockito.doNothing
 import org.mockito.Mockito.doThrow
 import org.mockito.Mockito.`when`
 import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
@@ -52,7 +52,7 @@ class PreferenceDocumentTest : BaseDocumentTest() {
                 genreTypes = listOf(GenreType.KPOP, GenreType.BAND_ROCK, GenreType.GAME_ESPORTS)
             )
 
-            doNothing().`when`(updateGenrePreferenceUseCase).updateGenrePreferences(any())
+            doNothing().`when`(updatePreferenceUseCase).updatePreferences<GenreType>(any())
 
             val documentFilter = document("preference/genre-update", 200)
                 .request(request().applyConfig(apiConfig))
@@ -83,7 +83,7 @@ class PreferenceDocumentTest : BaseDocumentTest() {
             )
 
             doThrow(DataIntegrityViolationException("uk_genre_preference_member_type"))
-                .`when`(updateGenrePreferenceUseCase).updateGenrePreferences(any())
+                .`when`(updatePreferenceUseCase).updatePreferences<GenreType>(any())
 
             val documentFilter = document("preference/genre-update", "DATA_INTEGRITY_VIOLATION")
                 .request(request().applyConfig(apiConfig))
@@ -113,9 +113,9 @@ class PreferenceDocumentTest : BaseDocumentTest() {
         @Test
         fun `성공`() {
             val genreTypes = listOf(GenreType.KPOP, GenreType.BAND_ROCK)
-            val result = GenrePreferenceResult(genreTypes)
+            val result = PreferenceResult(genreTypes)
 
-            `when`(getGenrePreferenceUseCase.getGenrePreferences(any())).thenReturn(result)
+            `when`(getPreferenceUseCase.getPreferences(eq(PreferenceCategory.GENRE), any())).thenReturn(result)
 
             val documentFilter = document("preference/genre-get", 200)
                 .request(request().applyConfig(apiConfig))
@@ -165,7 +165,7 @@ class PreferenceDocumentTest : BaseDocumentTest() {
                 goodsTypes = listOf(GoodsType.ITABAG, GoodsType.PHOTOCARD_HOLDER)
             )
 
-            doNothing().`when`(updateGoodsPreferenceUseCase).updateGoodsPreferences(any())
+            doNothing().`when`(updatePreferenceUseCase).updatePreferences<GoodsType>(any())
 
             val documentFilter = document("preference/goods-update", 200)
                 .request(request().applyConfig(apiConfig))
@@ -196,7 +196,7 @@ class PreferenceDocumentTest : BaseDocumentTest() {
             )
 
             doThrow(DataIntegrityViolationException("uk_goods_preference_member_type"))
-                .`when`(updateGoodsPreferenceUseCase).updateGoodsPreferences(any())
+                .`when`(updatePreferenceUseCase).updatePreferences<GoodsType>(any())
 
             val documentFilter = document("preference/goods-update", "DATA_INTEGRITY_VIOLATION")
                 .request(request().applyConfig(apiConfig))
@@ -226,9 +226,9 @@ class PreferenceDocumentTest : BaseDocumentTest() {
         @Test
         fun `성공`() {
             val goodsTypes = listOf(GoodsType.PHOTOCARD_HOLDER, GoodsType.UCHIWA)
-            val result = GoodsPreferenceResult(goodsTypes)
+            val result = PreferenceResult(goodsTypes)
 
-            `when`(getGoodsPreferenceUseCase.getGoodsPreferences(any())).thenReturn(result)
+            `when`(getPreferenceUseCase.getPreferences(eq(PreferenceCategory.GOODS), any())).thenReturn(result)
 
             val documentFilter = document("preference/goods-get", 200)
                 .request(request().applyConfig(apiConfig))
@@ -278,7 +278,7 @@ class PreferenceDocumentTest : BaseDocumentTest() {
                 moodTypes = listOf(MoodType.COZY, MoodType.FRESH)
             )
 
-            doNothing().`when`(updateMoodPreferenceUseCase).updateMoodPreferences(any())
+            doNothing().`when`(updatePreferenceUseCase).updatePreferences<MoodType>(any())
 
             val documentFilter = document("preference/mood-update", 200)
                 .request(request().applyConfig(apiConfig))
@@ -309,7 +309,7 @@ class PreferenceDocumentTest : BaseDocumentTest() {
             )
 
             doThrow(DataIntegrityViolationException("uk_mood_preference_member_type"))
-                .`when`(updateMoodPreferenceUseCase).updateMoodPreferences(any())
+                .`when`(updatePreferenceUseCase).updatePreferences<MoodType>(any())
 
             val documentFilter = document("preference/mood-update", "DATA_INTEGRITY_VIOLATION")
                 .request(request().applyConfig(apiConfig))
@@ -339,9 +339,9 @@ class PreferenceDocumentTest : BaseDocumentTest() {
         @Test
         fun `성공`() {
             val moodTypes = listOf(MoodType.KITSCH, MoodType.Y2K)
-            val result = MoodPreferenceResult(moodTypes)
+            val result = PreferenceResult(moodTypes)
 
-            `when`(getMoodPreferenceUseCase.getMoodPreferences(any())).thenReturn(result)
+            `when`(getPreferenceUseCase.getPreferences(eq(PreferenceCategory.MOOD), any())).thenReturn(result)
 
             val documentFilter = document("preference/mood-get", 200)
                 .request(request().applyConfig(apiConfig))

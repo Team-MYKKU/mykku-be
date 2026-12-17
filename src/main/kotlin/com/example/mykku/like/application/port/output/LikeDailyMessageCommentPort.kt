@@ -6,6 +6,6 @@ interface LikeDailyMessageCommentPort {
     fun save(likeDailyMessageComment: LikeDailyMessageCommentEntity): LikeDailyMessageCommentEntity
     fun existsByMemberIdAndDailyMessageCommentId(memberId: Long, dailyMessageCommentId: Long): Boolean
     fun deleteByMemberIdAndDailyMessageCommentId(memberId: Long, dailyMessageCommentId: Long)
-    fun findLikedCommentIds(memberId: Long, dailyMessageCommentIds: List<Long>): Set<Long>
-    fun countByCommentIdIn(dailyMessageCommentIds: List<Long>): Map<Long, Int>
+    fun findLikedIds(memberId: Long, dailyMessageCommentIds: List<Long>): Set<Long>
+    fun countByTargetIdIn(dailyMessageCommentIds: List<Long>): Map<Long, Int>
 }

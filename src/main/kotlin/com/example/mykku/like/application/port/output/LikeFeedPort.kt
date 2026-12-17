@@ -6,8 +6,8 @@ interface LikeFeedPort {
     fun save(likeFeed: LikeFeedEntity): LikeFeedEntity
     fun existsByMemberIdAndFeedId(memberId: Long, feedId: Long): Boolean
     fun deleteByMemberIdAndFeedId(memberId: Long, feedId: Long)
-    fun findByMemberIdAndFeedIdIn(memberId: Long, feedIds: List<Long>): List<LikeFeedEntity>
+    fun findLikedIds(memberId: Long, feedIds: List<Long>): Set<Long>
     fun deleteAllByFeedId(feedId: Long)
     fun countByFeedId(feedId: Long): Int
-    fun countByFeedIdIn(feedIds: List<Long>): Map<Long, Int>
+    fun countByTargetIdIn(feedIds: List<Long>): Map<Long, Int>
 }

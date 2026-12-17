@@ -1,8 +1,9 @@
 package com.example.mykku.feed.domain
 
 import com.example.mykku.feed.domain.entity.Feed
-import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.feed.exception.FeedErrorCode
+import com.example.mykku.feed.exception.FeedException
+import com.example.mykku.feed.policy.FeedLimits
 import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
@@ -66,7 +67,7 @@ class FeedTest {
         @Test
         @DisplayName("컨텐츠가 1000자를 초과하면 예외가 발생한다")
         fun `피드 생성 - 컨텐츠 길이 초과시 예외`() {
-            val longContent = "a".repeat(Feed.CONTENT_MAX_LENGTH + 1)
+            val longContent = "a".repeat(FeedLimits.CONTENT_MAX_LENGTH + 1)
 
             val exception = assertThrows<FeedException> {
                 Feed.create(
@@ -83,7 +84,7 @@ class FeedTest {
         @Test
         @DisplayName("컨텐츠가 정확히 1000자일 때는 생성된다")
         fun `피드 생성 - 컨텐츠 길이 경계값`() {
-            val exactContent = "a".repeat(Feed.CONTENT_MAX_LENGTH)
+            val exactContent = "a".repeat(FeedLimits.CONTENT_MAX_LENGTH)
 
             val feed = Feed.create(
                 title = "테스트 제목",
@@ -92,7 +93,7 @@ class FeedTest {
                 memberId = 1L
             )
 
-            assertThat(feed.content.length).isEqualTo(Feed.CONTENT_MAX_LENGTH)
+            assertThat(feed.content.length).isEqualTo(FeedLimits.CONTENT_MAX_LENGTH)
         }
     }
 
@@ -171,7 +172,7 @@ class FeedTest {
         @DisplayName("수정할 내용이 1000자를 초과하면 예외가 발생한다")
         fun `피드 수정 - 컨텐츠 길이 초과시 예외`() {
             val feed = createFeed()
-            val longContent = "a".repeat(Feed.CONTENT_MAX_LENGTH + 1)
+            val longContent = "a".repeat(FeedLimits.CONTENT_MAX_LENGTH + 1)
 
             val exception = assertThrows<FeedException> {
                 feed.update(content = longContent)

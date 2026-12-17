@@ -77,6 +77,10 @@ class MemberRepositoryAdapter(
         return memberJpaRepository.existsByEmail(email)
     }
 
+    override fun existsByRoleId(roleId: Long): Boolean {
+        return memberJpaRepository.existsByRoleId(roleId)
+    }
+
     override fun findByEmail(email: String): Member? {
         return memberJpaRepository.findByEmail(email)?.toDomain()
     }

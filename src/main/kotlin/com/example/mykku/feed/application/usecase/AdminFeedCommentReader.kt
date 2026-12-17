@@ -21,7 +21,7 @@ class AdminFeedCommentReader(
         val comments = feedCommentRepository.findAllByFeedId(feedId)
         if (comments.isEmpty()) return emptyList()
         val authors = loadAuthors(comments.mapNotNull { it.memberId })
-        val likeCounts = likeFeedCommentPort.countByFeedCommentIdIn(comments.map { it.requireId().value })
+        val likeCounts = likeFeedCommentPort.countByTargetIdIn(comments.map { it.requireId().value })
         return AdminFeedCommentTree.flatten(comments).map { toResult(it, authors, likeCounts) }
     }
 

@@ -7,6 +7,7 @@ import com.example.mykku.report.domain.vo.ReportReason
 import com.example.mykku.report.domain.vo.ReportStatus
 import com.example.mykku.report.domain.vo.ReportTargetType
 import com.example.mykku.report.exception.ReportException
+import com.example.mykku.report.policy.ReportLimits
 import java.time.LocalDateTime
 
 class Report private constructor(
@@ -40,8 +41,6 @@ class Report private constructor(
     }
 
     companion object {
-        const val DETAIL_MAX_LENGTH = 500
-
         fun create(
             reporterId: Long,
             targetType: ReportTargetType,
@@ -101,7 +100,7 @@ class Report private constructor(
             if (reason == ReportReason.ETC && detail == null) {
                 throw ReportException.detailRequired()
             }
-            if ((detail?.length ?: 0) > DETAIL_MAX_LENGTH) {
+            if ((detail?.length ?: 0) > ReportLimits.DETAIL_MAX_LENGTH) {
                 throw ReportException.detailTooLong()
             }
         }

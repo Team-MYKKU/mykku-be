@@ -37,13 +37,4 @@ class FanNotePage private constructor(
             )
         }
     }
-
-    fun updatePage(pageNumber: Int, imageUrl: String): FanNotePage {
-        return FanNotePage(
-            id = this.id,
-            fanNoteId = this.fanNoteId,
-            pageNumber = pageNumber,
-            imageUrl = imageUrl
-        )
-    }
 }

@@ -62,7 +62,7 @@ data class FeedResponse(
             memberId = author.memberId,
             nickname = author.nickname,
             profileImage = author.profileImage,
-            role = author.role?.let { RoleResponse(it.id, it.name, it.description) }
+            role = author.role?.let { RoleResponse.from(it) }
         )
     }
 }

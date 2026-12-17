@@ -5,19 +5,19 @@ import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMes
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageCommentJpaRepository
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageJpaRepository
-import com.example.mykku.dailymessage.domain.entity.DailyMessageComment
 import com.example.mykku.dailymessage.exception.DailyMessageErrorCode
+import com.example.mykku.dailymessage.policy.DailyMessageLimits
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import io.restassured.response.ValidatableResponse
+import java.time.LocalDate
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import java.time.LocalDate
 
 @DisplayName("하루 덕담 댓글 수정·삭제 소유자 검사 통합 테스트")
 class DailyMessageCommentOwnershipControllerTest : BaseControllerTest() {
@@ -99,7 +99,7 @@ class DailyMessageCommentOwnershipControllerTest : BaseControllerTest() {
     @DisplayName("댓글 수정 - 작성자가 보내면 400 DM102인 1001자 내용도 다른 회원이 보내면 길이 검사 전에 403 DM201이고 내용이 그대로다")
     fun `updateComment - 소유자 검사가 내용 길이 검사보다 먼저다`() {
         val comment = saveComment(author, "원래 댓글")
-        val tooLong = "a".repeat(DailyMessageComment.CONTENT_MAX_LENGTH + 1)
+        val tooLong = "a".repeat(DailyMessageLimits.COMMENT_CONTENT_MAX_LENGTH + 1)
 
         assertForbidden(requestUpdate(comment.id!!, other, tooLong))
         requestUpdate(comment.id!!, author, tooLong)
