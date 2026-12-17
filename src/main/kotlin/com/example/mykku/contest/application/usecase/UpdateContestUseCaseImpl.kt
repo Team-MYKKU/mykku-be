@@ -11,6 +11,7 @@ import com.example.mykku.contest.domain.entity.ContestImage
 import com.example.mykku.contest.domain.entity.ContestTag
 import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.exception.ContestException
+import com.example.mykku.contest.policy.ContestLimits
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -33,7 +34,7 @@ class UpdateContestUseCaseImpl(
             existingUrls = existingUrls,
             keepUrls = command.keepImageUrls,
             newUrls = command.newImageUrls,
-            maxCount = Contest.IMAGE_MAX_COUNT,
+            maxCount = ContestLimits.IMAGE_MAX_COUNT,
             invalidKeepUrls = { ContestException.invalidKeepImageUrls() },
             limitExceeded = { ContestException.contestImageLimitExceeded() }
         )

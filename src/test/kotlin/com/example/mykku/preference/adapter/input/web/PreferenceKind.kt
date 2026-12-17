@@ -10,7 +10,7 @@ enum class PreferenceKind(
     val first: String,
     val second: String,
     val saveMessage: String,
-    private val table: String,
+    val table: String,
     private val column: String
 ) {
     GENRE(

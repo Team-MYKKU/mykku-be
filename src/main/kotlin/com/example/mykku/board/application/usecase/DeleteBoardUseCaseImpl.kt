@@ -3,6 +3,7 @@ package com.example.mykku.board.application.usecase
 import com.example.mykku.board.application.dto.BoardFeedDisposition
 import com.example.mykku.board.application.dto.DeleteBoardCommand
 import com.example.mykku.board.application.port.input.DeleteBoardUseCase
+import com.example.mykku.board.application.port.output.BoardFeedPort
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardFeedAction
@@ -16,13 +17,24 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 class DeleteBoardUseCaseImpl(
     private val boardRepository: BoardRepository,
+    private val boardFeedPort: BoardFeedPort,
     private val imageCleanupPort: ImageCleanupPort
 ) : DeleteBoardUseCase {
 
-    @Transactional(readOnly = true)
-    override fun validate(command: DeleteBoardCommand): BoardFeedDisposition {
+    @Transactional
+    override fun execute(command: DeleteBoardCommand) {
+        val feedCount = boardFeedPort.countByBoardId(command.boardId)
+        when (val disposition = dispositionOf(command, feedCount)) {
+            BoardFeedDisposition.None -> Unit
+            BoardFeedDisposition.Delete -> boardFeedPort.deleteFeeds(command.boardId)
+            is BoardFeedDisposition.Move -> boardFeedPort.moveFeeds(command.boardId, disposition.targetBoardId)
+        }
+        deleteBoard(command.boardId)
+    }
+
+    private fun dispositionOf(command: DeleteBoardCommand, feedCount: Int): BoardFeedDisposition {
         findBoard(command.boardId)
-        if (command.feedCount == 0) return BoardFeedDisposition.None
+        if (feedCount == 0) return BoardFeedDisposition.None
         return when (command.feedAction) {
             null -> throw BoardException.boardHasFeeds()
             BoardFeedAction.MOVE -> BoardFeedDisposition.Move(validateMoveTarget(command.boardId, command.targetBoardId))
@@ -30,8 +42,7 @@ class DeleteBoardUseCaseImpl(
         }
     }
 
-    @Transactional
-    override fun execute(boardId: Long) {
+    private fun deleteBoard(boardId: Long) {
         val board = findBoard(boardId)
         log.info("admin delete board id={}, title={}, logo={}", boardId, board.title, board.logo)
         boardRepository.delete(board)

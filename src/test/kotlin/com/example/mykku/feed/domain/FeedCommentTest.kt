@@ -3,8 +3,9 @@ package com.example.mykku.feed.domain
 import com.example.mykku.feed.domain.entity.FeedComment
 import com.example.mykku.feed.domain.vo.FeedCommentId
 import com.example.mykku.feed.domain.vo.FeedId
-import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.feed.exception.FeedErrorCode
+import com.example.mykku.feed.exception.FeedException
+import com.example.mykku.feed.policy.FeedLimits
 import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
@@ -78,7 +79,7 @@ class FeedCommentTest {
         @Test
         @DisplayName("댓글 내용이 1000자를 초과하면 예외가 발생한다")
         fun `댓글 생성 - 컨텐츠 길이 초과시 예외`() {
-            val longContent = "a".repeat(FeedComment.CONTENT_MAX_LENGTH + 1)
+            val longContent = "a".repeat(FeedLimits.COMMENT_CONTENT_MAX_LENGTH + 1)
 
             val exception = assertThrows<FeedException> {
                 FeedComment.create(
@@ -94,7 +95,7 @@ class FeedCommentTest {
         @Test
         @DisplayName("댓글 내용이 정확히 1000자일 때는 생성된다")
         fun `댓글 생성 - 컨텐츠 길이 경계값`() {
-            val exactContent = "a".repeat(FeedComment.CONTENT_MAX_LENGTH)
+            val exactContent = "a".repeat(FeedLimits.COMMENT_CONTENT_MAX_LENGTH)
 
             val comment = FeedComment.create(
                 content = exactContent,
@@ -102,7 +103,7 @@ class FeedCommentTest {
                 memberId = 1L
             )
 
-            assertThat(comment.content.length).isEqualTo(FeedComment.CONTENT_MAX_LENGTH)
+            assertThat(comment.content.length).isEqualTo(FeedLimits.COMMENT_CONTENT_MAX_LENGTH)
         }
     }
 
@@ -162,7 +163,7 @@ class FeedCommentTest {
         @DisplayName("수정할 내용이 1000자를 초과하면 예외가 발생한다")
         fun `댓글 수정 - 컨텐츠 길이 초과시 예외`() {
             val comment = createComment()
-            val longContent = "a".repeat(FeedComment.CONTENT_MAX_LENGTH + 1)
+            val longContent = "a".repeat(FeedLimits.COMMENT_CONTENT_MAX_LENGTH + 1)
 
             val exception = assertThrows<FeedException> {
                 comment.updateContent(longContent)

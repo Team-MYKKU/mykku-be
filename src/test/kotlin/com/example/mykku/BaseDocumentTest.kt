@@ -85,12 +85,8 @@ import com.example.mykku.notification.application.port.input.GetNotificationsUse
 import com.example.mykku.notification.application.port.input.ManageFcmTokenUseCase
 import com.example.mykku.notification.application.port.input.ManageNotificationSettingUseCase
 import com.example.mykku.notification.application.port.input.MarkNotificationReadUseCase
-import com.example.mykku.preference.application.port.input.GetGenrePreferenceUseCase
-import com.example.mykku.preference.application.port.input.GetGoodsPreferenceUseCase
-import com.example.mykku.preference.application.port.input.GetMoodPreferenceUseCase
-import com.example.mykku.preference.application.port.input.UpdateGenrePreferenceUseCase
-import com.example.mykku.preference.application.port.input.UpdateGoodsPreferenceUseCase
-import com.example.mykku.preference.application.port.input.UpdateMoodPreferenceUseCase
+import com.example.mykku.preference.application.port.input.GetPreferenceUseCase
+import com.example.mykku.preference.application.port.input.UpdatePreferenceUseCase
 import com.example.mykku.report.application.port.input.CreateReportUseCase
 import com.example.mykku.role.application.port.input.AcquireRoleUseCase
 import com.example.mykku.role.application.port.input.ChangeRepresentativeRoleUseCase
@@ -199,22 +195,10 @@ abstract class BaseDocumentTest : SnippetIdentifierSource, RequestResponseLogSou
     protected lateinit var getNewRolesUseCase: GetNewRolesUseCase
 
     @MockitoBean
-    protected lateinit var getGenrePreferenceUseCase: GetGenrePreferenceUseCase
+    protected lateinit var getPreferenceUseCase: GetPreferenceUseCase
 
     @MockitoBean
-    protected lateinit var updateGenrePreferenceUseCase: UpdateGenrePreferenceUseCase
-
-    @MockitoBean
-    protected lateinit var getGoodsPreferenceUseCase: GetGoodsPreferenceUseCase
-
-    @MockitoBean
-    protected lateinit var updateGoodsPreferenceUseCase: UpdateGoodsPreferenceUseCase
-
-    @MockitoBean
-    protected lateinit var getMoodPreferenceUseCase: GetMoodPreferenceUseCase
-
-    @MockitoBean
-    protected lateinit var updateMoodPreferenceUseCase: UpdateMoodPreferenceUseCase
+    protected lateinit var updatePreferenceUseCase: UpdatePreferenceUseCase
 
     @MockitoBean
     protected lateinit var manageNotificationSettingUseCase: ManageNotificationSettingUseCase

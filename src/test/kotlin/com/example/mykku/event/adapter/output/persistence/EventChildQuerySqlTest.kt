@@ -71,9 +71,9 @@ class EventChildQuerySqlTest : BaseRepositoryTest() {
         )
         m1 = createAndSaveMember(memberId = "sqlem1", email = "sqlem1@example.com", socialId = "sqles1")
         val m2 = createAndSaveMember(memberId = "sqlem2", email = "sqlem2@example.com", socialId = "sqles2")
-        p1 = participationJpaRepository.save(EventParticipationJpaEntity(member = m1, event = e1))
-        p2 = participationJpaRepository.save(EventParticipationJpaEntity(member = m2, event = e1))
-        val p3 = participationJpaRepository.save(EventParticipationJpaEntity(member = m1, event = e2))
+        p1 = participationJpaRepository.save(EventParticipationJpaEntity(memberId = m1.id, event = e1))
+        p2 = participationJpaRepository.save(EventParticipationJpaEntity(memberId = m2.id, event = e1))
+        val p3 = participationJpaRepository.save(EventParticipationJpaEntity(memberId = m1.id, event = e2))
         listOf(p1 to e1, p2 to e1, p3 to e2).forEach { (p, e) ->
             winnerJpaRepository.save(EventWinnerJpaEntity(event = e, participation = p))
         }

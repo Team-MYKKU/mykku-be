@@ -12,6 +12,7 @@ import com.example.mykku.feed.domain.vo.FeedCommentId
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.feed.exception.FeedException
+import com.example.mykku.feed.policy.FeedLimits
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberErrorCode
@@ -27,7 +28,7 @@ import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
-import org.mockito.kotlin.eq
+import org.mockito.kotlin.argThat
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
@@ -111,7 +112,7 @@ class CreateFeedCommentNotificationPublishTest {
 
         useCase.execute(command(parentCommentId = MISSING_PARENT_ID), member())
 
-        verify(feedCommentRepository).save(any(), FeedId(eq(FEED_ID)), eq(MEMBER_PK))
+        verify(feedCommentRepository).save(argThat { feedId == FeedId(FEED_ID) && memberId == MEMBER_PK })
         verify(feedCommentRepository, never()).findById(any())
         verify(notificationEventPublisher).publish(event(parentAuthorId = null))
     }
@@ -139,7 +140,8 @@ class CreateFeedCommentNotificationPublishTest {
     @Test
     fun `내용이 1000자를 넘으면 FD105이고 저장도 이벤트도 없다`() {
         whenever(feedRepository.findByIdOrThrow(FeedId.of(FEED_ID))).thenReturn(feed())
-        val tooLong = command(parentCommentId = null).copy(content = "가".repeat(FeedComment.CONTENT_MAX_LENGTH + 1))
+        val content = "가".repeat(FeedLimits.COMMENT_CONTENT_MAX_LENGTH + 1)
+        val tooLong = command(parentCommentId = null).copy(content = content)
 
         val exception = assertThrows<FeedException> { useCase.execute(tooLong, member()) }
 
@@ -150,7 +152,8 @@ class CreateFeedCommentNotificationPublishTest {
     private fun stubCreation(savedParentId: Long?) {
         val saved = comment(SAVED_ID, feedId = FEED_ID, parentId = savedParentId, authorId = MEMBER_PK)
         whenever(feedRepository.findByIdOrThrow(FeedId.of(FEED_ID))).thenReturn(feed())
-        whenever(feedCommentRepository.save(any(), FeedId(eq(FEED_ID)), eq(MEMBER_PK))).thenReturn(saved)
+        whenever(feedCommentRepository.save(argThat { feedId == FeedId(FEED_ID) && memberId == MEMBER_PK }))
+            .thenReturn(saved)
         whenever(feedCommentResultReader.readOne(saved, MEMBER_PK)).thenReturn(result())
     }
 

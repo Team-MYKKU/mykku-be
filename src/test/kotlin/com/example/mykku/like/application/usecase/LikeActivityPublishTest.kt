@@ -28,7 +28,9 @@ import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
 import java.time.LocalDateTime
 
@@ -70,7 +72,8 @@ class LikeActivityPublishTest {
 
         service.likeFeed(LikeFeedCommand(memberId = 1L, feedId = 2L, likerNickname = "좋아요덕후"))
 
-        verify(activityEventPublisher).publish(ActivityEvent(1L, ActivityType.LIKE_PRESS))
+        verify(activityEventPublisher, times(1)).publish(ActivityEvent(1L, ActivityType.LIKE_PRESS))
+        verifyNoMoreInteractions(activityEventPublisher)
     }
 
     @Test
@@ -94,7 +97,8 @@ class LikeActivityPublishTest {
 
         service.likeFeedComment(LikeFeedCommentCommand(memberId = 1L, feedCommentId = 3L))
 
-        verify(activityEventPublisher).publish(ActivityEvent(1L, ActivityType.LIKE_PRESS))
+        verify(activityEventPublisher, times(1)).publish(ActivityEvent(1L, ActivityType.LIKE_PRESS))
+        verifyNoMoreInteractions(activityEventPublisher)
     }
 
     @Test
@@ -113,7 +117,8 @@ class LikeActivityPublishTest {
             LikeDailyMessageCommentCommand(memberId = 1L, dailyMessageCommentId = 4L)
         )
 
-        verify(activityEventPublisher).publish(ActivityEvent(1L, ActivityType.LIKE_PRESS))
+        verify(activityEventPublisher, times(1)).publish(ActivityEvent(1L, ActivityType.LIKE_PRESS))
+        verifyNoMoreInteractions(activityEventPublisher)
     }
 
     private fun savedLikeFeed(): LikeFeedEntity =

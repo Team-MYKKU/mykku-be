@@ -3,7 +3,6 @@ package com.example.mykku.member.adapter.output.persistence
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.application.dto.MemberIdentityItem
 import com.example.mykku.member.domain.vo.SocialProvider
-import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
@@ -40,7 +39,6 @@ interface MemberJpaRepository : JpaRepository<MemberJpaEntity, Long> {
     fun existsByNickname(nickname: String): Boolean
     fun existsByEmail(email: String): Boolean
     fun findByEmail(email: String): MemberJpaEntity?
-    fun existsByRole(role: RoleJpaEntity): Boolean
     fun existsByRoleId(roleId: Long): Boolean
     fun existsByMemberId(memberId: String): Boolean
     fun existsByMemberIdAndIdNot(memberId: String, id: Long): Boolean

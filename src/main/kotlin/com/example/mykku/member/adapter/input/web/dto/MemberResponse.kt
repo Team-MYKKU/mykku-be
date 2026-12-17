@@ -21,7 +21,7 @@ data class MemberProfileResponse(
                 email = result.email,
                 nickname = result.nickname,
                 profileImage = result.profileImage,
-                role = result.role?.let { RoleResponse(it.id, it.name, it.description) },
+                role = result.role?.let { RoleResponse.from(it) },
                 provider = result.provider,
                 emailVerified = result.emailVerified,
                 createdAt = result.createdAt

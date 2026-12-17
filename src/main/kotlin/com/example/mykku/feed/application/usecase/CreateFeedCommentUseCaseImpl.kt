@@ -38,7 +38,7 @@ class CreateFeedCommentUseCaseImpl(
             memberId = member.id.value,
             parentCommentId = command.parentCommentId?.let { FeedCommentId.of(it) }
         )
-        val savedComment = feedCommentRepository.save(comment, feed.requireId(), member.id.value)
+        val savedComment = feedCommentRepository.save(comment)
 
         activityEventPublisher.publish(ActivityEvent(member.id.value, ActivityType.COMMENT_CREATE))
         publishCommentNotification(feed, member, savedComment)

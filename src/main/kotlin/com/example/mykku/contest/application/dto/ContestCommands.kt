@@ -88,3 +88,9 @@ data class UpdateContestCommand(
     val newImageUrls: List<String>,
     val tags: List<String>
 )
+
+data class RecordContestParticipationCommand(
+    val memberId: Long,
+    val feedId: Long,
+    val feedTagTitles: List<String>
+)

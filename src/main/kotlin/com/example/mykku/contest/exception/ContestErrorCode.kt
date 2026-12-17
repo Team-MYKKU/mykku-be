@@ -1,8 +1,7 @@
 package com.example.mykku.contest.exception
 
 import com.example.mykku.common.exception.DomainErrorCode
-import com.example.mykku.contest.domain.entity.Contest
-import com.example.mykku.contest.domain.entity.ContestTag
+import com.example.mykku.contest.policy.ContestLimits
 import org.springframework.http.HttpStatus
 
 enum class ContestErrorCode(
@@ -16,9 +15,13 @@ enum class ContestErrorCode(
     PARTICIPATION_NOT_FOUND("CN003", HttpStatus.NOT_FOUND, "콘테스트 참여 정보를 찾을 수 없습니다"),
     WINNER_ANNOUNCEMENT_NOT_FOUND("CN004", HttpStatus.NOT_FOUND, "콘테스트 수상자 발표 공지를 찾을 수 없습니다"),
 
-    CONTEST_IMAGE_LIMIT_EXCEEDED("CN101", HttpStatus.BAD_REQUEST, "콘테스트 이미지는 ${Contest.IMAGE_MAX_COUNT}개 이하여야 합니다"),
-    CONTEST_TAG_LIMIT_EXCEEDED("CN102", HttpStatus.BAD_REQUEST, "콘테스트 태그는 ${Contest.TAG_MAX_COUNT}개 이하여야 합니다"),
-    TAG_TITLE_TOO_LONG("CN104", HttpStatus.BAD_REQUEST, "태그는 ${ContestTag.TITLE_MAX_LENGTH}자 이하여야 합니다"),
+    CONTEST_IMAGE_LIMIT_EXCEEDED(
+        "CN101",
+        HttpStatus.BAD_REQUEST,
+        "콘테스트 이미지는 ${ContestLimits.IMAGE_MAX_COUNT}개 이하여야 합니다"
+    ),
+    CONTEST_TAG_LIMIT_EXCEEDED("CN102", HttpStatus.BAD_REQUEST, "콘테스트 태그는 ${ContestLimits.TAG_MAX_COUNT}개 이하여야 합니다"),
+    TAG_TITLE_TOO_LONG("CN104", HttpStatus.BAD_REQUEST, "태그는 ${ContestLimits.TAG_TITLE_MAX_LENGTH}자 이하여야 합니다"),
     TAG_INVALID_FORMAT("CN105", HttpStatus.BAD_REQUEST, "태그는 한글, 영문, 숫자만 사용할 수 있습니다"),
     INVALID_WINNER_RANK("CN106", HttpStatus.BAD_REQUEST, "수상 순위는 1, 2, 3 중 하나여야 합니다"),
     INVALID_WINNER_COUNT("CN107", HttpStatus.BAD_REQUEST, "수상자는 1~3명이어야 합니다"),

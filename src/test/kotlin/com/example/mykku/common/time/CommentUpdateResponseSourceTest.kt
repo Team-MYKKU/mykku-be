@@ -42,7 +42,7 @@ class CommentUpdateResponseSourceTest {
         val repository = mock<FeedCommentRepository>()
         val reader = mock<FeedCommentResultReader>()
         whenever(repository.findByIdOrThrow(any())).thenReturn(feedComment(PAST))
-        whenever(repository.save(any(), any(), any())).thenReturn(feedComment(SAVED))
+        whenever(repository.update(any())).thenReturn(feedComment(SAVED))
         whenever(reader.readOne(any(), anyOrNull())).thenReturn(mock<CommentResult>())
         val useCase = UpdateFeedCommentUseCaseImpl(repository, reader)
 

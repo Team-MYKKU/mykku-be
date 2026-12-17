@@ -2,7 +2,6 @@ package com.example.mykku.admin.service
 
 import com.example.mykku.admin.dto.board.BoardCreateRequest
 import com.example.mykku.admin.dto.board.BoardUpdateRequest
-import com.example.mykku.board.application.dto.BoardFeedDisposition
 import com.example.mykku.board.application.dto.BoardResult
 import com.example.mykku.board.application.dto.CreateBoardCommand
 import com.example.mykku.board.application.dto.DeleteBoardCommand
@@ -14,8 +13,6 @@ import com.example.mykku.board.application.port.input.ListBoardsUseCase
 import com.example.mykku.board.application.port.input.UpdateBoardUseCase
 import com.example.mykku.board.domain.vo.BoardFeedAction
 import com.example.mykku.feed.application.port.input.CountFeedsByBoardsUseCase
-import com.example.mykku.feed.application.port.input.DeleteFeedsByBoardUseCase
-import com.example.mykku.feed.application.port.input.MoveFeedsToBoardUseCase
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.dto.ImageUploadResult
 import org.assertj.core.api.Assertions.assertThat
@@ -26,6 +23,7 @@ import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import org.springframework.mock.web.MockMultipartFile
 
@@ -38,8 +36,6 @@ class AdminBoardServiceTest {
     private val updateBoardUseCase: UpdateBoardUseCase = mock()
     private val deleteBoardUseCase: DeleteBoardUseCase = mock()
     private val countFeedsByBoardsUseCase: CountFeedsByBoardsUseCase = mock()
-    private val moveFeedsToBoardUseCase: MoveFeedsToBoardUseCase = mock()
-    private val deleteFeedsByBoardUseCase: DeleteFeedsByBoardUseCase = mock()
     private val imageUploadService: ImageUploadService = mock()
     private val adminBoardService = AdminBoardService(
         createBoardUseCase,
@@ -48,8 +44,6 @@ class AdminBoardServiceTest {
         updateBoardUseCase,
         deleteBoardUseCase,
         countFeedsByBoardsUseCase,
-        moveFeedsToBoardUseCase,
-        deleteFeedsByBoardUseCase,
         imageUploadService,
         UploadedImageRollback(imageUploadService)
     )
@@ -127,35 +121,14 @@ class AdminBoardServiceTest {
     }
 
     @Test
-    @DisplayName("글이 없는 게시판은 글 처리 UseCase를 부르지 않고 지운다")
-    fun `게시판 삭제 - 글 없음`() {
-        whenever(countFeedsByBoardsUseCase.execute(listOf(1L))).thenReturn(emptyMap())
-        whenever(deleteBoardUseCase.validate(DeleteBoardCommand(1L, 0, BoardFeedAction.DELETE, null)))
-            .thenReturn(BoardFeedDisposition.None)
-
-        adminBoardService.delete(1L, BoardFeedAction.DELETE, null)
-
-        verify(deleteFeedsByBoardUseCase, never()).execute(any())
-        verify(moveFeedsToBoardUseCase, never()).execute(any(), any())
-        verify(deleteBoardUseCase).execute(1L)
-    }
-
-    @Test
-    @DisplayName("MOVE는 글을 옮긴 뒤, DELETE는 글을 지운 뒤 게시판을 지운다")
-    fun `게시판 삭제 - MOVE와 DELETE`() {
-        whenever(countFeedsByBoardsUseCase.execute(any())).thenReturn(mapOf(1L to 2, 3L to 1))
-        whenever(deleteBoardUseCase.validate(DeleteBoardCommand(1L, 2, BoardFeedAction.MOVE, 2L)))
-            .thenReturn(BoardFeedDisposition.Move(2L))
-        whenever(deleteBoardUseCase.validate(DeleteBoardCommand(3L, 1, BoardFeedAction.DELETE, null)))
-            .thenReturn(BoardFeedDisposition.Delete)
-
+    @DisplayName("게시판 삭제는 게시판 ID·처리 방식·대상을 담은 Command 하나로 삭제 유스케이스에 맡긴다")
+    fun `게시판 삭제 - 위임`() {
         adminBoardService.delete(1L, BoardFeedAction.MOVE, 2L)
-        adminBoardService.delete(3L, BoardFeedAction.DELETE, null)
+        adminBoardService.delete(3L, null, null)
 
-        verify(moveFeedsToBoardUseCase).execute(1L, 2L)
-        verify(deleteFeedsByBoardUseCase).execute(3L)
-        verify(deleteBoardUseCase).execute(1L)
-        verify(deleteBoardUseCase).execute(3L)
+        verify(deleteBoardUseCase).execute(DeleteBoardCommand(1L, BoardFeedAction.MOVE, 2L))
+        verify(deleteBoardUseCase).execute(DeleteBoardCommand(3L, null, null))
+        verifyNoInteractions(countFeedsByBoardsUseCase)
     }
 
     private fun logoFile() = MockMultipartFile("logo", "logo.png", "image/png", byteArrayOf(1, 2, 3))

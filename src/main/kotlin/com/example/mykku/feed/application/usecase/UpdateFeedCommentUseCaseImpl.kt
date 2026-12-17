@@ -25,7 +25,7 @@ class UpdateFeedCommentUseCaseImpl(
         }
 
         val updated = comment.updateContent(command.content)
-        feedCommentRepository.save(updated, comment.feedId, member.id.value)
+        feedCommentRepository.update(updated)
         return feedCommentResultReader.readOne(updated, member.id.value)
     }
 }

@@ -144,14 +144,14 @@ class CreateFeedCommentActivityPublishTest {
         val savedComment = savedComment()
         val result = commentResult()
         whenever(feedRepository.findByIdOrThrow(FeedId.of(FEED_ID))).thenReturn(feed())
-        whenever(feedCommentRepository.save(any(), FeedId(eq(FEED_ID)), eq(MEMBER_PK))).thenReturn(savedComment)
+        whenever(feedCommentRepository.save(any())).thenReturn(savedComment)
         whenever(feedCommentResultReader.readOne(savedComment, MEMBER_PK)).thenReturn(result)
         return result
     }
 
     private fun captureSavedComment(): FeedComment {
         val captor = argumentCaptor<FeedComment>()
-        verify(feedCommentRepository).save(captor.capture(), FeedId(eq(FEED_ID)), eq(MEMBER_PK))
+        verify(feedCommentRepository).save(captor.capture())
         return captor.firstValue
     }
 

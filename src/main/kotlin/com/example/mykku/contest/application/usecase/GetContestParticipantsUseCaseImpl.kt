@@ -69,7 +69,7 @@ class GetContestParticipantsUseCaseImpl(
             imageUrls = feedImageRepository.findThumbnailUrlsByFeedIds(feedIds.map { FeedId.of(it) })
                 .mapKeys { it.key.value },
             members = memberRepository.findByIds(memberPks).associateBy { it.id.value },
-            likeCounts = likeFeedPort.countByFeedIdIn(feedIds)
+            likeCounts = likeFeedPort.countByTargetIdIn(feedIds)
         )
     }
 

@@ -7,6 +7,4 @@ import com.example.mykku.like.application.dto.UnlikeFeedCommentCommand
 interface LikeFeedCommentUseCase {
     fun likeFeedComment(command: LikeFeedCommentCommand): LikeFeedCommentResult
     fun unlikeFeedComment(command: UnlikeFeedCommentCommand)
-    fun isLiked(memberId: Long, feedCommentId: Long): Boolean
-    fun deleteAllByFeedCommentIds(feedCommentIds: List<Long>)
 }

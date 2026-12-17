@@ -3,11 +3,11 @@ package com.example.mykku.admin.adapter.input.web
 import ch.qos.logback.classic.Level
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.achievement.domain.TitleThreshold
+import com.example.mykku.admin.dto.role.CreateRoleRequest
+import com.example.mykku.admin.dto.role.UpdateRoleRequest
 import com.example.mykku.admin.service.AdminRoleService
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.exception.DomainErrorCode
-import com.example.mykku.role.adapter.input.web.CreateRoleRequest
-import com.example.mykku.role.adapter.input.web.UpdateRoleRequest
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import com.example.mykku.role.application.port.output.MemberRoleRepository
 import com.example.mykku.role.domain.vo.RoleId

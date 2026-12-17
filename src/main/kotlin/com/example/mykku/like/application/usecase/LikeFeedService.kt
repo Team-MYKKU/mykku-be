@@ -30,7 +30,7 @@ class LikeFeedService(
 
     @Transactional
     override fun likeFeed(command: LikeFeedCommand): LikeFeedResult {
-        validateNotAlreadyLiked(command.memberId, command.feedId)
+        requireNotLiked(command.memberId, command.feedId)
         val feed = findFeedOrThrow(command.feedId)
 
         val saved = likeFeedPort.save(LikeFeedEntity.create(memberId = command.memberId, feedId = command.feedId))
@@ -40,35 +40,17 @@ class LikeFeedService(
 
         return LikeFeedResult(
             id = saved.requireId().value,
-            memberId = saved.memberId,
             feedId = saved.feedId
         )
     }
 
     @Transactional
     override fun unlikeFeed(command: UnlikeFeedCommand) {
-        validateAlreadyLiked(command.memberId, command.feedId)
+        requireLiked(command.memberId, command.feedId)
         likeFeedPort.deleteByMemberIdAndFeedId(command.memberId, command.feedId)
     }
 
-    @Transactional(readOnly = true)
-    override fun isLiked(memberId: Long, feedId: Long): Boolean {
-        return likeFeedPort.existsByMemberIdAndFeedId(memberId, feedId)
-    }
-
-    @Transactional(readOnly = true)
-    override fun getLikedFeedIds(memberId: Long, feedIds: List<Long>): Set<Long> {
-        return likeFeedPort.findByMemberIdAndFeedIdIn(memberId, feedIds)
-            .map { it.feedId }
-            .toSet()
-    }
-
-    @Transactional
-    override fun deleteAllByFeedId(feedId: Long) {
-        likeFeedPort.deleteAllByFeedId(feedId)
-    }
-
-    private fun validateNotAlreadyLiked(memberId: Long, feedId: Long) {
+    private fun requireNotLiked(memberId: Long, feedId: Long) {
         if (likeFeedPort.existsByMemberIdAndFeedId(memberId, feedId)) {
             throw LikeException.likeFeedAlreadyLiked()
         }
@@ -82,7 +64,7 @@ class LikeFeedService(
         notificationEventPublisher.publish(FeedLikedEvent(command.feedId, feed.memberId, command.memberId, nickname))
     }
 
-    private fun validateAlreadyLiked(memberId: Long, feedId: Long) {
+    private fun requireLiked(memberId: Long, feedId: Long) {
         if (!likeFeedPort.existsByMemberIdAndFeedId(memberId, feedId)) {
             throw LikeException.likeFeedNotFound()
         }

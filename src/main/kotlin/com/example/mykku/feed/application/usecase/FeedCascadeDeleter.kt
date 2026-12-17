@@ -1,9 +1,9 @@
 package com.example.mykku.feed.application.usecase
 
 import com.example.mykku.board.application.port.output.BoardRepository
-import com.example.mykku.contest.application.port.output.ContestParticipationRepository
-import com.example.mykku.contest.application.port.output.ContestWinnerRepository
+import com.example.mykku.comment.application.usecase.CommentSubtree
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
+import com.example.mykku.feed.application.port.output.FeedContestParticipationPort
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.application.port.output.FeedTagRepository
@@ -25,8 +25,7 @@ class FeedCascadeDeleter(
     private val feedCommentRepository: FeedCommentRepository,
     private val likeFeedPort: LikeFeedPort,
     private val likeFeedCommentPort: LikeFeedCommentPort,
-    private val contestParticipationRepository: ContestParticipationRepository,
-    private val contestWinnerRepository: ContestWinnerRepository,
+    private val feedContestParticipationPort: FeedContestParticipationPort,
     private val imageCleanupPort: ImageCleanupPort
 ) {
 
@@ -35,7 +34,7 @@ class FeedCascadeDeleter(
         val imageUrls = feedImageRepository.findByFeedId(feedId).map { it.url }
         deleteComments(feedId)
         likeFeedPort.deleteAllByFeedId(feedId.value)
-        deleteContestRecords(feedId)
+        feedContestParticipationPort.deleteRecordsByFeedId(feedId.value)
         feedTagRepository.deleteAllByFeedId(feedId)
         feedImageRepository.deleteAllByFeedId(feedId)
         boardRepository.clearPinnedFeed(feedId.value)
@@ -44,30 +43,16 @@ class FeedCascadeDeleter(
     }
 
     fun deleteComment(comment: FeedComment) {
-        val deepestFirst = collectDescendants(comment.requireId()).reversed() + comment
-        likeFeedCommentPort.deleteAllByFeedCommentIdIn(deepestFirst.map { it.requireId().value })
-        deepestFirst.forEach { feedCommentRepository.delete(it) }
+        val levels = CommentSubtree.levelsDeepestFirst(comment.requireId().value) { parentIds ->
+            feedCommentRepository.findByParentCommentIds(parentIds.map { FeedCommentId.of(it) })
+                .map { it.requireId().value }
+        }
+        likeFeedCommentPort.deleteAllByFeedCommentIdIn(levels.flatten())
+        levels.forEach { ids -> feedCommentRepository.deleteAllByIds(ids.map { FeedCommentId.of(it) }) }
     }
 
     private fun deleteComments(feedId: FeedId) {
         likeFeedCommentPort.deleteAllByFeedCommentIdIn(feedCommentRepository.findIdsByFeedId(feedId))
         feedCommentRepository.deleteAllByFeedId(feedId)
-    }
-
-    private fun deleteContestRecords(feedId: FeedId) {
-        val participations = contestParticipationRepository.findByFeedId(feedId.value)
-        contestWinnerRepository.deleteAllByParticipationIds(participations.map { it.id })
-        contestParticipationRepository.deleteAll(participations)
-    }
-
-    private fun collectDescendants(commentId: FeedCommentId): List<FeedComment> {
-        val descendants = mutableListOf<FeedComment>()
-        var parentIds = listOf(commentId)
-        while (parentIds.isNotEmpty()) {
-            val children = feedCommentRepository.findByParentCommentIds(parentIds)
-            descendants += children
-            parentIds = children.map { it.requireId() }
-        }
-        return descendants
     }
 }
