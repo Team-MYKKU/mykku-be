@@ -6,6 +6,7 @@ import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.member.domain.vo.SocialProvider
+import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import com.example.mykku.role.adapter.output.persistence.repository.RoleJpaRepository
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -24,7 +25,7 @@ class MemberRepositoryAdapter(
     override fun save(member: Member): Member {
         val existingEntity = if (member.id.value != 0L) memberJpaRepository.findById(member.id.value).orElse(null) else null
 
-        val role = member.roleId?.let { roleJpaRepository.findByIdOrNull(it) }
+        val role = member.roleId?.let { resolveRole(existingEntity, it) }
 
         val entityToSave = if (existingEntity != null) {
             existingEntity.updateFromDomain(member)
@@ -38,6 +39,9 @@ class MemberRepositoryAdapter(
 
         return memberJpaRepository.save(entityToSave).toDomain()
     }
+
+    private fun resolveRole(existingEntity: MemberJpaEntity?, roleId: Long): RoleJpaEntity? =
+        existingEntity?.role?.takeIf { it.id == roleId } ?: roleJpaRepository.findByIdOrNull(roleId)
 
     override fun assignRole(id: MemberPk, roleId: Long) {
         memberJpaRepository.assignRole(id.value, roleId, LocalDateTime.now(clock))
