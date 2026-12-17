@@ -46,8 +46,6 @@ class FeedJpaEntity(
 
     companion object {
         const val CONTENT_MAX_LENGTH = 1000
-        const val IMAGE_MAX_COUNT = 10
-        const val TAG_MAX_COUNT = 7
 
         fun fromDomain(
             feed: Feed,

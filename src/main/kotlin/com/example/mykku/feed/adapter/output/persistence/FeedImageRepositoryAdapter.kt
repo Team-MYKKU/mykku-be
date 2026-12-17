@@ -44,14 +44,6 @@ class FeedImageRepositoryAdapter(
         return feedImageJpaRepository.findAllByIdInAndFeed(ids, feed).map { it.toDomain() }
     }
 
-    override fun deleteAll(feedImages: List<FeedImage>) {
-        if (feedImages.isEmpty()) return
-        val ids = feedImages.mapNotNull { it.id?.value }
-        if (ids.isNotEmpty()) {
-            feedImageJpaRepository.deleteAllById(ids)
-        }
-    }
-
     override fun deleteAllByIds(ids: List<Long>) {
         if (ids.isEmpty()) return
         feedImageJpaRepository.deleteAllById(ids)

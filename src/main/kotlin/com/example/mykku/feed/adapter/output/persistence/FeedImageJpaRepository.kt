@@ -24,6 +24,5 @@ interface FeedImageJpaRepository : JpaRepository<FeedImageJpaEntity, Long> {
     fun findThumbnailsByFeedIdIn(@Param("feedIds") feedIds: List<Long>): List<FeedThumbnailRow>
 
     fun deleteAllByFeed(feed: FeedJpaEntity)
-    fun deleteAllByIdIn(ids: List<Long>)
     fun findAllByIdInAndFeed(ids: List<Long>, feed: FeedJpaEntity): List<FeedImageJpaEntity>
 }

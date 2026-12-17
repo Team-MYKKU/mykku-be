@@ -14,8 +14,6 @@ data class CreateFeedRequest(
     val tags: List<String> = emptyList()
 ) {
     companion object {
-        const val MAX_CONTENT_LENGTH = 1000
         const val MAX_IMAGE_COUNT = 10
-        const val MAX_TAG_COUNT = 7
     }
 }

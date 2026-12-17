@@ -11,7 +11,6 @@ import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.role.application.port.output.MemberRoleRepository
-import com.example.mykku.role.domain.entity.MemberRole
 import com.example.mykku.role.domain.vo.RoleId
 import com.example.mykku.util.MutableClock
 import org.assertj.core.api.Assertions.assertThat
@@ -106,7 +105,7 @@ class ClockControlledPersistenceTest : BaseRepositoryTest() {
         val role = createAndSaveRole(name = "clock_role", description = "시계")
         val member = createAndSaveMember()
         CLOCK.set(T1)
-        val saved = memberRoleRepository.save(MemberRole.create(memberId = member.id, roleId = RoleId(role.id!!)))
+        val saved = saveMemberRole(member.id, role)
         flushAndClear()
         CLOCK.set(T2)
 
