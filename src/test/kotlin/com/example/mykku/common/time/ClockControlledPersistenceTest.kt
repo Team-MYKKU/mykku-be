@@ -106,7 +106,7 @@ class ClockControlledPersistenceTest : BaseRepositoryTest() {
         val role = createAndSaveRole(name = "clock_role", description = "시계")
         val member = createAndSaveMember()
         CLOCK.set(T1)
-        val saved = memberRoleRepository.save(MemberRole.create(memberId = member.id, roleId = RoleId(role.id!!)))
+        val saved = saveMemberRole(MemberRole.create(memberId = member.id, roleId = RoleId(role.id!!)))
         flushAndClear()
         CLOCK.set(T2)
 

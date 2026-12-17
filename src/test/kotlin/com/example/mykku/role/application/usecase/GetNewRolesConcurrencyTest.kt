@@ -35,7 +35,7 @@ class GetNewRolesConcurrencyTest : BaseControllerTest() {
     fun concurrentCallsReturnEachNewRoleOnce() {
         val role = roleJpaRepository.save(RoleJpaEntity(name = "여름이었다", description = "좋아요 1회 누르기"))
         val member = createAndSaveMember(memberId = "newrolerace", nickname = "테스터", role = null)
-        memberRoleRepository.save(MemberRole.create(member.id, RoleId(role.id!!)))
+        saveMemberRole(MemberRole.create(member.id, RoleId(role.id!!)))
 
         val results = getNewRolesConcurrently(member.id)
 

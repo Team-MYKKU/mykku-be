@@ -278,8 +278,9 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
 
         adminJson().post(ASSIGN_PATH, role2.id, target.id).then().statusCode(201)
 
-        assertThat(memberRoleRepository.findByMemberId(target.id).map { it.roleId.value }).containsExactly(role2.id!!)
-        assertThat(memberRoleRepository.findByMemberId(lookalike.id)).isEmpty()
+        assertThat(memberRoleRepository.findByMemberIdWithRole(target.id).map { it.memberRole.roleId.value })
+            .containsExactly(role2.id!!)
+        assertThat(memberRoleRepository.findByMemberIdWithRole(lookalike.id)).isEmpty()
     }
 
     @Test
@@ -290,7 +291,7 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
         val response = adminJson().post(ASSIGN_PATH, role2.id, member.memberId)
 
         assertErrorBody(response, HttpStatus.BAD_REQUEST, CommonErrorCode.INVALID_PARAMETER_TYPE)
-        assertThat(memberRoleRepository.findByMemberId(member.id)).isEmpty()
+        assertThat(memberRoleRepository.findByMemberIdWithRole(member.id)).isEmpty()
     }
 
     @Test
@@ -333,7 +334,7 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
         }
 
         assertThat(messages).isEmpty()
-        assertThat(memberRoleRepository.findByMemberId(member.id)).isEmpty()
+        assertThat(memberRoleRepository.findByMemberIdWithRole(member.id)).isEmpty()
     }
 
     @Test
