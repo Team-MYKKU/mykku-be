@@ -31,15 +31,15 @@ class FeedCascadeDeleter(
 
     fun deleteFeed(feed: Feed) {
         val feedId = feed.requireId()
-        val imageUrls = feedImageRepository.findByFeedId(feedId).map { it.url }
+        val images = feedImageRepository.findRefsByFeedId(feedId)
         deleteComments(feedId)
-        likeFeedPort.deleteAllByFeedId(feedId.value)
+        likeFeedPort.deleteAllByFeedIdExactly(feedId.value)
         feedContestParticipationPort.deleteRecordsByFeedId(feedId.value)
-        feedTagRepository.deleteAllByFeedId(feedId)
-        feedImageRepository.deleteAllByFeedId(feedId)
+        feedTagRepository.deleteAllByFeedIdExactly(feedId)
+        feedImageRepository.deleteAllByIdsExactly(images.map { it.id })
         boardRepository.clearPinnedFeed(feedId.value)
         feedRepository.delete(feed)
-        imageCleanupPort.deleteAfterCommit(imageUrls)
+        imageCleanupPort.deleteAfterCommit(images.map { it.url })
     }
 
     fun deleteComment(comment: FeedComment) {
@@ -52,7 +52,7 @@ class FeedCascadeDeleter(
     }
 
     private fun deleteComments(feedId: FeedId) {
-        likeFeedCommentPort.deleteAllByFeedCommentIdIn(feedCommentRepository.findIdsByFeedId(feedId))
+        likeFeedCommentPort.deleteAllByFeedCommentIdsExactly(feedCommentRepository.findIdsByFeedId(feedId))
         feedCommentRepository.deleteAllByFeedId(feedId)
     }
 }

@@ -3,6 +3,7 @@ package com.example.mykku.like.adapter.output.persistence
 import com.example.mykku.common.adapter.persistence.IdCountRow
 import com.example.mykku.like.adapter.output.persistence.entity.LikeFeedJpaEntity
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 import org.springframework.stereotype.Repository
@@ -11,8 +12,14 @@ import org.springframework.stereotype.Repository
 interface LikeFeedJpaRepository : JpaRepository<LikeFeedJpaEntity, Long> {
     fun existsByMemberIdAndFeedId(memberId: Long, feedId: Long): Boolean
     fun deleteByMemberIdAndFeedId(memberId: Long, feedId: Long)
-    fun deleteAllByFeedId(feedId: Long)
     fun countByFeedId(feedId: Long): Long
+
+    @Query("SELECT l.id FROM LikeFeedJpaEntity l WHERE l.feed.id = :feedId")
+    fun findIdsByFeedId(@Param("feedId") feedId: Long): List<Long>
+
+    @Modifying(flushAutomatically = true)
+    @Query(value = "DELETE /*+ INDEX(like_feed PRIMARY) */ FROM like_feed WHERE id IN (:ids)", nativeQuery = true)
+    fun bulkDeleteByIdIn(@Param("ids") ids: List<Long>): Int
 
     @Query(
         """

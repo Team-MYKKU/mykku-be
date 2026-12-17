@@ -1,5 +1,6 @@
 package com.example.mykku.feed.adapter.output.persistence
 
+import com.example.mykku.common.adapter.persistence.ChunkedIds
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedTagJpaEntity
 import com.example.mykku.feed.application.port.output.FeedTagRepository
 import com.example.mykku.feed.domain.entity.FeedTag
@@ -35,5 +36,10 @@ class FeedTagRepositoryAdapter(
     override fun deleteAllByFeedId(feedId: FeedId) {
         val feed = feedJpaRepository.findById(feedId.value).orElse(null) ?: return
         feedTagJpaRepository.deleteAllByFeed(feed)
+    }
+
+    override fun deleteAllByFeedIdExactly(feedId: FeedId) {
+        val ids = feedTagJpaRepository.findIdsByFeedId(feedId.value)
+        ChunkedIds.deleteExactly(FeedTagJpaEntity::class.java, ids) { feedTagJpaRepository.bulkDeleteByIdIn(it) }
     }
 }

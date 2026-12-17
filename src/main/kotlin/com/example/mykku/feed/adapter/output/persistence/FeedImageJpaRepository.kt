@@ -3,6 +3,7 @@ package com.example.mykku.feed.adapter.output.persistence
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedImageJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 import org.springframework.stereotype.Repository
@@ -23,6 +24,12 @@ interface FeedImageJpaRepository : JpaRepository<FeedImageJpaEntity, Long> {
     """)
     fun findThumbnailsByFeedIdIn(@Param("feedIds") feedIds: List<Long>): List<FeedThumbnailRow>
 
-    fun deleteAllByFeed(feed: FeedJpaEntity)
     fun findAllByIdInAndFeed(ids: List<Long>, feed: FeedJpaEntity): List<FeedImageJpaEntity>
+
+    @Query("SELECT fi.id AS id, fi.url AS url FROM FeedImageJpaEntity fi WHERE fi.feed.id = :feedId ORDER BY fi.id")
+    fun findRefsByFeedId(@Param("feedId") feedId: Long): List<FeedImageRefRow>
+
+    @Modifying(flushAutomatically = true)
+    @Query(value = "DELETE /*+ INDEX(feed_image PRIMARY) */ FROM feed_image WHERE id IN (:ids)", nativeQuery = true)
+    fun bulkDeleteByIdIn(@Param("ids") ids: List<Long>): Int
 }

@@ -156,6 +156,6 @@ class FeedCommentQueryStatementControllerTest : BaseControllerTest() {
         const val LIST_STATEMENTS = 5L
         const val LIST_MISSING_FEED_STATEMENTS = 1L
         const val COMMENT_DELETE_STATEMENTS = 8L
-        const val FEED_DELETE_STATEMENTS = 14L
+        const val FEED_DELETE_STATEMENTS = 13L
     }
 }
