@@ -1,6 +1,7 @@
 package com.example.mykku.report.application.usecase
 
 import com.example.mykku.report.application.dto.ReportResult
+import com.example.mykku.report.application.dto.ReportedCommentResult
 import com.example.mykku.report.application.dto.ReportedDailyMessageCommentResult
 import com.example.mykku.report.application.dto.ReportedFeedResult
 import com.example.mykku.report.application.port.output.ReportRepository
@@ -15,6 +16,8 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -108,6 +111,39 @@ class GetReportDetailServiceTest {
         verify(reportTargetDetailLoader, never()).loadComment(any())
     }
 
+    @Test
+    @DisplayName("피드 댓글 신고는 피드 댓글만 불러오고 피드·하루덕담 댓글은 조회하지 않으며 targetDeleted가 거짓이다")
+    fun `피드 댓글 대상`() {
+        stubReport(report(1L, targetMemberId = 7L, targetType = ReportTargetType.FEED_COMMENT))
+        whenever(reportTargetDetailLoader.loadComment(10L)).thenReturn(comment())
+
+        val detail = service.execute(1L)
+
+        assertThat(detail.comment).isEqualTo(comment())
+        assertThat(listOf(detail.feed, detail.dailyMessageComment)).containsOnlyNulls()
+        assertThat(detail.targetDeleted).isFalse()
+        verify(reportTargetDetailLoader, never()).loadFeed(any())
+        verify(reportTargetDetailLoader, never()).loadDailyMessageComment(any())
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(ReportTargetType::class)
+    @DisplayName("대상 종류마다 대상이 사라졌으면 세 대상이 모두 null이고 targetDeleted가 참이다")
+    fun `종류별 대상 없음`(targetType: ReportTargetType) {
+        stubReport(report(1L, targetMemberId = 7L, targetType = targetType))
+
+        val detail = service.execute(1L)
+
+        assertThat(listOf(detail.feed, detail.comment, detail.dailyMessageComment)).containsOnlyNulls()
+        assertThat(detail.targetDeleted).isTrue()
+    }
+
+    private fun stubReport(report: Report) {
+        whenever(reportRepository.findById(ReportId.of(1L))).thenReturn(report)
+        whenever(reportRepository.findAllByTarget(report.targetType, 10L)).thenReturn(listOf(report))
+        whenever(reportMemberIdResolver.toResults(listOf(report))).thenReturn(listOf(result(1L)))
+    }
+
     private fun report(
         id: Long,
         targetMemberId: Long?,
@@ -134,6 +170,10 @@ class GetReportDetailServiceTest {
 
     private fun dailyMessageComment(): ReportedDailyMessageCommentResult {
         return ReportedDailyMessageCommentResult(10L, "덕담 댓글", 5L, "오늘의 덕담", LocalDate.of(2026, 9, 26))
+    }
+
+    private fun comment(): ReportedCommentResult {
+        return ReportedCommentResult(10L, "피드 댓글", 5L, "상위 피드")
     }
 
     private fun feed(): ReportedFeedResult {

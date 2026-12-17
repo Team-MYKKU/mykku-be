@@ -163,6 +163,32 @@ class ReportCreateRuleControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("게시글 신고 - detail이 501자면 400 C101 본문의 message가 '상세 내용은 500자 이하여야 합니다'와 바이트까지 같다")
+    fun `501자 상세 내용의 C101 본문`() {
+        val detail = "a".repeat(DETAIL_OVER_LIMIT)
+
+        val body = postReport(reporter, request(ReportTargetType.FEED, feed.id!!, detail = detail))
+            .statusCode(400)
+            .extract().asByteArray()
+
+        assertThat(String(body, Charsets.UTF_8)).isEqualTo(DETAIL_TOO_LONG_BODY)
+        assertThat(reportJpaRepository.count()).isZero()
+    }
+
+    @Test
+    @DisplayName("게시글 신고 - detail 501자와 targetId 0을 함께 보내면 C101 message를 ', '로 나눈 집합이 두 검증 message다")
+    fun `501자 상세 내용과 targetId 0의 C101 message`() {
+        val detail = "a".repeat(DETAIL_OVER_LIMIT)
+
+        val message = postReport(reporter, request(ReportTargetType.FEED, 0L, detail = detail))
+            .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+            .extract().jsonPath().getString("message")
+
+        assertThat(message.split(", ")).containsExactlyInAnyOrder(DETAIL_TOO_LONG_MESSAGE, "신고 대상 ID는 양수여야 합니다")
+    }
+
+    @Test
     @DisplayName("게시글 신고 - 앞뒤 공백을 빼면 499자여도 원문이 501자면 400 C101이고 신고는 남지 않는다")
     fun `앞뒤 공백 포함 501자 상세 내용은 C101이다`() {
         val detail = " " + "a".repeat(DETAIL_OVER_LIMIT - 2) + " "
@@ -282,6 +308,8 @@ class ReportCreateRuleControllerTest : BaseControllerTest() {
     private companion object {
         const val SPACER_MEMBER_COUNT = 5
         const val DETAIL_OVER_LIMIT = 501
+        const val DETAIL_TOO_LONG_MESSAGE = "상세 내용은 500자 이하여야 합니다"
+        const val DETAIL_TOO_LONG_BODY = """{"code":"C101","message":"$DETAIL_TOO_LONG_MESSAGE"}"""
         const val BLANK_DETAIL = "   "
         const val MISSING_ID = 999_999L
     }
