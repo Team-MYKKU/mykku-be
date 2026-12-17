@@ -1,5 +1,6 @@
 package com.example.mykku.like.adapter.output.persistence
 
+import com.example.mykku.common.adapter.persistence.ChunkedIds
 import com.example.mykku.common.adapter.persistence.toCountMap
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.like.adapter.output.persistence.entity.LikeFeedJpaEntity
@@ -40,8 +41,12 @@ class LikeFeedPersistenceAdapter(
         return likeFeedJpaRepository.findLikedFeedIds(memberId, feedIds).toSet()
     }
 
-    override fun deleteAllByFeedId(feedId: Long) {
-        likeFeedJpaRepository.deleteAllByFeedId(feedId)
+    override fun findIdsByFeedId(feedId: Long): List<Long> {
+        return likeFeedJpaRepository.findIdsByFeedId(feedId)
+    }
+
+    override fun deleteAllByIdsExactly(ids: List<Long>) {
+        ChunkedIds.deleteExactly(LikeFeedJpaEntity::class.java, ids) { likeFeedJpaRepository.bulkDeleteByIdIn(it) }
     }
 
     override fun countByFeedId(feedId: Long): Int {

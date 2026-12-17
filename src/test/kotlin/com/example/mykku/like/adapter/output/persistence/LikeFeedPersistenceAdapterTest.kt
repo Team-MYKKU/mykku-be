@@ -164,20 +164,36 @@ class LikeFeedPersistenceAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("deleteAllByFeedId 메서드")
-    inner class DeleteAllByFeedId {
+    @DisplayName("findIdsByFeedId·deleteAllByIdsExactly 메서드")
+    inner class FindIdsByFeedIdAndDeleteAllByIdsExactly {
 
         @Test
-        @DisplayName("피드의 모든 좋아요를 삭제한다")
+        @DisplayName("피드의 좋아요 id만 읽어 그 id로 지우고 다른 피드의 좋아요는 남긴다")
         fun `피드 좋아요 전체 삭제 - 정상 케이스`() {
             val member2 = createAndSaveMember(memberId = "testMember2", email = "test2@example.com", socialId = "22222")
+            val otherFeed = feedJpaRepository.save(createFeedJpaEntity(savedBoard, savedMember))
             likeFeedPort.save(LikeFeedEntity.create(savedMember.id, savedFeed.id!!))
             likeFeedPort.save(LikeFeedEntity.create(member2.id, savedFeed.id!!))
+            likeFeedPort.save(LikeFeedEntity.create(member2.id, otherFeed.id!!))
 
-            likeFeedPort.deleteAllByFeedId(savedFeed.id!!)
+            val ids = likeFeedPort.findIdsByFeedId(savedFeed.id!!)
+            likeFeedPort.deleteAllByIdsExactly(ids)
 
-            assertThat(likeFeedPort.existsByMemberIdAndFeedId(savedMember.id, savedFeed.id!!)).isFalse()
-            assertThat(likeFeedPort.existsByMemberIdAndFeedId(member2.id, savedFeed.id!!)).isFalse()
+            assertThat(ids).hasSize(2)
+            assertThat(likeFeedPort.countByFeedId(savedFeed.id!!)).isZero()
+            assertThat(likeFeedPort.existsByMemberIdAndFeedId(member2.id, otherFeed.id!!)).isTrue()
+        }
+
+        @Test
+        @DisplayName("좋아요가 없는 피드면 빈 목록을 읽고, 빈 목록으로 지우면 아무것도 지우지 않고 예외도 없다")
+        fun `피드 좋아요 전체 삭제 - 지울 행 없음`() {
+            likeFeedPort.save(LikeFeedEntity.create(savedMember.id, savedFeed.id!!))
+
+            val ids = likeFeedPort.findIdsByFeedId(savedFeed.id!! + 1)
+
+            assertThat(ids).isEmpty()
+            assertDoesNotThrow { likeFeedPort.deleteAllByIdsExactly(ids) }
+            assertThat(likeFeedPort.countByFeedId(savedFeed.id!!)).isEqualTo(1)
         }
     }
 

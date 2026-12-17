@@ -1,10 +1,13 @@
 package com.example.mykku.contest.adapter.input.feed
 
+import com.example.mykku.contest.application.dto.DeleteFeedContestRecordsCommand
 import com.example.mykku.contest.application.dto.RecordContestParticipationCommand
 import com.example.mykku.contest.application.port.input.DeleteFeedContestRecordsUseCase
 import com.example.mykku.contest.application.port.input.GetContestTagTitlesUseCase
+import com.example.mykku.contest.application.port.input.GetFeedContestRecordsUseCase
 import com.example.mykku.contest.application.port.input.RecordContestParticipationUseCase
 import com.example.mykku.feed.application.port.output.FeedContestParticipationPort
+import com.example.mykku.feed.application.port.output.FeedContestRecords
 import com.example.mykku.feed.application.port.output.FeedContestTagPort
 import org.springframework.stereotype.Component
 
@@ -12,6 +15,7 @@ import org.springframework.stereotype.Component
 class FeedContestAdapter(
     private val getContestTagTitlesUseCase: GetContestTagTitlesUseCase,
     private val recordContestParticipationUseCase: RecordContestParticipationUseCase,
+    private val getFeedContestRecordsUseCase: GetFeedContestRecordsUseCase,
     private val deleteFeedContestRecordsUseCase: DeleteFeedContestRecordsUseCase
 ) : FeedContestTagPort, FeedContestParticipationPort {
 
@@ -22,7 +26,14 @@ class FeedContestAdapter(
         recordContestParticipationUseCase.execute(RecordContestParticipationCommand(memberId, feedId, feedTagTitles))
     }
 
-    override fun deleteRecordsByFeedId(feedId: Long) {
-        deleteFeedContestRecordsUseCase.execute(feedId)
+    override fun findRecordsByFeedId(feedId: Long): FeedContestRecords {
+        val records = getFeedContestRecordsUseCase.execute(feedId)
+        return FeedContestRecords(records.participationIds, records.winnerIds)
+    }
+
+    override fun deleteRecords(records: FeedContestRecords) {
+        deleteFeedContestRecordsUseCase.execute(
+            DeleteFeedContestRecordsCommand(records.participationIds, records.winnerIds)
+        )
     }
 }

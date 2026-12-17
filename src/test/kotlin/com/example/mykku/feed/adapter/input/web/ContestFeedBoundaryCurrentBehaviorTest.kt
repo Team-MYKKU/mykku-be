@@ -274,10 +274,9 @@ class ContestFeedBoundaryCurrentBehaviorTest : BaseControllerTest() {
             "select member_block", "select member_block", "select feed_comment", "delete feed_tag", "delete feed_tag"
         )
         val DELETE_SQL = arrayOf(
-            "select feed", "select feed_image", "select feed_comment", "select feed_comment", "select like_feed",
-            "select contest_participation", "select contest_winner", "select contest_participation", "select feed_tag",
-            "select feed_image", "delete contest_winner", "delete contest_participation", "delete feed_tag",
-            "update board", "delete feed"
+            "select feed", "select feed_image", "select like_feed_comment", "select feed_comment", "select like_feed",
+            "select contest_participation", "select contest_winner", "select feed_tag",
+            "delete contest_winner", "delete contest_participation", "delete feed_tag", "update board", "delete feed"
         )
         val NO_AWARD_SQL = arrayOf(
             "select contest_winner"

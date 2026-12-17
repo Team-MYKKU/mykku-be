@@ -4,6 +4,7 @@ import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.comment.application.usecase.CommentSubtree
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
 import com.example.mykku.feed.application.port.output.FeedContestParticipationPort
+import com.example.mykku.feed.application.port.output.FeedImageRef
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.application.port.output.FeedTagRepository
@@ -31,15 +32,15 @@ class FeedCascadeDeleter(
 
     fun deleteFeed(feed: Feed) {
         val feedId = feed.requireId()
-        val imageUrls = feedImageRepository.findByFeedId(feedId).map { it.url }
-        deleteComments(feedId)
-        likeFeedPort.deleteAllByFeedId(feedId.value)
-        feedContestParticipationPort.deleteRecordsByFeedId(feedId.value)
-        feedTagRepository.deleteAllByFeedId(feedId)
-        feedImageRepository.deleteAllByFeedId(feedId)
+        val images = feedImageRepository.findRefsByFeedId(feedId)
+        val commentLikeIds = likeFeedCommentPort.findIdsByFeedId(feedId.value)
+        val comments = feedCommentRepository.findAllByFeedId(feedId)
+        likeFeedCommentPort.deleteAllByIdsExactly(commentLikeIds)
+        feedCommentRepository.deleteAllRepliesFirst(comments)
+        deleteChildRows(feedId, images)
         boardRepository.clearPinnedFeed(feedId.value)
         feedRepository.delete(feed)
-        imageCleanupPort.deleteAfterCommit(imageUrls)
+        imageCleanupPort.deleteAfterCommit(images.map { it.url })
     }
 
     fun deleteComment(comment: FeedComment) {
@@ -51,8 +52,13 @@ class FeedCascadeDeleter(
         levels.forEach { ids -> feedCommentRepository.deleteAllByIds(ids.map { FeedCommentId.of(it) }) }
     }
 
-    private fun deleteComments(feedId: FeedId) {
-        likeFeedCommentPort.deleteAllByFeedCommentIdIn(feedCommentRepository.findIdsByFeedId(feedId))
-        feedCommentRepository.deleteAllByFeedId(feedId)
+    private fun deleteChildRows(feedId: FeedId, images: List<FeedImageRef>) {
+        val likeIds = likeFeedPort.findIdsByFeedId(feedId.value)
+        val contestRecords = feedContestParticipationPort.findRecordsByFeedId(feedId.value)
+        val tagIds = feedTagRepository.findIdsByFeedId(feedId)
+        likeFeedPort.deleteAllByIdsExactly(likeIds)
+        feedContestParticipationPort.deleteRecords(contestRecords)
+        feedTagRepository.deleteAllByIdsExactly(tagIds)
+        feedImageRepository.deleteAllByIdsExactly(images.map { it.id })
     }
 }

@@ -316,9 +316,9 @@ class AdminBoundaryWriteSqlCurrentBehaviorTest : BaseControllerTest() {
             "select feed", "select board", "select board", "update board", "update feed", "select board", "delete board"
         )
         val DELETE_DELETE_SQL = arrayOf(
-            "select feed", "select board", "select feed", "select feed_image", "select feed_comment",
+            "select feed", "select board", "select feed", "select feed_image", "select like_feed_comment",
             "select feed_comment", "select like_feed", "select contest_participation", "select feed_tag",
-            "select feed_image", "update board", "delete feed", "delete board"
+            "update board", "delete feed", "delete board"
         )
     }
 }

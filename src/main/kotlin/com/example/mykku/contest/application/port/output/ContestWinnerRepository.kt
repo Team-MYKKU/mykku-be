@@ -18,6 +18,8 @@ interface ContestWinnerRepository {
     fun findByMemberId(memberId: Long, pageable: Pageable): Page<ContestWinner>
     fun findByMemberId(memberId: Long): List<ContestWinner>
     fun findByMemberIdAndContestIds(memberId: Long, contestIds: List<ContestId>): List<ContestWinner>
+    fun findByParticipationIds(participationIds: List<ContestParticipationId>): List<ContestWinner>
     fun deleteAllByParticipationIds(participationIds: List<ContestParticipationId>)
+    fun deleteAllByIds(ids: List<ContestWinnerId>)
     fun countByContestIds(contestIds: List<ContestId>): Map<Long, Int>
 }

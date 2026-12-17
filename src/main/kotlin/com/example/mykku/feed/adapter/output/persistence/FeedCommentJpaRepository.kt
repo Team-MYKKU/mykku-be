@@ -2,7 +2,6 @@ package com.example.mykku.feed.adapter.output.persistence
 
 import com.example.mykku.common.adapter.persistence.IdCountRow
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
-import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
@@ -111,12 +110,7 @@ interface FeedCommentJpaRepository : JpaRepository<FeedCommentJpaEntity, Long> {
         @Param("excludedMemberIds") excludedMemberIds: Collection<Long>
     ): List<IdCountRow>
 
-    fun findAllByFeed(feed: FeedJpaEntity): List<FeedCommentJpaEntity>
-
     fun findAllByFeedId(feedId: Long): List<FeedCommentJpaEntity>
-
-    @Query("SELECT fc.id FROM FeedCommentJpaEntity fc WHERE fc.feed.id = :feedId")
-    fun findIdsByFeedId(@Param("feedId") feedId: Long): List<Long>
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("DELETE FROM FeedCommentJpaEntity fc WHERE fc.id IN :ids")

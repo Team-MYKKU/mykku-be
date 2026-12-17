@@ -247,3 +247,8 @@ data class ContestEditResult(
     val imageUrls: List<String>,
     val tags: List<String>
 )
+
+data class FeedContestRecordsResult(
+    val participationIds: List<Long>,
+    val winnerIds: List<Long>
+)
