@@ -1,5 +1,6 @@
 package com.example.mykku.feed.application.usecase
 
+import com.example.mykku.common.web.toUploadFile
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
@@ -36,7 +37,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.mock.web.MockMultipartFile
-import org.springframework.web.multipart.MultipartFile
+import com.example.mykku.image.dto.UploadFile
 
 @ExtendWith(MockitoExtension::class)
 @DisplayName("피드 수정 UseCase 단위 테스트")
@@ -116,7 +117,7 @@ class UpdateFeedUseCaseImplTest {
 
     private fun command(
         deleteImageIds: List<Long>,
-        newImages: List<MultipartFile>,
+        newImages: List<UploadFile>,
         tags: List<String>? = listOf("새태그")
     ) = UpdateFeedCommand(
         feedId = FEED_ID,
@@ -127,8 +128,8 @@ class UpdateFeedUseCaseImplTest {
         newImages = newImages
     )
 
-    private fun newImage(): MultipartFile =
-        MockMultipartFile("images", "new.png", "image/png", "fake-image".toByteArray())
+    private fun newImage(): UploadFile =
+        MockMultipartFile("images", "new.png", "image/png", "fake-image".toByteArray()).toUploadFile()
 
     private fun images(vararg ids: Long): List<FeedImage> =
         ids.map { FeedImage.reconstitute(it, "https://cdn.example.com/feed/$it.jpg", 10, 10, FEED_ID, NOW, NOW) }

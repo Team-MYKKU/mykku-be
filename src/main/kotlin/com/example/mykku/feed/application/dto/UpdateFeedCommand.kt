@@ -1,6 +1,6 @@
 package com.example.mykku.feed.application.dto
 
-import org.springframework.web.multipart.MultipartFile
+import com.example.mykku.image.dto.UploadFile
 
 data class UpdateFeedCommand(
     val feedId: Long,
@@ -8,5 +8,5 @@ data class UpdateFeedCommand(
     val content: String?,
     val tags: List<String>?,
     val deleteImageIds: List<Long>,
-    val newImages: List<MultipartFile>
+    val newImages: List<UploadFile>
 )

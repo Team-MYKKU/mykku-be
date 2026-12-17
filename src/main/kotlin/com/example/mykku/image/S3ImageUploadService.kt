@@ -9,7 +9,7 @@ import com.example.mykku.image.exception.ImageException
 import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.stereotype.Service
-import org.springframework.web.multipart.MultipartFile
+import com.example.mykku.image.dto.UploadFile
 import software.amazon.awssdk.core.sync.RequestBody
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.model.Delete
@@ -62,26 +62,26 @@ class S3ImageUploadService(
         if (deleteHostCheck.enabled) log.info("S3 이미지 삭제 허용 호스트: {}", ownImageHosts.hosts.sorted())
     }
 
-    override fun uploadImages(images: List<MultipartFile>, pathPrefix: String): List<ImageUploadResult> {
+    override fun uploadImages(images: List<UploadFile>, pathPrefix: String): List<ImageUploadResult> {
         val uploaded = mutableListOf<String>()
         return compensateOnFailure(uploaded) {
             images.map { image -> uploadDecodedImage(image, pathPrefix, uploaded::add) }
         }
     }
 
-    override fun uploadImage(image: MultipartFile, pathPrefix: String): ImageUploadResult {
+    override fun uploadImage(image: UploadFile, pathPrefix: String): ImageUploadResult {
         val uploaded = mutableListOf<String>()
         return compensateOnFailure(uploaded) { uploadDecodedImage(image, pathPrefix, uploaded::add) }
     }
 
     private fun uploadDecodedImage(
-        image: MultipartFile,
+        image: UploadFile,
         pathPrefix: String,
         recordBeforePut: (String) -> Unit
     ): ImageUploadResult {
         validateImage(image)
 
-        val imageBytes = image.bytes
+        val imageBytes = image.readBytes()
         val dimensions = extractImageDimensions(imageBytes)
         val key = "$pathPrefix/${generateFileName(image.originalFilename)}"
         val url = putRecorded(key, image, imageBytes, recordBeforePut) { firstReaderFormatName(imageBytes) }
@@ -91,7 +91,7 @@ class S3ImageUploadService(
 
     private fun putRecorded(
         key: String,
-        image: MultipartFile,
+        image: UploadFile,
         imageBytes: ByteArray,
         recordBeforePut: (String) -> Unit,
         detectFormatName: () -> String? = { null }
@@ -104,7 +104,7 @@ class S3ImageUploadService(
 
     private fun putObject(
         key: String,
-        image: MultipartFile,
+        image: UploadFile,
         imageBytes: ByteArray,
         detectFormatName: () -> String? = { null }
     ) {
@@ -119,7 +119,7 @@ class S3ImageUploadService(
         s3Client.putObject(putObjectRequest, RequestBody.fromBytes(imageBytes))
     }
 
-    private fun validateImage(image: MultipartFile) {
+    private fun validateImage(image: UploadFile) {
         if (image.isEmpty) {
             throw ImageException.imageFileEmpty()
         }
@@ -180,8 +180,8 @@ class S3ImageUploadService(
     }
 
     override fun uploadFanNoteImages(
-        coverImage: MultipartFile?,
-        pageImages: List<MultipartFile>?
+        coverImage: UploadFile?,
+        pageImages: List<UploadFile>?
     ): FanNoteImagesUploadResult {
         val folderName = createFanNoteFolder()
         val uploaded = mutableListOf<String>()
@@ -202,7 +202,7 @@ class S3ImageUploadService(
     }
 
     private fun uploadFanNoteImageToS3(
-        image: MultipartFile,
+        image: UploadFile,
         folderName: String,
         pageNumber: Int,
         recordBeforePut: (String) -> Unit = {}
@@ -212,7 +212,7 @@ class S3ImageUploadService(
         val fileName = generateFanNoteFileName(image.originalFilename, pageNumber)
         val key = "fan-note/$folderName/$fileName"
 
-        return putRecorded(key, image, image.bytes, recordBeforePut)
+        return putRecorded(key, image, image.readBytes(), recordBeforePut)
     }
 
     private fun generateFanNoteFileName(originalFilename: String?, pageNumber: Int): String {
@@ -222,8 +222,8 @@ class S3ImageUploadService(
     }
 
     override fun uploadEntityImages(
-        thumbnailImage: MultipartFile,
-        images: List<MultipartFile>?,
+        thumbnailImage: UploadFile,
+        images: List<UploadFile>?,
         pathPrefix: String
     ): EntityImagesUploadResult {
         val folderName = createEntityFolder()
@@ -244,7 +244,7 @@ class S3ImageUploadService(
     }
 
     private fun uploadImageToS3(
-        image: MultipartFile,
+        image: UploadFile,
         pathPrefix: String,
         folderName: String,
         fileLabel: String,
@@ -255,10 +255,10 @@ class S3ImageUploadService(
         val extension = getFileExtension(image.originalFilename)
         val key = "$pathPrefix/$folderName/$fileLabel.$extension"
 
-        return putRecorded(key, image, image.bytes, recordBeforePut)
+        return putRecorded(key, image, image.readBytes(), recordBeforePut)
     }
 
-    private fun resolveContentType(image: MultipartFile, extension: String, detectFormatName: () -> String?): String {
+    private fun resolveContentType(image: UploadFile, extension: String, detectFormatName: () -> String?): String {
         val header = image.contentType ?: return contentTypeOfExtension(extension)
         if (isStorableAsSent(header)) return header
         return detectFormatName()?.lowercase()?.let(FORMAT_CONTENT_TYPES::get) ?: contentTypeOfExtension(extension)
@@ -284,8 +284,8 @@ class S3ImageUploadService(
     }
 
     override fun uploadEntityImagesForUpdate(
-        thumbnailImage: MultipartFile?,
-        images: List<MultipartFile>?,
+        thumbnailImage: UploadFile?,
+        images: List<UploadFile>?,
         pathPrefix: String
     ): EntityImagesUpdateUploadResult {
         val folderName = createEntityFolder()
@@ -301,8 +301,8 @@ class S3ImageUploadService(
     }
 
     override fun uploadFanNoteImagesForUpdate(
-        coverImage: MultipartFile?,
-        pageImages: List<MultipartFile>?
+        coverImage: UploadFile?,
+        pageImages: List<UploadFile>?
     ): FanNoteImagesUploadResult {
         val folderName = createFanNoteFolder()
         val uploaded = mutableListOf<String>()

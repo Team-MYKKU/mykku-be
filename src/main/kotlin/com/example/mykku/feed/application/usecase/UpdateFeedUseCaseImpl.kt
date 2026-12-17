@@ -25,6 +25,7 @@ import com.example.mykku.feed.policy.FeedLimits
 import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.dto.ImageUploadResult
+import com.example.mykku.image.dto.UploadFile
 import com.example.mykku.like.application.port.output.LikeFeedPort
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.role.application.usecase.RepresentativeRoleReader
@@ -123,7 +124,7 @@ class UpdateFeedUseCaseImpl(
         AfterCommit.run { log.info(REMOVED_IMAGES_KEPT, removedUrls.size, feedId.value, removedUrls) }
     }
 
-    private fun uploadImages(images: List<org.springframework.web.multipart.MultipartFile>): List<ImageUploadResult> {
+    private fun uploadImages(images: List<UploadFile>): List<ImageUploadResult> {
         return if (images.isEmpty()) emptyList()
         else imageUploadService.uploadImages(images, "feed-images")
     }

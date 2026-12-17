@@ -1,5 +1,7 @@
 package com.example.mykku.admin.service
 
+import com.example.mykku.common.web.toUploadFile
+import com.example.mykku.common.web.toUploadFiles
 import com.example.mykku.admin.dto.event.EventCreateRequest
 import com.example.mykku.admin.dto.event.EventUpdateRequest
 import com.example.mykku.event.application.dto.CreateEventCommand
@@ -44,8 +46,8 @@ class AdminEventService(
         validateImageCount(request.images?.size ?: 0)
 
         val uploadResult = imageUploadService.uploadEntityImages(
-            request.thumbnailImage,
-            request.images,
+            request.thumbnailImage.toUploadFile(),
+            request.images?.toUploadFiles(),
             EVENT_IMAGE_PATH
         )
         imageCleanupPort.deleteOnRollback(uploadResult.allUrls)
@@ -85,8 +87,8 @@ class AdminEventService(
         Event.validatePeriod(request.startedAt, request.expiredAt)
         validateImageCount(request.keepImageUrls.orEmpty().size + request.newImageCount)
         val upload = imageUploadService.uploadEntityImagesForUpdate(
-            request.thumbnailImage,
-            request.newImages,
+            request.thumbnailImage?.toUploadFile(),
+            request.newImages?.toUploadFiles(),
             EVENT_IMAGE_PATH
         )
         uploadedImageRollback.runOrDelete(upload.allUrls) {

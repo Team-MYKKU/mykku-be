@@ -1,5 +1,6 @@
 package com.example.mykku.image
 
+import com.example.mykku.common.web.toUploadFile
 import ch.qos.logback.classic.Level
 import com.example.mykku.config.S3Properties
 import com.example.mykku.image.exception.ImageErrorCode
@@ -115,7 +116,7 @@ class S3ImageDeleteHostCheckTest {
         val service = S3ImageUploadService(
             dualstackClient, PROPERTIES.copy(cloudfrontDomain = ""), ImageCompensator(SyncTaskExecutor()), hostCheck
         )
-        val image = MockMultipartFile("image", "a.png", "image/png", ImageFixtures.encoded("png"))
+        val image = MockMultipartFile("image", "a.png", "image/png", ImageFixtures.encoded("png")).toUploadFile()
 
         val url = service.uploadImage(image, "feed-images").url
         service.delete(url)
@@ -154,7 +155,10 @@ class S3ImageDeleteHostCheckTest {
     @ValueSource(booleans = [true, false])
     fun `업로드 보상 삭제는 플래그와 관계없이 path-style 자사 URL을 버킷 세그먼트를 뺀 실제 키로 지운다`(enabled: Boolean) {
         val service = dottedService(enabled)
-        val files = listOf(MockMultipartFile("image", "a.png", "image/png", ImageFixtures.encoded("png")), bmp())
+        val files = listOf(
+            MockMultipartFile("image", "a.png", "image/png", ImageFixtures.encoded("png")).toUploadFile(),
+            bmp()
+        )
 
         val error = assertThrows<ImageException> { service.uploadImages(files, "feed-images") }
 
@@ -219,7 +223,8 @@ class S3ImageDeleteHostCheckTest {
         return S3ImageUploadService(s3Client, properties, ImageCompensator(SyncTaskExecutor()), hostCheck)
     }
 
-    private fun bmp() = MockMultipartFile("image", "photo.bmp", "image/bmp", ImageFixtures.encoded("bmp"))
+    private fun bmp() =
+        MockMultipartFile("image", "photo.bmp", "image/bmp", ImageFixtures.encoded("bmp")).toUploadFile()
 
     private fun putKeys(): List<String> {
         val captor = argumentCaptor<PutObjectRequest>()

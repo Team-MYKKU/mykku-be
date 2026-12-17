@@ -1,5 +1,6 @@
 package com.example.mykku.image
 
+import com.example.mykku.common.web.toUploadFile
 import ch.qos.logback.classic.Level
 import com.example.mykku.config.S3Properties
 import com.example.mykku.image.dto.EntityImagesUpdateUploadResult
@@ -32,7 +33,7 @@ import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import org.springframework.core.task.SyncTaskExecutor
 import org.springframework.mock.web.MockMultipartFile
-import org.springframework.web.multipart.MultipartFile
+import com.example.mykku.image.dto.UploadFile
 import software.amazon.awssdk.core.exception.SdkClientException
 import software.amazon.awssdk.core.sync.RequestBody
 import software.amazon.awssdk.regions.Region
@@ -161,7 +162,7 @@ class S3ImageUploadServiceTest {
     @Test
     @DisplayName("단건 업로드는 허용하지 않은 bmp 확장자면 실제 BMP 이미지여도 IM103으로 거부하고 올리지 않는다")
     fun `단건 업로드 bmp 확장자 - IM103`() {
-        val bmp = MockMultipartFile("image", "photo.bmp", "image/bmp", imageBytes("bmp"))
+        val bmp = MockMultipartFile("image", "photo.bmp", "image/bmp", imageBytes("bmp")).toUploadFile()
 
         val error = assertThrows<ImageException> {
             s3ImageUploadService.uploadImage(bmp, "profile-images")
@@ -795,7 +796,7 @@ class S3ImageUploadServiceTest {
         verify(s3Client, never()).deleteObjects(any<DeleteObjectsRequest>())
     }
 
-    private fun uploadForCreate(upload: CreateUpload, first: MultipartFile, second: MultipartFile): Any =
+    private fun uploadForCreate(upload: CreateUpload, first: UploadFile, second: UploadFile): Any =
         when (upload) {
             CreateUpload.MULTI -> s3ImageUploadService.uploadImages(listOf(first, second), "feed-images")
             CreateUpload.ENTITY -> s3ImageUploadService.uploadEntityImages(first, listOf(second), "event-images")
@@ -805,7 +806,7 @@ class S3ImageUploadServiceTest {
     private fun serviceWith(properties: S3Properties): S3ImageUploadService =
         S3ImageUploadService(s3Client, properties, ImageCompensator(SyncTaskExecutor()))
 
-    private fun uploadForUpdate(upload: UpdateUpload, first: MultipartFile, rest: List<MultipartFile>): Any =
+    private fun uploadForUpdate(upload: UpdateUpload, first: UploadFile, rest: List<UploadFile>): Any =
         when (upload) {
             UpdateUpload.ENTITY -> s3ImageUploadService.uploadEntityImagesForUpdate(first, rest, "event-images")
             UpdateUpload.FAN_NOTE -> s3ImageUploadService.uploadFanNoteImagesForUpdate(first, rest)
@@ -888,22 +889,23 @@ class S3ImageUploadServiceTest {
         .dualstackEnabled(false)
         .build()
 
-    private fun pngFile(fileName: String): MockMultipartFile = fileOf(fileName, pngBytes())
+    private fun pngFile(fileName: String): UploadFile = fileOf(fileName, pngBytes())
 
-    private fun headerlessPng(fileName: String): MockMultipartFile = fileOf(fileName, pngBytes(), contentType = null)
+    private fun headerlessPng(fileName: String): UploadFile = fileOf(fileName, pngBytes(), contentType = null)
 
-    private fun emptyFile(fileName: String): MockMultipartFile = fileOf(fileName, ByteArray(0))
+    private fun emptyFile(fileName: String): UploadFile = fileOf(fileName, ByteArray(0))
 
-    private fun bmpFile(): MockMultipartFile = MockMultipartFile("image", "photo.bmp", "image/bmp", imageBytes("bmp"))
+    private fun bmpFile(): UploadFile =
+        MockMultipartFile("image", "photo.bmp", "image/bmp", imageBytes("bmp")).toUploadFile()
 
-    private fun unreadableFile(fileName: String, failure: IOException): MultipartFile {
+    private fun unreadableFile(fileName: String, failure: IOException): UploadFile {
         return object : MockMultipartFile("image", fileName, "image/png", pngBytes()) {
             override fun getBytes(): ByteArray = throw failure
-        }
+        }.toUploadFile()
     }
 
-    private fun fileOf(fileName: String, bytes: ByteArray, contentType: String? = "image/png"): MockMultipartFile =
-        MockMultipartFile("image", fileName, contentType, bytes)
+    private fun fileOf(fileName: String, bytes: ByteArray, contentType: String? = "image/png"): UploadFile =
+        MockMultipartFile("image", fileName, contentType, bytes).toUploadFile()
 
     private fun truncatedPng(): ByteArray = pngBytes().let { it.copyOf(it.size / 2) }
 

@@ -1,5 +1,6 @@
 package com.example.mykku.admin.dto.feed
 
+import com.example.mykku.common.web.toUploadFiles
 import com.example.mykku.feed.application.dto.CreateFeedCommand
 import com.example.mykku.feed.policy.FeedLimits
 import com.fasterxml.jackson.annotation.JsonIgnore
@@ -29,7 +30,7 @@ data class OfficialFeedCreateRequest(
         title = title,
         content = content,
         boardId = boardId,
-        images = images,
+        images = images.toUploadFiles(),
         tags = tags.filterNotNull(),
         recordContestParticipation = false
     )
