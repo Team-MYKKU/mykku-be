@@ -116,8 +116,6 @@ class Event private constructor(
     fun attendancePeriod(): AttendancePeriod = AttendancePeriod.of(startedAt, expiredAt)
 
     companion object {
-        const val IMAGE_MAX_COUNT = 10
-
         fun validatePeriod(startedAt: LocalDateTime, expiredAt: LocalDateTime) {
             if (startedAt.isAfter(expiredAt)) {
                 throw EventException.invalidEventPeriod()

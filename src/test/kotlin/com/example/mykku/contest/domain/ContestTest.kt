@@ -6,13 +6,14 @@ import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.domain.vo.ContestStatusType
 import com.example.mykku.contest.exception.ContestErrorCode
 import com.example.mykku.contest.exception.ContestException
+import com.example.mykku.contest.policy.ContestLimits
+import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatCode
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import java.time.LocalDateTime
 
 @DisplayName("Contest 도메인 엔티티 테스트")
 class ContestTest {
@@ -203,13 +204,13 @@ class ContestTest {
         @Test
         @DisplayName("IMAGE_MAX_COUNT가 10이다")
         fun `상수 검증 - IMAGE_MAX_COUNT`() {
-            assertThat(Contest.IMAGE_MAX_COUNT).isEqualTo(10)
+            assertThat(ContestLimits.IMAGE_MAX_COUNT).isEqualTo(10)
         }
 
         @Test
         @DisplayName("TAG_MAX_COUNT가 7이다")
         fun `상수 검증 - TAG_MAX_COUNT`() {
-            assertThat(Contest.TAG_MAX_COUNT).isEqualTo(7)
+            assertThat(ContestLimits.TAG_MAX_COUNT).isEqualTo(7)
         }
     }
 

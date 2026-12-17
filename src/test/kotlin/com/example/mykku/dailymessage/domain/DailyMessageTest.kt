@@ -4,6 +4,7 @@ import com.example.mykku.dailymessage.domain.entity.DailyMessage
 import com.example.mykku.dailymessage.domain.vo.DailyMessageId
 import com.example.mykku.dailymessage.exception.DailyMessageErrorCode
 import com.example.mykku.dailymessage.exception.DailyMessageException
+import com.example.mykku.dailymessage.policy.DailyMessageLimits
 import java.time.LocalDate
 import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
@@ -51,7 +52,7 @@ class DailyMessageTest {
         @Test
         @DisplayName("컨텐츠가 42자를 초과하면 예외가 발생한다")
         fun `일상 메시지 생성 - 컨텐츠 길이 초과시 예외`() {
-            val longContent = "a".repeat(DailyMessage.CONTENT_MAX_LENGTH + 1)
+            val longContent = "a".repeat(DailyMessageLimits.CONTENT_MAX_LENGTH + 1)
 
             val exception = assertThrows<DailyMessageException> {
                 DailyMessage.create(
@@ -67,7 +68,7 @@ class DailyMessageTest {
         @Test
         @DisplayName("컨텐츠가 정확히 42자일 때는 생성된다")
         fun `일상 메시지 생성 - 컨텐츠 길이 경계값`() {
-            val exactContent = "a".repeat(DailyMessage.CONTENT_MAX_LENGTH)
+            val exactContent = "a".repeat(DailyMessageLimits.CONTENT_MAX_LENGTH)
 
             val dailyMessage = DailyMessage.create(
                 title = "테스트 제목",
@@ -75,7 +76,7 @@ class DailyMessageTest {
                 date = LocalDate.now()
             )
 
-            assertThat(dailyMessage.content.length).isEqualTo(DailyMessage.CONTENT_MAX_LENGTH)
+            assertThat(dailyMessage.content.length).isEqualTo(DailyMessageLimits.CONTENT_MAX_LENGTH)
         }
 
         @Test
@@ -162,7 +163,7 @@ class DailyMessageTest {
         @DisplayName("수정할 내용이 42자를 초과하면 예외가 발생한다")
         fun `일상 메시지 수정 - 컨텐츠 길이 초과시 예외`() {
             val dailyMessage = createDailyMessage()
-            val longContent = "a".repeat(DailyMessage.CONTENT_MAX_LENGTH + 1)
+            val longContent = "a".repeat(DailyMessageLimits.CONTENT_MAX_LENGTH + 1)
 
             val exception = assertThrows<DailyMessageException> {
                 dailyMessage.update(
@@ -179,7 +180,7 @@ class DailyMessageTest {
         @DisplayName("수정할 내용이 정확히 42자일 때는 수정된다")
         fun `일상 메시지 수정 - 컨텐츠 길이 경계값`() {
             val dailyMessage = createDailyMessage()
-            val exactContent = "a".repeat(DailyMessage.CONTENT_MAX_LENGTH)
+            val exactContent = "a".repeat(DailyMessageLimits.CONTENT_MAX_LENGTH)
 
             val updatedMessage = dailyMessage.update(
                 title = "새로운 제목",
@@ -187,7 +188,7 @@ class DailyMessageTest {
                 date = LocalDate.now()
             )
 
-            assertThat(updatedMessage.content.length).isEqualTo(DailyMessage.CONTENT_MAX_LENGTH)
+            assertThat(updatedMessage.content.length).isEqualTo(DailyMessageLimits.CONTENT_MAX_LENGTH)
         }
     }
 
@@ -221,7 +222,7 @@ class DailyMessageTest {
         @DisplayName("복원시 검증을 수행하지 않는다")
         fun `복원 - 검증 미수행`() {
             val now = LocalDateTime.now()
-            val longContent = "a".repeat(DailyMessage.CONTENT_MAX_LENGTH + 100)
+            val longContent = "a".repeat(DailyMessageLimits.CONTENT_MAX_LENGTH + 100)
 
             val dailyMessage = DailyMessage.reconstitute(
                 id = DailyMessageId(1L),
@@ -232,7 +233,7 @@ class DailyMessageTest {
                 updatedAt = now
             )
 
-            assertThat(dailyMessage.content.length).isGreaterThan(DailyMessage.CONTENT_MAX_LENGTH)
+            assertThat(dailyMessage.content.length).isGreaterThan(DailyMessageLimits.CONTENT_MAX_LENGTH)
         }
     }
 
@@ -243,7 +244,7 @@ class DailyMessageTest {
         @Test
         @DisplayName("CONTENT_MAX_LENGTH는 42이다")
         fun `상수값 검증`() {
-            assertThat(DailyMessage.CONTENT_MAX_LENGTH).isEqualTo(42)
+            assertThat(DailyMessageLimits.CONTENT_MAX_LENGTH).isEqualTo(42)
         }
     }
 

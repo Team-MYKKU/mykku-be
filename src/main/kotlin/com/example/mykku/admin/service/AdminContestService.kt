@@ -17,6 +17,7 @@ import com.example.mykku.contest.domain.entity.ContestTag
 import com.example.mykku.contest.domain.vo.ContestListFilter
 import com.example.mykku.contest.domain.vo.ContestSortType
 import com.example.mykku.contest.exception.ContestException
+import com.example.mykku.contest.policy.ContestLimits
 import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.dto.EntityImagesUpdateUploadResult
@@ -102,7 +103,7 @@ class AdminContestService(
     }
 
     private fun validateImageCount(imageCount: Int) {
-        if (imageCount > Contest.IMAGE_MAX_COUNT) {
+        if (imageCount > ContestLimits.IMAGE_MAX_COUNT) {
             throw ContestException.contestImageLimitExceeded()
         }
     }

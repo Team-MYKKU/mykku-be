@@ -18,6 +18,7 @@ import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.entity.FeedImage
 import com.example.mykku.feed.domain.entity.FeedTag
 import com.example.mykku.feed.exception.FeedException
+import com.example.mykku.feed.policy.FeedLimits
 import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.dto.ImageUploadResult
@@ -80,7 +81,7 @@ class CreateFeedUseCaseImpl(
     }
 
     private fun validateImageCount(count: Int) {
-        if (count > Feed.IMAGE_MAX_COUNT) {
+        if (count > FeedLimits.IMAGE_MAX_COUNT) {
             throw FeedException.feedImageLimitExceeded()
         }
     }
@@ -94,7 +95,7 @@ class CreateFeedUseCaseImpl(
     }
 
     private fun validateTagCount(count: Int) {
-        if (count > Feed.TAG_MAX_COUNT) {
+        if (count > FeedLimits.TAG_MAX_COUNT) {
             throw FeedException.feedTagLimitExceeded()
         }
     }
