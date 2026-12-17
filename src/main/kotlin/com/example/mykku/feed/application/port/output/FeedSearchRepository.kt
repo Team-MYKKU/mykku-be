@@ -8,6 +8,6 @@ import org.springframework.data.domain.Pageable
 
 interface FeedSearchRepository {
     fun summarizeByBoard(condition: FeedSearchCondition): List<BoardMatchSummary>
-    fun findTopByBoard(condition: FeedSearchCondition, boardId: Long, limit: Int): List<Feed>
+    fun findTopPerBoard(condition: FeedSearchCondition, boardIds: Collection<Long>, limit: Int): List<Feed>
     fun findByBoard(condition: FeedSearchCondition, boardId: Long, pageable: Pageable): Page<Feed>
 }

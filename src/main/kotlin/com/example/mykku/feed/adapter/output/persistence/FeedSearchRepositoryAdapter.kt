@@ -5,7 +5,6 @@ import com.example.mykku.feed.application.dto.FeedSearchCondition
 import com.example.mykku.feed.application.port.output.FeedSearchRepository
 import com.example.mykku.feed.domain.entity.Feed
 import org.springframework.data.domain.Page
-import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Repository
 
@@ -19,9 +18,9 @@ class FeedSearchRepositoryAdapter(
             .map { BoardMatchSummary(it.getBoardId(), it.getMatchCount(), it.getLatestCreatedAt()) }
     }
 
-    override fun findTopByBoard(condition: FeedSearchCondition, boardId: Long, limit: Int): List<Feed> {
-        val pageable = PageRequest.of(0, limit)
-        return feedSearchJpaRepository.findTopByBoard(condition.keyword.value, condition.viewerId, boardId, pageable)
+    override fun findTopPerBoard(condition: FeedSearchCondition, boardIds: Collection<Long>, limit: Int): List<Feed> {
+        if (boardIds.isEmpty()) return emptyList()
+        return feedSearchJpaRepository.findTopPerBoard(condition.keyword.value, condition.viewerId, boardIds, limit)
             .map { it.toDomain() }
     }
 

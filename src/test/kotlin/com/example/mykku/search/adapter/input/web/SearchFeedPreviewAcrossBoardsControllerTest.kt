@@ -9,8 +9,11 @@ import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.util.HibernateStatisticsDelta
+import jakarta.persistence.EntityManagerFactory
 import io.restassured.RestAssured
 import io.restassured.response.ValidatableResponse
+import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.contains
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -33,6 +36,9 @@ class SearchFeedPreviewAcrossBoardsControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
+
+    @Autowired
+    private lateinit var entityManagerFactory: EntityManagerFactory
 
     private lateinit var viewer: MemberJpaEntity
     private lateinit var author: MemberJpaEntity
@@ -72,6 +78,14 @@ class SearchFeedPreviewAcrossBoardsControllerTest : BaseControllerTest() {
                 contains(*ints(fixture.byBlocker.id, fixture.spread(2), fixture.spread(1)))
             )
             .body("data.boards[2].feeds.id", contains(*ints(fixture.contentOnly.id)))
+    }
+
+    @Test
+    @DisplayName("미리보기는 게시판 수와 상관없이 한 번에 조회해 요약·게시판·미리보기·썸네일 4개 쿼리로 끝난다")
+    fun `쿼리 수 - 게시판 수와 무관`() {
+        val statements = HibernateStatisticsDelta(entityManagerFactory).statements { search(null).statusCode(200) }
+
+        assertThat(statements).isEqualTo(4)
     }
 
     private fun saveFixture(): Fixture {

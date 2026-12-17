@@ -30,7 +30,7 @@ class SearchFeedsUseCaseImpl(
 
         val boards = loadBoards(summaries)
         val ordered = summaries.filter { it.boardId in boards }.sortedWith(GROUP_ORDER)
-        val previews = ordered.flatMap { feedSearchRepository.findTopByBoard(condition, it.boardId, PREVIEW_SIZE) }
+        val previews = feedSearchRepository.findTopPerBoard(condition, ordered.map { it.boardId }, PREVIEW_SIZE)
         val itemsByBoard = feedSearchItemAssembler.assemble(previews, boards).groupBy { it.boardId }
         return FeedSearchResult(ordered.map { toGroup(it, boards.getValue(it.boardId), itemsByBoard) })
     }
