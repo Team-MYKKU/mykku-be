@@ -60,7 +60,7 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
 - 다른 도메인의 기능은 **출력 포트**로 쓴다. 상대 도메인의 Repository 포트를 쓰거나, 쓰는 쪽 `application/port/output/`에 포트를 두고 상대 기능에 넘기는 위임 어댑터를 둔다
 - application은 다른 도메인의 **입력 포트(`port/input`)·UseCase 구현**을 import하지 않는다. 예외는 공유 리더(`CommentResultReader`·`CommentSubtree`·`MemberRoleReader`·`RepresentativeRoleReader`)뿐이다
 - 출력 포트를 빼고 도메인 간 application import에 순환을 만들지 않는다
-- application은 adapter와 Spring web(`MultipartFile` 등)을, domain은 application·adapter·Spring·JPA를 import하지 않는다. 업로드 파일은 `image.dto.UploadFile`로 받는다
+- application은 adapter와 Spring web(`MultipartFile`·`ResponseEntity` 등)을, domain은 application·adapter·Spring·JPA를 import하지 않는다. 업로드 파일은 `image.dto.UploadFile`로 받는다
 - 위 규칙은 `common/architecture/ImportRulesTest`가 검사한다. 공유 리더를 늘리려면 테스트의 허용 목록도 함께 고친다
 
 ---

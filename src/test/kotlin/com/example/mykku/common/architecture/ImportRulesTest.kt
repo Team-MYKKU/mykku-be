@@ -61,14 +61,14 @@ class ImportRulesTest {
         layerSources(APPLICATION).flatMap { file ->
             imports(file).mapNotNull { line ->
                 pattern.matchEntire(line)?.takeIf { it.groupValues[1] != domainOf(file) }
-                    ?.let { "${domainOf(file)} <- ${it.groupValues[2]}" }
+                    ?.let { "${domainOf(file)} <- $line" }
             }
         }.toSet()
 
     private fun crossDomainEdges(): Map<String, Set<String>> =
         layerSources(APPLICATION).flatMap { file ->
             imports(file).mapNotNull { APPLICATION_IMPORT.matchEntire(it) }
-                .filterNot { it.groupValues[2] == OUTPUT_PORT }
+                .filterNot { it.groupValues[2].startsWith(OUTPUT_PORT) }
                 .map { domainOf(file) to it.groupValues[1] }
                 .filter { (from, to) -> from != to }
         }.groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() }
@@ -94,7 +94,8 @@ class ImportRulesTest {
     }
 
     private fun imports(file: Path): List<String> =
-        Files.readAllLines(file, UTF_8).filter { it.startsWith("import ") }.map { it.removePrefix("import ").trim() }
+        Files.readAllLines(file, UTF_8).filter { it.startsWith("import ") }
+            .map { it.removePrefix("import ").substringBefore(" as ").trim() }
 
     private fun domainOf(file: Path): String = SOURCE_ROOT.relativize(file).getName(0).toString()
 
@@ -107,24 +108,27 @@ class ImportRulesTest {
         val SOURCE_ROOT: Path = Path.of("src/main/kotlin/com/example/mykku")
         const val APPLICATION = "application"
         const val DOMAIN = "domain"
-        const val OUTPUT_PORT = "port.output"
+        const val OUTPUT_PORT = "port.output."
         const val BASE = "com\\.example\\.mykku"
         val ADAPTER_IMPORT = Regex("$BASE\\.[a-z]+\\.adapter\\..*")
-        val WEB_IMPORT = Regex("(org\\.springframework\\.web|jakarta\\.servlet)\\..*")
+        val WEB_IMPORT = Regex("(org\\.springframework\\.(web|http)|jakarta\\.servlet)\\..*")
         val DOMAIN_FORBIDDEN =
             Regex("($BASE\\.[a-z]+\\.(application|adapter)|org\\.springframework|jakarta\\.persistence)\\..*")
         val INPUT_PORT_IMPORT = Regex("$BASE\\.([a-z]+)\\.application\\.port\\.input\\..*")
-        val USECASE_IMPORT = Regex("$BASE\\.([a-z]+)\\.application\\.usecase\\.([A-Za-z]+)")
-        val APPLICATION_IMPORT = Regex("$BASE\\.([a-z]+)\\.application\\.(port\\.output|[a-z]+)\\..*")
+        val USECASE_IMPORT = Regex("$BASE\\.([a-z]+)\\.application\\.usecase\\..*")
+        val APPLICATION_IMPORT = Regex("$BASE\\.([a-z]+)\\.application\\.(.*)")
+        const val COMMENT_USECASE = "com.example.mykku.comment.application.usecase"
+        const val MEMBER_USECASE = "com.example.mykku.member.application.usecase"
+        const val ROLE_USECASE = "com.example.mykku.role.application.usecase"
         val SHARED_READERS = setOf(
-            "comment <- MemberRoleReader",
-            "dailymessage <- CommentResultReader",
-            "dailymessage <- CommentSubtree",
-            "feed <- CommentResultReader",
-            "feed <- CommentSubtree",
-            "feed <- MemberRoleReader",
-            "feed <- RepresentativeRoleReader",
-            "member <- RepresentativeRoleReader"
+            "comment <- $MEMBER_USECASE.MemberRoleReader",
+            "dailymessage <- $COMMENT_USECASE.CommentResultReader",
+            "dailymessage <- $COMMENT_USECASE.CommentSubtree",
+            "feed <- $COMMENT_USECASE.CommentResultReader",
+            "feed <- $COMMENT_USECASE.CommentSubtree",
+            "feed <- $MEMBER_USECASE.MemberRoleReader",
+            "feed <- $ROLE_USECASE.RepresentativeRoleReader",
+            "member <- $ROLE_USECASE.RepresentativeRoleReader"
         )
         const val GUIDE = "CLAUDE.md 계층 규칙: 다른 도메인 기능은 출력 포트(소비 측 포트 + 위임 어댑터, D20)로 쓴다"
     }
