@@ -6,6 +6,8 @@ import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.member.domain.vo.SocialProvider
+import com.example.mykku.util.HibernateStatisticsDelta
+import jakarta.persistence.EntityManagerFactory
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -18,6 +20,9 @@ class MemberRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
     private lateinit var memberRepository: MemberRepository
+
+    @Autowired
+    private lateinit var entityManagerFactory: EntityManagerFactory
 
     @Nested
     @DisplayName("save 메서드는")
@@ -107,6 +112,36 @@ class MemberRepositoryAdapterTest : BaseRepositoryTest() {
 
             val loaded = memberRepository.findById(savedMember.id)!!
             memberRepository.save(loaded)
+            memberRepository.save(loaded)
+            flushAndClear()
+
+            assertThat(memberRepository.findById(savedMember.id)!!.roleId).isEqualTo(role.id)
+        }
+
+        @Test
+        @DisplayName("칭호가 그대로인 회원을 저장할 때 칭호를 다시 조회하지 않는다")
+        fun unchangedRoleIsNotSelectedAgain() {
+            val role = createAndSaveRole()
+            val savedMember = saveSocialMember()
+            memberRepository.assignRole(savedMember.id, role.id!!)
+            flushAndClear()
+            val loaded = memberRepository.findById(savedMember.id)!!
+
+            val statements = HibernateStatisticsDelta(entityManagerFactory).statements { memberRepository.save(loaded) }
+
+            assertThat(statements).isZero()
+        }
+
+        @Test
+        @DisplayName("없는 칭호 id로 바꿔 저장하면 기존 칭호를 그대로 둔다")
+        fun missingRoleIdKeepsExistingRole() {
+            val role = createAndSaveRole()
+            val savedMember = saveSocialMember()
+            memberRepository.assignRole(savedMember.id, role.id!!)
+            flushAndClear()
+            val loaded = memberRepository.findById(savedMember.id)!!
+
+            loaded.assignRole(role.id!! + MISSING_ROLE_OFFSET)
             memberRepository.save(loaded)
             flushAndClear()
 
@@ -483,6 +518,7 @@ class MemberRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     companion object {
+        private const val MISSING_ROLE_OFFSET = 100_000L
         private const val MISSING_PK = 999_999L
     }
 }
