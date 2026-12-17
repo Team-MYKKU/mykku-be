@@ -27,28 +27,28 @@ class GetReportDetailService(
         val siblings = reportRepository.findAllByTarget(report.targetType, report.targetId)
             .filter { it.id != report.id }
         val results = reportMemberIdResolver.toResults(listOf(report) + siblings)
+        val reportResult = results.first()
+        val target = loadTarget(report)
         return ReportDetailResult(
-            report = results.first(),
-            feed = loadFeed(report),
-            comment = loadComment(report),
-            dailyMessageComment = loadDailyMessageComment(report),
+            report = reportResult,
+            feed = target.feed,
+            comment = target.comment,
+            dailyMessageComment = target.dailyMessageComment,
             sameTargetReports = results.drop(1),
             targetMemberReportCount = report.targetMemberId?.let { reportRepository.countByTargetMemberId(it) } ?: 0
         )
     }
 
-    private fun loadFeed(report: Report): ReportedFeedResult? {
-        if (report.targetType != ReportTargetType.FEED) return null
-        return reportTargetDetailLoader.loadFeed(report.targetId)
+    private fun loadTarget(report: Report): ReportedTarget = when (report.targetType) {
+        ReportTargetType.FEED -> ReportedTarget(feed = reportTargetDetailLoader.loadFeed(report.targetId))
+        ReportTargetType.FEED_COMMENT -> ReportedTarget(comment = reportTargetDetailLoader.loadComment(report.targetId))
+        ReportTargetType.DAILY_MESSAGE_COMMENT ->
+            ReportedTarget(dailyMessageComment = reportTargetDetailLoader.loadDailyMessageComment(report.targetId))
     }
 
-    private fun loadComment(report: Report): ReportedCommentResult? {
-        if (report.targetType != ReportTargetType.FEED_COMMENT) return null
-        return reportTargetDetailLoader.loadComment(report.targetId)
-    }
-
-    private fun loadDailyMessageComment(report: Report): ReportedDailyMessageCommentResult? {
-        if (report.targetType != ReportTargetType.DAILY_MESSAGE_COMMENT) return null
-        return reportTargetDetailLoader.loadDailyMessageComment(report.targetId)
-    }
+    private class ReportedTarget(
+        val feed: ReportedFeedResult? = null,
+        val comment: ReportedCommentResult? = null,
+        val dailyMessageComment: ReportedDailyMessageCommentResult? = null
+    )
 }
