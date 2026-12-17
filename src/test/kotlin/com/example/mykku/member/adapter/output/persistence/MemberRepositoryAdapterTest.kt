@@ -79,6 +79,40 @@ class MemberRepositoryAdapterTest : BaseRepositoryTest() {
             assertThat(reloadedMember.socialId).isEqualTo("socialId123")
         }
 
+        @Test
+        @DisplayName("대표 칭호가 있는 회원을 다시 저장해도 role_id가 그대로다")
+        fun updateMemberKeepsRole() {
+            val role = createAndSaveRole()
+            val savedMember = saveSocialMember()
+            memberRepository.assignRole(savedMember.id, role.id!!)
+            flushAndClear()
+
+            val loaded = memberRepository.findById(savedMember.id)!!
+            loaded.updateProfile("roleNick", "role.png")
+            val updated = memberRepository.save(loaded)
+            flushAndClear()
+
+            val reloaded = memberRepository.findById(savedMember.id)!!
+            assertThat(listOf(loaded.roleId, updated.roleId, reloaded.roleId)).containsOnly(role.id)
+            assertThat(reloaded.nickname).isEqualTo("roleNick")
+        }
+
+        @Test
+        @DisplayName("같은 영속성 컨텍스트에서 다시 저장해도 role_id가 그대로다")
+        fun updateMemberKeepsRoleWithoutClear() {
+            val role = createAndSaveRole()
+            val savedMember = saveSocialMember()
+            memberRepository.assignRole(savedMember.id, role.id!!)
+            flushAndClear()
+
+            val loaded = memberRepository.findById(savedMember.id)!!
+            memberRepository.save(loaded)
+            memberRepository.save(loaded)
+            flushAndClear()
+
+            assertThat(memberRepository.findById(savedMember.id)!!.roleId).isEqualTo(role.id)
+        }
+
         private fun saveSocialMember(): Member {
             val member = Member.createSocialMember(
                 profileImage = "profile.png",
