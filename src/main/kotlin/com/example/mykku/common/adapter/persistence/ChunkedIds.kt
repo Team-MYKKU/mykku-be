@@ -7,9 +7,6 @@ object ChunkedIds {
 
     const val CHUNK_SIZE = 1000
 
-    fun <T> select(keys: Collection<Long>, query: (List<Long>) -> List<T>): List<T> =
-        keys.distinct().chunked(CHUNK_SIZE).flatMap(query)
-
     fun deleteExactly(entity: Class<*>, ids: Collection<Long>, delete: (List<Long>) -> Int) {
         ids.distinct().chunked(CHUNK_SIZE).forEach { chunk ->
             if (delete(chunk) < chunk.size) throw staleRows(entity, chunk)

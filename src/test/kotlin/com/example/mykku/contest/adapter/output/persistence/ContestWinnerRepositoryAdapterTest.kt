@@ -334,6 +334,41 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
+    @DisplayName("findByParticipationIds·deleteAllByIds 메서드")
+    inner class FindByParticipationIdsAndDeleteAllByIdsTest {
+
+        @Test
+        @DisplayName("참여 ID 목록의 우승자만 읽고, 읽은 우승자 id로 그 우승자만 삭제한다")
+        fun findByParticipationIdsAndDeleteAllByIds() {
+            val contest = createAndSaveSelectedContest("지울 콘테스트")
+            val removed = awardOf(contest, saveMember(1), 1)
+            val kept = awardOf(contest, saveMember(2), 2)
+
+            val winners = contestWinnerRepository.findByParticipationIds(
+                listOf(ContestParticipationId(removed.participation.id!!))
+            )
+            contestWinnerRepository.deleteAllByIds(winners.map { it.id })
+            flushAndClear()
+
+            assertThat(winners.map { it.id.value }).containsExactly(removed.id)
+            assertThat(winnerIdsOf(contest)).containsExactly(kept.id)
+        }
+
+        @Test
+        @DisplayName("빈 참여 ID 목록이면 빈 목록을 읽고, 빈 id 목록으로 삭제해도 예외 없이 아무것도 지우지 않는다")
+        fun findByParticipationIdsAndDeleteAllByIdsEmpty() {
+            val contest = createAndSaveSelectedContest("남는 콘테스트")
+            val keptIds = saveTwoWinnersOf(contest)
+
+            assertThat(contestWinnerRepository.findByParticipationIds(emptyList())).isEmpty()
+            contestWinnerRepository.deleteAllByIds(emptyList())
+            flushAndClear()
+
+            assertThat(winnerIdsOf(contest)).containsExactlyInAnyOrderElementsOf(keptIds)
+        }
+    }
+
+    @Nested
     @DisplayName("findByMemberIdAndContestIds 메서드")
     inner class FindByMemberIdAndContestIdsTest {
 

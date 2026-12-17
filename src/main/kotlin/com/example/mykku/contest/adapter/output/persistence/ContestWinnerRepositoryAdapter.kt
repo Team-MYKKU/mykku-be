@@ -93,10 +93,21 @@ class ContestWinnerRepositoryAdapter(
             .map { it.toDomain() }
     }
 
+    override fun findByParticipationIds(participationIds: List<ContestParticipationId>): List<ContestWinner> {
+        if (participationIds.isEmpty()) return emptyList()
+
+        return contestWinnerJpaRepository.findByParticipation_IdIn(participationIds.map { it.value })
+            .map { it.toDomain() }
+    }
+
     override fun deleteAllByParticipationIds(participationIds: List<ContestParticipationId>) {
         if (participationIds.isEmpty()) return
 
         contestWinnerJpaRepository.deleteAllByParticipation_IdIn(participationIds.map { it.value })
+    }
+
+    override fun deleteAllByIds(ids: List<ContestWinnerId>) {
+        contestWinnerJpaRepository.deleteAllById(ids.map { it.value })
     }
 
     override fun countByContestIds(contestIds: List<ContestId>): Map<Long, Int> {

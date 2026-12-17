@@ -15,8 +15,9 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 
 @DisplayName(
-    "피드 삭제의 문장 - 댓글 좋아요·좋아요·태그·이미지는 행 수와 관계없이 테이블마다 SELECT 1·DELETE 1, 순서는 지금과 같다 " +
-        "(P39-② MAINT-43)"
+    "피드 삭제의 문장 - 댓글 좋아요·좋아요·태그·이미지는 행 수와 관계없이 테이블마다 SELECT 1·DELETE 1이고, 각 SELECT는 " +
+        "지금처럼 첫 쓰기 앞(이미지·댓글 좋아요·댓글)이나 댓글 삭제와 좋아요 삭제 사이(좋아요·참여·태그)에 있고 삭제 순서는 " +
+        "지금과 같다 (P39-② MAINT-43, 교차 리뷰)"
 )
 class FeedDeleteStatementCountTest : BaseControllerTest() {
 
@@ -85,11 +86,11 @@ class FeedDeleteStatementCountTest : BaseControllerTest() {
 
     private companion object {
         const val LIKERS = 3
-        const val EXPECTED_STATEMENTS = 17L
+        const val EXPECTED_STATEMENTS = 16L
         val EXPECTED_SHAPES = listOf(
-            "select member", "select feed", "select feed_image", "select feed_comment", "select like_feed_comment",
-            "delete like_feed_comment", "select feed_comment", "delete feed_comment", "delete feed_comment",
-            "select like_feed", "delete like_feed", "select contest_participation", "select feed_tag",
+            "select member", "select feed", "select feed_image", "select like_feed_comment", "select feed_comment",
+            "delete like_feed_comment", "delete feed_comment", "delete feed_comment",
+            "select like_feed", "select contest_participation", "select feed_tag", "delete like_feed",
             "delete feed_tag", "delete feed_image", "update board", "delete feed"
         )
         val EXPECTED_WRITES = listOf(

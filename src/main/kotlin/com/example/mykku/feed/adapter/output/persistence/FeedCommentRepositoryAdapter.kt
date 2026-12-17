@@ -113,10 +113,6 @@ class FeedCommentRepositoryAdapter(
         return rows.toCountMap()
     }
 
-    override fun findIdsByFeedId(feedId: FeedId): List<Long> {
-        return feedCommentJpaRepository.findIdsByFeedId(feedId.value)
-    }
-
     override fun findAllByFeedId(feedId: FeedId): List<FeedComment> {
         return feedCommentJpaRepository.findAllByFeedId(feedId.value).map { it.toDomain() }
     }
@@ -131,10 +127,9 @@ class FeedCommentRepositoryAdapter(
         feedCommentJpaRepository.deleteAllByIdIn(ids.map { it.value })
     }
 
-    override fun deleteAllByFeedId(feedId: FeedId) {
-        val feed = feedJpaRepository.findById(feedId.value).orElse(null) ?: return
-        val comments = feedCommentJpaRepository.findAllByFeed(feed)
-        feedCommentJpaRepository.deleteAll(sortRepliesFirst(comments))
+    override fun deleteAllRepliesFirst(comments: List<FeedComment>) {
+        val entities = comments.map { feedCommentJpaRepository.getReferenceById(it.requireId().value) }
+        feedCommentJpaRepository.deleteAll(sortRepliesFirst(entities))
         feedCommentJpaRepository.flush()
     }
 

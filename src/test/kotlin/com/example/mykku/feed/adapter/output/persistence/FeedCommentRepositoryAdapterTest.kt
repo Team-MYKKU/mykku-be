@@ -495,46 +495,6 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("findIdsByFeedId 메서드")
-    inner class FindIdsByFeedId {
-
-        @Test
-        @DisplayName("피드의 모든 댓글 ID를 조회한다")
-        fun `댓글 ID 조회 - 정상 케이스`() {
-            val feedId = FeedId.of(feed.id!!)
-            repeat(3) { index ->
-                feedCommentRepository.save(
-                    FeedComment.create(content = "댓글 $index", feedId = feedId, memberId = member.id)
-                )
-            }
-
-            val ids = feedCommentRepository.findIdsByFeedId(feedId)
-
-            assertThat(ids).hasSize(3)
-        }
-
-        @Test
-        @DisplayName("댓글이 없는 피드의 경우 빈 목록을 반환한다")
-        fun `댓글 ID 조회 - 댓글 없음`() {
-            val feedId = FeedId.of(feed.id!!)
-
-            val ids = feedCommentRepository.findIdsByFeedId(feedId)
-
-            assertThat(ids).isEmpty()
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 피드 ID로 조회하면 빈 목록을 반환한다")
-        fun `댓글 ID 조회 - 존재하지 않는 피드`() {
-            val nonExistentFeedId = FeedId.of(99999L)
-
-            val ids = feedCommentRepository.findIdsByFeedId(nonExistentFeedId)
-
-            assertThat(ids).isEmpty()
-        }
-    }
-
-    @Nested
     @DisplayName("delete 메서드")
     inner class Delete {
 
@@ -569,12 +529,12 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("deleteAllByFeedId 메서드")
-    inner class DeleteAllByFeedId {
+    @DisplayName("deleteAllRepliesFirst 메서드")
+    inner class DeleteAllRepliesFirst {
 
         @Test
-        @DisplayName("피드 ID로 모든 댓글을 삭제한다")
-        fun `피드 ID로 댓글 삭제 - 정상 케이스`() {
+        @DisplayName("피드에서 읽은 댓글을 모두 삭제한다")
+        fun `읽은 댓글 삭제 - 정상 케이스`() {
             val feedId = FeedId.of(feed.id!!)
             repeat(5) { index ->
                 feedCommentRepository.save(
@@ -582,15 +542,15 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
                 )
             }
 
-            feedCommentRepository.deleteAllByFeedId(feedId)
+            feedCommentRepository.deleteAllRepliesFirst(feedCommentRepository.findAllByFeedId(feedId))
 
             val count = feedCommentRepository.countByFeedId(feedId, emptySet())
             assertThat(count).isEqualTo(0)
         }
 
         @Test
-        @DisplayName("대댓글도 함께 삭제된다")
-        fun `피드 ID로 댓글 삭제 - 대댓글 포함`() {
+        @DisplayName("부모 댓글이 먼저 읽혀도 대댓글을 먼저 지워 함께 삭제된다")
+        fun `읽은 댓글 삭제 - 대댓글 포함`() {
             val feedId = FeedId.of(feed.id!!)
             val parentComment = feedCommentRepository.save(
                 FeedComment.create(content = "부모 댓글", feedId = feedId, memberId = member.id)
@@ -599,41 +559,32 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
                 FeedComment.create(content = "대댓글", feedId = feedId, memberId = member.id, parentCommentId = parentComment.id)
             )
 
-            feedCommentRepository.deleteAllByFeedId(feedId)
+            val comments = feedCommentRepository.findAllByFeedId(feedId)
+            feedCommentRepository.deleteAllRepliesFirst(comments)
 
+            assertThat(comments.map { it.id }).startsWith(parentComment.id)
             val count = feedCommentRepository.countByFeedId(feedId, emptySet())
             assertThat(count).isEqualTo(0)
         }
 
         @Test
-        @DisplayName("존재하지 않는 피드 ID로 삭제해도 예외가 발생하지 않는다")
-        fun `피드 ID로 댓글 삭제 - 존재하지 않는 피드`() {
-            val nonExistentFeedId = FeedId.of(99999L)
-
-            feedCommentRepository.deleteAllByFeedId(nonExistentFeedId)
+        @DisplayName("빈 목록으로 삭제해도 예외가 발생하지 않는다")
+        fun `읽은 댓글 삭제 - 빈 목록`() {
+            feedCommentRepository.deleteAllRepliesFirst(emptyList())
         }
 
         @Test
         @DisplayName("다른 피드의 댓글은 삭제되지 않는다")
-        fun `피드 ID로 댓글 삭제 - 다른 피드 댓글 유지`() {
+        fun `읽은 댓글 삭제 - 다른 피드 댓글 유지`() {
             val feed2 = feedJpaRepository.save(
-                FeedJpaEntity(
-                    title = "테스트 피드 2",
-                    content = "테스트 내용 2",
-                    board = board,
-                    member = member
-                )
+                FeedJpaEntity(title = "테스트 피드 2", content = "테스트 내용 2", board = board, member = member)
             )
             val feedId1 = FeedId.of(feed.id!!)
             val feedId2 = FeedId.of(feed2.id!!)
-            feedCommentRepository.save(
-                FeedComment.create(content = "피드1 댓글", feedId = feedId1, memberId = member.id)
-            )
-            feedCommentRepository.save(
-                FeedComment.create(content = "피드2 댓글", feedId = feedId2, memberId = member.id)
-            )
+            feedCommentRepository.save(FeedComment.create(content = "피드1 댓글", feedId = feedId1, memberId = member.id))
+            feedCommentRepository.save(FeedComment.create(content = "피드2 댓글", feedId = feedId2, memberId = member.id))
 
-            feedCommentRepository.deleteAllByFeedId(feedId1)
+            feedCommentRepository.deleteAllRepliesFirst(feedCommentRepository.findAllByFeedId(feedId1))
 
             assertThat(feedCommentRepository.countByFeedId(feedId1, emptySet())).isEqualTo(0)
             assertThat(feedCommentRepository.countByFeedId(feedId2, emptySet())).isEqualTo(1)

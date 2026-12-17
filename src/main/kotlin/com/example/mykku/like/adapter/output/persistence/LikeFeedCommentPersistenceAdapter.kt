@@ -41,8 +41,11 @@ class LikeFeedCommentPersistenceAdapter(
         likeFeedCommentJpaRepository.deleteAllByFeedCommentIdIn(feedCommentIds)
     }
 
-    override fun deleteAllByFeedCommentIdsExactly(feedCommentIds: List<Long>) {
-        val ids = ChunkedIds.select(feedCommentIds) { likeFeedCommentJpaRepository.findIdsByFeedCommentIdIn(it) }
+    override fun findIdsByFeedId(feedId: Long): List<Long> {
+        return likeFeedCommentJpaRepository.findIdsByFeedId(feedId)
+    }
+
+    override fun deleteAllByIdsExactly(ids: List<Long>) {
         ChunkedIds.deleteExactly(LikeFeedCommentJpaEntity::class.java, ids) {
             likeFeedCommentJpaRepository.bulkDeleteByIdIn(it)
         }

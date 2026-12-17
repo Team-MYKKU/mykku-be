@@ -79,12 +79,8 @@ class ContestParticipationRepositoryAdapter(
         )
     }
 
-    override fun deleteAll(participations: List<ContestParticipation>) {
-        if (participations.isEmpty()) return
-
-        val ids = participations.map { it.id.value }
-        val jpaEntities = contestParticipationJpaRepository.findAllByIdIn(ids)
-        contestParticipationJpaRepository.deleteAll(jpaEntities)
+    override fun deleteAllByIds(ids: List<ContestParticipationId>) {
+        contestParticipationJpaRepository.deleteAllById(ids.map { it.value })
     }
 
     override fun countByContestIds(contestIds: List<ContestId>): Map<Long, Int> {

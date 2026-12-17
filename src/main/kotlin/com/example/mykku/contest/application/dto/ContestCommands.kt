@@ -94,3 +94,8 @@ data class RecordContestParticipationCommand(
     val feedId: Long,
     val feedTagTitles: List<String>
 )
+
+data class DeleteFeedContestRecordsCommand(
+    val participationIds: List<Long>,
+    val winnerIds: List<Long>
+)

@@ -177,6 +177,46 @@ class LikeFeedCommentPersistenceAdapterTest : BaseRepositoryTest() {
         }
     }
 
+    @Nested
+    @DisplayName("findIdsByFeedId·deleteAllByIdsExactly 메서드")
+    inner class FindIdsByFeedIdAndDeleteAllByIdsExactly {
+
+        @Test
+        @DisplayName("피드의 모든 댓글(답글 포함)에 달린 좋아요 id를 id 순으로 읽고, 다른 피드 댓글의 좋아요는 읽지 않는다")
+        fun `피드 댓글 좋아요 id 조회`() {
+            val other = saveOtherMember("lfc-feed-a")
+            val reply = feedCommentJpaRepository.save(
+                FeedCommentJpaEntity(
+                    content = "답글", feed = savedFeed, member = savedMember, parentComment = savedComment
+                )
+            )
+            val otherFeed = feedJpaRepository.save(createFeedJpaEntity(savedBoard, savedMember))
+            val otherFeedComment = feedCommentJpaRepository.save(createFeedCommentJpaEntity(otherFeed, savedMember))
+            val likeIds = listOf(like(other, reply), like(savedMember, savedComment), like(other, savedComment))
+            like(savedMember, otherFeedComment)
+
+            assertThat(likeFeedCommentPort.findIdsByFeedId(savedFeed.id!!)).isEqualTo(likeIds.sorted())
+        }
+
+        @Test
+        @DisplayName("받은 id의 좋아요만 지우고, 빈 목록이면 아무것도 지우지 않는다")
+        fun `받은 id로 지운다`() {
+            val other = saveOtherMember("lfc-feed-b")
+            val comment2 = saveComment()
+            like(savedMember, savedComment)
+            like(other, comment2)
+            val target = like(other, savedComment)
+
+            likeFeedCommentPort.deleteAllByIdsExactly(listOf(target))
+            likeFeedCommentPort.deleteAllByIdsExactly(emptyList())
+            flushAndClear()
+
+            assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(other.id, savedComment.id!!)).isFalse()
+            assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!)).isTrue()
+            assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(other.id, comment2.id!!)).isTrue()
+        }
+    }
+
     private fun createFeedJpaEntity(board: BoardJpaEntity, member: MemberJpaEntity): FeedJpaEntity {
         return FeedJpaEntity(
             title = "테스트 피드",
@@ -301,7 +341,6 @@ class LikeFeedCommentPersistenceAdapterTest : BaseRepositoryTest() {
     private fun saveOtherMember(name: String): MemberJpaEntity =
         createAndSaveMember(memberId = name, email = "$name@example.com", socialId = name)
 
-    private fun like(member: MemberJpaEntity, comment: FeedCommentJpaEntity) {
-        likeFeedCommentPort.save(LikeFeedCommentEntity.create(member.id, comment.id!!))
-    }
+    private fun like(member: MemberJpaEntity, comment: FeedCommentJpaEntity): Long =
+        likeFeedCommentPort.save(LikeFeedCommentEntity.create(member.id, comment.id!!)).requireId().value
 }

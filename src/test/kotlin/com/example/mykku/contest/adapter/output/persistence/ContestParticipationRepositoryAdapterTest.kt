@@ -296,12 +296,12 @@ class ContestParticipationRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("deleteAll 메서드")
-    inner class DeleteAllTest {
+    @DisplayName("deleteAllByIds 메서드")
+    inner class DeleteAllByIdsTest {
 
         @Test
-        @DisplayName("참여 목록을 삭제할 수 있다")
-        fun deleteAll() {
+        @DisplayName("참여 id 목록으로 삭제할 수 있다")
+        fun deleteAllByIds() {
             val member = createAndSaveMember()
             val contest = createAndSaveContest()
             val feed1 = createAndSaveFeed(title = "피드1", member = member)
@@ -309,12 +309,9 @@ class ContestParticipationRepositoryAdapterTest : BaseRepositoryTest() {
             val participation1 = createAndSaveParticipation(contest, member, feed1)
             val participation2 = createAndSaveParticipation(contest, member, feed2)
 
-            val participations = listOf(
-                participation1.toDomain(),
-                participation2.toDomain()
-            )
+            val ids = listOf(participation1.toDomain().id, participation2.toDomain().id)
 
-            contestParticipationRepository.deleteAll(participations)
+            contestParticipationRepository.deleteAllByIds(ids)
 
             val counts = contestParticipationRepository.countByContestIds(listOf(ContestId(contest.id!!)))
             assertThat(counts).doesNotContainKey(contest.id!!)
@@ -322,12 +319,12 @@ class ContestParticipationRepositoryAdapterTest : BaseRepositoryTest() {
 
         @Test
         @DisplayName("빈 목록으로 삭제해도 예외가 발생하지 않는다")
-        fun deleteAllEmpty() {
+        fun deleteAllByIdsEmpty() {
             val contest = createAndSaveContest(title = "남는 콘테스트")
             val member = createAndSaveMember()
             val keptIds = List(2) { saveParticipation(contest, member).id!! }
 
-            contestParticipationRepository.deleteAll(emptyList())
+            contestParticipationRepository.deleteAllByIds(emptyList())
             flushAndClear()
 
             val page = contestParticipationRepository.findByContestId(ContestId(contest.id!!), PageRequest.of(0, 10))

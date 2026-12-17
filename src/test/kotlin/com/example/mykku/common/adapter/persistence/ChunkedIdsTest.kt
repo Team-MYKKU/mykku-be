@@ -8,30 +8,28 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.springframework.orm.ObjectOptimisticLockingFailureException
 
-@DisplayName("ChunkedIds - 미리 읽은 id를 1000개씩 나눠 읽고 지우며, 지운 행이 읽은 수보다 적으면 낙관적 잠금 실패로 알린다 (P39-② MAINT-43·BUG-49)")
+@DisplayName("ChunkedIds - 미리 읽은 id를 1000개씩 나눠 지우며, 지운 행이 읽은 수보다 적으면 낙관적 잠금 실패로 알린다 (P39-② MAINT-43·BUG-49)")
 class ChunkedIdsTest {
 
     @Test
-    @DisplayName("목록이 비면 읽기·삭제 쿼리를 한 번도 실행하지 않는다")
+    @DisplayName("목록이 비면 삭제 쿼리를 한 번도 실행하지 않는다")
     fun `빈 목록은 실행하지 않는다`() {
         val calls = mutableListOf<List<Long>>()
 
-        ChunkedIds.select(emptyList()) { calls += it; emptyList<Long>() }
         ChunkedIds.deleteExactly(FeedTagJpaEntity::class.java, emptyList()) { calls += it; it.size }
 
         assertThat(calls).isEmpty()
     }
 
     @Test
-    @DisplayName("1000개를 넘으면 처음 나온 순서를 지키고 중복을 뺀 뒤 1000개씩 나눠 실행하고 결과를 이어 붙인다")
+    @DisplayName("1000개를 넘으면 처음 나온 순서를 지키고 중복을 뺀 뒤 1000개씩 나눠 지운다")
     fun `1000개씩 나눈다`() {
         val chunks = mutableListOf<List<Long>>()
 
-        val selected = ChunkedIds.select((1L..2_001L).toList() + 1L) { chunks += it; it.map { id -> id * 10 } }
+        ChunkedIds.deleteExactly(FeedTagJpaEntity::class.java, (1L..2_001L).toList() + 1L) { chunks += it; it.size }
 
         assertThat(chunks.map { it.size }).containsExactly(1_000, 1_000, 1)
         assertThat(chunks.flatten()).isEqualTo((1L..2_001L).toList())
-        assertThat(selected).isEqualTo((1L..2_001L).map { it * 10 })
     }
 
     @Test

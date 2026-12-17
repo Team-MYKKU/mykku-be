@@ -38,8 +38,11 @@ class FeedTagRepositoryAdapter(
         feedTagJpaRepository.deleteAllByFeed(feed)
     }
 
-    override fun deleteAllByFeedIdExactly(feedId: FeedId) {
-        val ids = feedTagJpaRepository.findIdsByFeedId(feedId.value)
+    override fun findIdsByFeedId(feedId: FeedId): List<Long> {
+        return feedTagJpaRepository.findIdsByFeedId(feedId.value)
+    }
+
+    override fun deleteAllByIdsExactly(ids: List<Long>) {
         ChunkedIds.deleteExactly(FeedTagJpaEntity::class.java, ids) { feedTagJpaRepository.bulkDeleteByIdIn(it) }
     }
 }

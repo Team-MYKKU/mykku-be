@@ -14,8 +14,8 @@ interface LikeFeedCommentJpaRepository : JpaRepository<LikeFeedCommentJpaEntity,
     fun deleteByMemberIdAndFeedCommentId(memberId: Long, feedCommentId: Long)
     fun deleteAllByFeedCommentIdIn(feedCommentIds: List<Long>)
 
-    @Query("SELECT l.id FROM LikeFeedCommentJpaEntity l WHERE l.feedComment.id IN :feedCommentIds")
-    fun findIdsByFeedCommentIdIn(@Param("feedCommentIds") feedCommentIds: List<Long>): List<Long>
+    @Query("SELECT l.id FROM LikeFeedCommentJpaEntity l WHERE l.feedComment.feed.id = :feedId ORDER BY l.id")
+    fun findIdsByFeedId(@Param("feedId") feedId: Long): List<Long>
 
     @Modifying(flushAutomatically = true)
     @Query(

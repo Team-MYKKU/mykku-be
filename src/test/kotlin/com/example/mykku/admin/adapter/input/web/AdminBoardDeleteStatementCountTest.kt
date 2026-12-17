@@ -41,12 +41,12 @@ class AdminBoardDeleteStatementCountTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("딸린 행이 모두 있는 글이 1개면 26문장, 3개면 70문장(지금 32·88)이고 문장 순서와 쓰기 문장이 글마다 같다")
+    @DisplayName("딸린 행이 모두 있는 글이 1개면 24문장, 3개면 64문장(지금 32·88)이고 문장 순서와 쓰기 문장이 글마다 같다")
     fun `글 수에 따른 문장`() {
         val one = measure(saveBoard(1))
         val three = measure(saveBoard(3))
 
-        assertThat(one.statements to three.statements).isEqualTo(26L to 70L)
+        assertThat(one.statements to three.statements).isEqualTo(24L to 64L)
         assertThat(one.shapes).containsExactlyElementsOf(expectedShapes(1))
         assertThat(three.shapes).containsExactlyElementsOf(expectedShapes(3))
         assertThat(one.writes).containsExactlyElementsOf(expectedWrites(1))
@@ -88,13 +88,12 @@ class AdminBoardDeleteStatementCountTest : BaseControllerTest() {
         const val DELETE_COMMENT = "delete from feed_comment where id=?"
         const val DELETE_PARTICIPATION = "delete from contest_participation where id=?"
         val HEAD_SHAPES = listOf("select feed", "select board", "select feed")
-        val FEED_READ_SHAPES = listOf("select feed_image", "select feed_comment", "select like_feed_comment")
+        val FEED_READ_SHAPES = listOf("select feed_image", "select like_feed_comment", "select feed_comment")
         val FEED_WRITE_SHAPES = listOf(
-            "delete like_feed_comment", "select feed_comment", "delete feed_comment", "delete feed_comment",
-            "delete feed_comment", "delete feed_comment", "select like_feed", "delete like_feed",
-            "select contest_participation", "select contest_winner", "select contest_participation", "select feed_tag",
-            "delete contest_winner", "delete contest_participation", "delete contest_participation", "delete feed_tag",
-            "delete feed_image", "update board"
+            "delete like_feed_comment", "delete feed_comment", "delete feed_comment", "delete feed_comment",
+            "delete feed_comment", "select like_feed", "select contest_participation", "select contest_winner",
+            "select feed_tag", "delete like_feed", "delete contest_winner", "delete contest_participation",
+            "delete contest_participation", "delete feed_tag", "delete feed_image", "update board"
         )
         val FEED_WRITES = listOf(
             "delete /*+ index(like_feed_comment primary) */ from like_feed_comment where id in (?)",
