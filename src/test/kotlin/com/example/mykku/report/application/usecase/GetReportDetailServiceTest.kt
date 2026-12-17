@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import org.mockito.Mockito.mockingDetails
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -128,7 +129,7 @@ class GetReportDetailServiceTest {
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(ReportTargetType::class)
-    @DisplayName("대상 종류마다 대상이 사라졌으면 세 대상이 모두 null이고 targetDeleted가 참이다")
+    @DisplayName("대상 종류마다 그 종류의 대상만 한 번 불러오고, 대상이 사라졌으면 세 대상이 모두 null이고 targetDeleted가 참이다")
     fun `종류별 대상 없음`(targetType: ReportTargetType) {
         stubReport(report(1L, targetMemberId = 7L, targetType = targetType))
 
@@ -136,7 +137,12 @@ class GetReportDetailServiceTest {
 
         assertThat(listOf(detail.feed, detail.comment, detail.dailyMessageComment)).containsOnlyNulls()
         assertThat(detail.targetDeleted).isTrue()
+        assertThat(loadedTargets()).containsExactly(targetType to 10L)
     }
+
+    private fun loadedTargets(): List<Pair<ReportTargetType, Any?>> =
+        mockingDetails(reportTargetDetailLoader).invocations
+            .map { LOADER_TARGET_TYPES.getValue(it.method.name) to it.arguments.single() }
 
     private fun stubReport(report: Report) {
         whenever(reportRepository.findById(ReportId.of(1L))).thenReturn(report)
@@ -178,5 +184,13 @@ class GetReportDetailServiceTest {
 
     private fun feed(): ReportedFeedResult {
         return ReportedFeedResult(10L, "제목", "본문", emptyList(), "게시판", emptyList())
+    }
+
+    private companion object {
+        val LOADER_TARGET_TYPES = mapOf(
+            "loadFeed" to ReportTargetType.FEED,
+            "loadComment" to ReportTargetType.FEED_COMMENT,
+            "loadDailyMessageComment" to ReportTargetType.DAILY_MESSAGE_COMMENT
+        )
     }
 }
