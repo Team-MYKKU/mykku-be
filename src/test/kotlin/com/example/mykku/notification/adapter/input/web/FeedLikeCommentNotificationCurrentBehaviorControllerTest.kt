@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.core.env.Environment
 import org.springframework.jdbc.core.JdbcTemplate
 
 @DisplayName("좋아요·댓글 알림 현재 동작 - 설정 없이(기본값) 피드 좋아요·댓글·답글 뒤 알림·푸시가 없고 댓글 작성 SQL 수가 그대로다 (BUG-32)")
@@ -37,17 +36,10 @@ class FeedLikeCommentNotificationCurrentBehaviorControllerTest : BaseControllerT
     @Autowired
     private lateinit var entityManagerFactory: EntityManagerFactory
 
-    @Autowired
-    private lateinit var environment: Environment
-
     private lateinit var author: MemberJpaEntity
     private lateinit var actor: MemberJpaEntity
     private lateinit var other: MemberJpaEntity
     private lateinit var feed: FeedJpaEntity
-
-    private val osivOff: Boolean by lazy {
-        !environment.getProperty("spring.jpa.open-in-view", Boolean::class.java, true)
-    }
 
     @BeforeEach
     fun setUp() {
@@ -100,7 +92,7 @@ class FeedLikeCommentNotificationCurrentBehaviorControllerTest : BaseControllerT
         }
 
         assertThat(response.statusCode).isEqualTo(200)
-        assertThat(statements).isEqualTo(expectedStatements(parentCase))
+        assertThat(statements).isEqualTo(parentCase.statements)
     }
 
     private fun assertNoNotification(logs: CapturedNotificationLogs) {
@@ -111,9 +103,6 @@ class FeedLikeCommentNotificationCurrentBehaviorControllerTest : BaseControllerT
         assertThat(CommunityApi.unreadNotifications(getBearerToken(author.id))).isEmpty()
         assertThat(CommunityApi.unreadCount(getBearerToken(author.id))).isZero()
     }
-
-    private fun expectedStatements(parentCase: ParentCase): Long =
-        parentCase.statements + if (osivOff) OSIV_OFF_EXTRA_STATEMENTS else 0L
 
     private fun parentIdOf(parentCase: ParentCase): Long? = when (parentCase) {
         ParentCase.NONE -> null
@@ -151,6 +140,5 @@ class FeedLikeCommentNotificationCurrentBehaviorControllerTest : BaseControllerT
 
     private companion object {
         const val MISSING_COMMENT_ID = 999_999L
-        const val OSIV_OFF_EXTRA_STATEMENTS = 1L
     }
 }

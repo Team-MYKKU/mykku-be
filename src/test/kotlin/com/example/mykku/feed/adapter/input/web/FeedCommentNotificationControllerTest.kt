@@ -29,7 +29,6 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationEventPublisher
-import org.springframework.core.env.Environment
 import org.springframework.transaction.support.TransactionTemplate
 import java.nio.charset.StandardCharsets.UTF_8
 import java.time.LocalDate
@@ -54,9 +53,6 @@ class FeedCommentNotificationControllerTest : CommunityNotificationControllerTes
 
     @Autowired
     private lateinit var entityManagerFactory: EntityManagerFactory
-
-    @Autowired
-    private lateinit var environment: Environment
 
     @Test
     fun `다른 회원이 댓글을 달면 작성자가 댓글을 붙인 FEED_COMMENT 알림 한 건을 받고 로그에 댓글·닉네임이 없다`() {
@@ -313,8 +309,8 @@ class FeedCommentNotificationControllerTest : CommunityNotificationControllerTes
         val commentStatements = countStatements { commentOk(actor, feed, COMMENT) }
         val replyStatements = countStatements { commentOk(actor, feed, REPLY, parent.id) }
 
-        assertThat(commentStatements).isEqualTo(OFF_COMMENT_STATEMENTS + LISTENER_STATEMENTS + osivOffExtra())
-        assertThat(replyStatements).isEqualTo(OFF_REPLY_STATEMENTS + LISTENER_STATEMENTS + osivOffExtra())
+        assertThat(commentStatements).isEqualTo(OFF_COMMENT_STATEMENTS + LISTENER_STATEMENTS)
+        assertThat(replyStatements).isEqualTo(OFF_REPLY_STATEMENTS + LISTENER_STATEMENTS)
         assertThat(notificationCount()).isEqualTo(2)
     }
 
@@ -402,9 +398,6 @@ class FeedCommentNotificationControllerTest : CommunityNotificationControllerTes
 
     private fun countStatements(action: () -> Unit): Long =
         HibernateStatisticsDelta(entityManagerFactory).statements(action)
-
-    private fun osivOffExtra(): Long =
-        if (environment.getProperty("spring.jpa.open-in-view", Boolean::class.java, true)) 0L else 1L
 
     private fun feedCommentCount(): Int =
         jdbcTemplate.queryForObject("SELECT COUNT(*) FROM feed_comment", Int::class.java)!!
