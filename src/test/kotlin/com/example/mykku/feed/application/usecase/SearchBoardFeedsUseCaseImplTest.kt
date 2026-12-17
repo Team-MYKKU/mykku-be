@@ -15,6 +15,8 @@ import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.domain.vo.SearchKeyword
 import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.feed.exception.FeedException
+import com.example.mykku.feed.policy.FeedLimits
+import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -28,7 +30,6 @@ import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
-import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
 @DisplayName("게시판 안 피드 검색 UseCase 단위 테스트")
@@ -128,7 +129,7 @@ class SearchBoardFeedsUseCaseImplTest {
     @Test
     @DisplayName("51자 검색어는 게시판 존재 여부보다 먼저 SEARCH_KEYWORD_TOO_LONG으로 거절한다")
     fun `검색어 검증 - 너무 긴 검색어가 없는 게시판보다 우선`() {
-        val keyword = "a".repeat(SearchKeyword.MAX_LENGTH + 1)
+        val keyword = "a".repeat(FeedLimits.SEARCH_KEYWORD_MAX_LENGTH + 1)
 
         val exception = assertThrows<FeedException> {
             useCase.execute(SearchBoardFeedsQuery(keyword, 99L, null, PageRequest.of(0, 20)))

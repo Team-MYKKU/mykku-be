@@ -3,6 +3,7 @@ package com.example.mykku.dailymessage.domain.entity
 import com.example.mykku.common.time.DomainClock
 import com.example.mykku.dailymessage.domain.vo.DailyMessageId
 import com.example.mykku.dailymessage.exception.DailyMessageException
+import com.example.mykku.dailymessage.policy.DailyMessageLimits
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -15,8 +16,6 @@ class DailyMessage private constructor(
     val updatedAt: LocalDateTime
 ) {
     companion object {
-        const val CONTENT_MAX_LENGTH = 42
-
         fun create(
             title: String,
             content: String,
@@ -53,7 +52,7 @@ class DailyMessage private constructor(
         }
 
         private fun validateContent(content: String) {
-            if (content.length > CONTENT_MAX_LENGTH) {
+            if (content.length > DailyMessageLimits.CONTENT_MAX_LENGTH) {
                 throw DailyMessageException.dailyMessageContentTooLong()
             }
         }

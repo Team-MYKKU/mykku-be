@@ -2,6 +2,7 @@ package com.example.mykku.block.domain.vo
 
 import com.example.mykku.block.exception.BlockErrorCode
 import com.example.mykku.block.exception.BlockException
+import com.example.mykku.block.policy.BlockLimits
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -39,15 +40,15 @@ class BlockedKeywordTest {
         @Test
         @DisplayName("정규화 뒤 50자면 만들 수 있다")
         fun `키워드 생성 - 정규화 뒤 50자`() {
-            val keyword = BlockedKeyword.of(" " + "k".repeat(BlockedKeyword.MAX_LENGTH) + " ")
+            val keyword = BlockedKeyword.of(" " + "k".repeat(BlockLimits.KEYWORD_MAX_LENGTH) + " ")
 
-            assertThat(keyword.value).hasSize(BlockedKeyword.MAX_LENGTH)
+            assertThat(keyword.value).hasSize(BlockLimits.KEYWORD_MAX_LENGTH)
         }
 
         @Test
         @DisplayName("정규화 뒤 51자면 KEYWORD_TOO_LONG이다")
         fun `키워드 생성 - 정규화 뒤 51자`() {
-            val tooLong = "k".repeat(BlockedKeyword.MAX_LENGTH + 1)
+            val tooLong = "k".repeat(BlockLimits.KEYWORD_MAX_LENGTH + 1)
 
             val exception = assertThrows<BlockException> { BlockedKeyword.of(tooLong) }
 

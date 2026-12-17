@@ -1,9 +1,5 @@
 package com.example.mykku.role.application.usecase
 
-import com.example.mykku.member.application.port.output.MemberRepository
-import com.example.mykku.member.domain.entity.Member
-import com.example.mykku.member.domain.vo.MemberPk
-import com.example.mykku.member.exception.MemberException
 import com.example.mykku.role.application.dto.AcquireRoleCommand
 import com.example.mykku.role.application.dto.AcquireRoleResult
 import com.example.mykku.role.application.dto.ChangeRepresentativeRoleCommand
@@ -15,6 +11,7 @@ import com.example.mykku.role.application.port.input.GetMyRolesUseCase
 import com.example.mykku.role.application.port.input.GetNewRolesUseCase
 import com.example.mykku.role.application.port.input.GetRolesUseCase
 import com.example.mykku.role.application.port.output.MemberRoleRepository
+import com.example.mykku.role.application.port.output.RoleHolderPort
 import com.example.mykku.role.application.port.output.RoleRepository
 import com.example.mykku.role.domain.entity.MemberRole
 import com.example.mykku.role.domain.entity.Role
@@ -29,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional
 class RoleService(
     private val memberRoleRepository: MemberRoleRepository,
     private val roleRepository: RoleRepository,
-    private val memberRepository: MemberRepository
+    private val roleHolderPort: RoleHolderPort
 ) : GetMyRolesUseCase, ChangeRepresentativeRoleUseCase, AcquireRoleUseCase, GetRolesUseCase, GetNewRolesUseCase {
 
     override fun getMyRoles(memberId: Long, representativeRoleId: Long?): List<MemberRoleResult> {
@@ -55,10 +52,9 @@ class RoleService(
     override fun acquireRole(command: AcquireRoleCommand): AcquireRoleResult {
         val role = roleRepository.findById(RoleId.of(command.roleId))
             ?: throw RoleException.roleNotFound()
-        val member = memberRepository.findById(MemberPk.of(command.memberId))
-            ?: throw MemberException.memberNotFound()
+        val currentRoleId = roleHolderPort.requireRepresentativeRoleId(command.memberId)
 
-        val representativeRoleId = resolveRepresentativeRoleId(member, role)
+        val representativeRoleId = resolveRepresentativeRoleId(command.memberId, currentRoleId, role)
         val acquired = memberRoleRepository.saveIfAbsent(command.memberId, role.id)
 
         val memberRole = memberRoleRepository.findByMemberIdAndRoleId(command.memberId, role.id)
@@ -79,17 +75,16 @@ class RoleService(
         val role = roleRepository.findById(memberRole.roleId)
             ?: throw RoleException.roleNotFound()
 
-        memberRepository.findById(MemberPk.of(command.memberId))
-            ?: throw MemberException.memberNotFound()
+        roleHolderPort.requireMember(command.memberId)
 
-        memberRepository.assignRole(MemberPk.of(command.memberId), role.id.value)
+        roleHolderPort.assignRepresentativeRole(command.memberId, role.id.value)
     }
 
-    private fun resolveRepresentativeRoleId(member: Member, role: Role): Long? {
-        member.roleId?.let { return it }
+    private fun resolveRepresentativeRoleId(memberId: Long, currentRoleId: Long?, role: Role): Long? {
+        currentRoleId?.let { return it }
 
-        if (memberRepository.assignRoleIfAbsent(member.id, role.id.value)) return role.id.value
-        return memberRepository.findById(member.id)?.roleId
+        if (roleHolderPort.assignRepresentativeRoleIfAbsent(memberId, role.id.value)) return role.id.value
+        return roleHolderPort.findRepresentativeRoleId(memberId)
     }
 
     private fun toMemberRoleResult(

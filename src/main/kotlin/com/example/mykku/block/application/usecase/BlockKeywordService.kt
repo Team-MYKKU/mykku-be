@@ -7,6 +7,7 @@ import com.example.mykku.block.application.port.output.KeywordBlockRepository
 import com.example.mykku.block.domain.entity.KeywordBlock
 import com.example.mykku.block.domain.vo.BlockedKeyword
 import com.example.mykku.block.exception.BlockException
+import com.example.mykku.block.policy.BlockLimits
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -23,7 +24,7 @@ class BlockKeywordService(
             throw BlockException.keywordAlreadyBlocked()
         }
 
-        if (keywordBlockRepository.countByMemberId(command.memberId) >= KeywordBlock.MAX_KEYWORD_COUNT) {
+        if (keywordBlockRepository.countByMemberId(command.memberId) >= BlockLimits.MAX_KEYWORD_COUNT) {
             throw BlockException.keywordLimitExceeded()
         }
 
