@@ -51,8 +51,4 @@ class RedisVerificationCodeManager(
                 .joinToString("")
         }
     }
-
-    fun deleteReservationLock() {
-        redissonClient.keys.flushall()
-    }
 }

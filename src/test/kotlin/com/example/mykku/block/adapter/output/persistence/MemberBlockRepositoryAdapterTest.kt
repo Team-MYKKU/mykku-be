@@ -3,7 +3,6 @@ package com.example.mykku.block.adapter.output.persistence
 import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.block.application.port.output.MemberBlockRepository
 import com.example.mykku.block.domain.entity.MemberBlock
-import com.example.mykku.block.domain.vo.MemberBlockId
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -41,63 +40,6 @@ class MemberBlockRepositoryAdapterTest : BaseRepositoryTest() {
             assertThat(savedMemberBlock.id!!.value).isGreaterThan(0)
             assertThat(savedMemberBlock.blockerId).isEqualTo(blocker.id)
             assertThat(savedMemberBlock.blockedId).isEqualTo(blocked.id)
-        }
-    }
-
-    @Nested
-    @DisplayName("findById 메서드")
-    inner class FindById {
-
-        @Test
-        @DisplayName("존재하는 ID로 조회하면 멤버 차단을 반환한다")
-        fun findByExistingId() {
-            val blocker = createAndSaveMember(memberId = "fbi_blker1", email = "fbi_blker1@test.com", socialId = "fbi_s1")
-            val blocked = createAndSaveMember(memberId = "fbi_blked1", email = "fbi_blked1@test.com", socialId = "fbi_s2")
-
-            val savedMemberBlock = memberBlockRepository.save(createMemberBlock(blockerId = blocker.id, blockedId = blocked.id))
-
-            val foundMemberBlock = memberBlockRepository.findById(savedMemberBlock.id!!)
-
-            assertThat(foundMemberBlock).isNotNull
-            assertThat(foundMemberBlock!!.id).isEqualTo(savedMemberBlock.id)
-            assertThat(foundMemberBlock.blockerId).isEqualTo(savedMemberBlock.blockerId)
-            assertThat(foundMemberBlock.blockedId).isEqualTo(savedMemberBlock.blockedId)
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 ID로 조회하면 null을 반환한다")
-        fun findByNonExistingId() {
-            val foundMemberBlock = memberBlockRepository.findById(MemberBlockId(999999L))
-
-            assertThat(foundMemberBlock).isNull()
-        }
-    }
-
-    @Nested
-    @DisplayName("findByBlockerIdAndBlockedId 메서드")
-    inner class FindByBlockerIdAndBlockedId {
-
-        @Test
-        @DisplayName("차단자와 피차단자 ID로 조회하면 멤버 차단을 반환한다")
-        fun findByBlockerIdAndBlockedId() {
-            val blocker = createAndSaveMember(memberId = "fbb_blker1", email = "fbb_blker1@test.com", socialId = "fbb_s1")
-            val blocked = createAndSaveMember(memberId = "fbb_blked1", email = "fbb_blked1@test.com", socialId = "fbb_s2")
-
-            memberBlockRepository.save(createMemberBlock(blockerId = blocker.id, blockedId = blocked.id))
-
-            val foundMemberBlock = memberBlockRepository.findByBlockerIdAndBlockedId(blocker.id, blocked.id)
-
-            assertThat(foundMemberBlock).isNotNull
-            assertThat(foundMemberBlock!!.blockerId).isEqualTo(blocker.id)
-            assertThat(foundMemberBlock.blockedId).isEqualTo(blocked.id)
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 조합으로 조회하면 null을 반환한다")
-        fun findByNonExistingBlockerIdAndBlockedId() {
-            val foundMemberBlock = memberBlockRepository.findByBlockerIdAndBlockedId(-1L, -2L)
-
-            assertThat(foundMemberBlock).isNull()
         }
     }
 
@@ -246,57 +188,6 @@ class MemberBlockRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("countByBlockerId 메서드")
-    inner class CountByBlockerId {
-
-        @Test
-        @DisplayName("차단자의 차단 수를 반환한다")
-        fun countByBlockerId() {
-            val blocker = createAndSaveMember(memberId = "ct_blker1", email = "ct_blker1@test.com", socialId = "ct_s1")
-            val blocked1 = createAndSaveMember(memberId = "ct_blked1", email = "ct_blked1@test.com", socialId = "ct_s2")
-            val blocked2 = createAndSaveMember(memberId = "ct_blked2", email = "ct_blked2@test.com", socialId = "ct_s3")
-            val blocked3 = createAndSaveMember(memberId = "ct_blked3", email = "ct_blked3@test.com", socialId = "ct_s4")
-
-            memberBlockRepository.save(createMemberBlock(blockerId = blocker.id, blockedId = blocked1.id))
-            memberBlockRepository.save(createMemberBlock(blockerId = blocker.id, blockedId = blocked2.id))
-            memberBlockRepository.save(createMemberBlock(blockerId = blocker.id, blockedId = blocked3.id))
-
-            val count = memberBlockRepository.countByBlockerId(blocker.id)
-
-            assertThat(count).isEqualTo(3)
-        }
-
-        @Test
-        @DisplayName("차단한 사람이 없으면 0을 반환한다")
-        fun countByBlockerIdWhenEmpty() {
-            val count = memberBlockRepository.countByBlockerId(-1L)
-
-            assertThat(count).isEqualTo(0)
-        }
-    }
-
-    @Nested
-    @DisplayName("delete 메서드")
-    inner class Delete {
-
-        @Test
-        @DisplayName("멤버 차단을 삭제하면 조회되지 않는다")
-        fun deleteMemberBlock() {
-            val blocker = createAndSaveMember(memberId = "dl_blker1", email = "dl_blker1@test.com", socialId = "dl_s1")
-            val blocked = createAndSaveMember(memberId = "dl_blked1", email = "dl_blked1@test.com", socialId = "dl_s2")
-
-            val savedMemberBlock = memberBlockRepository.save(createMemberBlock(blockerId = blocker.id, blockedId = blocked.id))
-
-            memberBlockRepository.delete(savedMemberBlock)
-
-            val foundMemberBlock = memberBlockRepository.findById(savedMemberBlock.id!!)
-            assertThat(foundMemberBlock).isNull()
-            flushAndClear()
-            assertThat(memberBlockRepository.findById(savedMemberBlock.id!!)).isNull()
-        }
-    }
-
-    @Nested
     @DisplayName("deleteByBlockerIdAndBlockedId 메서드")
     inner class DeleteByBlockerIdAndBlockedId {
 
@@ -310,8 +201,7 @@ class MemberBlockRepositoryAdapterTest : BaseRepositoryTest() {
 
             memberBlockRepository.deleteByBlockerIdAndBlockedId(blocker.id, blocked.id)
 
-            val foundMemberBlock = memberBlockRepository.findByBlockerIdAndBlockedId(blocker.id, blocked.id)
-            assertThat(foundMemberBlock).isNull()
+            assertThat(memberBlockRepository.existsByBlockerIdAndBlockedId(blocker.id, blocked.id)).isFalse()
         }
 
         @Test
@@ -325,10 +215,10 @@ class MemberBlockRepositoryAdapterTest : BaseRepositoryTest() {
 
             memberBlockRepository.deleteByBlockerIdAndBlockedId(blocker.id, blocked.id)
 
-            assertThat(memberBlockRepository.findByBlockerIdAndBlockedId(blocker.id, blocked.id)).isNull()
-            assertThat(memberBlockRepository.countByBlockerId(blocker.id)).isEqualTo(1)
-            assertThat(memberBlockRepository.countByBlockerId(other.id)).isEqualTo(1)
-            assertThat(memberBlockRepository.countByBlockerId(blocked.id)).isEqualTo(1)
+            assertThat(memberBlockRepository.existsByBlockerIdAndBlockedId(blocker.id, blocked.id)).isFalse()
+            assertThat(memberBlockRepository.findBlockedIdsByBlockerId(blocker.id)).containsExactly(other.id)
+            assertThat(memberBlockRepository.findBlockedIdsByBlockerId(other.id)).containsExactly(blocked.id)
+            assertThat(memberBlockRepository.findBlockedIdsByBlockerId(blocked.id)).containsExactly(blocker.id)
         }
 
         @Test

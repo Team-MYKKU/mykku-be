@@ -4,7 +4,6 @@ import com.example.mykku.block.adapter.output.persistence.entity.MemberBlockJpaE
 import com.example.mykku.block.adapter.output.persistence.repository.MemberBlockJpaRepository
 import com.example.mykku.block.application.port.output.MemberBlockRepository
 import com.example.mykku.block.domain.entity.MemberBlock
-import com.example.mykku.block.domain.vo.MemberBlockId
 import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -27,16 +26,6 @@ class MemberBlockRepositoryAdapter(
         return memberBlockJpaRepository.save(entity).toDomain()
     }
 
-    override fun findById(id: MemberBlockId): MemberBlock? {
-        return memberBlockJpaRepository.findById(id.value)
-            .map { it.toDomain() }
-            .orElse(null)
-    }
-
-    override fun findByBlockerIdAndBlockedId(blockerId: Long, blockedId: Long): MemberBlock? {
-        return memberBlockJpaRepository.findByBlockerIdAndBlockedId(blockerId, blockedId)?.toDomain()
-    }
-
     override fun existsByBlockerIdAndBlockedId(blockerId: Long, blockedId: Long): Boolean {
         return memberBlockJpaRepository.existsByBlockerIdAndBlockedId(blockerId, blockedId)
     }
@@ -52,16 +41,6 @@ class MemberBlockRepositoryAdapter(
 
     override fun findBlockerIdsByBlockedId(blockedId: Long): List<Long> {
         return memberBlockJpaRepository.findBlockerIdsByBlockedId(blockedId)
-    }
-
-    override fun countByBlockerId(blockerId: Long): Long {
-        return memberBlockJpaRepository.countByBlockerId(blockerId)
-    }
-
-    override fun delete(memberBlock: MemberBlock) {
-        memberBlock.id?.let { id ->
-            memberBlockJpaRepository.deleteById(id.value)
-        }
     }
 
     override fun deleteByBlockerIdAndBlockedId(blockerId: Long, blockedId: Long) {

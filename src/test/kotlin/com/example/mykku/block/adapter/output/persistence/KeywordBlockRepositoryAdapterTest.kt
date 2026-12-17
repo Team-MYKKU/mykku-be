@@ -3,7 +3,6 @@ package com.example.mykku.block.adapter.output.persistence
 import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.block.application.port.output.KeywordBlockRepository
 import com.example.mykku.block.domain.entity.KeywordBlock
-import com.example.mykku.block.domain.vo.KeywordBlockId
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -40,59 +39,6 @@ class KeywordBlockRepositoryAdapterTest : BaseRepositoryTest() {
             assertThat(savedKeywordBlock.id!!.value).isGreaterThan(0)
             assertThat(savedKeywordBlock.memberId).isEqualTo(keywordBlock.memberId)
             assertThat(savedKeywordBlock.keyword).isEqualTo(keywordBlock.keyword)
-        }
-    }
-
-    @Nested
-    @DisplayName("findById 메서드")
-    inner class FindById {
-
-        @Test
-        @DisplayName("존재하는 ID로 조회하면 키워드 차단을 반환한다")
-        fun findByExistingId() {
-            val member = createAndSaveMember(email = "fbi_m1@test.com", socialId = "fbi_s1")
-            val savedKeywordBlock = keywordBlockRepository.save(createKeywordBlock(memberId = member.id))
-
-            val foundKeywordBlock = keywordBlockRepository.findById(savedKeywordBlock.id!!)
-
-            assertThat(foundKeywordBlock).isNotNull
-            assertThat(foundKeywordBlock!!.id).isEqualTo(savedKeywordBlock.id)
-            assertThat(foundKeywordBlock.memberId).isEqualTo(savedKeywordBlock.memberId)
-            assertThat(foundKeywordBlock.keyword).isEqualTo(savedKeywordBlock.keyword)
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 ID로 조회하면 null을 반환한다")
-        fun findByNonExistingId() {
-            val foundKeywordBlock = keywordBlockRepository.findById(KeywordBlockId(999999L))
-
-            assertThat(foundKeywordBlock).isNull()
-        }
-    }
-
-    @Nested
-    @DisplayName("findByMemberIdAndKeyword 메서드")
-    inner class FindByMemberIdAndKeyword {
-
-        @Test
-        @DisplayName("멤버 ID와 키워드로 조회하면 키워드 차단을 반환한다")
-        fun findByMemberIdAndKeyword() {
-            val member = createAndSaveMember(email = "fmk_m1@test.com", socialId = "fmk_s1")
-            keywordBlockRepository.save(createKeywordBlock(memberId = member.id, keyword = "스포일러"))
-
-            val foundKeywordBlock = keywordBlockRepository.findByMemberIdAndKeyword(member.id, "스포일러")
-
-            assertThat(foundKeywordBlock).isNotNull
-            assertThat(foundKeywordBlock!!.memberId).isEqualTo(member.id)
-            assertThat(foundKeywordBlock.keyword).isEqualTo("스포일러")
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 조합으로 조회하면 null을 반환한다")
-        fun findByNonExistingMemberIdAndKeyword() {
-            val foundKeywordBlock = keywordBlockRepository.findByMemberIdAndKeyword(999999L, "keyword")
-
-            assertThat(foundKeywordBlock).isNull()
         }
     }
 
@@ -224,25 +170,6 @@ class KeywordBlockRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("delete 메서드")
-    inner class Delete {
-
-        @Test
-        @DisplayName("키워드 차단을 삭제하면 조회되지 않는다")
-        fun deleteKeywordBlock() {
-            val member = createAndSaveMember(email = "dl_m1@test.com", socialId = "dl_s1")
-            val savedKeywordBlock = keywordBlockRepository.save(createKeywordBlock(memberId = member.id))
-
-            keywordBlockRepository.delete(savedKeywordBlock)
-
-            val foundKeywordBlock = keywordBlockRepository.findById(savedKeywordBlock.id!!)
-            assertThat(foundKeywordBlock).isNull()
-            flushAndClear()
-            assertThat(keywordBlockRepository.findById(savedKeywordBlock.id!!)).isNull()
-        }
-    }
-
-    @Nested
     @DisplayName("deleteByMemberIdAndKeyword 메서드")
     inner class DeleteByMemberIdAndKeyword {
 
@@ -254,8 +181,7 @@ class KeywordBlockRepositoryAdapterTest : BaseRepositoryTest() {
 
             keywordBlockRepository.deleteByMemberIdAndKeyword(member.id, "스포일러")
 
-            val foundKeywordBlock = keywordBlockRepository.findByMemberIdAndKeyword(member.id, "스포일러")
-            assertThat(foundKeywordBlock).isNull()
+            assertThat(keywordBlockRepository.existsByMemberIdAndKeyword(member.id, "스포일러")).isFalse()
         }
 
         @Test
@@ -268,10 +194,10 @@ class KeywordBlockRepositoryAdapterTest : BaseRepositoryTest() {
 
             keywordBlockRepository.deleteByMemberIdAndKeyword(member.id, "스포일러")
 
-            assertThat(keywordBlockRepository.findByMemberIdAndKeyword(member.id, "스포일러")).isNull()
+            assertThat(keywordBlockRepository.existsByMemberIdAndKeyword(member.id, "스포일러")).isFalse()
             assertThat(keywordBlockRepository.countByMemberId(member.id)).isEqualTo(1)
             assertThat(keywordBlockRepository.countByMemberId(other.id)).isEqualTo(1)
-            assertThat(keywordBlockRepository.findByMemberIdAndKeyword(other.id, "스포일러")).isNotNull
+            assertThat(keywordBlockRepository.existsByMemberIdAndKeyword(other.id, "스포일러")).isTrue()
         }
 
         @Test
