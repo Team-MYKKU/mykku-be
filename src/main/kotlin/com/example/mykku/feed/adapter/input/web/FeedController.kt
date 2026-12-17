@@ -3,7 +3,6 @@ package com.example.mykku.feed.adapter.input.web
 import com.example.mykku.common.web.toUploadFiles
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.common.dto.ApiResponse
-import com.example.mykku.feed.adapter.input.web.dto.CreateFeedRequest
 import com.example.mykku.feed.adapter.input.web.dto.CreateFeedRequestDto
 import com.example.mykku.feed.adapter.input.web.dto.CreateFeedResponse
 import com.example.mykku.feed.adapter.input.web.dto.FeedDetailResponse
@@ -17,7 +16,6 @@ import com.example.mykku.feed.application.port.input.CreateFeedUseCase
 import com.example.mykku.feed.application.port.input.DeleteFeedUseCase
 import com.example.mykku.feed.application.port.input.GetFeedDetailUseCase
 import com.example.mykku.feed.application.port.input.UpdateFeedUseCase
-import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.member.domain.entity.Member
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
@@ -45,18 +43,7 @@ class FeedController(
         @RequestPart("images", required = false) images: List<MultipartFile>?,
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<CreateFeedResponse>> {
-        val request = buildCreateFeedRequest(requestDto, images)
-        validateImageCount(request.images.size)
-
-        val command = CreateFeedCommand(
-            title = request.title,
-            content = request.content,
-            boardId = request.boardId,
-            images = request.images.toUploadFiles(),
-            tags = request.tags
-        )
-
-        val result = createFeedUseCase.execute(command, member)
+        val result = createFeedUseCase.execute(createFeedCommand(requestDto, images), member)
 
         return ResponseEntity.ok(
             ApiResponse(
@@ -66,25 +53,13 @@ class FeedController(
         )
     }
 
-    private fun buildCreateFeedRequest(
-        requestDto: CreateFeedRequestDto,
-        images: List<MultipartFile>?
-    ): CreateFeedRequest {
-        val imageList = images ?: emptyList()
-        return CreateFeedRequest(
-            title = requestDto.title,
-            content = requestDto.content,
-            boardId = requestDto.boardId,
-            images = imageList,
-            tags = requestDto.tags
-        )
-    }
-
-    private fun validateImageCount(imageCount: Int) {
-        if (imageCount > CreateFeedRequest.MAX_IMAGE_COUNT) {
-            throw FeedException.feedImageLimitExceeded()
-        }
-    }
+    private fun createFeedCommand(requestDto: CreateFeedRequestDto, images: List<MultipartFile>?) = CreateFeedCommand(
+        title = requestDto.title,
+        content = requestDto.content,
+        boardId = requestDto.boardId,
+        images = images.orEmpty().toUploadFiles(),
+        tags = requestDto.tags
+    )
 
     @GetMapping("/{feedId}")
     fun getFeedDetail(

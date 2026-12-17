@@ -29,7 +29,6 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
@@ -76,8 +75,15 @@ class UpdateFeedUseCaseImplTest {
     @Mock
     private lateinit var imageCleanupPort: ImageCleanupPort
 
-    @InjectMocks
-    private lateinit var useCase: UpdateFeedUseCaseImpl
+    private val useCase: UpdateFeedUseCaseImpl by lazy {
+        val assembler = FeedDetailAssembler(
+            boardRepository, representativeRoleReader, feedContestTagPort, likeFeedPort, feedCommentRepository,
+            feedBlockFilterPort
+        )
+        UpdateFeedUseCaseImpl(
+            feedRepository, feedImageRepository, feedTagRepository, imageUploadService, imageCleanupPort, assembler
+        )
+    }
 
     @BeforeEach
     fun setUp() {

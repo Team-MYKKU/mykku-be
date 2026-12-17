@@ -1,9 +1,7 @@
 package com.example.mykku.feed.adapter.input.web.dto
 
-import com.example.mykku.feed.application.dto.AuthorResult
 import com.example.mykku.feed.application.dto.FeedResult
 import com.example.mykku.feed.application.dto.PagedFeedsResult
-import com.example.mykku.role.adapter.input.web.RoleResponse
 import java.time.LocalDateTime
 
 data class PagedFeedsResponse(
@@ -45,24 +43,17 @@ data class FeedResponse(
     companion object {
         fun from(feedResult: FeedResult): FeedResponse = FeedResponse(
             id = feedResult.id,
-            author = feedResult.author?.let(::authorOf),
+            author = feedResult.author?.let { AuthorResponse.from(it) },
             board = feedResult.board,
             createdAt = feedResult.createdAt,
             title = feedResult.title,
             content = feedResult.content,
-            images = feedResult.images.map { FeedImageResponse(it.id, it.url, it.width, it.height) },
-            tags = feedResult.tags.map { TagResponse(it.title, it.isContest) },
+            images = feedResult.images.map { FeedImageResponse.from(it) },
+            tags = feedResult.tags.map { TagResponse.from(it) },
             likeCount = feedResult.likeCount,
             isLiked = feedResult.isLiked,
             commentCount = feedResult.commentCount,
             comment = CommentPreviewResponse(feedResult.comment.profileImage, feedResult.comment.content)
-        )
-
-        private fun authorOf(author: AuthorResult): AuthorResponse = AuthorResponse(
-            memberId = author.memberId,
-            nickname = author.nickname,
-            profileImage = author.profileImage,
-            role = author.role?.let { RoleResponse.from(it) }
         )
     }
 }
