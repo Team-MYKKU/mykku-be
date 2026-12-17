@@ -11,7 +11,7 @@ data class PushMessage(
             PushMessage(
                 receiverId = command.receiverId,
                 title = command.type.description,
-                body = command.content,
+                body = command.pushBody ?: command.content,
                 data = mapOf(
                     "type" to command.type.name,
                     "relatedResourceId" to (command.relatedResourceId?.toString() ?: ""),

@@ -62,6 +62,8 @@ services:
       - VIRTUAL_PORT=8080
       - LETSENCRYPT_HOST=api.dev.mykku.kr
       - LETSENCRYPT_EMAIL=${LETSENCRYPT_EMAIL:-admin@mykku.kr}
+      - NOTIFICATION_COMMUNITY_ENABLED=${NOTIFICATION_COMMUNITY_ENABLED:-false}
+      - NOTIFICATION_COMMUNITY_RECEIVERALLOWLIST=${NOTIFICATION_COMMUNITY_RECEIVERALLOWLIST:-}
     volumes:
       - /home/ubuntu/app/logs:/app/logs
     healthcheck:

@@ -71,6 +71,7 @@ include::{snippets}/like/board-delete/LIKE_BOARD_NOT_FOUND/http-response.adoc[]
 * 좋아요 등록에 성공할 때마다 칭호 획득 활동(좋아요 누르기)으로 1회 집계됩니다. 피드·피드 댓글·하루 덕담 댓글 좋아요가 합산되며, 누적 1·15·30회에 도달하면 각각 칭호 `여름이었다`, `찍먹 천재`, `사랑하는게 너무 많아` 가 비동기로 부여됩니다.
 * 응답에는 칭호 정보가 포함되지 않습니다. 획득 여부는 <<role-new-roles,새로 획득한 칭호 조회>> API로 확인하세요.
 * 좋아요를 취소해도 집계는 차감되지 않으며, 취소 후 다시 좋아요하면 다시 집계됩니다.
+* *알림*: 서버 설정으로 켜져 있으면 <<notification-rules,알림 생성 규칙>>에 따라 피드 작성자에게 알림(`FEED_LIKE`)이 갑니다. 좋아요 응답에는 영향이 없습니다.
 
 operation::like/feed-create/200[snippets='http-request,request-headers,path-parameters,http-response,response-fields']
 
