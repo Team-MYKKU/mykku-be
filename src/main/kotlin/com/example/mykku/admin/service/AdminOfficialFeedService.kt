@@ -6,8 +6,8 @@ import com.example.mykku.feed.application.dto.CreateFeedResult
 import com.example.mykku.feed.application.dto.FeedDetailResult
 import com.example.mykku.feed.application.port.input.CreateFeedUseCase
 import com.example.mykku.feed.application.port.input.UpdateFeedUseCase
-import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.exception.FeedException
+import com.example.mykku.feed.policy.FeedLimits
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.web.multipart.MultipartFile
@@ -21,7 +21,7 @@ class AdminOfficialFeedService(
 
     fun create(boardId: Long, request: OfficialFeedCreateRequest, images: List<MultipartFile>): CreateFeedResult {
         val member = adminOfficialAccount.requireMember()
-        if (images.size > Feed.IMAGE_MAX_COUNT) throw FeedException.feedImageLimitExceeded()
+        if (images.size > FeedLimits.IMAGE_MAX_COUNT) throw FeedException.feedImageLimitExceeded()
         val result = createFeedUseCase.execute(request.toCommand(boardId, images), member)
         log.info("admin create official feed id={}, boardId={}, memberPk={}", result.id, boardId, member.id.value)
         return result

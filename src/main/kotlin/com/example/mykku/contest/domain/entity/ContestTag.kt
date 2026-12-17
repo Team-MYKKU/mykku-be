@@ -4,6 +4,7 @@ import com.example.mykku.common.time.DomainClock
 import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.domain.vo.ContestTagId
 import com.example.mykku.contest.exception.ContestException
+import com.example.mykku.contest.policy.ContestLimits
 import java.time.LocalDateTime
 
 class ContestTag private constructor(
@@ -14,7 +15,6 @@ class ContestTag private constructor(
     val updatedAt: LocalDateTime
 ) {
     companion object {
-        const val TITLE_MAX_LENGTH = 20
         val VALID_PATTERN = Regex("^[가-힣a-zA-Z0-9]+$")
 
         fun create(
@@ -53,7 +53,7 @@ class ContestTag private constructor(
             if (normalized.isEmpty()) {
                 throw ContestException.contestTagRequired()
             }
-            if (normalized.size > Contest.TAG_MAX_COUNT) {
+            if (normalized.size > ContestLimits.TAG_MAX_COUNT) {
                 throw ContestException.contestTagLimitExceeded()
             }
             normalized.forEach { validateTitle(it) }
@@ -61,7 +61,7 @@ class ContestTag private constructor(
         }
 
         private fun validateTitle(title: String) {
-            if (title.length > TITLE_MAX_LENGTH) {
+            if (title.length > ContestLimits.TAG_TITLE_MAX_LENGTH) {
                 throw ContestException.tagTitleTooLong()
             }
             if (!VALID_PATTERN.matches(title)) {

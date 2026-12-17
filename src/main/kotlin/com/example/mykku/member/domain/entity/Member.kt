@@ -4,6 +4,7 @@ import com.example.mykku.common.time.DomainClock
 import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberException
+import com.example.mykku.member.policy.MemberLimits
 import java.time.LocalDateTime
 
 class Member private constructor(
@@ -50,20 +51,17 @@ class Member private constructor(
     }
 
     companion object {
-        const val NICKNAME_MAX_LENGTH = 10
-
         fun isProfileComplete(memberId: String?, nickname: String?): Boolean = memberId != null && nickname != null
         const val VALID_NICKNAME_REGEX = "^[가-힣a-zA-Z0-9\\s]+$"
         val VALID_NICKNAME_PATTERN = Regex(VALID_NICKNAME_REGEX)
 
-        const val MEMBER_ID_MAX_LENGTH = 16
         val VALID_MEMBER_ID_PATTERN = Regex("^[a-zA-Z0-9]+$")
 
         fun validateMemberId(memberId: String) {
             if (memberId.isBlank()) {
                 throw MemberException.memberIdEmpty()
             }
-            if (memberId.length > MEMBER_ID_MAX_LENGTH) {
+            if (memberId.length > MemberLimits.MEMBER_ID_MAX_LENGTH) {
                 throw MemberException.memberIdTooLong()
             }
             if (!VALID_MEMBER_ID_PATTERN.matches(memberId)) {
@@ -143,7 +141,7 @@ class Member private constructor(
         }
 
         private fun validateNickname(nickname: String) {
-            if (nickname.length > NICKNAME_MAX_LENGTH) {
+            if (nickname.length > MemberLimits.NICKNAME_MAX_LENGTH) {
                 throw MemberException.memberNicknameTooLong()
             }
             if (!VALID_NICKNAME_PATTERN.matches(nickname)) {

@@ -7,6 +7,7 @@ import com.example.mykku.report.domain.vo.ReportStatus
 import com.example.mykku.report.domain.vo.ReportTargetType
 import com.example.mykku.report.exception.ReportErrorCode
 import com.example.mykku.report.exception.ReportException
+import com.example.mykku.report.policy.ReportLimits
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -89,7 +90,7 @@ class ReportTest {
         @Test
         @DisplayName("상세 내용이 500자를 초과하면 예외가 발생한다")
         fun `신고 생성 - 상세 내용 길이 초과시 예외`() {
-            val longDetail = "a".repeat(Report.DETAIL_MAX_LENGTH + 1)
+            val longDetail = "a".repeat(ReportLimits.DETAIL_MAX_LENGTH + 1)
 
             val exception = assertThrows<ReportException> {
                 createReport(detail = longDetail)
@@ -101,11 +102,11 @@ class ReportTest {
         @Test
         @DisplayName("상세 내용이 정확히 500자일 때는 생성된다")
         fun `신고 생성 - 상세 내용 길이 경계값`() {
-            val exactDetail = "a".repeat(Report.DETAIL_MAX_LENGTH)
+            val exactDetail = "a".repeat(ReportLimits.DETAIL_MAX_LENGTH)
 
             val report = createReport(detail = exactDetail)
 
-            assertThat(report.detail!!.length).isEqualTo(Report.DETAIL_MAX_LENGTH)
+            assertThat(report.detail!!.length).isEqualTo(ReportLimits.DETAIL_MAX_LENGTH)
         }
     }
 

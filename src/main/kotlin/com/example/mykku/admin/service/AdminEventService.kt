@@ -17,6 +17,7 @@ import com.example.mykku.event.domain.vo.EventSortType
 import com.example.mykku.event.domain.vo.EventType
 import com.example.mykku.event.domain.vo.GoogleFormUrl
 import com.example.mykku.event.exception.EventException
+import com.example.mykku.event.policy.EventLimits
 import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.dto.EntityImagesUpdateUploadResult
@@ -108,7 +109,7 @@ class AdminEventService(
     }
 
     private fun validateImageCount(imageCount: Int) {
-        if (imageCount > Event.IMAGE_MAX_COUNT) {
+        if (imageCount > EventLimits.IMAGE_MAX_COUNT) {
             throw EventException.eventImageLimitExceeded()
         }
     }

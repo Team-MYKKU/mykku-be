@@ -4,6 +4,7 @@ import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.common.time.DomainClock
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.exception.FeedException
+import com.example.mykku.feed.policy.FeedLimits
 import java.time.LocalDateTime
 
 class Feed private constructor(
@@ -18,10 +19,6 @@ class Feed private constructor(
     val updatedAt: LocalDateTime
 ) {
     companion object {
-        const val CONTENT_MAX_LENGTH = 1000
-        const val IMAGE_MAX_COUNT = 10
-        const val TAG_MAX_COUNT = 7
-
         fun create(
             title: String,
             content: String,
@@ -68,7 +65,7 @@ class Feed private constructor(
         }
 
         private fun validateContent(content: String) {
-            if (content.length > CONTENT_MAX_LENGTH) {
+            if (content.length > FeedLimits.CONTENT_MAX_LENGTH) {
                 throw FeedException.feedContentTooLong()
             }
         }
