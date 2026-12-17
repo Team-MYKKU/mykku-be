@@ -9,7 +9,6 @@ interface FeedImageRepository {
     fun findByFeedIds(feedIds: List<FeedId>): List<FeedImage>
     fun findThumbnailUrlsByFeedIds(feedIds: List<FeedId>): Map<FeedId, String>
     fun findAllByIdInAndFeedId(ids: List<Long>, feedId: FeedId): List<FeedImage>
-    fun deleteAll(feedImages: List<FeedImage>)
     fun deleteAllByIds(ids: List<Long>)
     fun deleteAllByFeedId(feedId: FeedId)
 }

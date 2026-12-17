@@ -323,35 +323,6 @@ class FeedImageRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("deleteAll 메서드")
-    inner class DeleteAll {
-
-        @Test
-        @DisplayName("피드 이미지 목록을 삭제한다")
-        fun `피드 이미지 삭제 - 정상 케이스`() {
-            val feedId = FeedId.of(feed.id!!)
-            val savedImages = feedImageRepository.saveAll(
-                listOf(
-                    FeedImage.create(url = "http://example.com/image1.jpg", width = 800, height = 600, feedId = feedId),
-                    FeedImage.create(url = "http://example.com/image2.jpg", width = 1024, height = 768, feedId = feedId)
-                ),
-                feedId
-            )
-
-            feedImageRepository.deleteAll(savedImages)
-
-            val foundImages = feedImageRepository.findByFeedId(feedId)
-            assertThat(foundImages).isEmpty()
-        }
-
-        @Test
-        @DisplayName("빈 목록을 삭제해도 예외가 발생하지 않는다")
-        fun `피드 이미지 삭제 - 빈 목록`() {
-            feedImageRepository.deleteAll(emptyList())
-        }
-    }
-
-    @Nested
     @DisplayName("deleteAllByIds 메서드")
     inner class DeleteAllByIds {
 
