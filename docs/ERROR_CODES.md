@@ -277,12 +277,12 @@ AD101(공식 계정 글 작성·수정)과 AD202(관리자 인증 없음) 외의
 | 코드 | 이름 | HTTP 상태 | 메시지 |
 |------|------|-----------|--------|
 | MB001 | MEMBER_NOT_FOUND | 404 | 회원을 찾을 수 없습니다 |
-| MB101 | MEMBER_NICKNAME_TOO_LONG | 400 | 닉네임은 10자 이하여야 합니다 |
+| MB101 | MEMBER_NICKNAME_TOO_LONG | 400 | 닉네임은 10자 이하여야 합니다 (공개 API에서는 요청 값 검증 C101이 먼저 걸러 냅니다. 도메인 방어용) |
 | MB102 | MEMBER_NICKNAME_INVALID_FORMAT | 400 | 닉네임은 한글, 영문, 숫자만 사용할 수 있습니다 |
 | MB103 | INVALID_CURRENT_PASSWORD | 400 | 현재 비밀번호가 일치하지 않습니다 |
-| MB104 | MEMBER_ID_TOO_LONG | 400 | 아이디는 16자 이하여야 합니다 |
-| MB105 | MEMBER_ID_INVALID_FORMAT | 400 | 아이디는 영문과 숫자만 사용할 수 있습니다 |
-| MB106 | MEMBER_ID_EMPTY | 400 | 아이디를 입력해주세요 |
+| MB104 | MEMBER_ID_TOO_LONG | 400 | 아이디는 16자 이하여야 합니다 (공개 API에서는 요청 값 검증 C101이 먼저 걸러 냅니다. 도메인 방어용) |
+| MB105 | MEMBER_ID_INVALID_FORMAT | 400 | 아이디는 영문과 숫자만 사용할 수 있습니다 (공개 API에서는 요청 값 검증 C101이 먼저 걸러 냅니다. 도메인 방어용) |
+| MB106 | MEMBER_ID_EMPTY | 400 | 아이디를 입력해주세요 (공개 API에서는 요청 값 검증 C101이 먼저 걸러 냅니다. 도메인 방어용) |
 | MB201 | PROFILE_NOT_COMPLETED | 403 | 아이디와 닉네임을 설정한 후에 이용할 수 있습니다 |
 | MB301 | NICKNAME_ALREADY_EXISTS | 409 | 이미 사용 중인 닉네임입니다 |
 | MB302 | MEMBER_ID_ALREADY_EXISTS | 409 | 이미 사용 중인 아이디입니다 |
