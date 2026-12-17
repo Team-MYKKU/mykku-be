@@ -1,5 +1,6 @@
 package com.example.mykku.config
 
+import com.example.mykku.common.web.toUploadFile
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -105,9 +106,10 @@ class TestImageUploadServiceTest {
         assertThat(singleUrl).matches(".*/profile-images/test-image-\\d+\\.jpg")
     }
 
-    private fun file(name: String) = MockMultipartFile("image", name, "image/png", "fake-image".toByteArray())
+    private fun file(name: String) =
+        MockMultipartFile("image", name, "image/png", "fake-image".toByteArray()).toUploadFile()
 
-    private fun empty() = MockMultipartFile("image", "empty.png", "image/png", ByteArray(0))
+    private fun empty() = MockMultipartFile("image", "empty.png", "image/png", ByteArray(0)).toUploadFile()
 
     companion object {
         private const val OTHER_URL = "https://example.com/other.jpg"

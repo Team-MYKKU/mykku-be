@@ -1,5 +1,6 @@
 package com.example.mykku.feed.adapter.input.web
 
+import com.example.mykku.common.web.toUploadFiles
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.feed.adapter.input.web.dto.CreateFeedRequest
@@ -51,7 +52,7 @@ class FeedController(
             title = request.title,
             content = request.content,
             boardId = request.boardId,
-            images = request.images,
+            images = request.images.toUploadFiles(),
             tags = request.tags
         )
 
@@ -132,7 +133,7 @@ class FeedController(
             content = request.content,
             tags = request.tags,
             deleteImageIds = request.deleteImageIds,
-            newImages = request.newImages
+            newImages = request.newImages.toUploadFiles()
         )
 
         val result = updateFeedUseCase.execute(command, member)

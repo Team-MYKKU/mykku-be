@@ -1,12 +1,12 @@
 package com.example.mykku.feed.application.dto
 
-import org.springframework.web.multipart.MultipartFile
+import com.example.mykku.image.dto.UploadFile
 
 data class CreateFeedCommand(
     val title: String,
     val content: String,
     val boardId: Long,
-    val images: List<MultipartFile>,
+    val images: List<UploadFile>,
     val tags: List<String>,
     val recordContestParticipation: Boolean = true
 )

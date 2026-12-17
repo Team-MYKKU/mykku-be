@@ -1,5 +1,6 @@
 package com.example.mykku.image
 
+import com.example.mykku.common.web.toUploadFile
 import com.example.mykku.config.S3Properties
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
@@ -47,7 +48,7 @@ class S3ImageContentTypePinTest {
     }
 
     private fun file(name: String, contentType: String) =
-        MockMultipartFile("image", name, contentType, ImageFixtures.encoded("png"))
+        MockMultipartFile("image", name, contentType, ImageFixtures.encoded("png")).toUploadFile()
 
     private fun storedContentTypes(): List<String> {
         val captor = argumentCaptor<PutObjectRequest>()

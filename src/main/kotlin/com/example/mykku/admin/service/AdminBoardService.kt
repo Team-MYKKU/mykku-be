@@ -1,5 +1,6 @@
 package com.example.mykku.admin.service
 
+import com.example.mykku.common.web.toUploadFile
 import com.example.mykku.admin.dto.board.BoardCreateRequest
 import com.example.mykku.admin.dto.board.BoardUpdateRequest
 import com.example.mykku.board.application.dto.BoardResult
@@ -34,7 +35,7 @@ class AdminBoardService(
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     fun create(request: BoardCreateRequest): BoardResult {
-        val logoUrl = imageUploadService.uploadImage(request.logo, BOARD_IMAGE_PATH).url
+        val logoUrl = imageUploadService.uploadImage(request.logo.toUploadFile(), BOARD_IMAGE_PATH).url
         val command = CreateBoardCommand(
             title = request.title,
             logo = logoUrl
@@ -45,7 +46,7 @@ class AdminBoardService(
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     fun update(boardId: Long, request: BoardUpdateRequest): BoardResult {
         val logoUrl = request.logo?.takeIf { !it.isEmpty }
-            ?.let { imageUploadService.uploadImage(it, BOARD_IMAGE_PATH).url }
+            ?.let { imageUploadService.uploadImage(it.toUploadFile(), BOARD_IMAGE_PATH).url }
         val command = UpdateBoardCommand(boardId = boardId, title = request.title, logo = logoUrl)
         return uploadedImageRollback.runOrDelete(listOfNotNull(logoUrl)) { updateBoardUseCase.execute(command) }
     }

@@ -7,38 +7,38 @@ import com.example.mykku.image.dto.ImageUploadResult
 import com.example.mykku.image.exception.ImageException
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.stereotype.Service
-import org.springframework.web.multipart.MultipartFile
+import com.example.mykku.image.dto.UploadFile
 
 @Service
 @ConditionalOnProperty(name = ["aws.s3.enabled"], havingValue = "false", matchIfMissing = true)
 class NoOpImageUploadService : ImageUploadService {
 
-    override fun uploadImages(images: List<MultipartFile>, pathPrefix: String): List<ImageUploadResult> {
+    override fun uploadImages(images: List<UploadFile>, pathPrefix: String): List<ImageUploadResult> {
         throw ImageException.imageUploadServiceUnavailable()
     }
 
-    override fun uploadImage(image: MultipartFile, pathPrefix: String): ImageUploadResult {
+    override fun uploadImage(image: UploadFile, pathPrefix: String): ImageUploadResult {
         throw ImageException.imageUploadServiceUnavailable()
     }
 
     override fun uploadFanNoteImages(
-        coverImage: MultipartFile?,
-        pageImages: List<MultipartFile>?
+        coverImage: UploadFile?,
+        pageImages: List<UploadFile>?
     ): FanNoteImagesUploadResult {
         throw ImageException.imageUploadServiceUnavailable()
     }
 
     override fun uploadEntityImages(
-        thumbnailImage: MultipartFile,
-        images: List<MultipartFile>?,
+        thumbnailImage: UploadFile,
+        images: List<UploadFile>?,
         pathPrefix: String
     ): EntityImagesUploadResult {
         throw ImageException.imageUploadServiceUnavailable()
     }
 
     override fun uploadEntityImagesForUpdate(
-        thumbnailImage: MultipartFile?,
-        images: List<MultipartFile>?,
+        thumbnailImage: UploadFile?,
+        images: List<UploadFile>?,
         pathPrefix: String
     ): EntityImagesUpdateUploadResult {
         requireNoFiles(listOfNotNull(thumbnailImage) + images.orEmpty())
@@ -46,8 +46,8 @@ class NoOpImageUploadService : ImageUploadService {
     }
 
     override fun uploadFanNoteImagesForUpdate(
-        coverImage: MultipartFile?,
-        pageImages: List<MultipartFile>?
+        coverImage: UploadFile?,
+        pageImages: List<UploadFile>?
     ): FanNoteImagesUploadResult {
         requireNoFiles(listOfNotNull(coverImage) + pageImages.orEmpty())
         return FanNoteImagesUploadResult(null, emptyList())
@@ -59,7 +59,7 @@ class NoOpImageUploadService : ImageUploadService {
     override fun deleteAll(urls: Collection<String>) {
     }
 
-    private fun requireNoFiles(files: List<MultipartFile>) {
+    private fun requireNoFiles(files: List<UploadFile>) {
         if (files.any { !it.isEmpty }) {
             throw ImageException.imageUploadServiceUnavailable()
         }

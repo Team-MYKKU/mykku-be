@@ -22,6 +22,7 @@ import com.example.mykku.feed.policy.FeedLimits
 import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.dto.ImageUploadResult
+import com.example.mykku.image.dto.UploadFile
 import com.example.mykku.member.domain.entity.Member
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -75,7 +76,7 @@ class CreateFeedUseCaseImpl(
         return savedFeed
     }
 
-    private fun uploadImages(images: List<org.springframework.web.multipart.MultipartFile>): List<ImageUploadResult> {
+    private fun uploadImages(images: List<UploadFile>): List<ImageUploadResult> {
         return if (images.isEmpty()) emptyList()
         else imageUploadService.uploadImages(images, "feed-images")
     }

@@ -1,5 +1,6 @@
 package com.example.mykku.image
 
+import com.example.mykku.common.web.toUploadFile
 import com.example.mykku.config.S3Properties
 import com.example.mykku.image.exception.ImageErrorCode
 import com.example.mykku.image.exception.ImageException
@@ -27,7 +28,7 @@ class S3ImageUploadBoundaryPinTest {
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(BoundaryFixture::class)
     fun `단건 업로드 판정과 결과`(fixture: BoundaryFixture) {
-        val file = MockMultipartFile("image", fixture.fileName, "image/png", fixture.bytes())
+        val file = MockMultipartFile("image", fixture.fileName, "image/png", fixture.bytes()).toUploadFile()
 
         val outcome = runCatching { service.uploadImage(file, "feed-images") }
 
@@ -42,7 +43,7 @@ class S3ImageUploadBoundaryPinTest {
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(BoundaryFixture::class)
     fun `어드민 엔티티 업로드는 디코딩하지 않아 경계 픽스처를 모두 그대로 올린다`(fixture: BoundaryFixture) {
-        val file = MockMultipartFile("image", fixture.fileName, "image/png", fixture.bytes())
+        val file = MockMultipartFile("image", fixture.fileName, "image/png", fixture.bytes()).toUploadFile()
 
         val result = service.uploadEntityImages(file, null, "event-images")
 

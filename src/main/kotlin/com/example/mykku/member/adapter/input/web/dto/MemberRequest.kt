@@ -1,5 +1,6 @@
 package com.example.mykku.member.adapter.input.web.dto
 
+import com.example.mykku.common.web.toUploadFile
 import com.example.mykku.common.domain.PasswordPolicy
 import com.example.mykku.member.application.dto.ChangeMemberIdCommand
 import com.example.mykku.member.application.dto.ChangePasswordCommand
@@ -45,7 +46,7 @@ data class UpdateProfileWithImageRequest(
         return UpdateProfileCommand(
             nickname = nickname,
             profileImage = profileImage,
-            profileImageFile = profileImageFile
+            profileImageFile = profileImageFile?.toUploadFile()
         )
     }
 }

@@ -1,5 +1,7 @@
 package com.example.mykku.admin.service
 
+import com.example.mykku.common.web.toUploadFile
+import com.example.mykku.common.web.toUploadFiles
 import com.example.mykku.admin.dto.fannote.FanNoteCreateRequest
 import com.example.mykku.admin.dto.fannote.FanNoteUpdateRequest
 import com.example.mykku.common.util.blankToNull
@@ -37,7 +39,10 @@ class AdminFanNoteService(
 
     @Transactional
     fun create(request: FanNoteCreateRequest): FanNoteDetailResult {
-        val uploadResult = s3ImageUploadService.uploadFanNoteImages(request.coverImage, request.pageImages)
+        val uploadResult = s3ImageUploadService.uploadFanNoteImages(
+            request.coverImage?.toUploadFile(),
+            request.pageImages?.toUploadFiles()
+        )
         imageCleanupPort.deleteOnRollback(uploadResult.allUrls)
 
         return createFanNoteUseCase.execute(toCreateCommand(request, uploadResult))
@@ -62,7 +67,10 @@ class AdminFanNoteService(
         if (request.hasNewCoverImage && request.removeCoverImage) {
             throw FanNoteException.coverImageConflict()
         }
-        val upload = s3ImageUploadService.uploadFanNoteImagesForUpdate(request.coverImage, request.newPageImages)
+        val upload = s3ImageUploadService.uploadFanNoteImagesForUpdate(
+            request.coverImage?.toUploadFile(),
+            request.newPageImages?.toUploadFiles()
+        )
         val uploadedUrls = listOfNotNull(upload.coverImageUrl) + upload.pageImageUrls
         uploadedImageRollback.runOrDelete(uploadedUrls) {
             updateFanNoteUseCase.execute(toUpdateCommand(id, request, upload))

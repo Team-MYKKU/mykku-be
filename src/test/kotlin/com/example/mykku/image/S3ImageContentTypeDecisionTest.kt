@@ -1,5 +1,6 @@
 package com.example.mykku.image
 
+import com.example.mykku.common.web.toUploadFile
 import ch.qos.logback.classic.Level
 import com.example.mykku.config.S3Properties
 import com.example.mykku.image.exception.ImageErrorCode
@@ -132,7 +133,7 @@ class S3ImageContentTypeDecisionTest {
         assertThrows { service.uploadImage(file(name, bytes, "image/png"), "feed-images") }
 
     private fun file(name: String, bytes: ByteArray, contentType: String) =
-        MockMultipartFile("image", name, contentType, bytes)
+        MockMultipartFile("image", name, contentType, bytes).toUploadFile()
 
     private fun storedContentTypes(): List<String> {
         val captor = argumentCaptor<PutObjectRequest>()

@@ -19,7 +19,9 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argThat
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -60,7 +62,7 @@ class AdminBoardServiceTest {
 
         adminBoardService.create(request)
 
-        verify(imageUploadService).uploadImage(request.logo, "board-images")
+        verify(imageUploadService).uploadImage(argThat { originalFilename == "logo.png" }, eq("board-images"))
     }
 
     @Test
