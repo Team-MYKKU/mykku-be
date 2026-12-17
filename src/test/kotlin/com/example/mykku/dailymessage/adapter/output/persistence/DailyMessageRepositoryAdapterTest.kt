@@ -223,6 +223,33 @@ class DailyMessageRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
+    @DisplayName("findAllByDate 메서드")
+    inner class FindAllByDate {
+
+        @Test
+        @DisplayName("같은 날짜의 덕담을 모두 돌려주고 다른 날짜의 덕담은 돌려주지 않는다")
+        fun `조회 - 같은 날짜만`() {
+            val date = LocalDate.of(2025, 3, 10)
+            val first = dailyMessageRepository.save(createDailyMessage(title = "첫째", date = date))
+            val second = dailyMessageRepository.save(createDailyMessage(title = "둘째", date = date))
+            dailyMessageRepository.save(createDailyMessage(date = date.minusDays(1)))
+            dailyMessageRepository.save(createDailyMessage(date = date.plusDays(1)))
+
+            val result = dailyMessageRepository.findAllByDate(date)
+
+            assertThat(result.map { it.id }).containsExactlyInAnyOrder(first.id, second.id)
+        }
+
+        @Test
+        @DisplayName("그 날짜의 덕담이 없으면 빈 목록을 돌려준다")
+        fun `조회 - 결과 없음`() {
+            dailyMessageRepository.save(createDailyMessage(date = LocalDate.of(2025, 3, 11)))
+
+            assertThat(dailyMessageRepository.findAllByDate(LocalDate.of(2025, 3, 12))).isEmpty()
+        }
+    }
+
+    @Nested
     @DisplayName("findAll 메서드")
     inner class FindAll {
 
