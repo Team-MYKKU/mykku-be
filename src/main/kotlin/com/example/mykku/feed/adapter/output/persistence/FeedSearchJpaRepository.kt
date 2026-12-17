@@ -23,6 +23,22 @@ private const val SEARCH_CONDITION = """
     )
 """
 
+private const val NATIVE_SEARCH_CONDITION = """
+    (LOCATE(:keyword, LOWER(f.title) COLLATE utf8mb4_bin) > 0
+        OR LOCATE(:keyword, LOWER(f.content) COLLATE utf8mb4_bin) > 0)
+    AND NOT EXISTS (
+        SELECT 1 FROM member_block mb
+        WHERE (mb.blocker_id = :viewerId AND mb.blocked_id = f.member_id)
+            OR (mb.blocked_id = :viewerId AND mb.blocker_id = f.member_id)
+    )
+    AND NOT EXISTS (
+        SELECT 1 FROM keyword_block kb
+        WHERE kb.member_id = :viewerId
+            AND (LOCATE(kb.keyword COLLATE utf8mb4_bin, LOWER(f.title) COLLATE utf8mb4_bin) > 0
+                OR LOCATE(kb.keyword COLLATE utf8mb4_bin, LOWER(f.content) COLLATE utf8mb4_bin) > 0)
+    )
+"""
+
 interface FeedSearchJpaRepository : Repository<FeedJpaEntity, Long> {
 
     @Query("""
@@ -36,16 +52,24 @@ interface FeedSearchJpaRepository : Repository<FeedJpaEntity, Long> {
         @Param("viewerId") viewerId: Long?
     ): List<BoardMatchRow>
 
-    @Query("""
-        SELECT f FROM FeedJpaEntity f
-        WHERE f.board.id = :boardId AND $SEARCH_CONDITION
-        ORDER BY f.createdAt DESC, f.id DESC
-    """)
-    fun findTopByBoard(
+    @Query(
+        value = """
+            SELECT feed.* FROM feed
+            JOIN (
+                SELECT f.id, ROW_NUMBER() OVER (PARTITION BY f.board_id ORDER BY f.created_at DESC, f.id DESC) AS rn
+                FROM feed f
+                WHERE f.board_id IN (:boardIds) AND $NATIVE_SEARCH_CONDITION
+            ) ranked ON ranked.id = feed.id
+            WHERE ranked.rn <= :limit
+            ORDER BY feed.board_id, feed.created_at DESC, feed.id DESC
+        """,
+        nativeQuery = true
+    )
+    fun findTopPerBoard(
         @Param("keyword") keyword: String,
         @Param("viewerId") viewerId: Long?,
-        @Param("boardId") boardId: Long,
-        pageable: Pageable
+        @Param("boardIds") boardIds: Collection<Long>,
+        @Param("limit") limit: Int
     ): List<FeedJpaEntity>
 
     @Query(

@@ -57,7 +57,7 @@ class FeedSearchRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("매칭 규칙")
+    @DisplayName("매칭 규칙 (findByBoard와 findTopPerBoard 공통)")
     inner class Matching {
 
         @Test
@@ -137,7 +137,7 @@ class FeedSearchRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("차단 필터")
+    @DisplayName("차단 필터 (findByBoard와 findTopPerBoard 공통)")
     inner class BlockFilter {
 
         @Test
@@ -210,6 +210,7 @@ class FeedSearchRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(feeds.map { it.id?.value }).containsExactly(withdrawn.id)
             assertThat(feeds.single().memberId).isNull()
+            assertThat(previewIds("컴백", viewerId = viewer.id)).containsExactly(withdrawn.id)
         }
 
         @Test
@@ -274,21 +275,21 @@ class FeedSearchRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("findTopByBoard 메서드")
-    inner class FindTopByBoard {
+    @DisplayName("findTopPerBoard 메서드")
+    inner class FindTopPerBoard {
 
         @Test
-        @DisplayName("게시판의 매칭 피드를 최신순으로 limit개만 반환한다")
-        fun `미리보기 - limit과 최신순`() {
-            val oldest = saveFeedAt(board, "컴백 1", LocalDateTime.of(2025, 3, 1, 12, 0))
-            val middle = saveFeedAt(board, "컴백 2", LocalDateTime.of(2025, 3, 2, 12, 0))
-            val newest = saveFeedAt(board, "컴백 3", LocalDateTime.of(2025, 3, 3, 12, 0))
+        @DisplayName("게시판마다 매칭 피드를 최신순으로 limit개씩 게시판 id 순서로 반환한다")
+        fun `미리보기 - 게시판별 limit과 최신순`() {
+            val otherBoard = createAndSaveBoard(title = "다른 게시판")
+            val mine = (1..3).map { saveFeedAt(board, "컴백 $it", LocalDateTime.of(2025, 3, it, 12, 0)) }
+            val others = (1..3).map { saveFeedAt(otherBoard, "컴백 $it", LocalDateTime.of(2025, 4, it, 12, 0)) }
             entityManager.clear()
 
-            val feeds = feedSearchRepository.findTopByBoard(condition("컴백"), board.id!!, 2)
+            val feeds = feedSearchRepository.findTopPerBoard(condition("컴백"), listOf(otherBoard.id!!, board.id!!), 2)
 
-            assertThat(feeds.map { it.id?.value }).containsExactly(newest.id, middle.id)
-            assertThat(oldest.id).isNotIn(feeds.map { it.id?.value })
+            assertThat(feeds.map { it.id?.value })
+                .containsExactly(mine[2].id, mine[1].id, others[2].id, others[1].id)
         }
 
         @Test
@@ -300,18 +301,26 @@ class FeedSearchRepositoryAdapterTest : BaseRepositoryTest() {
             val third = saveFeedAt(board, "컴백 3", sameTime)
             entityManager.clear()
 
-            val feeds = feedSearchRepository.findTopByBoard(condition("컴백"), board.id!!, 3)
+            val feeds = feedSearchRepository.findTopPerBoard(condition("컴백"), listOf(board.id!!), 3)
 
             assertThat(feeds.map { it.id?.value }).containsExactly(third.id, second.id, first.id)
         }
 
         @Test
-        @DisplayName("다른 게시판의 매칭 피드는 반환하지 않는다")
+        @DisplayName("요청하지 않은 게시판의 매칭 피드는 반환하지 않는다")
         fun `미리보기 - 게시판 한정`() {
             val otherBoard = createAndSaveBoard(title = "다른 게시판")
             saveFeed(title = "컴백", content = "본문", feedBoard = otherBoard)
 
-            assertThat(feedSearchRepository.findTopByBoard(condition("컴백"), board.id!!, 3)).isEmpty()
+            assertThat(feedSearchRepository.findTopPerBoard(condition("컴백"), listOf(board.id!!), 3)).isEmpty()
+        }
+
+        @Test
+        @DisplayName("게시판 목록이 비어 있으면 빈 목록을 반환한다")
+        fun `미리보기 - 빈 게시판 목록`() {
+            saveFeed(title = "컴백", content = "본문")
+
+            assertThat(feedSearchRepository.findTopPerBoard(condition("컴백"), emptyList(), 3)).isEmpty()
         }
     }
 
@@ -404,7 +413,14 @@ class FeedSearchRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     private fun searchIds(raw: String, viewerId: Long? = null): List<Long?> {
-        return searchFeeds(raw, viewerId).map { it.id?.value }
+        val ids = searchFeeds(raw, viewerId).map { it.id?.value }
+        assertThat(previewIds(raw, viewerId)).containsExactlyElementsOf(ids)
+        return ids
+    }
+
+    private fun previewIds(raw: String, viewerId: Long?): List<Long?> {
+        return feedSearchRepository.findTopPerBoard(condition(raw, viewerId), listOf(board.id!!), 20)
+            .map { it.id?.value }
     }
 
     private fun summarize(raw: String, viewerId: Long?, vararg boards: BoardJpaEntity): List<BoardMatchSummary> {
