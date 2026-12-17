@@ -4,7 +4,6 @@ import com.example.mykku.admin.dto.board.BoardCreateRequest
 import com.example.mykku.admin.dto.board.BoardUpdateRequest
 import com.example.mykku.board.application.dto.BoardResult
 import com.example.mykku.board.application.dto.CreateBoardCommand
-import com.example.mykku.board.application.dto.BoardFeedDisposition
 import com.example.mykku.board.application.dto.DeleteBoardCommand
 import com.example.mykku.board.application.dto.UpdateBoardCommand
 import com.example.mykku.board.application.port.input.CreateBoardUseCase
@@ -15,8 +14,6 @@ import com.example.mykku.board.application.port.input.UpdateBoardUseCase
 import com.example.mykku.board.domain.vo.BoardFeedAction
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.feed.application.port.input.CountFeedsByBoardsUseCase
-import com.example.mykku.feed.application.port.input.DeleteFeedsByBoardUseCase
-import com.example.mykku.feed.application.port.input.MoveFeedsToBoardUseCase
 import com.example.mykku.image.ImageUploadService
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
@@ -31,8 +28,6 @@ class AdminBoardService(
     private val updateBoardUseCase: UpdateBoardUseCase,
     private val deleteBoardUseCase: DeleteBoardUseCase,
     private val countFeedsByBoardsUseCase: CountFeedsByBoardsUseCase,
-    private val moveFeedsToBoardUseCase: MoveFeedsToBoardUseCase,
-    private val deleteFeedsByBoardUseCase: DeleteFeedsByBoardUseCase,
     private val imageUploadService: ImageUploadService,
     private val uploadedImageRollback: UploadedImageRollback
 ) {
@@ -57,13 +52,7 @@ class AdminBoardService(
 
     @Transactional
     fun delete(boardId: Long, feedAction: BoardFeedAction?, targetBoardId: Long?) {
-        val feedCount = countFeedsByBoardsUseCase.execute(listOf(boardId))[boardId] ?: 0
-        when (val disposition = deleteBoardUseCase.validate(DeleteBoardCommand(boardId, feedCount, feedAction, targetBoardId))) {
-            BoardFeedDisposition.None -> Unit
-            BoardFeedDisposition.Delete -> deleteFeedsByBoardUseCase.execute(boardId)
-            is BoardFeedDisposition.Move -> moveFeedsToBoardUseCase.execute(boardId, disposition.targetBoardId)
-        }
-        deleteBoardUseCase.execute(boardId)
+        deleteBoardUseCase.execute(DeleteBoardCommand(boardId, feedAction, targetBoardId))
     }
 
     fun findAll(): List<BoardResult> {

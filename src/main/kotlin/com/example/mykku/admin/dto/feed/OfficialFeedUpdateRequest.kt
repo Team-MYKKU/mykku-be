@@ -1,7 +1,7 @@
 package com.example.mykku.admin.dto.feed
 
 import com.example.mykku.feed.application.dto.UpdateFeedCommand
-import com.example.mykku.feed.domain.entity.Feed
+import com.example.mykku.feed.policy.FeedLimits
 import com.fasterxml.jackson.annotation.JsonIgnore
 import jakarta.validation.constraints.AssertTrue
 import jakarta.validation.constraints.Size
@@ -11,10 +11,10 @@ data class OfficialFeedUpdateRequest(
     @field:Size(max = OfficialFeedLimits.TITLE_MAX_LENGTH, message = OfficialFeedLimits.TITLE_SIZE_MESSAGE)
     val title: String? = null,
 
-    @field:Size(max = Feed.CONTENT_MAX_LENGTH, message = OfficialFeedLimits.CONTENT_SIZE_MESSAGE)
+    @field:Size(max = FeedLimits.CONTENT_MAX_LENGTH, message = OfficialFeedLimits.CONTENT_SIZE_MESSAGE)
     val content: String? = null,
 
-    @field:Size(max = Feed.TAG_MAX_COUNT, message = OfficialFeedLimits.TAG_COUNT_MESSAGE)
+    @field:Size(max = FeedLimits.TAG_MAX_COUNT, message = OfficialFeedLimits.TAG_COUNT_MESSAGE)
     val tags: List<String?>? = null,
 
     val deleteImageIds: List<Long?>? = null

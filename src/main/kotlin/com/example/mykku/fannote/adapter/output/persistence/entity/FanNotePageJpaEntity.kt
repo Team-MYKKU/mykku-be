@@ -41,11 +41,6 @@ class FanNotePageJpaEntity(
         )
     }
 
-    fun updateFromDomain(page: FanNotePage) {
-        this.pageNumber = page.pageNumber
-        this.imageUrl = page.imageUrl
-    }
-
     companion object {
         fun fromDomain(page: FanNotePage, fanNoteJpaEntity: FanNoteJpaEntity): FanNotePageJpaEntity {
             return FanNotePageJpaEntity(

@@ -1,9 +1,8 @@
 package com.example.mykku.feed.application.usecase
 
 import com.example.mykku.board.application.port.output.BoardRepository
-import com.example.mykku.contest.application.port.output.ContestParticipationRepository
-import com.example.mykku.contest.application.port.output.ContestWinnerRepository
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
+import com.example.mykku.feed.application.port.output.FeedContestParticipationPort
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.application.port.output.FeedTagRepository
@@ -11,11 +10,11 @@ import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.like.application.port.output.LikeFeedCommentPort
 import com.example.mykku.like.application.port.output.LikeFeedPort
+import java.time.LocalDateTime
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
-import java.time.LocalDateTime
 
 @DisplayName("FeedCascadeDeleter의 고정 글 해제 단위 테스트")
 class FeedCascadeDeleterPinTest {
@@ -30,8 +29,7 @@ class FeedCascadeDeleterPinTest {
         mock<FeedCommentRepository>(),
         mock<LikeFeedPort>(),
         mock<LikeFeedCommentPort>(),
-        mock<ContestParticipationRepository>(),
-        mock<ContestWinnerRepository>(),
+        mock<FeedContestParticipationPort>(),
         mock<ImageCleanupPort>()
     )
 

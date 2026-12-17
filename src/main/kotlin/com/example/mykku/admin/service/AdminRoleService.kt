@@ -1,97 +1,56 @@
 package com.example.mykku.admin.service
 
-import com.example.mykku.achievement.domain.TitleThreshold
-import com.example.mykku.common.domain.requirePersistedId
+import com.example.mykku.admin.dto.role.CreateRoleRequest
+import com.example.mykku.admin.dto.role.UpdateRoleRequest
 import com.example.mykku.common.util.AfterCommit
-import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
-import com.example.mykku.role.adapter.input.web.CreateRoleRequest
-import com.example.mykku.role.adapter.input.web.MemberRoleResponse
-import com.example.mykku.role.adapter.input.web.RoleResponse
-import com.example.mykku.role.adapter.input.web.UpdateRoleRequest
-import com.example.mykku.role.adapter.output.persistence.repository.MemberRoleJpaRepository
-import com.example.mykku.role.adapter.output.persistence.repository.RoleJpaRepository
 import com.example.mykku.role.application.dto.AcquireRoleCommand
+import com.example.mykku.role.application.dto.CreateRoleCommand
+import com.example.mykku.role.application.dto.MemberRoleResult
+import com.example.mykku.role.application.dto.RoleResult
+import com.example.mykku.role.application.dto.UpdateRoleCommand
 import com.example.mykku.role.application.port.input.AcquireRoleUseCase
+import com.example.mykku.role.application.port.input.CreateRoleUseCase
+import com.example.mykku.role.application.port.input.DeleteRoleUseCase
 import com.example.mykku.role.application.port.input.GetRolesUseCase
-import com.example.mykku.role.exception.RoleException
+import com.example.mykku.role.application.port.input.UpdateRoleUseCase
 import org.slf4j.LoggerFactory
-import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
 @Service
 @Transactional(readOnly = true)
 class AdminRoleService(
-    private val roleJpaRepository: RoleJpaRepository,
-    private val memberRoleJpaRepository: MemberRoleJpaRepository,
-    private val memberJpaRepository: MemberJpaRepository,
+    private val createRoleUseCase: CreateRoleUseCase,
+    private val updateRoleUseCase: UpdateRoleUseCase,
+    private val deleteRoleUseCase: DeleteRoleUseCase,
     private val acquireRoleUseCase: AcquireRoleUseCase,
     private val getRolesUseCase: GetRolesUseCase
 ) {
-    fun getAllRoles(): List<RoleResponse> {
-        return getRolesUseCase.getRoles().map { RoleResponse.from(it) }
+    fun getAllRoles(): List<RoleResult> {
+        return getRolesUseCase.getRoles()
     }
 
     @Transactional
-    fun createRole(request: CreateRoleRequest): RoleResponse {
-        val role = com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity(
-            name = request.name,
-            description = request.description
-        )
-        val savedRole = roleJpaRepository.save(role)
-        return RoleResponse(
-            id = requirePersistedId(savedRole.id, "RoleJpaEntity"),
-            name = savedRole.name,
-            description = savedRole.description
-        )
+    fun createRole(request: CreateRoleRequest): RoleResult {
+        return createRoleUseCase.execute(CreateRoleCommand(name = request.name, description = request.description))
     }
 
     @Transactional
-    fun updateRole(roleId: Long, request: UpdateRoleRequest): RoleResponse {
-        val role = roleJpaRepository.findByIdOrNull(roleId)
-            ?: throw RoleException.roleNotFound()
-        if (role.name != request.name) {
-            validateNotAwardConditionKey(role.name)
-        }
-        role.name = request.name
-        role.description = request.description
-        val savedRole = roleJpaRepository.save(role)
-        return RoleResponse(
-            id = requirePersistedId(savedRole.id, "RoleJpaEntity"),
-            name = savedRole.name,
-            description = savedRole.description
-        )
+    fun updateRole(roleId: Long, request: UpdateRoleRequest): RoleResult {
+        val command = UpdateRoleCommand(roleId = roleId, name = request.name, description = request.description)
+        return updateRoleUseCase.execute(command)
     }
 
     @Transactional
     fun deleteRole(roleId: Long) {
-        val role = roleJpaRepository.findByIdOrNull(roleId)
-            ?: throw RoleException.roleNotFound()
-
-        validateNotAwardConditionKey(role.name)
-
-        if (memberJpaRepository.existsByRole(role)) {
-            throw RoleException.roleInUse()
-        }
-
-        if (memberRoleJpaRepository.existsByRole(role)) {
-            throw RoleException.roleInUse()
-        }
-
-        roleJpaRepository.delete(role)
-    }
-
-    private fun validateNotAwardConditionKey(roleName: String) {
-        if (TitleThreshold.entries.any { it.roleName == roleName }) {
-            throw RoleException.roleNameIsAwardConditionKey()
-        }
+        deleteRoleUseCase.execute(roleId)
     }
 
     @Transactional
-    fun assignRoleToMember(roleId: Long, memberPk: Long): MemberRoleResponse {
+    fun assignRoleToMember(roleId: Long, memberPk: Long): MemberRoleResult {
         val result = acquireRoleUseCase.acquireRole(AcquireRoleCommand(memberId = memberPk, roleId = roleId))
         AfterCommit.run { log.info(ASSIGNED, roleId, memberPk, result.acquired) }
-        return MemberRoleResponse.from(result.memberRole)
+        return result.memberRole
     }
 
     companion object {
