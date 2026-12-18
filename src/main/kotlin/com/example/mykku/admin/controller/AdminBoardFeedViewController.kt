@@ -2,8 +2,8 @@ package com.example.mykku.admin.controller
 
 import com.example.mykku.admin.dto.feed.PageWindow
 import com.example.mykku.admin.service.AdminOfficialAccount
+import com.example.mykku.board.application.dto.GetBoardQuery
 import com.example.mykku.board.application.port.input.GetBoardUseCase
-import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.common.util.PageableValidator
 import com.example.mykku.feed.application.dto.GetAdminBoardFeedQuery
 import com.example.mykku.feed.application.dto.ListAdminBoardFeedsQuery
@@ -63,7 +63,7 @@ class AdminBoardFeedViewController(
 
     @GetMapping("/new")
     fun createFormPage(@PathVariable boardId: Long, model: Model): String {
-        model.addAttribute("board", getBoardUseCase.getBoard(BoardId.of(boardId)))
+        model.addAttribute("board", getBoardUseCase.execute(GetBoardQuery(boardId)))
         model.addAttribute("officialAccount", adminOfficialAccount.status())
         model.addAttribute("mode", FORM_MODE_CREATE)
         return FEED_FORM

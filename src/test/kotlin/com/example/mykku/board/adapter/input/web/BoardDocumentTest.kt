@@ -54,7 +54,7 @@ class BoardDocumentTest : BaseDocumentTest() {
                 BoardResult(id = 2L, title = "정보게시판", logo = "https://example.com/logo2.png")
             )
 
-            `when`(listBoardsUseCase.listBoards()).thenReturn(boardResults)
+            `when`(listBoardsUseCase.execute()).thenReturn(boardResults)
 
             val documentFilter = document("board/list", 200)
                 .request(request().applyConfig(apiConfig))

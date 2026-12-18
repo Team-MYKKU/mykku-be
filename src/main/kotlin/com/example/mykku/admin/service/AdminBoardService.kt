@@ -6,6 +6,7 @@ import com.example.mykku.admin.dto.board.BoardUpdateRequest
 import com.example.mykku.board.application.dto.BoardResult
 import com.example.mykku.board.application.dto.CreateBoardCommand
 import com.example.mykku.board.application.dto.DeleteBoardCommand
+import com.example.mykku.board.application.dto.GetBoardQuery
 import com.example.mykku.board.application.dto.UpdateBoardCommand
 import com.example.mykku.board.application.port.input.CreateBoardUseCase
 import com.example.mykku.board.application.port.input.DeleteBoardUseCase
@@ -13,7 +14,6 @@ import com.example.mykku.board.application.port.input.GetBoardUseCase
 import com.example.mykku.board.application.port.input.ListBoardsUseCase
 import com.example.mykku.board.application.port.input.UpdateBoardUseCase
 import com.example.mykku.board.domain.vo.BoardFeedAction
-import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.feed.application.port.input.CountFeedsByBoardsUseCase
 import com.example.mykku.image.ImageUploadService
 import org.springframework.stereotype.Service
@@ -40,7 +40,7 @@ class AdminBoardService(
             title = request.title,
             logo = logoUrl
         )
-        return uploadedImageRollback.runOrDelete(listOf(logoUrl)) { createBoardUseCase.create(command) }
+        return uploadedImageRollback.runOrDelete(listOf(logoUrl)) { createBoardUseCase.execute(command) }
     }
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -57,11 +57,11 @@ class AdminBoardService(
     }
 
     fun findAll(): List<BoardResult> {
-        return listBoardsUseCase.listBoards()
+        return listBoardsUseCase.execute()
     }
 
     fun findById(boardId: Long): BoardResult {
-        return getBoardUseCase.getBoard(BoardId.of(boardId))
+        return getBoardUseCase.execute(GetBoardQuery(boardId))
     }
 
     fun countFeeds(boardIds: List<Long>): Map<Long, Int> {
