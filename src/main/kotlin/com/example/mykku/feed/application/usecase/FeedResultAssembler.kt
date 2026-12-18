@@ -20,6 +20,7 @@ import com.example.mykku.like.application.port.output.LikeFeedPort
 import com.example.mykku.member.application.usecase.MemberRoleReader
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.role.application.dto.RoleResult
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 
 @Component
@@ -86,7 +87,7 @@ class FeedResultAssembler(
         return FeedResult(
             id = feedId,
             author = buildAuthorResult(feed, context),
-            board = context.boardTitlesById[feed.boardId] ?: "",
+            board = context.boardTitlesById[feed.boardId] ?: missingBoardTitle(feedId, feed.boardId),
             createdAt = feed.createdAt,
             title = feed.title,
             content = feed.content,
@@ -135,6 +136,11 @@ class FeedResultAssembler(
         return likeFeedPort.findLikedIds(viewerId, feedIds)
     }
 
+    private fun missingBoardTitle(feedId: Long, boardId: Long): String {
+        log.warn(MISSING_BOARD, feedId, boardId)
+        return ""
+    }
+
     private data class FeedAssemblyContext(
         val imagesByFeedId: Map<Long, List<FeedImage>>,
         val tagsByFeedId: Map<Long, List<FeedTag>>,
@@ -148,4 +154,9 @@ class FeedResultAssembler(
         val commentCountByFeedId: Map<Long, Int>,
         val likedFeedIds: Set<Long>
     )
+
+    companion object {
+        private val log = LoggerFactory.getLogger(FeedResultAssembler::class.java)
+        private const val MISSING_BOARD = "피드 목록에서 게시판을 찾지 못해 board를 빈 문자열로 냅니다: feedId={}, boardId={}"
+    }
 }

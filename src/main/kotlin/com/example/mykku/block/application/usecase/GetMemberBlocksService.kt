@@ -9,6 +9,7 @@ import com.example.mykku.block.domain.entity.MemberBlock
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.MemberPk
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -24,7 +25,7 @@ class GetMemberBlocksService(
         val blockedMembers = loadMembers(page.content.map { it.blockedId })
 
         return MemberBlockListResult(
-            blocks = page.content.map { toResult(it, blockedMembers[it.blockedId]) },
+            blocks = page.content.map { toResult(it, blockedMembers[it.blockedId] ?: missingBlockedMember(it)) },
             totalCount = page.totalElements,
             hasNext = page.hasNext()
         )
@@ -43,4 +44,15 @@ class GetMemberBlocksService(
             blockedMember?.nickname ?: "",
             blockedMember?.profileImage ?: ""
         )
+
+    private fun missingBlockedMember(memberBlock: MemberBlock): Member? {
+        log.warn(MISSING_MEMBER, memberBlock.requireId().value, memberBlock.blockedId)
+        return null
+    }
+
+    companion object {
+        private val log = LoggerFactory.getLogger(GetMemberBlocksService::class.java)
+        private const val MISSING_MEMBER = "차단 목록에서 차단한 회원을 찾지 못해 blockedMemberId를 null, " +
+            "닉네임·프로필 이미지를 빈 문자열로 냅니다: blockId={}, blockedId={}"
+    }
 }

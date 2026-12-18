@@ -18,6 +18,7 @@ import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.MemberPk
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -66,7 +67,7 @@ class GetContestWinnerDetailUseCaseImpl(
     private fun toWinnerDetail(winner: ContestWinner, context: WinnerContext): WinnerDetailResult? {
         val participation = context.participationsMap[winner.participationId.value]
             ?: return null
-        val feed = context.feedsMap[participation.feedId]
+        val feed = context.feedsMap[participation.feedId] ?: missingFeed(winner, participation)
         val feedImageUrl = feed?.id?.let { context.thumbnailUrls[it] }
         val member = participation.memberId?.let { context.membersMap[it] }
 
@@ -84,6 +85,11 @@ class GetContestWinnerDetailUseCaseImpl(
         )
     }
 
+    private fun missingFeed(winner: ContestWinner, participation: ContestParticipation): Feed? {
+        log.warn(MISSING_FEED, winner.id.value, participation.feedId)
+        return null
+    }
+
     private data class WinnerContext(
         val participationsMap: Map<Long, ContestParticipation>,
         val feedsMap: Map<Long, Feed>,
@@ -91,4 +97,10 @@ class GetContestWinnerDetailUseCaseImpl(
         val membersMap: Map<Long, Member>,
         val contestThumbnailUrl: String
     )
+
+    companion object {
+        private val log = LoggerFactory.getLogger(GetContestWinnerDetailUseCaseImpl::class.java)
+        private const val MISSING_FEED =
+            "수상작 상세에서 피드를 찾지 못해 feedTitle을 빈 문자열로 냅니다: winnerId={}, feedId={}"
+    }
 }
