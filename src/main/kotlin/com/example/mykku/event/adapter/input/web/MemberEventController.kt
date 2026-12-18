@@ -1,9 +1,8 @@
-package com.example.mykku.member.adapter.input.web
+package com.example.mykku.event.adapter.input.web
 
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.common.dto.ApiResponse
-import com.example.mykku.contest.adapter.input.web.PagedContestsResponse
-import com.example.mykku.contest.application.port.input.GetMyParticipatedContestsUseCase
+import com.example.mykku.event.application.port.input.GetMyParticipatedEventsUseCase
 import com.example.mykku.member.domain.entity.Member
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
@@ -12,26 +11,26 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
-@RequestMapping("/api/v1/members/me/contests")
-class MemberContestController(
-    private val getMyParticipatedContestsUseCase: GetMyParticipatedContestsUseCase
+@RequestMapping("/api/v1/members/me/events")
+class MemberEventController(
+    private val getMyParticipatedEventsUseCase: GetMyParticipatedEventsUseCase
 ) {
 
     @GetMapping
-    fun getMyParticipatedContests(
+    fun getMyParticipatedEvents(
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
         @CurrentMember member: Member
-    ): ResponseEntity<ApiResponse<PagedContestsResponse>> {
-        val result = getMyParticipatedContestsUseCase.execute(
+    ): ResponseEntity<ApiResponse<PagedMyParticipatedEventsResponse>> {
+        val result = getMyParticipatedEventsUseCase.execute(
             memberId = member.id.value,
             page = page,
             size = size
         )
         return ResponseEntity.ok(
             ApiResponse(
-                message = "참여한 콘테스트 목록을 성공적으로 조회했습니다.",
-                data = PagedContestsResponse.from(result)
+                message = "참여한 이벤트 목록을 성공적으로 조회했습니다.",
+                data = PagedMyParticipatedEventsResponse.from(result)
             )
         )
     }

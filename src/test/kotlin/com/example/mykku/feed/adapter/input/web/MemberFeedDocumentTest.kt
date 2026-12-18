@@ -1,4 +1,4 @@
-package com.example.mykku.member.adapter.input.web
+package com.example.mykku.feed.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
 import com.example.mykku.docs.ApiRequestConfig
