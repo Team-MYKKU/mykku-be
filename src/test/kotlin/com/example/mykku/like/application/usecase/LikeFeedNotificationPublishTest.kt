@@ -45,7 +45,7 @@ class LikeFeedNotificationPublishTest {
     private lateinit var notificationEventPublisher: NotificationEventPublisher
 
     @InjectMocks
-    private lateinit var likeFeedService: LikeFeedService
+    private lateinit var likeFeedService: LikeFeedUseCaseImpl
 
     @Test
     fun `좋아요를 저장하면 피드 id·피드 작성자·좋아요한 회원 PK·닉네임으로 알림 이벤트를 낸다`() {

@@ -21,7 +21,7 @@ class LikeFeedPersistenceAdapter(
     override fun save(likeFeed: LikeFeedEntity): LikeFeedEntity {
         val member = memberJpaRepository.findByIdOrNull(likeFeed.memberId)
             ?: throw MemberException.memberNotFound()
-        // 피드 존재는 LikeFeedService가 같은 트랜잭션에서 먼저 읽어 확인한다
+        // 피드 존재는 LikeFeedUseCaseImpl이 같은 트랜잭션에서 먼저 읽어 확인한다
         val feed = feedJpaRepository.getReferenceById(likeFeed.feedId)
 
         val jpaEntity = LikeFeedJpaEntity.fromDomain(likeFeed, member, feed)

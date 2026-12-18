@@ -21,7 +21,7 @@ class LikeFeedCommentPersistenceAdapter(
     override fun save(likeFeedComment: LikeFeedCommentEntity): LikeFeedCommentEntity {
         val member = memberJpaRepository.findByIdOrNull(likeFeedComment.memberId)
             ?: throw MemberException.memberNotFound()
-        // 댓글 존재는 LikeFeedCommentService가 같은 트랜잭션에서 먼저 읽어 확인한다
+        // 댓글 존재는 LikeFeedCommentUseCaseImpl이 같은 트랜잭션에서 먼저 읽어 확인한다
         val feedComment = feedCommentJpaRepository.getReferenceById(likeFeedComment.feedCommentId)
 
         val jpaEntity = LikeFeedCommentJpaEntity.fromDomain(likeFeedComment, member, feedComment)

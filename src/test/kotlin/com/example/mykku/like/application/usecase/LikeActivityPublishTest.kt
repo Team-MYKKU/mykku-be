@@ -65,7 +65,7 @@ class LikeActivityPublishTest {
     @Test
     @DisplayName("피드 좋아요는 LIKE_PRESS 이벤트를 발행한다")
     fun likeFeedPublishes() {
-        val service = LikeFeedService(likeFeedPort, feedRepository, activityEventPublisher, notificationEventPublisher)
+        val service = LikeFeedUseCaseImpl(likeFeedPort, feedRepository, activityEventPublisher, notificationEventPublisher)
         whenever(likeFeedPort.existsByMemberIdAndFeedId(1L, 2L)).thenReturn(false)
         whenever(feedRepository.findById(FeedId.of(2L))).thenReturn(mock())
         whenever(likeFeedPort.save(any())).thenReturn(savedLikeFeed())
@@ -79,7 +79,7 @@ class LikeActivityPublishTest {
     @Test
     @DisplayName("피드 좋아요 취소는 이벤트를 발행하지 않는다")
     fun unlikeFeedDoesNotPublish() {
-        val service = LikeFeedService(likeFeedPort, feedRepository, activityEventPublisher, notificationEventPublisher)
+        val service = LikeFeedUseCaseImpl(likeFeedPort, feedRepository, activityEventPublisher, notificationEventPublisher)
         whenever(likeFeedPort.existsByMemberIdAndFeedId(1L, 2L)).thenReturn(true)
 
         service.unlikeFeed(UnlikeFeedCommand(memberId = 1L, feedId = 2L))
@@ -90,7 +90,7 @@ class LikeActivityPublishTest {
     @Test
     @DisplayName("피드 댓글 좋아요는 LIKE_PRESS 이벤트를 발행한다")
     fun likeFeedCommentPublishes() {
-        val service = LikeFeedCommentService(likeFeedCommentPort, feedCommentRepository, activityEventPublisher)
+        val service = LikeFeedCommentUseCaseImpl(likeFeedCommentPort, feedCommentRepository, activityEventPublisher)
         whenever(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(1L, 3L)).thenReturn(false)
         whenever(feedCommentRepository.findById(FeedCommentId.of(3L))).thenReturn(mock())
         whenever(likeFeedCommentPort.save(any())).thenReturn(savedLikeFeedComment())
@@ -104,7 +104,7 @@ class LikeActivityPublishTest {
     @Test
     @DisplayName("하루덕담 댓글 좋아요는 LIKE_PRESS 이벤트를 발행한다")
     fun likeDailyMessageCommentPublishes() {
-        val service = LikeDailyMessageCommentService(
+        val service = LikeDailyMessageCommentUseCaseImpl(
             likeDailyMessageCommentPort,
             dailyMessageCommentRepository,
             activityEventPublisher

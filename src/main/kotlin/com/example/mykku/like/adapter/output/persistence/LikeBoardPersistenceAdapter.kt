@@ -23,7 +23,7 @@ class LikeBoardPersistenceAdapter(
     override fun save(likeBoard: LikeBoardEntity): LikeBoardEntity {
         val member = memberJpaRepository.findByIdOrNull(likeBoard.memberId)
             ?: throw MemberException.memberNotFound()
-        // 게시판 존재는 LikeBoardService가 같은 트랜잭션에서 먼저 읽어 확인한다
+        // 게시판 존재는 LikeBoardUseCaseImpl이 같은 트랜잭션에서 먼저 읽어 확인한다
         val board = boardJpaRepository.getReferenceById(likeBoard.boardId)
 
         val jpaEntity = LikeBoardJpaEntity.fromDomain(likeBoard, member, board)

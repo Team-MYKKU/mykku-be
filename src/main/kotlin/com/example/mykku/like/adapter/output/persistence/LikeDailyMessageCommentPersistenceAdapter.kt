@@ -20,7 +20,7 @@ class LikeDailyMessageCommentPersistenceAdapter(
     override fun save(likeDailyMessageComment: LikeDailyMessageCommentEntity): LikeDailyMessageCommentEntity {
         val member = memberJpaRepository.findByIdOrNull(likeDailyMessageComment.memberId)
             ?: throw MemberException.memberNotFound()
-        // 댓글 존재는 LikeDailyMessageCommentService가 같은 트랜잭션에서 먼저 읽어 확인한다
+        // 댓글 존재는 LikeDailyMessageCommentUseCaseImpl이 같은 트랜잭션에서 먼저 읽어 확인한다
         val dailyMessageComment =
             dailyMessageCommentJpaRepository.getReferenceById(likeDailyMessageComment.dailyMessageCommentId)
 
