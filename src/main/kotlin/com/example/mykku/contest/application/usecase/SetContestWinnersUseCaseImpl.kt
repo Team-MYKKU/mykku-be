@@ -18,6 +18,7 @@ import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.vo.MemberPk
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -129,7 +130,7 @@ class SetContestWinnersUseCaseImpl(
                 winnerId = winner.id.value,
                 winnerRank = winner.winnerRank,
                 feedId = participation.feedId,
-                feedTitle = feedTitles[participation.feedId] ?: "",
+                feedTitle = feedTitles[participation.feedId] ?: missingFeedTitle(participation),
                 authorNickname = participation.memberId?.let { nicknames[it] } ?: ""
             )
         }
@@ -144,5 +145,16 @@ class SetContestWinnersUseCaseImpl(
     private fun resolveNicknames(participations: Collection<ContestParticipation>): Map<Long, String?> {
         return memberRepository.findByIds(participations.mapNotNull { it.memberId }.map { MemberPk.of(it) })
             .associate { it.id.value to it.nickname }
+    }
+
+    private fun missingFeedTitle(participation: ContestParticipation): String {
+        log.warn(MISSING_FEED, participation.id.value, participation.feedId)
+        return ""
+    }
+
+    companion object {
+        private val log = LoggerFactory.getLogger(SetContestWinnersUseCaseImpl::class.java)
+        private const val MISSING_FEED =
+            "어드민 수상자 저장 응답에서 참여 기록의 피드를 찾지 못해 feedTitle을 빈 문자열로 냅니다: participationId={}, feedId={}"
     }
 }

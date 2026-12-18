@@ -7,9 +7,14 @@ import com.example.mykku.contest.application.port.input.GetMyAwardContestsUseCas
 import com.example.mykku.contest.application.port.output.ContestParticipationRepository
 import com.example.mykku.contest.application.port.output.ContestRepository
 import com.example.mykku.contest.application.port.output.ContestWinnerRepository
+import com.example.mykku.contest.domain.entity.Contest
+import com.example.mykku.contest.domain.entity.ContestParticipation
+import com.example.mykku.contest.domain.entity.ContestWinner
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
+import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.vo.FeedId
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -41,9 +46,9 @@ class GetMyAwardContestsUseCaseImpl(
         val thumbnailUrls = feedImageRepository.findThumbnailUrlsByFeedIds(feedIds)
 
         val results = winnerPage.content.map { winner ->
-            val contest = contestsMap[winner.contestId.value]
-            val participation = participationsMap[winner.participationId.value]
-            val feed = participation?.let { feedsMap[it.feedId] }
+            val contest = contestsMap[winner.contestId.value] ?: missingContest(winner)
+            val participation = participationsMap[winner.participationId.value] ?: missingParticipation(winner)
+            val feed = participation?.let { feedsMap[it.feedId] ?: missingFeed(winner, it) }
             val feedImageUrl = feed?.id?.let { thumbnailUrls[it] }
 
             MyAwardContestResult(
@@ -67,5 +72,30 @@ class GetMyAwardContestsUseCaseImpl(
             totalPages = winnerPage.totalPages,
             isLast = winnerPage.isLast
         )
+    }
+
+    private fun missingContest(winner: ContestWinner): Contest? {
+        log.warn(MISSING_CONTEST, winner.id.value, winner.contestId.value)
+        return null
+    }
+
+    private fun missingParticipation(winner: ContestWinner): ContestParticipation? {
+        log.warn(MISSING_PARTICIPATION, winner.id.value, winner.participationId.value)
+        return null
+    }
+
+    private fun missingFeed(winner: ContestWinner, participation: ContestParticipation): Feed? {
+        log.warn(MISSING_FEED, winner.id.value, participation.feedId)
+        return null
+    }
+
+    companion object {
+        private val log = LoggerFactory.getLogger(GetMyAwardContestsUseCaseImpl::class.java)
+        private const val MISSING_CONTEST =
+            "내 수상 목록에서 콘테스트를 찾지 못해 contestTitle·thumbnailUrl을 빈 문자열로 냅니다: winnerId={}, contestId={}"
+        private const val MISSING_PARTICIPATION =
+            "내 수상 목록에서 참여 기록을 찾지 못해 feedId를 0, feedTitle을 빈 문자열로 냅니다: winnerId={}, participationId={}"
+        private const val MISSING_FEED =
+            "내 수상 목록에서 피드를 찾지 못해 feedTitle을 빈 문자열로 냅니다: winnerId={}, feedId={}"
     }
 }

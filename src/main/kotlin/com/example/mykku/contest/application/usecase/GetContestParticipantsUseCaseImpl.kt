@@ -24,6 +24,7 @@ import com.example.mykku.like.application.port.output.LikeFeedPort
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.MemberPk
+import org.slf4j.LoggerFactory
 import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -93,13 +94,13 @@ class GetContestParticipantsUseCaseImpl(
     ): List<CurrentContestWinnerResult> {
         val participationsById = participations.associateBy { it.id.value }
         return winners.map { winner ->
-            val participation = participationsById[winner.participationId.value]
+            val participation = participationsById[winner.participationId.value] ?: missingParticipation(winner)
             CurrentContestWinnerResult(
                 participationId = winner.participationId.value,
                 winnerRank = winner.winnerRank,
                 awardTitle = winner.awardTitle,
                 description = winner.description,
-                feedTitle = participation?.let { details.feedTitles[it.feedId] } ?: "",
+                feedTitle = participation?.let { details.feedTitles[it.feedId] ?: missingFeedTitle(it) } ?: "",
                 authorMemberId = participation?.memberId?.let { details.members[it]?.memberId }
             )
         }
@@ -114,7 +115,7 @@ class GetContestParticipantsUseCaseImpl(
         return ContestParticipantResult(
             participationId = participation.id.value,
             feedId = participation.feedId,
-            feedTitle = details.feedTitles[participation.feedId] ?: "",
+            feedTitle = details.feedTitles[participation.feedId] ?: missingFeedTitle(participation),
             imageUrl = details.imageUrls[participation.feedId],
             authorMemberId = author?.memberId,
             authorNickname = author?.nickname,
@@ -125,8 +126,23 @@ class GetContestParticipantsUseCaseImpl(
         )
     }
 
+    private fun missingParticipation(winner: ContestWinner): ContestParticipation? {
+        log.warn(MISSING_PARTICIPATION, winner.id.value, winner.participationId.value)
+        return null
+    }
+
+    private fun missingFeedTitle(participation: ContestParticipation): String {
+        log.warn(MISSING_FEED, participation.id.value, participation.feedId)
+        return ""
+    }
+
     companion object {
+        private val log = LoggerFactory.getLogger(GetContestParticipantsUseCaseImpl::class.java)
         private val PARTICIPATION_SORT = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
+        private const val MISSING_PARTICIPATION = "어드민 참여자 화면에서 현재 수상자의 참여 기록을 찾지 못해 " +
+            "feedTitle을 빈 문자열, authorMemberId를 null로 냅니다: winnerId={}, participationId={}"
+        private const val MISSING_FEED =
+            "어드민 참여자 화면에서 참여 기록의 피드를 찾지 못해 feedTitle을 빈 문자열로 냅니다: participationId={}, feedId={}"
     }
 }
 

@@ -12,25 +12,16 @@ class ReportMemberIdResolver(
     private val memberRepository: MemberRepository
 ) {
 
-    fun resolve(memberPks: List<Long>): Map<Long, String?> {
-        return resolveSummaries(memberPks).mapValues { it.value.memberId }
+    fun toResults(reports: List<Report>): List<ReportResult> {
+        val members = resolveSummaries(reports.mapNotNull { it.reporterId } + reports.mapNotNull { it.targetMemberId })
+        return reports.map { toResult(it, members) }
     }
 
-    fun resolveSummaries(memberPks: List<Long>): Map<Long, ReportMemberSummary> {
+    private fun resolveSummaries(memberPks: List<Long>): Map<Long, ReportMemberSummary> {
         val distinctPks = memberPks.distinct().map { MemberPk.of(it) }
         if (distinctPks.isEmpty()) return emptyMap()
         return memberRepository.findByIds(distinctPks)
             .associate { it.id.value to ReportMemberSummary(it.memberId, it.nickname) }
-    }
-
-    fun resolveOne(memberPk: Long?): String? {
-        if (memberPk == null) return null
-        return resolve(listOf(memberPk))[memberPk]
-    }
-
-    fun toResults(reports: List<Report>): List<ReportResult> {
-        val members = resolveSummaries(reports.mapNotNull { it.reporterId } + reports.mapNotNull { it.targetMemberId })
-        return reports.map { toResult(it, members) }
     }
 
     private fun toResult(report: Report, members: Map<Long, ReportMemberSummary>): ReportResult {

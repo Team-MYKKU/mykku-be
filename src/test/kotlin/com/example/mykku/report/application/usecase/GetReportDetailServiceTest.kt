@@ -171,11 +171,11 @@ class GetReportDetailServiceTest {
     }
 
     private fun result(id: Long): ReportResult {
-        return ReportResult.from(report(id, targetMemberId = 7L), "reporter", "author")
+        return ReportResult.from(report(id, targetMemberId = 7L), "reporter", "author", "신고자", "작성자")
     }
 
     private fun result(report: Report): ReportResult {
-        return ReportResult.from(report, "reporter", "author")
+        return ReportResult.from(report, "reporter", "author", "신고자", "작성자")
     }
 
     private fun dailyMessageComment(): ReportedDailyMessageCommentResult {
