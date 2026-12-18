@@ -255,7 +255,7 @@ class MobileLoginControllerTest : BaseControllerTest() {
 
         val response =
             loginWithBothTokens(SocialProvider.GOOGLE, accessToken = ACCESS_TOKEN, idToken = "ignored-id-token")
-            .expectLogin(LoginExpectation("both@gmail.com", GOOGLE_PICTURE, isExistingUser = false))
+                .expectLogin(LoginExpectation("both@gmail.com", GOOGLE_PICTURE, isExistingUser = false))
 
         response.assertTokensBelongTo(savedMember(SocialProvider.GOOGLE, "google-both").id, "both@gmail.com")
     }
