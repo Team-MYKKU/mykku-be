@@ -29,6 +29,10 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 class AuthDocumentTest : BaseDocumentTest() {
 
     companion object {
+        private val MOBILE_LOGIN_PROVIDERS = SocialProvider.entries
+            .filter { it != SocialProvider.EMAIL }
+            .joinToString { "${it.name}: ${it.label}" }
+
         private val LOGIN_RESPONSE_RULES = LoginResponseRules(
             tokenFieldOrder = LoginTokenFieldOrder.TOKEN_TYPE_BEFORE_REFRESH_TOKEN,
             profileNullCondition = "프로필 설정 전(isProfileComplete=false)에는 null",
@@ -50,7 +54,7 @@ class AuthDocumentTest : BaseDocumentTest() {
             requestBodyFields = listOf(
                 fieldWithPath("provider").type(JsonFieldType.STRING)
                     .description(
-                        "소셜 제공자 (GOOGLE: 구글, KAKAO: 카카오, APPLE: 애플, NAVER: 네이버). " +
+                        "소셜 제공자 ($MOBILE_LOGIN_PROVIDERS). " +
                             "대소문자를 구분하며 그 외 값은 400(C101). " +
                             "EMAIL은 이메일 가입 전용이라 400(AU102)"
                     ),
