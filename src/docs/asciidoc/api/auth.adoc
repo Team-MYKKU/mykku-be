@@ -1,7 +1,7 @@
 [[auth-mobile-login]]
 === 모바일 소셜 로그인
 
-모바일 앱에서 소셜 제공자(GOOGLE, KAKAO, APPLE, NAVER) SDK로 받은 토큰으로 로그인하고, 서비스용 JWT(액세스 토큰, 리프레시 토큰)를 발급받습니다.
+모바일 앱에서 소셜 제공자(GOOGLE, KAKAO, NAVER, APPLE) SDK로 받은 토큰으로 로그인하고, 서비스용 JWT(액세스 토큰, 리프레시 토큰)를 발급받습니다.
 
 * *인증 헤더 불필요*
 * *provider별 필수 토큰*: GOOGLE, KAKAO, NAVER는 `accessToken` (GOOGLE도 ID 토큰이 아닌 OAuth 액세스 토큰), APPLE은 `idToken` (Sign in with Apple의 identityToken). 필요한 토큰이 없거나 빈 문자열이면 400 `C101` (<<overview-error-response,공통 에러>> 참고). 나머지 토큰 필드는 보내도 사용되지 않습니다.
