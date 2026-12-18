@@ -7,7 +7,3 @@ data class UpdateNotificationSettingCommand(
     val notificationType: NotificationType,
     val isEnabled: Boolean
 )
-
-data class GetNotificationSettingsQuery(
-    val memberId: Long
-)
