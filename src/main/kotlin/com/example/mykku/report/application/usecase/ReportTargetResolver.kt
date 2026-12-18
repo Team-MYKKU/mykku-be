@@ -17,26 +17,26 @@ class ReportTargetResolver(
     private val dailyMessageCommentRepository: DailyMessageCommentRepository
 ) {
 
-    fun resolveTargetMemberId(targetType: ReportTargetType, targetId: Long): Long? {
+    fun resolveAuthorPk(targetType: ReportTargetType, targetId: Long): Long? {
         return when (targetType) {
-            ReportTargetType.FEED -> resolveFeedAuthorId(targetId)
-            ReportTargetType.FEED_COMMENT -> resolveFeedCommentAuthorId(targetId)
-            ReportTargetType.DAILY_MESSAGE_COMMENT -> resolveDailyMessageCommentAuthorId(targetId)
+            ReportTargetType.FEED -> resolveFeedAuthorPk(targetId)
+            ReportTargetType.FEED_COMMENT -> resolveFeedCommentAuthorPk(targetId)
+            ReportTargetType.DAILY_MESSAGE_COMMENT -> resolveDailyMessageCommentAuthorPk(targetId)
         }
     }
 
-    private fun resolveFeedAuthorId(targetId: Long): Long? {
+    private fun resolveFeedAuthorPk(targetId: Long): Long? {
         val feed = feedRepository.findById(FeedId.of(targetId)) ?: throw ReportException.targetNotFound()
         return feed.memberId
     }
 
-    private fun resolveFeedCommentAuthorId(targetId: Long): Long? {
+    private fun resolveFeedCommentAuthorPk(targetId: Long): Long? {
         val comment = feedCommentRepository.findById(FeedCommentId.of(targetId))
             ?: throw ReportException.targetNotFound()
         return comment.memberId
     }
 
-    private fun resolveDailyMessageCommentAuthorId(targetId: Long): Long? {
+    private fun resolveDailyMessageCommentAuthorPk(targetId: Long): Long? {
         val comment = dailyMessageCommentRepository.findById(DailyMessageCommentId.of(targetId))
             ?: throw ReportException.targetNotFound()
         return comment.memberId

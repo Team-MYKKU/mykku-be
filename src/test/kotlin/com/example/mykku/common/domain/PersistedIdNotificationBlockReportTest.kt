@@ -30,7 +30,7 @@ class PersistedIdNotificationBlockReportTest {
             { KeywordBlock.create(memberId = 1L, keyword = "키워드").requireId() },
             {
                 Report.create(
-                    reporterId = 1L, targetType = ReportTargetType.FEED, targetId = 3L, targetMemberId = 2L,
+                    reporterPk = 1L, targetType = ReportTargetType.FEED, targetId = 3L, targetMemberPk = 2L,
                     reason = ReportReason.ABUSE, detail = null
                 ).requireId()
             }

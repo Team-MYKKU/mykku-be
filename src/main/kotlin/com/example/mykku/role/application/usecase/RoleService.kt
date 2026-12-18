@@ -11,6 +11,7 @@ import com.example.mykku.role.application.port.input.GetMyRolesUseCase
 import com.example.mykku.role.application.port.input.GetNewRolesUseCase
 import com.example.mykku.role.application.port.input.GetRolesUseCase
 import com.example.mykku.role.application.port.output.MemberRoleRepository
+import com.example.mykku.role.application.port.output.MemberRoleWithRole
 import com.example.mykku.role.application.port.output.RoleHolderPort
 import com.example.mykku.role.application.port.output.RoleRepository
 import com.example.mykku.role.domain.entity.MemberRole
@@ -43,9 +44,8 @@ class RoleService(
 
     @Transactional
     override fun getNewRoles(memberId: Long, representativeRoleId: Long?): List<MemberRoleResult> {
-        return memberRoleRepository.findUncheckedByMemberIdWithRole(memberId)
-            .filter { memberRoleRepository.markChecked(it.memberRole.id) }
-            .map { toMemberRoleResult(it.memberRole, it.role, representativeRoleId) }
+        val unchecked = memberRoleRepository.findUncheckedByMemberIdWithRole(memberId)
+        return claimUnchecked(unchecked).map { toMemberRoleResult(it.memberRole, it.role, representativeRoleId) }
     }
 
     @Transactional
@@ -56,9 +56,7 @@ class RoleService(
 
         val representativeRoleId = resolveRepresentativeRoleId(command.memberId, currentRoleId, role)
         val acquired = memberRoleRepository.saveIfAbsent(command.memberId, role.id)
-
-        val memberRole = memberRoleRepository.findByMemberIdAndRoleId(command.memberId, role.id)
-            ?: throw RoleException.roleNotFound()
+        val memberRole = reloadUpsertedMemberRole(command.memberId, role.id)
 
         return AcquireRoleResult(acquired, toMemberRoleResult(memberRole, role, representativeRoleId))
     }
@@ -79,6 +77,12 @@ class RoleService(
 
         roleHolderPort.assignRepresentativeRole(command.memberId, role.id.value)
     }
+
+    private fun claimUnchecked(unchecked: List<MemberRoleWithRole>): List<MemberRoleWithRole> =
+        unchecked.filter { memberRoleRepository.markChecked(it.memberRole.id) }
+
+    private fun reloadUpsertedMemberRole(memberId: Long, roleId: RoleId): MemberRole =
+        memberRoleRepository.findByMemberIdAndRoleId(memberId, roleId) ?: throw RoleException.roleNotFound()
 
     private fun resolveRepresentativeRoleId(memberId: Long, currentRoleId: Long?, role: Role): Long? {
         currentRoleId?.let { return it }

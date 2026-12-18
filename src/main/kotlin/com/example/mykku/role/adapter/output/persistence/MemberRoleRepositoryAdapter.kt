@@ -19,6 +19,7 @@ class MemberRoleRepositoryAdapter(
 
     companion object {
         private const val INSERTED_ROW_COUNT = 1
+        private const val CHECKED_ROW_COUNT = 1
     }
 
     override fun saveIfAbsent(memberId: Long, roleId: RoleId): Boolean {
@@ -62,6 +63,6 @@ class MemberRoleRepositoryAdapter(
     }
 
     override fun markChecked(id: MemberRoleId): Boolean {
-        return jpaRepository.markChecked(id.value, LocalDateTime.now(clock)) == 1
+        return jpaRepository.markChecked(id.value, LocalDateTime.now(clock)) == CHECKED_ROW_COUNT
     }
 }

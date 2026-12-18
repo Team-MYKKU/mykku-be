@@ -13,10 +13,10 @@ import org.springframework.transaction.annotation.Transactional
 @Transactional
 class ProcessReportService(
     private val reportRepository: ReportRepository,
-    private val reportMemberIdResolver: ReportMemberIdResolver
+    private val reportResultAssembler: ReportResultAssembler
 ) : ProcessReportUseCase {
 
-    override fun processReport(command: ProcessReportCommand): ReportResult {
+    override fun execute(command: ProcessReportCommand): ReportResult {
         if (command.reportId <= 0) throw ReportException.reportNotFound()
 
         val report = reportRepository.findById(ReportId.of(command.reportId))
@@ -25,6 +25,6 @@ class ProcessReportService(
         report.process(command.status)
         val updated = reportRepository.update(report)
 
-        return reportMemberIdResolver.toResults(listOf(updated)).single()
+        return reportResultAssembler.toResults(listOf(updated)).single()
     }
 }

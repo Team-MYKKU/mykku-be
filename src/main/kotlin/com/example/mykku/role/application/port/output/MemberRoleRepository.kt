@@ -1,6 +1,7 @@
 package com.example.mykku.role.application.port.output
 
 import com.example.mykku.role.domain.entity.MemberRole
+import com.example.mykku.role.domain.entity.Role
 import com.example.mykku.role.domain.vo.MemberRoleId
 import com.example.mykku.role.domain.vo.RoleId
 
@@ -17,5 +18,5 @@ interface MemberRoleRepository {
 
 data class MemberRoleWithRole(
     val memberRole: MemberRole,
-    val role: com.example.mykku.role.domain.entity.Role
+    val role: Role
 )

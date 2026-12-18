@@ -1,5 +1,6 @@
 package com.example.mykku.report.application.usecase
 
+import com.example.mykku.report.application.dto.GetReportDetailQuery
 import com.example.mykku.report.application.dto.ReportResult
 import com.example.mykku.report.application.dto.ReportedCommentResult
 import com.example.mykku.report.application.dto.ReportedDailyMessageCommentResult
@@ -31,16 +32,16 @@ import java.time.LocalDateTime
 class GetReportDetailServiceTest {
 
     private val reportRepository: ReportRepository = mock()
-    private val reportMemberIdResolver: ReportMemberIdResolver = mock()
+    private val reportResultAssembler: ReportResultAssembler = mock()
     private val reportTargetDetailLoader: ReportTargetDetailLoader = mock()
-    private val service = GetReportDetailService(reportRepository, reportMemberIdResolver, reportTargetDetailLoader)
+    private val service = GetReportDetailService(reportRepository, reportResultAssembler, reportTargetDetailLoader)
 
     @Test
     @DisplayName("없는 신고는 RP001")
     fun `없는 신고`() {
         whenever(reportRepository.findById(ReportId.of(1L))).thenReturn(null)
 
-        val exception = assertThrows<ReportException> { service.execute(1L) }
+        val exception = assertThrows<ReportException> { service.execute(GetReportDetailQuery(1L)) }
 
         assertThat(exception.errorCode).isEqualTo(ReportErrorCode.REPORT_NOT_FOUND)
     }
@@ -48,13 +49,13 @@ class GetReportDetailServiceTest {
     @Test
     @DisplayName("대상이 사라졌으면 예외 없이 targetDeleted가 참이다")
     fun `대상 없음`() {
-        val report = report(1L, targetMemberId = 7L)
+        val report = report(1L, targetMemberPk = 7L)
         whenever(reportRepository.findById(ReportId.of(1L))).thenReturn(report)
         whenever(reportRepository.findAllByTarget(ReportTargetType.FEED, 10L)).thenReturn(listOf(report))
-        whenever(reportMemberIdResolver.toResults(listOf(report))).thenReturn(listOf(result(1L)))
+        whenever(reportResultAssembler.toResults(listOf(report))).thenReturn(listOf(result(1L)))
         whenever(reportTargetDetailLoader.loadFeed(10L)).thenReturn(null)
 
-        val detail = service.execute(1L)
+        val detail = service.execute(GetReportDetailQuery(1L))
 
         assertThat(detail.targetDeleted).isTrue()
         verify(reportTargetDetailLoader, never()).loadComment(any())
@@ -64,15 +65,15 @@ class GetReportDetailServiceTest {
     @Test
     @DisplayName("같은 대상의 다른 신고는 자기 자신을 빼고, 피신고자 누적 수를 함께 준다")
     fun `형제 신고와 누적 수`() {
-        val report = report(1L, targetMemberId = 7L)
-        val sibling = report(2L, targetMemberId = 7L)
+        val report = report(1L, targetMemberPk = 7L)
+        val sibling = report(2L, targetMemberPk = 7L)
         whenever(reportRepository.findById(ReportId.of(1L))).thenReturn(report)
         whenever(reportRepository.findAllByTarget(ReportTargetType.FEED, 10L)).thenReturn(listOf(sibling, report))
-        whenever(reportMemberIdResolver.toResults(listOf(report, sibling))).thenReturn(listOf(result(1L), result(2L)))
+        whenever(reportResultAssembler.toResults(listOf(report, sibling))).thenReturn(listOf(result(1L), result(2L)))
         whenever(reportTargetDetailLoader.loadFeed(10L)).thenReturn(feed())
-        whenever(reportRepository.countByTargetMemberId(7L)).thenReturn(5L)
+        whenever(reportRepository.countByTargetMemberPk(7L)).thenReturn(5L)
 
-        val detail = service.execute(1L)
+        val detail = service.execute(GetReportDetailQuery(1L))
 
         assertThat(detail.report.id).isEqualTo(1L)
         assertThat(detail.sameTargetReports.map { it.id }).containsExactly(2L)
@@ -83,28 +84,28 @@ class GetReportDetailServiceTest {
     @Test
     @DisplayName("피신고자가 없으면 누적 수를 조회하지 않고 0이다")
     fun `피신고자 없음`() {
-        val report = report(1L, targetMemberId = null)
+        val report = report(1L, targetMemberPk = null)
         whenever(reportRepository.findById(ReportId.of(1L))).thenReturn(report)
         whenever(reportRepository.findAllByTarget(ReportTargetType.FEED, 10L)).thenReturn(listOf(report))
-        whenever(reportMemberIdResolver.toResults(listOf(report))).thenReturn(listOf(result(1L)))
+        whenever(reportResultAssembler.toResults(listOf(report))).thenReturn(listOf(result(1L)))
 
-        val detail = service.execute(1L)
+        val detail = service.execute(GetReportDetailQuery(1L))
 
         assertThat(detail.targetMemberReportCount).isZero()
-        verify(reportRepository, never()).countByTargetMemberId(any())
+        verify(reportRepository, never()).countByTargetMemberPk(any())
     }
 
     @Test
     @DisplayName("하루덕담 댓글 신고는 하루덕담 댓글만 불러오고 피드·피드 댓글은 조회하지 않는다")
     fun `하루덕담 댓글 대상`() {
-        val report = report(1L, targetMemberId = 7L, targetType = ReportTargetType.DAILY_MESSAGE_COMMENT)
+        val report = report(1L, targetMemberPk = 7L, targetType = ReportTargetType.DAILY_MESSAGE_COMMENT)
         whenever(reportRepository.findById(ReportId.of(1L))).thenReturn(report)
         whenever(reportRepository.findAllByTarget(ReportTargetType.DAILY_MESSAGE_COMMENT, 10L))
             .thenReturn(listOf(report))
-        whenever(reportMemberIdResolver.toResults(listOf(report))).thenReturn(listOf(result(1L)))
+        whenever(reportResultAssembler.toResults(listOf(report))).thenReturn(listOf(result(1L)))
         whenever(reportTargetDetailLoader.loadDailyMessageComment(10L)).thenReturn(dailyMessageComment())
 
-        val detail = service.execute(1L)
+        val detail = service.execute(GetReportDetailQuery(1L))
 
         assertThat(detail.dailyMessageComment?.content).isEqualTo("덕담 댓글")
         assertThat(detail.targetDeleted).isFalse()
@@ -115,10 +116,10 @@ class GetReportDetailServiceTest {
     @Test
     @DisplayName("피드 댓글 신고는 피드 댓글만 불러오고 피드·하루덕담 댓글은 조회하지 않으며 targetDeleted가 거짓이다")
     fun `피드 댓글 대상`() {
-        stubReport(report(1L, targetMemberId = 7L, targetType = ReportTargetType.FEED_COMMENT))
+        stubReport(report(1L, targetMemberPk = 7L, targetType = ReportTargetType.FEED_COMMENT))
         whenever(reportTargetDetailLoader.loadComment(10L)).thenReturn(comment())
 
-        val detail = service.execute(1L)
+        val detail = service.execute(GetReportDetailQuery(1L))
 
         assertThat(detail.comment).isEqualTo(comment())
         assertThat(listOf(detail.feed, detail.dailyMessageComment)).containsOnlyNulls()
@@ -131,9 +132,9 @@ class GetReportDetailServiceTest {
     @EnumSource(ReportTargetType::class)
     @DisplayName("대상 종류마다 그 종류의 대상만 한 번 불러오고, 대상이 사라졌으면 세 대상이 모두 null이고 targetDeleted가 참이다")
     fun `종류별 대상 없음`(targetType: ReportTargetType) {
-        stubReport(report(1L, targetMemberId = 7L, targetType = targetType))
+        stubReport(report(1L, targetMemberPk = 7L, targetType = targetType))
 
-        val detail = service.execute(1L)
+        val detail = service.execute(GetReportDetailQuery(1L))
 
         assertThat(listOf(detail.feed, detail.comment, detail.dailyMessageComment)).containsOnlyNulls()
         assertThat(detail.targetDeleted).isTrue()
@@ -147,20 +148,20 @@ class GetReportDetailServiceTest {
     private fun stubReport(report: Report) {
         whenever(reportRepository.findById(ReportId.of(1L))).thenReturn(report)
         whenever(reportRepository.findAllByTarget(report.targetType, 10L)).thenReturn(listOf(report))
-        whenever(reportMemberIdResolver.toResults(listOf(report))).thenReturn(listOf(result(report)))
+        whenever(reportResultAssembler.toResults(listOf(report))).thenReturn(listOf(result(report)))
     }
 
     private fun report(
         id: Long,
-        targetMemberId: Long?,
+        targetMemberPk: Long?,
         targetType: ReportTargetType = ReportTargetType.FEED
     ): Report {
         return Report.reconstitute(
             id = ReportId.of(id),
-            reporterId = 3L,
+            reporterPk = 3L,
             targetType = targetType,
             targetId = 10L,
-            targetMemberId = targetMemberId,
+            targetMemberPk = targetMemberPk,
             reason = ReportReason.SPAM,
             detail = null,
             status = ReportStatus.PENDING,
@@ -171,7 +172,7 @@ class GetReportDetailServiceTest {
     }
 
     private fun result(id: Long): ReportResult {
-        return ReportResult.from(report(id, targetMemberId = 7L), "reporter", "author", "신고자", "작성자")
+        return ReportResult.from(report(id, targetMemberPk = 7L), "reporter", "author", "신고자", "작성자")
     }
 
     private fun result(report: Report): ReportResult {

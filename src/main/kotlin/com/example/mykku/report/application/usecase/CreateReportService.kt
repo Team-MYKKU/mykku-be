@@ -14,24 +14,24 @@ import org.springframework.transaction.annotation.Transactional
 class CreateReportService(
     private val reportRepository: ReportRepository,
     private val reportTargetResolver: ReportTargetResolver,
-    private val reportMemberIdResolver: ReportMemberIdResolver
+    private val reportResultAssembler: ReportResultAssembler
 ) : CreateReportUseCase {
 
-    override fun createReport(command: CreateReportCommand): ReportResult {
-        val targetMemberPk = reportTargetResolver.resolveTargetMemberId(command.targetType, command.targetId)
+    override fun execute(command: CreateReportCommand): ReportResult {
+        val targetMemberPk = reportTargetResolver.resolveAuthorPk(command.targetType, command.targetId)
         validateReportable(command, targetMemberPk)
 
         val saved = reportRepository.save(newReport(command, targetMemberPk))
 
-        return reportMemberIdResolver.toResults(listOf(saved)).single()
+        return reportResultAssembler.toResults(listOf(saved)).single()
     }
 
     private fun validateReportable(command: CreateReportCommand, targetMemberPk: Long?) {
-        if (targetMemberPk != null && targetMemberPk == command.reporterId) {
+        if (targetMemberPk != null && targetMemberPk == command.reporterPk) {
             throw ReportException.cannotReportOwnContent()
         }
-        val alreadyReported = reportRepository.existsByReporterIdAndTarget(
-            reporterId = command.reporterId,
+        val alreadyReported = reportRepository.existsByReporterPkAndTarget(
+            reporterPk = command.reporterPk,
             targetType = command.targetType,
             targetId = command.targetId
         )
@@ -42,10 +42,10 @@ class CreateReportService(
 
     private fun newReport(command: CreateReportCommand, targetMemberPk: Long?): Report {
         return Report.create(
-            reporterId = command.reporterId,
+            reporterPk = command.reporterPk,
             targetType = command.targetType,
             targetId = command.targetId,
-            targetMemberId = targetMemberPk,
+            targetMemberPk = targetMemberPk,
             reason = command.reason,
             detail = command.detail
         )

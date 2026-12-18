@@ -30,7 +30,7 @@ data class CreateReportRequest(
 ) {
     fun toCommand(member: Member): CreateReportCommand {
         return CreateReportCommand(
-            reporterId = member.id.value,
+            reporterPk = member.id.value,
             targetType = targetType!!,
             targetId = targetId!!,
             reason = reason!!,

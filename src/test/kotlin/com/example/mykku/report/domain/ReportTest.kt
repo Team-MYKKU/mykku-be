@@ -27,10 +27,10 @@ class ReportTest {
             val report = createReport()
 
             assertThat(report.id).isNull()
-            assertThat(report.reporterId).isEqualTo(1L)
+            assertThat(report.reporterPk).isEqualTo(1L)
             assertThat(report.targetType).isEqualTo(ReportTargetType.FEED)
             assertThat(report.targetId).isEqualTo(10L)
-            assertThat(report.targetMemberId).isEqualTo(2L)
+            assertThat(report.targetMemberPk).isEqualTo(2L)
             assertThat(report.reason).isEqualTo(ReportReason.SPAM)
         }
 
@@ -207,18 +207,18 @@ class ReportTest {
     }
 
     private fun createReport(
-        reporterId: Long = 1L,
+        reporterPk: Long = 1L,
         targetType: ReportTargetType = ReportTargetType.FEED,
         targetId: Long = 10L,
-        targetMemberId: Long? = 2L,
+        targetMemberPk: Long? = 2L,
         reason: ReportReason = ReportReason.SPAM,
         detail: String? = "광고 도배입니다"
     ): Report {
         return Report.create(
-            reporterId = reporterId,
+            reporterPk = reporterPk,
             targetType = targetType,
             targetId = targetId,
-            targetMemberId = targetMemberId,
+            targetMemberPk = targetMemberPk,
             reason = reason,
             detail = detail
         )

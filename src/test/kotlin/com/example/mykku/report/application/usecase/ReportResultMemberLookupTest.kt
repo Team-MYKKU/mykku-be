@@ -31,7 +31,7 @@ class ReportResultMemberLookupTest {
     private val reportRepository = mock<ReportRepository>()
     private val reportTargetResolver = mock<ReportTargetResolver>()
     private val memberRepository = mock<MemberRepository>()
-    private val resolver = ReportMemberIdResolver(memberRepository)
+    private val resolver = ReportResultAssembler(memberRepository)
     private val createService = CreateReportService(reportRepository, reportTargetResolver, resolver)
     private val processService = ProcessReportService(reportRepository, resolver)
 
@@ -40,7 +40,7 @@ class ReportResultMemberLookupTest {
     fun `생성 - 피신고자 있음`() {
         stubCreate(targetPk = TARGET_PK)
 
-        val result = createService.createReport(CREATE_COMMAND)
+        val result = createService.execute(CREATE_COMMAND)
 
         assertThat(lookups()).containsExactly(listOf(REPORTER_PK, TARGET_PK))
         assertThat(memberValues(result)).containsExactly("reporterid", "targetid", "신고자", "작성자", false, false)
@@ -52,7 +52,7 @@ class ReportResultMemberLookupTest {
     fun `생성 - 피신고자 탈퇴`() {
         stubCreate(targetPk = null)
 
-        val result = createService.createReport(CREATE_COMMAND)
+        val result = createService.execute(CREATE_COMMAND)
 
         assertThat(lookups()).containsExactly(listOf(REPORTER_PK))
         assertThat(memberValues(result)).containsExactly("reporterid", null, "신고자", null, false, true)
@@ -64,7 +64,7 @@ class ReportResultMemberLookupTest {
     fun `생성 - 신고자 아이디 없음`() {
         stubCreate(targetPk = TARGET_PK, reporterPk = NO_ID_PK)
 
-        val result = createService.createReport(CREATE_COMMAND.copy(reporterId = NO_ID_PK))
+        val result = createService.execute(CREATE_COMMAND.copy(reporterPk = NO_ID_PK))
 
         assertThat(lookups()).containsExactly(listOf(NO_ID_PK, TARGET_PK))
         assertThat(memberValues(result)).containsExactly(null, "targetid", null, "작성자", false, false)
@@ -75,7 +75,7 @@ class ReportResultMemberLookupTest {
     fun `처리 - 둘 다 있음`() {
         stubProcess(reporterPk = REPORTER_PK, targetPk = TARGET_PK)
 
-        val result = processService.processReport(PROCESS_COMMAND)
+        val result = processService.execute(PROCESS_COMMAND)
 
         assertThat(lookups()).containsExactly(listOf(REPORTER_PK, TARGET_PK))
         assertThat(memberValues(result)).containsExactly("reporterid", "targetid", "신고자", "작성자", false, false)
@@ -87,7 +87,7 @@ class ReportResultMemberLookupTest {
     fun `처리 - 피신고자 탈퇴`() {
         stubProcess(reporterPk = REPORTER_PK, targetPk = null)
 
-        val result = processService.processReport(PROCESS_COMMAND)
+        val result = processService.execute(PROCESS_COMMAND)
 
         assertThat(lookups()).containsExactly(listOf(REPORTER_PK))
         assertThat(memberValues(result)).containsExactly("reporterid", null, "신고자", null, false, true)
@@ -98,7 +98,7 @@ class ReportResultMemberLookupTest {
     fun `처리 - 신고자 탈퇴`() {
         stubProcess(reporterPk = null, targetPk = TARGET_PK)
 
-        val result = processService.processReport(PROCESS_COMMAND)
+        val result = processService.execute(PROCESS_COMMAND)
 
         assertThat(lookups()).containsExactly(listOf(TARGET_PK))
         assertThat(memberValues(result)).containsExactly(null, "targetid", null, "작성자", true, false)
@@ -109,7 +109,7 @@ class ReportResultMemberLookupTest {
     fun `처리 - 둘 다 탈퇴`() {
         stubProcess(reporterPk = null, targetPk = null)
 
-        val result = processService.processReport(PROCESS_COMMAND)
+        val result = processService.execute(PROCESS_COMMAND)
 
         assertThat(lookups()).isEmpty()
         assertThat(memberValues(result)).containsExactly(null, null, null, null, true, true)
@@ -117,8 +117,8 @@ class ReportResultMemberLookupTest {
     }
 
     private fun stubCreate(targetPk: Long?, reporterPk: Long = REPORTER_PK) {
-        whenever(reportTargetResolver.resolveTargetMemberId(ReportTargetType.FEED, TARGET_ID)).thenReturn(targetPk)
-        whenever(reportRepository.existsByReporterIdAndTarget(reporterPk, ReportTargetType.FEED, TARGET_ID))
+        whenever(reportTargetResolver.resolveAuthorPk(ReportTargetType.FEED, TARGET_ID)).thenReturn(targetPk)
+        whenever(reportRepository.existsByReporterPkAndTarget(reporterPk, ReportTargetType.FEED, TARGET_ID))
             .thenReturn(false)
         whenever(reportRepository.save(any())).thenReturn(report(reporterPk, targetPk, ReportStatus.PENDING, null))
         stubMembers()
@@ -171,10 +171,10 @@ class ReportResultMemberLookupTest {
     private fun report(reporterPk: Long?, targetPk: Long?, status: ReportStatus, processedAt: LocalDateTime?): Report =
         Report.reconstitute(
             id = ReportId.of(REPORT_ID),
-            reporterId = reporterPk,
+            reporterPk = reporterPk,
             targetType = ReportTargetType.FEED,
             targetId = TARGET_ID,
-            targetMemberId = targetPk,
+            targetMemberPk = targetPk,
             reason = ReportReason.SPAM,
             detail = null,
             status = status,
