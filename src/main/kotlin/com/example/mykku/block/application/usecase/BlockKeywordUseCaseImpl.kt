@@ -23,7 +23,7 @@ class BlockKeywordUseCaseImpl(
         validateBlockable(command, keyword)
 
         val keywordBlock = KeywordBlock.create(
-            memberId = command.memberId,
+            memberPk = command.memberPk,
             keyword = keyword.value
         )
 
@@ -32,11 +32,11 @@ class BlockKeywordUseCaseImpl(
     }
 
     private fun validateBlockable(command: BlockKeywordCommand, keyword: BlockedKeyword) {
-        if (keywordBlockRepository.existsByMemberIdAndKeyword(command.memberId, keyword.value)) {
+        if (keywordBlockRepository.existsByMemberIdAndKeyword(command.memberPk, keyword.value)) {
             throw BlockException.keywordAlreadyBlocked()
         }
 
-        if (keywordBlockRepository.countByMemberId(command.memberId) >= BlockLimits.MAX_KEYWORD_COUNT) {
+        if (keywordBlockRepository.countByMemberId(command.memberPk) >= BlockLimits.MAX_KEYWORD_COUNT) {
             throw BlockException.keywordLimitExceeded()
         }
     }

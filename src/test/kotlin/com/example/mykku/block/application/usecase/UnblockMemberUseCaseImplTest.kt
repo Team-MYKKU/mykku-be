@@ -72,7 +72,7 @@ class UnblockMemberUseCaseImplTest {
     }
 
     private fun unblock(memberId: String) =
-        unblockMemberService.unblockMember(UnblockMemberCommand(blockerId = BLOCKER_PK, blockedMemberId = memberId))
+        unblockMemberService.unblockMember(UnblockMemberCommand(blockerPk = BLOCKER_PK, blockedMemberId = memberId))
 
     private fun target(): Member = Member.reconstitute(
         id = TARGET_PK,

@@ -16,31 +16,31 @@ class KeywordBlockRepositoryAdapter(
 ) : KeywordBlockRepository {
 
     override fun save(keywordBlock: KeywordBlock): KeywordBlock {
-        val memberEntity = memberJpaRepository.findById(keywordBlock.memberId)
-            .orElseThrow { IllegalArgumentException("Member not found: ${keywordBlock.memberId}") }
+        val memberEntity = memberJpaRepository.findById(keywordBlock.memberPk)
+            .orElseThrow { IllegalArgumentException("Member not found: ${keywordBlock.memberPk}") }
 
         val entity = KeywordBlockJpaEntity.fromDomain(keywordBlock, memberEntity)
         return keywordBlockJpaRepository.save(entity).toDomain()
     }
 
-    override fun existsByMemberIdAndKeyword(memberId: Long, keyword: String): Boolean {
-        return keywordBlockJpaRepository.existsByMemberIdAndKeyword(memberId, keyword)
+    override fun existsByMemberIdAndKeyword(memberPk: Long, keyword: String): Boolean {
+        return keywordBlockJpaRepository.existsByMemberIdAndKeyword(memberPk, keyword)
     }
 
-    override fun findAllByMemberId(memberId: Long, pageable: Pageable): Page<KeywordBlock> {
-        return keywordBlockJpaRepository.findAllByMemberId(memberId, pageable)
+    override fun findAllByMemberId(memberPk: Long, pageable: Pageable): Page<KeywordBlock> {
+        return keywordBlockJpaRepository.findAllByMemberId(memberPk, pageable)
             .map { it.toDomain() }
     }
 
-    override fun findKeywordsByMemberId(memberId: Long): List<String> {
-        return keywordBlockJpaRepository.findKeywordsByMemberId(memberId)
+    override fun findKeywordsByMemberId(memberPk: Long): List<String> {
+        return keywordBlockJpaRepository.findKeywordsByMemberId(memberPk)
     }
 
-    override fun countByMemberId(memberId: Long): Long {
-        return keywordBlockJpaRepository.countByMemberId(memberId)
+    override fun countByMemberId(memberPk: Long): Long {
+        return keywordBlockJpaRepository.countByMemberId(memberPk)
     }
 
-    override fun deleteByMemberIdAndKeyword(memberId: Long, keyword: String) {
-        keywordBlockJpaRepository.deleteByMemberIdAndKeyword(memberId, keyword)
+    override fun deleteByMemberIdAndKeyword(memberPk: Long, keyword: String) {
+        keywordBlockJpaRepository.deleteByMemberIdAndKeyword(memberPk, keyword)
     }
 }

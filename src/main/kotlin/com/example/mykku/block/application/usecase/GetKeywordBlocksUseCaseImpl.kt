@@ -15,7 +15,7 @@ class GetKeywordBlocksUseCaseImpl(
 ) : GetKeywordBlocksUseCase {
 
     override fun getKeywordBlocks(query: GetKeywordBlocksQuery): KeywordBlockListResult {
-        val page = keywordBlockRepository.findAllByMemberId(query.memberId, query.pageable)
+        val page = keywordBlockRepository.findAllByMemberId(query.memberPk, query.pageable)
 
         val blocks = page.content.map { KeywordBlockResult.from(it) }
 

@@ -25,20 +25,20 @@ class MemberBlockTest {
             val blockedId = 2L
 
             val memberBlock = MemberBlock.create(
-                blockerId = blockerId,
-                blockedId = blockedId
+                blockerPk = blockerId,
+                blockedPk = blockedId
             )
 
-            assertThat(memberBlock.blockerId).isEqualTo(blockerId)
-            assertThat(memberBlock.blockedId).isEqualTo(blockedId)
+            assertThat(memberBlock.blockerPk).isEqualTo(blockerId)
+            assertThat(memberBlock.blockedPk).isEqualTo(blockedId)
         }
 
         @Test
         @DisplayName("생성시 id는 null이다")
         fun `회원 차단 생성 - id null`() {
             val memberBlock = MemberBlock.create(
-                blockerId = 1L,
-                blockedId = 2L
+                blockerPk = 1L,
+                blockedPk = 2L
             )
 
             assertThat(memberBlock.id).isNull()
@@ -48,7 +48,7 @@ class MemberBlockTest {
         @DisplayName("차단하는 회원과 차단당하는 회원의 PK가 같으면 BlockException(CANNOT_BLOCK_SELF)으로 만들 수 없다")
         fun `회원 차단 생성 - 자기 자신 차단 실패`() {
             val exception = assertThrows<BlockException> {
-                MemberBlock.create(blockerId = 1L, blockedId = 1L)
+                MemberBlock.create(blockerPk = 1L, blockedPk = 1L)
             }
 
             assertThat(exception.errorCode).isEqualTo(BlockErrorCode.CANNOT_BLOCK_SELF)
@@ -70,15 +70,15 @@ class MemberBlockTest {
 
             val memberBlock = MemberBlock.reconstitute(
                 id = id,
-                blockerId = blockerId,
-                blockedId = blockedId,
+                blockerPk = blockerId,
+                blockedPk = blockedId,
                 createdAt = createdAt,
                 updatedAt = updatedAt
             )
 
             assertThat(memberBlock.id).isEqualTo(id)
-            assertThat(memberBlock.blockerId).isEqualTo(blockerId)
-            assertThat(memberBlock.blockedId).isEqualTo(blockedId)
+            assertThat(memberBlock.blockerPk).isEqualTo(blockerId)
+            assertThat(memberBlock.blockedPk).isEqualTo(blockedId)
             assertThat(memberBlock.createdAt).isEqualTo(createdAt)
             assertThat(memberBlock.updatedAt).isEqualTo(updatedAt)
         }
@@ -91,8 +91,8 @@ class MemberBlockTest {
 
             val memberBlock = MemberBlock.reconstitute(
                 id = id,
-                blockerId = 1L,
-                blockedId = 2L,
+                blockerPk = 1L,
+                blockedPk = 2L,
                 createdAt = now,
                 updatedAt = now
             )

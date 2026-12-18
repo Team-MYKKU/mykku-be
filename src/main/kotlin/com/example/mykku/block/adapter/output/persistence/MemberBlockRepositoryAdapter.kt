@@ -16,34 +16,34 @@ class MemberBlockRepositoryAdapter(
 ) : MemberBlockRepository {
 
     override fun save(memberBlock: MemberBlock): MemberBlock {
-        val blockerEntity = memberJpaRepository.findById(memberBlock.blockerId)
-            .orElseThrow { IllegalArgumentException("Blocker not found: ${memberBlock.blockerId}") }
+        val blockerEntity = memberJpaRepository.findById(memberBlock.blockerPk)
+            .orElseThrow { IllegalArgumentException("Blocker not found: ${memberBlock.blockerPk}") }
 
-        val blockedEntity = memberJpaRepository.findById(memberBlock.blockedId)
-            .orElseThrow { IllegalArgumentException("Blocked member not found: ${memberBlock.blockedId}") }
+        val blockedEntity = memberJpaRepository.findById(memberBlock.blockedPk)
+            .orElseThrow { IllegalArgumentException("Blocked member not found: ${memberBlock.blockedPk}") }
 
         val entity = MemberBlockJpaEntity.fromDomain(memberBlock, blockerEntity, blockedEntity)
         return memberBlockJpaRepository.save(entity).toDomain()
     }
 
-    override fun existsByBlockerIdAndBlockedId(blockerId: Long, blockedId: Long): Boolean {
-        return memberBlockJpaRepository.existsByBlockerIdAndBlockedId(blockerId, blockedId)
+    override fun existsByBlockerIdAndBlockedId(blockerPk: Long, blockedPk: Long): Boolean {
+        return memberBlockJpaRepository.existsByBlockerIdAndBlockedId(blockerPk, blockedPk)
     }
 
-    override fun findAllByBlockerId(blockerId: Long, pageable: Pageable): Page<MemberBlock> {
-        return memberBlockJpaRepository.findAllByBlockerId(blockerId, pageable)
+    override fun findAllByBlockerId(blockerPk: Long, pageable: Pageable): Page<MemberBlock> {
+        return memberBlockJpaRepository.findAllByBlockerId(blockerPk, pageable)
             .map { it.toDomain() }
     }
 
-    override fun findBlockedIdsByBlockerId(blockerId: Long): List<Long> {
-        return memberBlockJpaRepository.findBlockedIdsByBlockerId(blockerId)
+    override fun findBlockedIdsByBlockerId(blockerPk: Long): List<Long> {
+        return memberBlockJpaRepository.findBlockedIdsByBlockerId(blockerPk)
     }
 
-    override fun findBlockerIdsByBlockedId(blockedId: Long): List<Long> {
-        return memberBlockJpaRepository.findBlockerIdsByBlockedId(blockedId)
+    override fun findBlockerIdsByBlockedId(blockedPk: Long): List<Long> {
+        return memberBlockJpaRepository.findBlockerIdsByBlockedId(blockedPk)
     }
 
-    override fun deleteByBlockerIdAndBlockedId(blockerId: Long, blockedId: Long) {
-        memberBlockJpaRepository.deleteByBlockerIdAndBlockedId(blockerId, blockedId)
+    override fun deleteByBlockerIdAndBlockedId(blockerPk: Long, blockedPk: Long) {
+        memberBlockJpaRepository.deleteByBlockerIdAndBlockedId(blockerPk, blockedPk)
     }
 }

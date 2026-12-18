@@ -16,17 +16,17 @@ class FeedBlockFilterAdapter(
     override fun excludeBlockedFeeds(feeds: List<Feed>, viewerId: Long?): List<Feed> =
         blockFilterUseCase.filterContent(
             items = feeds,
-            memberId = viewerId,
-            memberIdExtractor = { it.memberId },
+            memberPk = viewerId,
+            memberPkExtractor = { it.memberId },
             contentExtractors = FEED_TEXTS
         )
 
     override fun excludeBlockedFeeds(feeds: List<Feed>, viewerId: Long?, hiddenMemberIds: Set<Long>): List<Feed> =
         blockFilterUseCase.filterContent(
             items = feeds,
-            memberId = viewerId,
-            hiddenMemberIds = hiddenMemberIds,
-            memberIdExtractor = { it.memberId },
+            memberPk = viewerId,
+            hiddenMemberPks = hiddenMemberIds,
+            memberPkExtractor = { it.memberId },
             contentExtractors = FEED_TEXTS
         )
 

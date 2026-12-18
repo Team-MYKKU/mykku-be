@@ -26,8 +26,8 @@ class PersistedIdNotificationBlockReportTest {
             },
             { FcmToken.create(memberId = 1L, token = "token", deviceId = "device").requireId() },
             { NotificationSetting.create(memberId = 1L, notificationType = NotificationType.FEED_LIKE).requireId() },
-            { MemberBlock.create(blockerId = 1L, blockedId = 2L).requireId() },
-            { KeywordBlock.create(memberId = 1L, keyword = "키워드").requireId() },
+            { MemberBlock.create(blockerPk = 1L, blockedPk = 2L).requireId() },
+            { KeywordBlock.create(memberPk = 1L, keyword = "키워드").requireId() },
             {
                 Report.create(
                     reporterPk = 1L, targetType = ReportTargetType.FEED, targetId = 3L, targetMemberPk = 2L,

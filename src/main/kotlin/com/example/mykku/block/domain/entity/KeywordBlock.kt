@@ -8,7 +8,7 @@ import java.time.LocalDateTime
 
 class KeywordBlock private constructor(
     val id: KeywordBlockId?,
-    val memberId: Long,
+    val memberPk: Long,
     val keyword: String,
     val createdAt: LocalDateTime,
     val updatedAt: LocalDateTime
@@ -16,14 +16,14 @@ class KeywordBlock private constructor(
 
     companion object {
         fun create(
-            memberId: Long,
+            memberPk: Long,
             keyword: String
         ): KeywordBlock {
             val blockedKeyword = BlockedKeyword.of(keyword)
             val now = DomainClock.now()
             return KeywordBlock(
                 id = null,
-                memberId = memberId,
+                memberPk = memberPk,
                 keyword = blockedKeyword.value,
                 createdAt = now,
                 updatedAt = now
@@ -32,14 +32,14 @@ class KeywordBlock private constructor(
 
         fun reconstitute(
             id: KeywordBlockId,
-            memberId: Long,
+            memberPk: Long,
             keyword: String,
             createdAt: LocalDateTime,
             updatedAt: LocalDateTime
         ): KeywordBlock {
             return KeywordBlock(
                 id = id,
-                memberId = memberId,
+                memberPk = memberPk,
                 keyword = keyword,
                 createdAt = createdAt,
                 updatedAt = updatedAt

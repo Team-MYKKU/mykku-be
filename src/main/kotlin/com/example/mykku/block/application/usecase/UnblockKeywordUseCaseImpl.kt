@@ -17,10 +17,10 @@ class UnblockKeywordUseCaseImpl(
     override fun unblockKeyword(command: UnblockKeywordCommand) {
         val normalizedKeyword = BlockedKeyword.normalize(command.keyword)
 
-        if (!keywordBlockRepository.existsByMemberIdAndKeyword(command.memberId, normalizedKeyword)) {
+        if (!keywordBlockRepository.existsByMemberIdAndKeyword(command.memberPk, normalizedKeyword)) {
             throw BlockException.keywordBlockNotFound()
         }
 
-        keywordBlockRepository.deleteByMemberIdAndKeyword(command.memberId, normalizedKeyword)
+        keywordBlockRepository.deleteByMemberIdAndKeyword(command.memberPk, normalizedKeyword)
     }
 }

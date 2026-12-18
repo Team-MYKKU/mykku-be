@@ -45,7 +45,7 @@ class BlockController(
         @RequestBody request: BlockMemberRequest
     ): ResponseEntity<ApiResponse<MemberBlockResponse>> {
         val command = BlockMemberCommand(
-            blockerId = member.id.value,
+            blockerPk = member.id.value,
             blockedMemberId = request.memberId
         )
         val result = blockMemberUseCase.blockMember(command)
@@ -60,7 +60,7 @@ class BlockController(
         @PathVariable memberId: String
     ): ResponseEntity<ApiResponse<Unit>> {
         val command = UnblockMemberCommand(
-            blockerId = member.id.value,
+            blockerPk = member.id.value,
             blockedMemberId = memberId
         )
         unblockMemberUseCase.unblockMember(command)
@@ -94,7 +94,7 @@ class BlockController(
         @RequestBody request: BlockKeywordRequest
     ): ResponseEntity<ApiResponse<KeywordBlockResponse>> {
         val command = BlockKeywordCommand(
-            memberId = member.id.value,
+            memberPk = member.id.value,
             keyword = request.keyword
         )
         val result = blockKeywordUseCase.blockKeyword(command)
@@ -109,7 +109,7 @@ class BlockController(
         @PathVariable keyword: String
     ): ResponseEntity<ApiResponse<Unit>> {
         val command = UnblockKeywordCommand(
-            memberId = member.id.value,
+            memberPk = member.id.value,
             keyword = keyword
         )
         unblockKeywordUseCase.unblockKeyword(command)

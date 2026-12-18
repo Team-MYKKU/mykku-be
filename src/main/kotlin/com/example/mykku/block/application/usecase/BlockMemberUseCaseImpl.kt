@@ -36,19 +36,19 @@ class BlockMemberUseCaseImpl(
     }
 
     private fun validateBlockable(command: BlockMemberCommand, blockedMember: Member) {
-        if (command.blockerId == blockedMember.id.value) {
+        if (command.blockerPk == blockedMember.id.value) {
             throw BlockException.cannotBlockSelf()
         }
 
-        if (memberBlockRepository.existsByBlockerIdAndBlockedId(command.blockerId, blockedMember.id.value)) {
+        if (memberBlockRepository.existsByBlockerIdAndBlockedId(command.blockerPk, blockedMember.id.value)) {
             throw BlockException.memberAlreadyBlocked()
         }
     }
 
     private fun saveMemberBlock(command: BlockMemberCommand, blockedMember: Member): MemberBlock {
         val memberBlock = MemberBlock.create(
-            blockerId = command.blockerId,
-            blockedId = blockedMember.id.value
+            blockerPk = command.blockerPk,
+            blockedPk = blockedMember.id.value
         )
 
         return memberBlockRepository.save(memberBlock)

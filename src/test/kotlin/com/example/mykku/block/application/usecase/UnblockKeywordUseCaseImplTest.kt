@@ -49,7 +49,7 @@ class UnblockKeywordUseCaseImplTest {
     }
 
     private fun unblock(keyword: String) =
-        unblockKeywordService.unblockKeyword(UnblockKeywordCommand(memberId = MEMBER_PK, keyword = keyword))
+        unblockKeywordService.unblockKeyword(UnblockKeywordCommand(memberPk = MEMBER_PK, keyword = keyword))
 
     companion object {
         private const val MEMBER_PK = 5L

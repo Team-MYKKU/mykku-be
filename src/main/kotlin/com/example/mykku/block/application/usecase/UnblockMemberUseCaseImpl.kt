@@ -20,10 +20,10 @@ class UnblockMemberUseCaseImpl(
         val blockedMember = memberRepository.findByMemberId(command.blockedMemberId)
             ?: throw MemberException.memberNotFound()
 
-        if (!memberBlockRepository.existsByBlockerIdAndBlockedId(command.blockerId, blockedMember.id.value)) {
+        if (!memberBlockRepository.existsByBlockerIdAndBlockedId(command.blockerPk, blockedMember.id.value)) {
             throw BlockException.memberBlockNotFound()
         }
 
-        memberBlockRepository.deleteByBlockerIdAndBlockedId(command.blockerId, blockedMember.id.value)
+        memberBlockRepository.deleteByBlockerIdAndBlockedId(command.blockerPk, blockedMember.id.value)
     }
 }

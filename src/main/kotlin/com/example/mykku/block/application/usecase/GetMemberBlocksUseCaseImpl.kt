@@ -21,18 +21,18 @@ class GetMemberBlocksUseCaseImpl(
 ) : GetMemberBlocksUseCase {
 
     override fun getMemberBlocks(query: GetMemberBlocksQuery): MemberBlockListResult {
-        val page = memberBlockRepository.findAllByBlockerId(query.memberId, query.pageable)
-        val blockedMembers = loadMembers(page.content.map { it.blockedId })
+        val page = memberBlockRepository.findAllByBlockerId(query.memberPk, query.pageable)
+        val blockedMembers = loadMembers(page.content.map { it.blockedPk })
 
         return MemberBlockListResult(
-            blocks = page.content.map { toResult(it, blockedMembers[it.blockedId] ?: missingBlockedMember(it)) },
+            blocks = page.content.map { toResult(it, blockedMembers[it.blockedPk] ?: missingBlockedMember(it)) },
             totalCount = page.totalElements,
             hasNext = page.hasNext()
         )
     }
 
-    private fun loadMembers(memberIds: List<Long>): Map<Long, Member> {
-        val memberPks = memberIds.distinct().map { MemberPk.of(it) }
+    private fun loadMembers(memberPks: List<Long>): Map<Long, Member> {
+        val memberPks = memberPks.distinct().map { MemberPk.of(it) }
         if (memberPks.isEmpty()) return emptyMap()
         return memberRepository.findByIds(memberPks).associateBy { it.id.value }
     }
@@ -46,7 +46,7 @@ class GetMemberBlocksUseCaseImpl(
         )
 
     private fun missingBlockedMember(memberBlock: MemberBlock): Member? {
-        log.warn(MISSING_MEMBER, memberBlock.requireId().value, memberBlock.blockedId)
+        log.warn(MISSING_MEMBER, memberBlock.requireId().value, memberBlock.blockedPk)
         return null
     }
 
