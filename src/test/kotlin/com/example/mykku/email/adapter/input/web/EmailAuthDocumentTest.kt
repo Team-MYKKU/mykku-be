@@ -5,6 +5,9 @@ import com.example.mykku.auth.application.dto.LoginResult
 import com.example.mykku.auth.application.dto.MemberInfoResult
 import com.example.mykku.common.domain.PasswordPolicy
 import com.example.mykku.docs.ApiRequestConfig
+import com.example.mykku.docs.LoginResponseFields
+import com.example.mykku.docs.LoginResponseRules
+import com.example.mykku.docs.LoginTokenFieldOrder
 import com.example.mykku.docs.RestDocumentationResponse
 import com.example.mykku.email.domain.VerificationPurpose
 import com.example.mykku.email.dto.EmailLoginRequest
@@ -30,6 +33,25 @@ import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 private val SPECIAL_CHARACTERS = PasswordPolicy.SPECIAL_CHARACTERS.toList().joinToString(" ")
+
+private val SIGNUP_RESPONSE_RULES = LoginResponseRules(
+    tokenFieldOrder = LoginTokenFieldOrder.REFRESH_TOKEN_BEFORE_TOKEN_TYPE,
+    profileNullCondition = "회원가입 직후에는 항상 null이며 프로필 설정 후 채워짐",
+    email = "회원 이메일",
+    profileImageRule = "회원가입 직후에는 이미지가 없어 항상 빈 문자열",
+    isExistingUser = "기존 가입자 여부. 회원가입 응답은 항상 false (소셜 로그인과 같은 응답 구조)",
+    isProfileCompleteRule = "회원가입 직후에는 항상 false",
+    data = "로그인 응답 데이터 (가입과 동시에 로그인 처리되어 토큰이 발급됨)"
+)
+
+private val LOGIN_RESPONSE_RULES = LoginResponseRules(
+    tokenFieldOrder = LoginTokenFieldOrder.REFRESH_TOKEN_BEFORE_TOKEN_TYPE,
+    profileNullCondition = "프로필 설정 전(isProfileComplete=false)에는 null",
+    email = "회원 이메일",
+    profileImageRule = null,
+    isExistingUser = "기존 가입자 여부. 이메일 로그인은 항상 true (소셜 로그인과 같은 응답 구조)",
+    isProfileCompleteRule = null
+)
 
 class EmailAuthDocumentTest : BaseDocumentTest() {
 
@@ -297,48 +319,7 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
 
             val documentFilter = document("email-auth/signup", 200)
                 .request(request().applyConfig(apiConfig))
-                .response(
-                    response()
-                        .responseBodyField(
-                            fieldWithPath("message").type(JsonFieldType.STRING).description("응답 메시지"),
-                            fieldWithPath("data").type(JsonFieldType.OBJECT)
-                                .description("로그인 응답 데이터 (가입과 동시에 로그인 처리되어 토큰이 발급됨)"),
-                            fieldWithPath("data.accessToken").type(JsonFieldType.STRING).description("JWT 액세스 토큰"),
-                            fieldWithPath("data.refreshToken").type(JsonFieldType.STRING).description("JWT 리프레시 토큰"),
-                            fieldWithPath("data.tokenType").type(JsonFieldType.STRING)
-                                .description("토큰 타입. 항상 \"Bearer\" (Authorization 헤더에 Bearer 뒤 한 칸 띄고 accessToken)"),
-                            fieldWithPath("data.accessTokenExpiresIn").type(JsonFieldType.NUMBER)
-                                .description(
-                                    "액세스 토큰 유효 기간 (ms). 발급 시점부터의 길이이며 만료 절대 시각(epoch)이 아님. " +
-                                        "예: 86400000 = 24시간"
-                                ),
-                            fieldWithPath("data.refreshTokenExpiresIn").type(JsonFieldType.NUMBER)
-                                .description(
-                                    "리프레시 토큰 유효 기간 (ms). 발급 시점부터의 길이이며 만료 절대 시각(epoch)이 아님. " +
-                                        "예: 1209600000 = 14일"
-                                ),
-                            fieldWithPath("data.member").type(JsonFieldType.OBJECT).description("회원 정보"),
-                            fieldWithPath("data.member.memberId").type(JsonFieldType.STRING)
-                                .description(
-                                    "회원 아이디 (사용자가 정하는 영문/숫자 최대 16자 문자열, DB PK 아님). " +
-                                        "회원가입 직후에는 항상 null이며 프로필 설정 후 채워짐"
-                                )
-                                .optional(),
-                            fieldWithPath("data.member.email").type(JsonFieldType.STRING).description("회원 이메일"),
-                            fieldWithPath("data.member.nickname").type(JsonFieldType.STRING)
-                                .description("회원 닉네임. 회원가입 직후에는 항상 null이며 프로필 설정 후 채워짐")
-                                .optional(),
-                            fieldWithPath("data.member.profileImage").type(JsonFieldType.STRING)
-                                .description("프로필 이미지 URL. 회원가입 직후에는 항상 빈 문자열(\"\"), null은 오지 않음"),
-                            fieldWithPath("data.isExistingUser").type(JsonFieldType.BOOLEAN)
-                                .description("기존 가입자 여부. 회원가입 응답은 항상 false (소셜 로그인과 같은 응답 구조)"),
-                            fieldWithPath("data.isProfileComplete").type(JsonFieldType.BOOLEAN)
-                                .description(
-                                    "프로필 설정 완료 여부 (memberId와 nickname이 모두 설정되면 true). " +
-                                        "회원가입 직후에는 항상 false이므로 프로필 설정이 필요함"
-                                )
-                        )
-                )
+                .response(LoginResponseFields.response(SIGNUP_RESPONSE_RULES))
                 .build()
 
             mockMvc.perform(
@@ -413,47 +394,7 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
 
             val documentFilter = document("email-auth/login", 200)
                 .request(request().applyConfig(apiConfig))
-                .response(
-                    response()
-                        .responseBodyField(
-                            fieldWithPath("message").type(JsonFieldType.STRING).description("응답 메시지"),
-                            fieldWithPath("data").type(JsonFieldType.OBJECT).description("로그인 응답 데이터"),
-                            fieldWithPath("data.accessToken").type(JsonFieldType.STRING).description("JWT 액세스 토큰"),
-                            fieldWithPath("data.refreshToken").type(JsonFieldType.STRING).description("JWT 리프레시 토큰"),
-                            fieldWithPath("data.tokenType").type(JsonFieldType.STRING)
-                                .description("토큰 타입. 항상 \"Bearer\" (Authorization 헤더에 Bearer 뒤 한 칸 띄고 accessToken)"),
-                            fieldWithPath("data.accessTokenExpiresIn").type(JsonFieldType.NUMBER)
-                                .description(
-                                    "액세스 토큰 유효 기간 (ms). 발급 시점부터의 길이이며 만료 절대 시각(epoch)이 아님. " +
-                                        "예: 86400000 = 24시간"
-                                ),
-                            fieldWithPath("data.refreshTokenExpiresIn").type(JsonFieldType.NUMBER)
-                                .description(
-                                    "리프레시 토큰 유효 기간 (ms). 발급 시점부터의 길이이며 만료 절대 시각(epoch)이 아님. " +
-                                        "예: 1209600000 = 14일"
-                                ),
-                            fieldWithPath("data.member").type(JsonFieldType.OBJECT).description("회원 정보"),
-                            fieldWithPath("data.member.memberId").type(JsonFieldType.STRING)
-                                .description(
-                                    "회원 아이디 (사용자가 정하는 영문/숫자 최대 16자 문자열, DB PK 아님). " +
-                                        "프로필 설정 전이면 null"
-                                )
-                                .optional(),
-                            fieldWithPath("data.member.email").type(JsonFieldType.STRING).description("회원 이메일"),
-                            fieldWithPath("data.member.nickname").type(JsonFieldType.STRING)
-                                .description("회원 닉네임. 프로필 설정 전이면 null")
-                                .optional(),
-                            fieldWithPath("data.member.profileImage").type(JsonFieldType.STRING)
-                                .description("프로필 이미지 URL. 설정하지 않았으면 빈 문자열(\"\"), null은 오지 않음"),
-                            fieldWithPath("data.isExistingUser").type(JsonFieldType.BOOLEAN)
-                                .description("기존 가입자 여부. 이메일 로그인은 항상 true (소셜 로그인과 같은 응답 구조)"),
-                            fieldWithPath("data.isProfileComplete").type(JsonFieldType.BOOLEAN)
-                                .description(
-                                    "프로필 설정 완료 여부 (memberId와 nickname이 모두 설정되면 true). " +
-                                        "false면 프로필 설정 화면으로 이동해야 함"
-                                )
-                        )
-                )
+                .response(LoginResponseFields.response(LOGIN_RESPONSE_RULES))
                 .build()
 
             mockMvc.perform(
