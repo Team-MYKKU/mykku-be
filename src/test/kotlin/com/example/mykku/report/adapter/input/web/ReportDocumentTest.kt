@@ -38,6 +38,10 @@ class ReportDocumentTest : BaseDocumentTest() {
     private val reportTargetTypeLabels = ReportTargetType.entries
         .joinToString { "${it.name}: ${it.description}" }
 
+    private val reportTargetTypeRequestValues = ReportTargetTypeDocs.joinEntries(ReportTargetTypeDoc::request)
+
+    private val reportTargetTypeResponseValues = ReportTargetTypeDocs.joinEntries(ReportTargetTypeDoc::response)
+
     @Nested
     @DisplayName("콘텐츠 신고")
     inner class CreateReport {
@@ -46,8 +50,7 @@ class ReportDocumentTest : BaseDocumentTest() {
             requestBodyFields = listOf(
                 fieldWithPath("targetType").type(JsonFieldType.STRING)
                     .description(
-                        "신고 대상 종류 (FEED: 피드 게시글(콘테스트 참여작 포함), FEED_COMMENT: 피드 댓글 또는 답글, " +
-                            "DAILY_MESSAGE_COMMENT: 하루 덕담 댓글 또는 답글). " +
+                        "신고 대상 종류 ($reportTargetTypeRequestValues). " +
                             "대소문자 구분. 하루 덕담 본문, 덕질노트, 회원 등 다른 대상은 신고할 수 없음"
                     ),
                 fieldWithPath("targetId").type(JsonFieldType.NUMBER)
@@ -112,8 +115,7 @@ class ReportDocumentTest : BaseDocumentTest() {
                                 ).optional(),
                             fieldWithPath("data.targetType").type(JsonFieldType.STRING)
                                 .description(
-                                    "신고 대상 종류 코드 (FEED: 피드 게시글, FEED_COMMENT: 피드 댓글/답글, " +
-                                        "DAILY_MESSAGE_COMMENT: 하루 덕담 댓글/답글). " +
+                                    "신고 대상 종류 코드 ($reportTargetTypeResponseValues). " +
                                         "요청의 targetType과 같은 값. 표시 문구는 targetTypeDescription"
                                 ),
                             fieldWithPath("data.targetTypeDescription").type(JsonFieldType.STRING)
