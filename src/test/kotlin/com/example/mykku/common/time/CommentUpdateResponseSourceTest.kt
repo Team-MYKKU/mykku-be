@@ -98,7 +98,7 @@ class CommentUpdateResponseSourceTest {
         DailyMessageComment.reconstitute(
             id = DailyMessageCommentId.of(COMMENT_ID),
             dailyMessageId = DailyMessageId.of(1L),
-            memberId = MEMBER_ID,
+            memberPk = MEMBER_ID,
             content = "원래",
             likeCount = 0,
             parentCommentId = null,

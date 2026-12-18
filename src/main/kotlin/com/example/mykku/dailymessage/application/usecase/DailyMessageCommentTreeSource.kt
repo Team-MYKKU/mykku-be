@@ -23,4 +23,4 @@ class DailyMessageCommentTreeSource(
 }
 
 internal fun DailyMessageComment.toSnapshot(): CommentSnapshot =
-    CommentSnapshot(id.value, content, memberId, createdAt, updatedAt, parentCommentId?.value)
+    CommentSnapshot(id.value, content, memberPk, createdAt, updatedAt, parentCommentId?.value)

@@ -39,6 +39,6 @@ class ReportTargetResolver(
     private fun resolveDailyMessageCommentAuthorPk(targetId: Long): Long? {
         val comment = dailyMessageCommentRepository.findById(DailyMessageCommentId.of(targetId))
             ?: throw ReportException.targetNotFound()
-        return comment.memberId
+        return comment.memberPk
     }
 }

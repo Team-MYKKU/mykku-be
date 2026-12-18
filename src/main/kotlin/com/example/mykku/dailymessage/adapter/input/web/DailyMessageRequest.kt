@@ -13,7 +13,7 @@ data class CreateDailyMessageCommentRequest(
     ): CreateDailyMessageCommentCommand {
         return CreateDailyMessageCommentCommand(
             dailyMessageId = dailyMessageId,
-            memberId = memberId,
+            memberPk = memberId,
             content = content,
             parentCommentId = parentCommentId
         )
@@ -26,7 +26,7 @@ data class UpdateDailyMessageCommentRequest(
     fun toCommand(commentId: Long, memberId: Long): UpdateDailyMessageCommentCommand {
         return UpdateDailyMessageCommentCommand(
             commentId = commentId,
-            memberId = memberId,
+            memberPk = memberId,
             content = content
         )
     }
