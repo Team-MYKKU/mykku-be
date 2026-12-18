@@ -7,11 +7,13 @@ import com.example.mykku.event.application.port.input.GetMyParticipatedEventsUse
 import com.example.mykku.event.application.port.output.EventParticipationRepository
 import com.example.mykku.event.application.port.output.EventWinnerRepository
 import com.example.mykku.event.domain.entity.Event
+import com.example.mykku.event.domain.vo.EventId
 import com.example.mykku.event.domain.vo.EventStatusType
 import com.example.mykku.event.domain.vo.EventWinnerStatus
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.member.exception.MemberException
+import org.springframework.data.domain.Page
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -33,13 +35,24 @@ class GetMyParticipatedEventsUseCaseImpl(
         val eventPage = eventParticipationRepository.findEventsByMemberId(memberId, pageable)
 
         val eventIds = eventPage.content.map { it.id }
-        val wonEventIds = eventWinnerRepository.findByMemberIdAndEventIds(memberId, eventIds)
-            .map { it.eventId.value }
-            .toSet()
+        val wonEventIds = findWonEventIds(memberId, eventIds)
 
         val now = LocalDateTime.now(clock)
         val results = eventPage.content.map { toResult(it, wonEventIds, now) }
 
+        return toPagedResult(eventPage, results)
+    }
+
+    private fun findWonEventIds(memberId: Long, eventIds: List<EventId>): Set<Long> {
+        return eventWinnerRepository.findByMemberIdAndEventIds(memberId, eventIds)
+            .map { it.eventId.value }
+            .toSet()
+    }
+
+    private fun toPagedResult(
+        eventPage: Page<Event>,
+        results: List<MyParticipatedEventResult>
+    ): PagedMyParticipatedEventsResult {
         return PagedMyParticipatedEventsResult(
             content = results,
             page = eventPage.number,

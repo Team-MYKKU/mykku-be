@@ -1,6 +1,8 @@
 package com.example.mykku.contest.adapter.output.persistence
 
 import com.example.mykku.common.adapter.persistence.toCountMap
+import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
+import com.example.mykku.contest.adapter.output.persistence.entity.ContestParticipationJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestWinnerJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestJpaRepository
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestParticipationJpaRepository
@@ -43,15 +45,21 @@ class ContestWinnerRepositoryAdapter(
         val participationJpaEntities = contestParticipationJpaRepository.findAllByIdIn(participationIds)
         val participationMap = participationJpaEntities.associateBy { it.id }
 
-        val jpaEntities = winners.map { winner ->
-            val contestJpaEntity = contestMap[winner.contestId.value]
-                ?: throw ContestException.contestNotFound()
-            val participationJpaEntity = participationMap[winner.participationId.value]
-                ?: throw ContestException.participationNotFound()
-            ContestWinnerJpaEntity.fromDomain(winner, contestJpaEntity, participationJpaEntity)
-        }
+        val jpaEntities = winners.map { winner -> toJpaEntity(winner, contestMap, participationMap) }
 
         return contestWinnerJpaRepository.saveAll(jpaEntities).map { it.toDomain() }
+    }
+
+    private fun toJpaEntity(
+        winner: ContestWinner,
+        contestMap: Map<Long?, ContestJpaEntity>,
+        participationMap: Map<Long?, ContestParticipationJpaEntity>
+    ): ContestWinnerJpaEntity {
+        val contestJpaEntity = contestMap[winner.contestId.value]
+            ?: throw ContestException.contestNotFound()
+        val participationJpaEntity = participationMap[winner.participationId.value]
+            ?: throw ContestException.participationNotFound()
+        return ContestWinnerJpaEntity.fromDomain(winner, contestJpaEntity, participationJpaEntity)
     }
 
     override fun findById(id: ContestWinnerId): ContestWinner? {

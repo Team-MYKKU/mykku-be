@@ -28,17 +28,21 @@ class NotificationRepositoryAdapter(
         }
 
         val entity = if (notification.id != null) {
-            val existingEntity = notificationJpaRepository.findById(notification.id.value)
-                .orElseThrow { IllegalArgumentException("Notification not found: ${notification.id.value}") }
-            if (notification.isRead) {
-                existingEntity.markAsRead()
-            }
-            existingEntity
+            existingEntityWithReadState(notification, notification.id)
         } else {
             NotificationJpaEntity.fromDomain(notification, senderEntity, receiverEntity)
         }
 
         return notificationJpaRepository.save(entity).toDomain()
+    }
+
+    private fun existingEntityWithReadState(notification: Notification, id: NotificationId): NotificationJpaEntity {
+        val existingEntity = notificationJpaRepository.findById(id.value)
+            .orElseThrow { IllegalArgumentException("Notification not found: ${id.value}") }
+        if (notification.isRead) {
+            existingEntity.markAsRead()
+        }
+        return existingEntity
     }
 
     override fun findById(id: NotificationId): Notification? {

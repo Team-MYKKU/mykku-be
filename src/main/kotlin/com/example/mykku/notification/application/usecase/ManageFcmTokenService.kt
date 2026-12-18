@@ -24,12 +24,7 @@ class ManageFcmTokenService(
             existingToken.updateToken(command.token)
             fcmTokenRepository.save(existingToken)
         } else {
-            val newToken = FcmToken.create(
-                memberId = command.memberId,
-                token = command.token,
-                deviceId = command.deviceId,
-                deviceType = command.deviceType
-            )
+            val newToken = newFcmToken(command)
             fcmTokenRepository.save(newToken)
         }
 
@@ -51,5 +46,14 @@ class ManageFcmTokenService(
                 fcmTokenRepository.deleteByToken(token)
             }
         }
+    }
+
+    private fun newFcmToken(command: RegisterFcmTokenCommand): FcmToken {
+        return FcmToken.create(
+            memberId = command.memberId,
+            token = command.token,
+            deviceId = command.deviceId,
+            deviceType = command.deviceType
+        )
     }
 }

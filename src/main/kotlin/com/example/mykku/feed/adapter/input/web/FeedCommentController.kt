@@ -43,18 +43,7 @@ class FeedCommentController(
         @RequestParam(defaultValue = "20") size: Int,
         @CurrentMember(required = false) member: Member?
     ): ResponseEntity<ApiResponse<CommentPageResponse>> {
-        val pageable = PageableValidator.validateAndCreate(
-            page,
-            size,
-            "createdAt",
-            Sort.Direction.DESC
-        )
-
-        val query = GetFeedCommentsQuery(
-            feedId = feedId,
-            memberId = member?.id?.value,
-            pageable = pageable
-        )
+        val query = getFeedCommentsQuery(feedId, page, size, member)
 
         val result = getFeedCommentsUseCase.execute(query)
 
@@ -63,6 +52,21 @@ class FeedCommentController(
                 message = "댓글 목록을 성공적으로 조회했습니다.",
                 data = CommentPageResponse.from(result)
             )
+        )
+    }
+
+    private fun getFeedCommentsQuery(feedId: Long, page: Int, size: Int, member: Member?): GetFeedCommentsQuery {
+        val pageable = PageableValidator.validateAndCreate(
+            page,
+            size,
+            "createdAt",
+            Sort.Direction.DESC
+        )
+
+        return GetFeedCommentsQuery(
+            feedId = feedId,
+            memberId = member?.id?.value,
+            pageable = pageable
         )
     }
 
