@@ -1,6 +1,6 @@
 package com.example.mykku.event.application.usecase
 
-import com.example.mykku.common.util.PageableValidator
+import com.example.mykku.event.application.dto.GetMyParticipatedEventsQuery
 import com.example.mykku.event.application.dto.MyParticipatedEventResult
 import com.example.mykku.event.application.dto.PagedMyParticipatedEventsResult
 import com.example.mykku.event.application.port.input.GetMyParticipatedEventsUseCase
@@ -28,14 +28,13 @@ class GetMyParticipatedEventsUseCaseImpl(
 ) : GetMyParticipatedEventsUseCase {
 
     @Transactional(readOnly = true)
-    override fun execute(memberId: Long, page: Int, size: Int): PagedMyParticipatedEventsResult {
-        val pageable = PageableValidator.validateAndCreate(page, size)
-        memberRepository.findById(MemberPk.of(memberId)) ?: throw MemberException.memberNotFound()
+    override fun execute(query: GetMyParticipatedEventsQuery): PagedMyParticipatedEventsResult {
+        memberRepository.findById(MemberPk.of(query.memberId)) ?: throw MemberException.memberNotFound()
 
-        val eventPage = eventParticipationRepository.findEventsByMemberId(memberId, pageable)
+        val eventPage = eventParticipationRepository.findEventsByMemberId(query.memberId, query.pageable)
 
         val eventIds = eventPage.content.map { it.id }
-        val wonEventIds = findWonEventIds(memberId, eventIds)
+        val wonEventIds = findWonEventIds(query.memberId, eventIds)
 
         val now = LocalDateTime.now(clock)
         val results = eventPage.content.map { toResult(it, wonEventIds, now) }

@@ -1,4 +1,4 @@
-package com.example.mykku.member.adapter.input.web
+package com.example.mykku.event.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.common.exception.CommonErrorCode

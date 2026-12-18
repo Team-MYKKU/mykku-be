@@ -14,7 +14,7 @@ class CreateBoardUseCaseImpl(
 ) : CreateBoardUseCase {
 
     @Transactional
-    override fun create(command: CreateBoardCommand): BoardResult {
+    override fun execute(command: CreateBoardCommand): BoardResult {
         val board = Board.create(
             title = command.title,
             logo = command.logo,
