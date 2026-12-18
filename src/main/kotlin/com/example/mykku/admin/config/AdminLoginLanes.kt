@@ -18,19 +18,27 @@ class AdminLoginLanes(private val clock: Clock) {
         }
         prune(now)
         val lane = existing ?: Lane().also { lanes[ip] = it }
-        if (lane.waiting == 0) {
-            // 기다리는 요청이 없으면 다음 차례는 간격 하나 안이다. 시계가 뒤로 가도 그보다 멀게 남지 않는다.
-            lane.nextSlot = minOf(lane.nextSlot, now + settings.interval.toMillis())
-        }
-        val slot = maxOf(now, lane.nextSlot)
+        val slot = slotFor(lane, now, settings)
         val wait = Duration.ofMillis(slot - now)
         if (wait > MAX_WAIT) {
             return null
         }
+        admit(lane, slot, settings)
+        return Ticket(ip, wait)
+    }
+
+    private fun slotFor(lane: Lane, now: Long, settings: AdminSecurityProperties.LoginThrottle): Long {
+        if (lane.waiting == 0) {
+            // 기다리는 요청이 없으면 다음 차례는 간격 하나 안이다. 시계가 뒤로 가도 그보다 멀게 남지 않는다.
+            lane.nextSlot = minOf(lane.nextSlot, now + settings.interval.toMillis())
+        }
+        return maxOf(now, lane.nextSlot)
+    }
+
+    private fun admit(lane: Lane, slot: Long, settings: AdminSecurityProperties.LoginThrottle) {
         lane.nextSlot = slot + settings.interval.toMillis()
         lane.waiting++
         waitingTotal++
-        return Ticket(ip, wait)
     }
 
     @Synchronized
