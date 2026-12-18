@@ -6,13 +6,13 @@ import com.example.mykku.role.domain.vo.MemberRoleId
 import com.example.mykku.role.domain.vo.RoleId
 
 interface MemberRoleRepository {
-    fun saveIfAbsent(memberId: Long, roleId: RoleId): Boolean
+    fun saveIfAbsent(memberPk: Long, roleId: RoleId): Boolean
     fun findById(id: MemberRoleId): MemberRole?
-    fun findHeldRoleIds(memberId: Long, roleIds: Collection<RoleId>): Set<RoleId>
-    fun findByMemberIdWithRole(memberId: Long): List<MemberRoleWithRole>
-    fun findByMemberIdAndRoleId(memberId: Long, roleId: RoleId): MemberRole?
+    fun findHeldRoleIds(memberPk: Long, roleIds: Collection<RoleId>): Set<RoleId>
+    fun findByMemberIdWithRole(memberPk: Long): List<MemberRoleWithRole>
+    fun findByMemberIdAndRoleId(memberPk: Long, roleId: RoleId): MemberRole?
     fun existsByRoleId(roleId: RoleId): Boolean
-    fun findUncheckedByMemberIdWithRole(memberId: Long): List<MemberRoleWithRole>
+    fun findUncheckedByMemberIdWithRole(memberPk: Long): List<MemberRoleWithRole>
     fun markChecked(id: MemberRoleId): Boolean
 }
 
