@@ -38,7 +38,9 @@ object LoginResponseDocumentFields {
         "회원 프로필 이미지 URL. 이미지가 없으면 빈 문자열(\"\")이며 null은 반환되지 않음"
     private const val IS_PROFILE_COMPLETE_DESCRIPTION =
         "프로필 설정 완료 여부 (true: memberId와 nickname이 모두 설정됨, " +
-            "false: 하나라도 미설정 → 프로필 설정 API(POST /api/v1/members/setup-profile) 호출 필요)"
+            "false: 하나라도 미설정. 둘 다 없으면 프로필 설정 API(POST /api/v1/members/setup-profile), " +
+            "memberId가 이미 있으면 프로필 수정 API(PATCH /api/v1/members/me)로 nickname 설정. " +
+            "프로필 설정 API는 이미 있는 본인 memberId도 중복(MB302)으로 거절함)"
 
     fun fields(descriptions: LoginResponseDescriptions, rowOrder: LoginTokenRowOrder): Array<FieldDescriptor> =
         (headFields(descriptions) + tokenFields(rowOrder) + expiryFields() + memberFields(descriptions) +
