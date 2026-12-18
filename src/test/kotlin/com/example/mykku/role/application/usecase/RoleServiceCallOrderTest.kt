@@ -22,10 +22,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
-import org.mockito.kotlin.inOrder
-import org.mockito.kotlin.verify
-import org.mockito.kotlin.verifyNoInteractions
-import org.mockito.kotlin.verifyNoMoreInteractions
+import org.mockito.Mockito.mockingDetails
 import org.mockito.kotlin.whenever
 import java.time.LocalDateTime
 
@@ -57,12 +54,12 @@ class RoleServiceCallOrderTest {
         val results = service.getNewRoles(MEMBER_PK, ROLE_C.id.value)
 
         assertThat(results).containsExactly(result(FIRST, ROLE_A, false), result(THIRD, ROLE_C, true))
-        inOrder(memberRoleRepository) {
-            verify(memberRoleRepository).findUncheckedByMemberIdWithRole(MEMBER_PK)
-            listOf(FIRST, SECOND, THIRD).forEach { verify(memberRoleRepository).markChecked(MemberRoleId.of(it)) }
-        }
-        verifyNoMoreInteractions(memberRoleRepository)
-        verifyNoInteractions(roleRepository, roleHolderPort)
+        assertThat(calls()).containsExactly(
+            call("findUncheckedByMemberIdWithRole", MEMBER_PK),
+            call("markChecked", MemberRoleId.of(FIRST)),
+            call("markChecked", MemberRoleId.of(SECOND)),
+            call("markChecked", MemberRoleId.of(THIRD))
+        )
     }
 
     @Test
@@ -74,14 +71,13 @@ class RoleServiceCallOrderTest {
         val result = service.acquireRole(ACQUIRE_COMMAND)
 
         assertThat(result).isEqualTo(AcquireRoleResult(false, result(FIRST, ROLE_A, true)))
-        inOrder(roleRepository, roleHolderPort, memberRoleRepository) {
-            verify(roleRepository).findById(ROLE_A.id)
-            verify(roleHolderPort).requireRepresentativeRoleId(MEMBER_PK)
-            verify(roleHolderPort).assignRepresentativeRoleIfAbsent(MEMBER_PK, ROLE_A.id.value)
-            verify(memberRoleRepository).saveIfAbsent(MEMBER_PK, ROLE_A.id)
-            verify(memberRoleRepository).findByMemberIdAndRoleId(MEMBER_PK, ROLE_A.id)
-        }
-        verifyNoMoreInteractions(roleRepository, roleHolderPort, memberRoleRepository)
+        assertThat(calls()).containsExactly(
+            call("findById", ROLE_A.id),
+            call("requireRepresentativeRoleId", MEMBER_PK),
+            call("assignRepresentativeRoleIfAbsent", MEMBER_PK, ROLE_A.id.value),
+            call("saveIfAbsent", MEMBER_PK, ROLE_A.id),
+            call("findByMemberIdAndRoleId", MEMBER_PK, ROLE_A.id)
+        )
     }
 
     @Test
@@ -92,12 +88,12 @@ class RoleServiceCallOrderTest {
         val exception = assertThrows<RoleException> { service.acquireRole(ACQUIRE_COMMAND) }
 
         assertThat(exception.errorCode).isEqualTo(RoleErrorCode.ROLE_NOT_FOUND)
-        inOrder(roleHolderPort, memberRoleRepository) {
-            verify(roleHolderPort).requireRepresentativeRoleId(MEMBER_PK)
-            verify(memberRoleRepository).saveIfAbsent(MEMBER_PK, ROLE_A.id)
-            verify(memberRoleRepository).findByMemberIdAndRoleId(MEMBER_PK, ROLE_A.id)
-        }
-        verifyNoMoreInteractions(roleHolderPort, memberRoleRepository)
+        assertThat(calls()).containsExactly(
+            call("findById", ROLE_A.id),
+            call("requireRepresentativeRoleId", MEMBER_PK),
+            call("saveIfAbsent", MEMBER_PK, ROLE_A.id),
+            call("findByMemberIdAndRoleId", MEMBER_PK, ROLE_A.id)
+        )
     }
 
     private fun stubAcquire(currentRoleId: Long?, acquired: Boolean, reloaded: MemberRole?) {
@@ -105,6 +101,21 @@ class RoleServiceCallOrderTest {
         whenever(roleHolderPort.requireRepresentativeRoleId(MEMBER_PK)).thenReturn(currentRoleId)
         whenever(memberRoleRepository.saveIfAbsent(MEMBER_PK, ROLE_A.id)).thenReturn(acquired)
         whenever(memberRoleRepository.findByMemberIdAndRoleId(MEMBER_PK, ROLE_A.id)).thenReturn(reloaded)
+    }
+
+    private fun calls(): List<Pair<String, List<Any?>>> =
+        listOf(memberRoleRepository, roleRepository, roleHolderPort)
+            .flatMap { mockingDetails(it).invocations }
+            .sortedBy { it.sequenceNumber }
+            .map { it.method.name.substringBefore('-') to it.rawArguments.toList() }
+
+    private fun call(method: String, vararg arguments: Any?): Pair<String, List<Any?>> =
+        method to arguments.map(::unwrapId)
+
+    private fun unwrapId(argument: Any?): Any? = when (argument) {
+        is MemberRoleId -> argument.value
+        is RoleId -> argument.value
+        else -> argument
     }
 
     private fun row(memberRoleId: Long, role: Role): MemberRoleWithRole =
