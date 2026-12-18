@@ -38,7 +38,10 @@ class NotificationSettingRepositoryAdapter(
         return notificationSettingJpaRepository.findAllByMemberId(memberId).map { it.toDomain() }
     }
 
-    override fun findByMemberIdAndNotificationType(memberId: Long, notificationType: NotificationType): NotificationSetting? {
+    override fun findByMemberIdAndNotificationType(
+        memberId: Long,
+        notificationType: NotificationType
+    ): NotificationSetting? {
         return notificationSettingJpaRepository.findByMemberIdAndNotificationType(memberId, notificationType)
             .map { it.toDomain() }
             .orElse(null)

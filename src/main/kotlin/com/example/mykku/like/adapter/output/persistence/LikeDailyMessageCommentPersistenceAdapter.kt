@@ -24,12 +24,14 @@ class LikeDailyMessageCommentPersistenceAdapter(
         val dailyMessageComment =
             dailyMessageCommentJpaRepository.getReferenceById(likeDailyMessageComment.dailyMessageCommentId)
 
-        val jpaEntity = LikeDailyMessageCommentJpaEntity.fromDomain(likeDailyMessageComment, member, dailyMessageComment)
+        val jpaEntity =
+            LikeDailyMessageCommentJpaEntity.fromDomain(likeDailyMessageComment, member, dailyMessageComment)
         return likeDailyMessageCommentJpaRepository.save(jpaEntity).toDomain()
     }
 
     override fun existsByMemberIdAndDailyMessageCommentId(memberId: Long, dailyMessageCommentId: Long): Boolean {
-        return likeDailyMessageCommentJpaRepository.existsByMemberIdAndDailyMessageCommentId(memberId, dailyMessageCommentId)
+        return likeDailyMessageCommentJpaRepository
+            .existsByMemberIdAndDailyMessageCommentId(memberId, dailyMessageCommentId)
     }
 
     override fun deleteByMemberIdAndDailyMessageCommentId(memberId: Long, dailyMessageCommentId: Long) {

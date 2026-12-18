@@ -23,8 +23,8 @@ class MemberRepositoryAdapter(
 ) : MemberRepository {
 
     override fun save(member: Member): Member {
-        val existingEntity = if (member.id.value != 0L) memberJpaRepository.findById(member.id.value).orElse(null) else null
-
+        val existingEntity =
+            if (member.id.value != 0L) memberJpaRepository.findById(member.id.value).orElse(null) else null
         val role = member.roleId?.let { resolveRole(existingEntity, it) }
 
         val entityToSave = if (existingEntity != null) {

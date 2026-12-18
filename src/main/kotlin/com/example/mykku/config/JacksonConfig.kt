@@ -35,11 +35,15 @@ class JacksonConfig {
                 .maxDocumentLength(read.maxDocumentLength)
                 .maxNameLength(read.maxNameLength)
                 .maxNestingDepth(
-                    explicitOr(binder, READ_NESTING_KEY, read.maxNestingDepth, Jackson2CompatibleDefaults.MAX_NESTING_DEPTH)
+                    explicitOr(
+                        binder, READ_NESTING_KEY, read.maxNestingDepth, Jackson2CompatibleDefaults.MAX_NESTING_DEPTH
+                    )
                 )
                 .maxNumberLength(read.maxNumberLength)
                 .maxStringLength(
-                    explicitOr(binder, READ_STRING_KEY, read.maxStringLength, Jackson2CompatibleDefaults.MAX_STRING_LENGTH)
+                    explicitOr(
+                        binder, READ_STRING_KEY, read.maxStringLength, Jackson2CompatibleDefaults.MAX_STRING_LENGTH
+                    )
                 )
                 .maxTokenCount(read.maxTokenCount)
                 .build()
@@ -47,7 +51,9 @@ class JacksonConfig {
         builder.streamWriteConstraints(
             StreamWriteConstraints.builder()
                 .maxNestingDepth(
-                    explicitOr(binder, WRITE_NESTING_KEY, write.maxNestingDepth, Jackson2CompatibleDefaults.MAX_NESTING_DEPTH)
+                    explicitOr(
+                        binder, WRITE_NESTING_KEY, write.maxNestingDepth, Jackson2CompatibleDefaults.MAX_NESTING_DEPTH
+                    )
                 )
                 .build()
         )
