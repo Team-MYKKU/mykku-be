@@ -26,14 +26,14 @@ class AwardTitlesUseCaseImpl(
     private val log = LoggerFactory.getLogger(javaClass)
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    override fun handleActivity(memberId: Long, activityType: ActivityType) {
-        val newCount = memberActivityCountRepository.incrementAndGet(memberId, activityType)
+    override fun handleActivity(memberPk: Long, activityType: ActivityType) {
+        val newCount = memberActivityCountRepository.incrementAndGet(memberPk, activityType)
         val reached = TitleThreshold.forActivity(activityType).filter { it.threshold <= newCount }
         if (reached.isEmpty()) return
 
         val candidates = candidateRoles(reached.map { it.roleName })
-        val heldRoleIds = memberRoleRepository.findHeldRoleIds(memberId, candidates.mapNotNull { it.second?.id })
-        candidates.forEach { (roleName, role) -> awardIfMissing(memberId, role, roleName, heldRoleIds) }
+        val heldRoleIds = memberRoleRepository.findHeldRoleIds(memberPk, candidates.mapNotNull { it.second?.id })
+        candidates.forEach { (roleName, role) -> awardIfMissing(memberPk, role, roleName, heldRoleIds) }
     }
 
     private fun candidateRoles(roleNames: List<String>): List<Pair<String, Role?>> {
@@ -41,14 +41,14 @@ class AwardTitlesUseCaseImpl(
         return roleNames.map { it to (rolesByName[it] ?: roleRepository.findByName(it)) }
     }
 
-    private fun awardIfMissing(memberId: Long, role: Role?, roleName: String, heldRoleIds: Set<RoleId>) {
+    private fun awardIfMissing(memberPk: Long, role: Role?, roleName: String, heldRoleIds: Set<RoleId>) {
         if (role == null) {
             log.warn("칭호 role을 찾을 수 없습니다: {}", roleName)
             return
         }
         if (role.id in heldRoleIds) return
-        if (!memberRoleRepository.saveIfAbsent(memberId, role.id)) return
+        if (!memberRoleRepository.saveIfAbsent(memberPk, role.id)) return
 
-        memberRepository.assignRoleIfAbsent(MemberPk.of(memberId), role.id.value)
+        memberRepository.assignRoleIfAbsent(MemberPk.of(memberPk), role.id.value)
     }
 }
