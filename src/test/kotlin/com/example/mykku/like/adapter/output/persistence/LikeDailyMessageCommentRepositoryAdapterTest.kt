@@ -5,7 +5,7 @@ import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMes
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageCommentJpaRepository
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageJpaRepository
-import com.example.mykku.like.application.port.output.LikeDailyMessageCommentPort
+import com.example.mykku.like.application.port.output.LikeDailyMessageCommentRepository
 import com.example.mykku.like.domain.entity.LikeDailyMessageCommentEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.exception.MemberErrorCode
@@ -24,7 +24,7 @@ import java.time.LocalDate
 class LikeDailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
-    private lateinit var likeDailyMessageCommentPort: LikeDailyMessageCommentPort
+    private lateinit var likeDailyMessageCommentRepository: LikeDailyMessageCommentRepository
 
     @Autowired
     private lateinit var dailyMessageJpaRepository: DailyMessageJpaRepository
@@ -56,7 +56,7 @@ class LikeDailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
                 dailyMessageCommentId = savedComment.id!!
             )
 
-            val saved = likeDailyMessageCommentPort.save(likeComment)
+            val saved = likeDailyMessageCommentRepository.save(likeComment)
 
             assertThat(saved.id).isNotNull
             assertThat(saved.memberId).isEqualTo(savedMember.id)
@@ -72,7 +72,7 @@ class LikeDailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
             )
 
             assertThatThrownBy {
-                likeDailyMessageCommentPort.save(likeComment)
+                likeDailyMessageCommentRepository.save(likeComment)
             }.isInstanceOf(MemberException::class.java)
                 .extracting("errorCode")
                 .isEqualTo(MemberErrorCode.MEMBER_NOT_FOUND)
@@ -90,10 +90,13 @@ class LikeDailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
                 memberId = savedMember.id,
                 dailyMessageCommentId = savedComment.id!!
             )
-            likeDailyMessageCommentPort.save(likeComment)
+            likeDailyMessageCommentRepository.save(likeComment)
 
             val exists =
-                likeDailyMessageCommentPort.existsByMemberIdAndDailyMessageCommentId(savedMember.id, savedComment.id!!)
+                likeDailyMessageCommentRepository.existsByMemberIdAndDailyMessageCommentId(
+                    savedMember.id,
+                    savedComment.id!!
+                )
 
             assertThat(exists).isTrue()
         }
@@ -102,7 +105,10 @@ class LikeDailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
         @DisplayName("좋아요가 존재하지 않으면 false를 반환한다")
         fun `좋아요 존재 확인 - 존재하지 않음`() {
             val exists =
-                likeDailyMessageCommentPort.existsByMemberIdAndDailyMessageCommentId(savedMember.id, savedComment.id!!)
+                likeDailyMessageCommentRepository.existsByMemberIdAndDailyMessageCommentId(
+                    savedMember.id,
+                    savedComment.id!!
+                )
 
             assertThat(exists).isFalse()
         }
@@ -119,12 +125,18 @@ class LikeDailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
                 memberId = savedMember.id,
                 dailyMessageCommentId = savedComment.id!!
             )
-            likeDailyMessageCommentPort.save(likeComment)
+            likeDailyMessageCommentRepository.save(likeComment)
 
-            likeDailyMessageCommentPort.deleteByMemberIdAndDailyMessageCommentId(savedMember.id, savedComment.id!!)
+            likeDailyMessageCommentRepository.deleteByMemberIdAndDailyMessageCommentId(
+                savedMember.id,
+                savedComment.id!!
+            )
 
             val exists =
-                likeDailyMessageCommentPort.existsByMemberIdAndDailyMessageCommentId(savedMember.id, savedComment.id!!)
+                likeDailyMessageCommentRepository.existsByMemberIdAndDailyMessageCommentId(
+                    savedMember.id,
+                    savedComment.id!!
+                )
             assertThat(exists).isFalse()
         }
 
@@ -135,11 +147,16 @@ class LikeDailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
             val otherComment = dailyMessageCommentJpaRepository.save(
                 createDailyMessageCommentJpaEntity(savedDailyMessage, savedMember)
             )
-            likeDailyMessageCommentPort.save(LikeDailyMessageCommentEntity.create(member2.id, savedComment.id!!))
-            likeDailyMessageCommentPort.save(LikeDailyMessageCommentEntity.create(savedMember.id, otherComment.id!!))
+            likeDailyMessageCommentRepository.save(LikeDailyMessageCommentEntity.create(member2.id, savedComment.id!!))
+            likeDailyMessageCommentRepository.save(
+                LikeDailyMessageCommentEntity.create(savedMember.id, otherComment.id!!)
+            )
 
             assertDoesNotThrow {
-                likeDailyMessageCommentPort.deleteByMemberIdAndDailyMessageCommentId(savedMember.id, savedComment.id!!)
+                likeDailyMessageCommentRepository.deleteByMemberIdAndDailyMessageCommentId(
+                    savedMember.id,
+                    savedComment.id!!
+                )
             }
             flushAndClear()
 
@@ -148,7 +165,7 @@ class LikeDailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
         }
 
         private fun likeExists(memberId: Long, commentId: Long): Boolean =
-            likeDailyMessageCommentPort.existsByMemberIdAndDailyMessageCommentId(memberId, commentId)
+            likeDailyMessageCommentRepository.existsByMemberIdAndDailyMessageCommentId(memberId, commentId)
     }
 
     @Nested
@@ -160,7 +177,7 @@ class LikeDailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
         fun `댓글 좋아요 수 일괄 조회 - 빈 목록`() {
             like(savedMember, savedComment)
 
-            assertThat(likeDailyMessageCommentPort.countByTargetIdIn(emptyList())).isEmpty()
+            assertThat(likeDailyMessageCommentRepository.countByTargetIdIn(emptyList())).isEmpty()
         }
 
         @Test
@@ -172,7 +189,7 @@ class LikeDailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
             listOf(savedMember, other, another).forEach { like(it, savedComment) }
             like(other, comment2)
 
-            val counts = likeDailyMessageCommentPort.countByTargetIdIn(listOf(savedComment.id!!, comment2.id!!))
+            val counts = likeDailyMessageCommentRepository.countByTargetIdIn(listOf(savedComment.id!!, comment2.id!!))
 
             assertThat(counts).isEqualTo(mapOf(savedComment.id!! to 3, comment2.id!! to 1))
         }
@@ -183,7 +200,7 @@ class LikeDailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
             val commentWithoutLike = saveComment()
             like(savedMember, savedComment)
 
-            val counts = likeDailyMessageCommentPort.countByTargetIdIn(
+            val counts = likeDailyMessageCommentRepository.countByTargetIdIn(
                 listOf(savedComment.id!!, commentWithoutLike.id!!)
             )
 
@@ -200,7 +217,7 @@ class LikeDailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
             like(savedMember, outOfTarget)
             like(other, outOfTarget)
 
-            val counts = likeDailyMessageCommentPort.countByTargetIdIn(listOf(savedComment.id!!))
+            val counts = likeDailyMessageCommentRepository.countByTargetIdIn(listOf(savedComment.id!!))
 
             assertThat(counts).isEqualTo(mapOf(savedComment.id!! to 1))
         }
@@ -215,7 +232,7 @@ class LikeDailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
         fun `좋아요한 댓글 ID 조회 - 빈 목록`() {
             like(savedMember, savedComment)
 
-            assertThat(likeDailyMessageCommentPort.findLikedIds(savedMember.id, emptyList())).isEmpty()
+            assertThat(likeDailyMessageCommentRepository.findLikedIds(savedMember.id, emptyList())).isEmpty()
         }
 
         @Test
@@ -227,7 +244,7 @@ class LikeDailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
             like(savedMember, comment2)
             val targetIds = listOf(savedComment.id!!, comment2.id!!, notLiked.id!!)
 
-            val likedIds = likeDailyMessageCommentPort.findLikedIds(savedMember.id, targetIds)
+            val likedIds = likeDailyMessageCommentRepository.findLikedIds(savedMember.id, targetIds)
 
             assertThat(likedIds).isEqualTo(setOf(savedComment.id!!, comment2.id!!))
         }
@@ -243,7 +260,7 @@ class LikeDailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
             like(other, likedByOther)
             like(savedMember, outOfTarget)
 
-            val likedIds = likeDailyMessageCommentPort.findLikedIds(
+            val likedIds = likeDailyMessageCommentRepository.findLikedIds(
                 savedMember.id,
                 listOf(savedComment.id!!, likedByOther.id!!)
             )
@@ -259,7 +276,7 @@ class LikeDailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
         createAndSaveMember(memberId = name, email = "$name@example.com", socialId = name)
 
     private fun like(member: MemberJpaEntity, comment: DailyMessageCommentJpaEntity) {
-        likeDailyMessageCommentPort.save(LikeDailyMessageCommentEntity.create(member.id, comment.id!!))
+        likeDailyMessageCommentRepository.save(LikeDailyMessageCommentEntity.create(member.id, comment.id!!))
     }
 
     private fun createDailyMessageJpaEntity(): DailyMessageJpaEntity {

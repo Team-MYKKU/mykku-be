@@ -9,7 +9,7 @@ import com.example.mykku.like.application.dto.LikeBoardCommand
 import com.example.mykku.like.application.dto.LikeBoardInfoResult
 import com.example.mykku.like.application.dto.LikeBoardResult
 import com.example.mykku.like.application.dto.UnlikeBoardCommand
-import com.example.mykku.like.application.port.output.LikeBoardPort
+import com.example.mykku.like.application.port.output.LikeBoardRepository
 import com.example.mykku.like.application.port.output.LikedBoard
 import com.example.mykku.like.domain.entity.LikeBoardEntity
 import com.example.mykku.like.exception.LikeErrorCode
@@ -42,7 +42,7 @@ import java.time.LocalDateTime
 class LikeBoardUseCaseImplTest {
 
     @Mock
-    private lateinit var likeBoardPort: LikeBoardPort
+    private lateinit var likeBoardRepository: LikeBoardRepository
 
     @Mock
     private lateinit var boardRepository: BoardRepository
@@ -53,13 +53,13 @@ class LikeBoardUseCaseImplTest {
     @Test
     @DisplayName("게시판 즐겨찾기 - 즐겨찾기가 없으면 저장한다")
     fun `likeBoard - 즐겨찾기가 없으면 회원 ID와 게시판 ID를 담아 save하고 저장된 id를 돌려준다`() {
-        whenever(likeBoardPort.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(false)
+        whenever(likeBoardRepository.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(false)
         whenever(boardRepository.findById(BoardId.of(BOARD_ID))).thenReturn(mock())
-        whenever(likeBoardPort.save(any())).thenReturn(savedLike())
+        whenever(likeBoardRepository.save(any())).thenReturn(savedLike())
 
         val result = likeBoardService.likeBoard(LikeBoardCommand(memberId = MEMBER_ID, boardId = BOARD_ID))
 
-        val saved = argumentCaptor<LikeBoardEntity>().apply { verify(likeBoardPort).save(capture()) }.firstValue
+        val saved = argumentCaptor<LikeBoardEntity>().apply { verify(likeBoardRepository).save(capture()) }.firstValue
         assertThat(saved.memberId to saved.boardId).isEqualTo(MEMBER_ID to BOARD_ID)
         assertThat(result).isEqualTo(LikeBoardResult(id = LIKE_ID, boardId = BOARD_ID))
     }
@@ -67,53 +67,53 @@ class LikeBoardUseCaseImplTest {
     @Test
     @DisplayName("게시판 즐겨찾기 - 이미 즐겨찾기한 게시판")
     fun `likeBoard - 이미 즐겨찾기했으면 LIKE_BOARD_ALREADY_LIKED이고 save를 부르지 않는다`() {
-        whenever(likeBoardPort.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(true)
+        whenever(likeBoardRepository.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(true)
 
         val exception = assertThrows<LikeException> {
             likeBoardService.likeBoard(LikeBoardCommand(memberId = MEMBER_ID, boardId = BOARD_ID))
         }
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_BOARD_ALREADY_LIKED)
-        verify(likeBoardPort, never()).save(any())
+        verify(likeBoardRepository, never()).save(any())
         verifyNoInteractions(boardRepository)
     }
 
     @Test
     @DisplayName("게시판 즐겨찾기 - 없는 게시판")
     fun `likeBoard - 중복이 아니고 게시판이 없으면 BOARD_NOT_FOUND이고 save를 부르지 않는다`() {
-        whenever(likeBoardPort.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(false)
+        whenever(likeBoardRepository.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(false)
 
         val exception = assertThrows<BoardException> {
             likeBoardService.likeBoard(LikeBoardCommand(memberId = MEMBER_ID, boardId = BOARD_ID))
         }
 
         assertThat(exception.errorCode).isEqualTo(BoardErrorCode.BOARD_NOT_FOUND)
-        verify(likeBoardPort, never()).save(any())
+        verify(likeBoardRepository, never()).save(any())
     }
 
     @Test
     @DisplayName("게시판 즐겨찾기 해제 - 즐겨찾기하지 않은 게시판")
     fun `unlikeBoard - 즐겨찾기가 없으면 LIKE_BOARD_NOT_FOUND이고 deleteByMemberIdAndBoardId를 부르지 않는다`() {
-        whenever(likeBoardPort.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(false)
+        whenever(likeBoardRepository.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(false)
 
         val exception = assertThrows<LikeException> {
             likeBoardService.unlikeBoard(UnlikeBoardCommand(memberId = MEMBER_ID, boardId = BOARD_ID))
         }
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_BOARD_NOT_FOUND)
-        verify(likeBoardPort, never()).deleteByMemberIdAndBoardId(any(), any())
+        verify(likeBoardRepository, never()).deleteByMemberIdAndBoardId(any(), any())
         verifyNoInteractions(boardRepository)
     }
 
     @Test
     @DisplayName("게시판 즐겨찾기 해제 - 정상 케이스")
     fun `unlikeBoard - 즐겨찾기가 있으면 회원 ID와 게시판 ID로 deleteByMemberIdAndBoardId를 부른다`() {
-        whenever(likeBoardPort.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(true)
+        whenever(likeBoardRepository.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(true)
 
         likeBoardService.unlikeBoard(UnlikeBoardCommand(memberId = MEMBER_ID, boardId = BOARD_ID))
 
-        verify(likeBoardPort).deleteByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)
-        verifyNoMoreInteractions(likeBoardPort)
+        verify(likeBoardRepository).deleteByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)
+        verifyNoMoreInteractions(likeBoardRepository)
         verifyNoInteractions(boardRepository)
     }
 
@@ -121,14 +121,14 @@ class LikeBoardUseCaseImplTest {
     @DisplayName("즐겨찾기 목록 - 컨트롤러가 만든 Pageable을 그대로 넘기고 행을 id·title·logo 결과로 바꾼다")
     fun `getLikedBoards - Query의 Pageable을 포트에 그대로 넘긴다`() {
         val pageable = PageRequest.of(2, 5, Sort.by(Sort.Direction.DESC, "createdAt"))
-        whenever(likeBoardPort.findAllByMemberIdWithBoardInfo(eq(MEMBER_ID), same(pageable)))
+        whenever(likeBoardRepository.findAllByMemberIdWithBoardInfo(eq(MEMBER_ID), same(pageable)))
             .thenReturn(PageImpl(listOf(LikedBoard(LIKE_ID, "게시판", "logo.png")), pageable, 11))
 
         val page = likeBoardService.getLikedBoards(GetLikedBoardsQuery(MEMBER_ID, pageable))
 
         assertThat(page.content).containsExactly(LikeBoardInfoResult(LIKE_ID, "게시판", "logo.png"))
         assertThat(page.pageable to page.totalElements).isEqualTo(pageable to 11L)
-        verify(likeBoardPort).findAllByMemberIdWithBoardInfo(eq(MEMBER_ID), same(pageable))
+        verify(likeBoardRepository).findAllByMemberIdWithBoardInfo(eq(MEMBER_ID), same(pageable))
         verifyNoInteractions(boardRepository)
     }
 

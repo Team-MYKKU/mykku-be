@@ -2,7 +2,7 @@ package com.example.mykku.like.application.port.output
 
 import com.example.mykku.like.domain.entity.LikeFeedEntity
 
-interface LikeFeedPort {
+interface LikeFeedRepository {
     fun save(likeFeed: LikeFeedEntity): LikeFeedEntity
     fun existsByMemberIdAndFeedId(memberId: Long, feedId: Long): Boolean
     fun deleteByMemberIdAndFeedId(memberId: Long, feedId: Long)

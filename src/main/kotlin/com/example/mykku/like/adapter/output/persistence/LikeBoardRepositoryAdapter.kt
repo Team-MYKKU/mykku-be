@@ -4,7 +4,7 @@ import com.example.mykku.board.adapter.output.persistence.repository.BoardJpaRep
 import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.like.adapter.output.persistence.entity.LikeBoardJpaEntity
 import com.example.mykku.like.adapter.output.persistence.repository.LikeBoardJpaRepository
-import com.example.mykku.like.application.port.output.LikeBoardPort
+import com.example.mykku.like.application.port.output.LikeBoardRepository
 import com.example.mykku.like.application.port.output.LikedBoard
 import com.example.mykku.like.domain.entity.LikeBoardEntity
 import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
@@ -19,7 +19,7 @@ class LikeBoardRepositoryAdapter(
     private val likeBoardJpaRepository: LikeBoardJpaRepository,
     private val memberJpaRepository: MemberJpaRepository,
     private val boardJpaRepository: BoardJpaRepository
-) : LikeBoardPort {
+) : LikeBoardRepository {
 
     override fun save(likeBoard: LikeBoardEntity): LikeBoardEntity {
         val member = memberJpaRepository.findByIdOrNull(likeBoard.memberId)

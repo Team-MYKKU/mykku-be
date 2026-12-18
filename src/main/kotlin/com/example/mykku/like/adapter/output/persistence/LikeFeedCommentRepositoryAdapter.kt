@@ -5,7 +5,7 @@ import com.example.mykku.common.adapter.persistence.toCountMap
 import com.example.mykku.feed.adapter.output.persistence.repository.FeedCommentJpaRepository
 import com.example.mykku.like.adapter.output.persistence.entity.LikeFeedCommentJpaEntity
 import com.example.mykku.like.adapter.output.persistence.repository.LikeFeedCommentJpaRepository
-import com.example.mykku.like.application.port.output.LikeFeedCommentPort
+import com.example.mykku.like.application.port.output.LikeFeedCommentRepository
 import com.example.mykku.like.domain.entity.LikeFeedCommentEntity
 import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
 import com.example.mykku.member.exception.MemberException
@@ -17,7 +17,7 @@ class LikeFeedCommentRepositoryAdapter(
     private val likeFeedCommentJpaRepository: LikeFeedCommentJpaRepository,
     private val memberJpaRepository: MemberJpaRepository,
     private val feedCommentJpaRepository: FeedCommentJpaRepository
-) : LikeFeedCommentPort {
+) : LikeFeedCommentRepository {
 
     override fun save(likeFeedComment: LikeFeedCommentEntity): LikeFeedCommentEntity {
         val member = memberJpaRepository.findByIdOrNull(likeFeedComment.memberId)

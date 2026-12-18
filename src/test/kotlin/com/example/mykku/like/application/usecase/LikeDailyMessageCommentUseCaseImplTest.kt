@@ -8,7 +8,7 @@ import com.example.mykku.dailymessage.exception.DailyMessageException
 import com.example.mykku.like.application.dto.LikeDailyMessageCommentCommand
 import com.example.mykku.like.application.dto.LikeDailyMessageCommentResult
 import com.example.mykku.like.application.dto.UnlikeDailyMessageCommentCommand
-import com.example.mykku.like.application.port.output.LikeDailyMessageCommentPort
+import com.example.mykku.like.application.port.output.LikeDailyMessageCommentRepository
 import com.example.mykku.like.domain.entity.LikeDailyMessageCommentEntity
 import com.example.mykku.like.exception.LikeErrorCode
 import com.example.mykku.like.exception.LikeException
@@ -35,7 +35,7 @@ import java.time.LocalDateTime
 class LikeDailyMessageCommentUseCaseImplTest {
 
     @Mock
-    private lateinit var likeDailyMessageCommentPort: LikeDailyMessageCommentPort
+    private lateinit var likeDailyMessageCommentRepository: LikeDailyMessageCommentRepository
 
     @Mock
     private lateinit var dailyMessageCommentRepository: DailyMessageCommentRepository
@@ -51,12 +51,12 @@ class LikeDailyMessageCommentUseCaseImplTest {
     fun `likeDailyMessageComment - 좋아요가 없으면 회원 ID와 댓글 ID를 담아 save하고 저장된 id를 돌려준다`() {
         stubExists(false)
         whenever(dailyMessageCommentRepository.findById(DailyMessageCommentId.of(COMMENT_ID))).thenReturn(mock())
-        whenever(likeDailyMessageCommentPort.save(any())).thenReturn(savedLike())
+        whenever(likeDailyMessageCommentRepository.save(any())).thenReturn(savedLike())
 
         val result = likeDailyMessageCommentService.likeDailyMessageComment(likeCommand())
 
         val saved = argumentCaptor<LikeDailyMessageCommentEntity>()
-            .apply { verify(likeDailyMessageCommentPort).save(capture()) }.firstValue
+            .apply { verify(likeDailyMessageCommentRepository).save(capture()) }.firstValue
         assertThat(saved.memberId to saved.dailyMessageCommentId).isEqualTo(MEMBER_ID to COMMENT_ID)
         assertThat(result).isEqualTo(
             LikeDailyMessageCommentResult(id = LIKE_ID, dailyMessageCommentId = COMMENT_ID)
@@ -73,7 +73,7 @@ class LikeDailyMessageCommentUseCaseImplTest {
         }
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_DAILY_MESSAGE_COMMENT_ALREADY_LIKED)
-        verify(likeDailyMessageCommentPort, never()).save(any())
+        verify(likeDailyMessageCommentRepository, never()).save(any())
         verifyNoInteractions(activityEventPublisher)
         verifyNoInteractions(dailyMessageCommentRepository)
     }
@@ -88,7 +88,7 @@ class LikeDailyMessageCommentUseCaseImplTest {
         }
 
         assertThat(exception.errorCode).isEqualTo(DailyMessageErrorCode.DAILY_MESSAGE_COMMENT_NOT_FOUND)
-        verify(likeDailyMessageCommentPort, never()).save(any())
+        verify(likeDailyMessageCommentRepository, never()).save(any())
         verifyNoInteractions(activityEventPublisher)
     }
 
@@ -102,7 +102,7 @@ class LikeDailyMessageCommentUseCaseImplTest {
         }
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_DAILY_MESSAGE_COMMENT_NOT_FOUND)
-        verify(likeDailyMessageCommentPort, never()).deleteByMemberIdAndDailyMessageCommentId(any(), any())
+        verify(likeDailyMessageCommentRepository, never()).deleteByMemberIdAndDailyMessageCommentId(any(), any())
         verifyNoInteractions(dailyMessageCommentRepository)
     }
 
@@ -113,13 +113,13 @@ class LikeDailyMessageCommentUseCaseImplTest {
 
         likeDailyMessageCommentService.unlikeDailyMessageComment(unlikeCommand())
 
-        verify(likeDailyMessageCommentPort).deleteByMemberIdAndDailyMessageCommentId(MEMBER_ID, COMMENT_ID)
-        verifyNoMoreInteractions(likeDailyMessageCommentPort)
+        verify(likeDailyMessageCommentRepository).deleteByMemberIdAndDailyMessageCommentId(MEMBER_ID, COMMENT_ID)
+        verifyNoMoreInteractions(likeDailyMessageCommentRepository)
         verifyNoInteractions(dailyMessageCommentRepository)
     }
 
     private fun stubExists(exists: Boolean) {
-        whenever(likeDailyMessageCommentPort.existsByMemberIdAndDailyMessageCommentId(MEMBER_ID, COMMENT_ID))
+        whenever(likeDailyMessageCommentRepository.existsByMemberIdAndDailyMessageCommentId(MEMBER_ID, COMMENT_ID))
             .thenReturn(exists)
     }
 

@@ -20,7 +20,7 @@ import com.example.mykku.contest.exception.ContestException
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.vo.FeedId
-import com.example.mykku.like.application.port.output.LikeFeedPort
+import com.example.mykku.like.application.port.output.LikeFeedRepository
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.MemberPk
@@ -41,7 +41,7 @@ class GetContestParticipantsUseCaseImpl(
     private val feedRepository: FeedRepository,
     private val feedImageRepository: FeedImageRepository,
     private val memberRepository: MemberRepository,
-    private val likeFeedPort: LikeFeedPort
+    private val likeFeedRepository: LikeFeedRepository
 ) : GetContestParticipantsUseCase {
 
     @Transactional(readOnly = true)
@@ -70,7 +70,7 @@ class GetContestParticipantsUseCaseImpl(
             imageUrls = feedImageRepository.findThumbnailUrlsByFeedIds(feedIds.map { FeedId.of(it) })
                 .mapKeys { it.key.value },
             members = memberRepository.findByIds(memberPks).associateBy { it.id.value },
-            likeCounts = likeFeedPort.countByTargetIdIn(feedIds)
+            likeCounts = likeFeedRepository.countByTargetIdIn(feedIds)
         )
     }
 

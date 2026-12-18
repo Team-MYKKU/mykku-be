@@ -11,7 +11,7 @@ import com.example.mykku.like.application.dto.LikeFeedCommentCommand
 import com.example.mykku.like.application.dto.LikeFeedCommentResult
 import com.example.mykku.like.application.dto.UnlikeFeedCommentCommand
 import com.example.mykku.like.application.port.input.LikeFeedCommentUseCase
-import com.example.mykku.like.application.port.output.LikeFeedCommentPort
+import com.example.mykku.like.application.port.output.LikeFeedCommentRepository
 import com.example.mykku.like.domain.entity.LikeFeedCommentEntity
 import com.example.mykku.like.exception.LikeException
 import org.springframework.stereotype.Service
@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class LikeFeedCommentUseCaseImpl(
-    private val likeFeedCommentPort: LikeFeedCommentPort,
+    private val likeFeedCommentRepository: LikeFeedCommentRepository,
     private val feedCommentRepository: FeedCommentRepository,
     private val activityEventPublisher: ActivityEventPublisher
 ) : LikeFeedCommentUseCase {
@@ -34,7 +34,7 @@ class LikeFeedCommentUseCaseImpl(
             feedCommentId = command.feedCommentId
         )
 
-        val saved = likeFeedCommentPort.save(likeFeedComment)
+        val saved = likeFeedCommentRepository.save(likeFeedComment)
 
         activityEventPublisher.publish(ActivityEvent(command.memberId, ActivityType.LIKE_PRESS))
 
@@ -51,11 +51,11 @@ class LikeFeedCommentUseCaseImpl(
     @Transactional
     override fun unlikeFeedComment(command: UnlikeFeedCommentCommand) {
         requireLiked(command.memberId, command.feedCommentId)
-        likeFeedCommentPort.deleteByMemberIdAndFeedCommentId(command.memberId, command.feedCommentId)
+        likeFeedCommentRepository.deleteByMemberIdAndFeedCommentId(command.memberId, command.feedCommentId)
     }
 
     private fun requireNotLiked(memberId: Long, feedCommentId: Long) {
-        if (likeFeedCommentPort.existsByMemberIdAndFeedCommentId(memberId, feedCommentId)) {
+        if (likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(memberId, feedCommentId)) {
             throw LikeException.likeFeedCommentAlreadyLiked()
         }
     }
@@ -65,7 +65,7 @@ class LikeFeedCommentUseCaseImpl(
     }
 
     private fun requireLiked(memberId: Long, feedCommentId: Long) {
-        if (!likeFeedCommentPort.existsByMemberIdAndFeedCommentId(memberId, feedCommentId)) {
+        if (!likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(memberId, feedCommentId)) {
             throw LikeException.likeFeedCommentNotFound()
         }
     }

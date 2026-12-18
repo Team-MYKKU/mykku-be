@@ -24,7 +24,7 @@ import com.example.mykku.image.dto.ImageUploadResult
 import com.example.mykku.image.dto.UploadFile
 import com.example.mykku.image.exception.ImageErrorCode
 import com.example.mykku.image.exception.ImageException
-import com.example.mykku.like.application.port.output.LikeFeedPort
+import com.example.mykku.like.application.port.output.LikeFeedRepository
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.role.application.usecase.RepresentativeRoleReader
@@ -75,7 +75,7 @@ class UpdateFeedErrorPriorityTest {
     private lateinit var imageUploadService: ImageUploadService
 
     @Mock
-    private lateinit var likeFeedPort: LikeFeedPort
+    private lateinit var likeFeedRepository: LikeFeedRepository
 
     @Mock
     private lateinit var feedBlockFilterPort: FeedBlockFilterPort
@@ -85,7 +85,7 @@ class UpdateFeedErrorPriorityTest {
 
     private val useCase: UpdateFeedUseCaseImpl by lazy {
         val assembler = FeedDetailAssembler(
-            boardRepository, representativeRoleReader, feedContestTagPort, likeFeedPort, feedCommentRepository,
+            boardRepository, representativeRoleReader, feedContestTagPort, likeFeedRepository, feedCommentRepository,
             feedBlockFilterPort
         )
         UpdateFeedUseCaseImpl(

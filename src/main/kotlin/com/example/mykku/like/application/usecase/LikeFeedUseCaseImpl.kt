@@ -12,7 +12,7 @@ import com.example.mykku.like.application.dto.LikeFeedCommand
 import com.example.mykku.like.application.dto.LikeFeedResult
 import com.example.mykku.like.application.dto.UnlikeFeedCommand
 import com.example.mykku.like.application.port.input.LikeFeedUseCase
-import com.example.mykku.like.application.port.output.LikeFeedPort
+import com.example.mykku.like.application.port.output.LikeFeedRepository
 import com.example.mykku.like.domain.entity.LikeFeedEntity
 import com.example.mykku.like.exception.LikeException
 import com.example.mykku.notification.application.event.FeedLikedEvent
@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class LikeFeedUseCaseImpl(
-    private val likeFeedPort: LikeFeedPort,
+    private val likeFeedRepository: LikeFeedRepository,
     private val feedRepository: FeedRepository,
     private val activityEventPublisher: ActivityEventPublisher,
     private val notificationEventPublisher: NotificationEventPublisher
@@ -33,7 +33,7 @@ class LikeFeedUseCaseImpl(
         requireNotLiked(command.memberId, command.feedId)
         val feed = findFeedOrThrow(command.feedId)
 
-        val saved = likeFeedPort.save(LikeFeedEntity.create(memberId = command.memberId, feedId = command.feedId))
+        val saved = likeFeedRepository.save(LikeFeedEntity.create(memberId = command.memberId, feedId = command.feedId))
 
         activityEventPublisher.publish(ActivityEvent(command.memberId, ActivityType.LIKE_PRESS))
         publishLikeNotification(command, feed)
@@ -47,11 +47,11 @@ class LikeFeedUseCaseImpl(
     @Transactional
     override fun unlikeFeed(command: UnlikeFeedCommand) {
         requireLiked(command.memberId, command.feedId)
-        likeFeedPort.deleteByMemberIdAndFeedId(command.memberId, command.feedId)
+        likeFeedRepository.deleteByMemberIdAndFeedId(command.memberId, command.feedId)
     }
 
     private fun requireNotLiked(memberId: Long, feedId: Long) {
-        if (likeFeedPort.existsByMemberIdAndFeedId(memberId, feedId)) {
+        if (likeFeedRepository.existsByMemberIdAndFeedId(memberId, feedId)) {
             throw LikeException.likeFeedAlreadyLiked()
         }
     }
@@ -65,7 +65,7 @@ class LikeFeedUseCaseImpl(
     }
 
     private fun requireLiked(memberId: Long, feedId: Long) {
-        if (!likeFeedPort.existsByMemberIdAndFeedId(memberId, feedId)) {
+        if (!likeFeedRepository.existsByMemberIdAndFeedId(memberId, feedId)) {
             throw LikeException.likeFeedNotFound()
         }
     }

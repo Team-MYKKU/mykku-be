@@ -4,22 +4,22 @@ import com.example.mykku.comment.application.dto.CommentSnapshot
 import com.example.mykku.comment.application.port.output.CommentTreeSource
 import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
 import com.example.mykku.dailymessage.domain.entity.DailyMessageComment
-import com.example.mykku.like.application.port.output.LikeDailyMessageCommentPort
+import com.example.mykku.like.application.port.output.LikeDailyMessageCommentRepository
 import org.springframework.stereotype.Component
 
 @Component
 class DailyMessageCommentTreeSource(
     private val dailyMessageCommentRepository: DailyMessageCommentRepository,
-    private val likeDailyMessageCommentPort: LikeDailyMessageCommentPort
+    private val likeDailyMessageCommentRepository: LikeDailyMessageCommentRepository
 ) : CommentTreeSource {
     override fun findReplies(parentIds: List<Long>): List<CommentSnapshot> =
         dailyMessageCommentRepository.findByParentCommentIds(parentIds).map { it.toSnapshot() }
 
     override fun countLikes(commentIds: List<Long>): Map<Long, Int> =
-        likeDailyMessageCommentPort.countByTargetIdIn(commentIds)
+        likeDailyMessageCommentRepository.countByTargetIdIn(commentIds)
 
     override fun findLikedIds(viewerId: Long, commentIds: List<Long>): Set<Long> =
-        likeDailyMessageCommentPort.findLikedIds(viewerId, commentIds)
+        likeDailyMessageCommentRepository.findLikedIds(viewerId, commentIds)
 }
 
 internal fun DailyMessageComment.toSnapshot(): CommentSnapshot =

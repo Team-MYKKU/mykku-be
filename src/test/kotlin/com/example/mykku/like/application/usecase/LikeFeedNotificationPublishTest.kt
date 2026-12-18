@@ -8,7 +8,7 @@ import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.like.application.dto.LikeFeedCommand
 import com.example.mykku.like.application.dto.UnlikeFeedCommand
-import com.example.mykku.like.application.port.output.LikeFeedPort
+import com.example.mykku.like.application.port.output.LikeFeedRepository
 import com.example.mykku.like.domain.entity.LikeFeedEntity
 import com.example.mykku.like.exception.LikeErrorCode
 import com.example.mykku.like.exception.LikeException
@@ -33,7 +33,7 @@ import java.time.LocalDateTime
 class LikeFeedNotificationPublishTest {
 
     @Mock
-    private lateinit var likeFeedPort: LikeFeedPort
+    private lateinit var likeFeedRepository: LikeFeedRepository
 
     @Mock
     private lateinit var feedRepository: FeedRepository
@@ -71,13 +71,13 @@ class LikeFeedNotificationPublishTest {
 
         likeFeedService.likeFeed(LikeFeedCommand(MEMBER_ID, FEED_ID, null))
 
-        verify(likeFeedPort).save(any())
+        verify(likeFeedRepository).save(any())
         verifyNoInteractions(notificationEventPublisher)
     }
 
     @Test
     fun `이미 좋아요한 피드면 LK102이고 알림 이벤트를 내지 않는다`() {
-        whenever(likeFeedPort.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(true)
+        whenever(likeFeedRepository.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(true)
 
         val exception = assertThrows<LikeException> {
             likeFeedService.likeFeed(LikeFeedCommand(MEMBER_ID, FEED_ID, NICKNAME))
@@ -89,7 +89,7 @@ class LikeFeedNotificationPublishTest {
 
     @Test
     fun `없는 피드면 FD001이고 알림 이벤트를 내지 않는다`() {
-        whenever(likeFeedPort.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(false)
+        whenever(likeFeedRepository.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(false)
 
         val exception = assertThrows<FeedException> {
             likeFeedService.likeFeed(LikeFeedCommand(MEMBER_ID, FEED_ID, NICKNAME))
@@ -101,7 +101,7 @@ class LikeFeedNotificationPublishTest {
 
     @Test
     fun `좋아요 취소는 알림 이벤트를 내지 않는다`() {
-        whenever(likeFeedPort.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(true)
+        whenever(likeFeedRepository.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(true)
 
         likeFeedService.unlikeFeed(UnlikeFeedCommand(MEMBER_ID, FEED_ID))
 
@@ -109,9 +109,9 @@ class LikeFeedNotificationPublishTest {
     }
 
     private fun stubLike(feed: Feed) {
-        whenever(likeFeedPort.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(false)
+        whenever(likeFeedRepository.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(false)
         whenever(feedRepository.findById(FeedId.of(FEED_ID))).thenReturn(feed)
-        whenever(likeFeedPort.save(any())).thenReturn(
+        whenever(likeFeedRepository.save(any())).thenReturn(
             LikeFeedEntity.reconstitute(
                 id = LIKE_ID, memberId = MEMBER_ID, feedId = FEED_ID, createdAt = NOW, updatedAt = NOW
             )

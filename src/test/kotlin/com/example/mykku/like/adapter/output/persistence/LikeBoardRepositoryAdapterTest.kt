@@ -2,7 +2,7 @@ package com.example.mykku.like.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
-import com.example.mykku.like.application.port.output.LikeBoardPort
+import com.example.mykku.like.application.port.output.LikeBoardRepository
 import com.example.mykku.like.domain.entity.LikeBoardEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.exception.MemberErrorCode
@@ -24,7 +24,7 @@ import java.time.LocalDateTime
 class LikeBoardRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
-    private lateinit var likeBoardPort: LikeBoardPort
+    private lateinit var likeBoardRepository: LikeBoardRepository
 
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
@@ -50,7 +50,7 @@ class LikeBoardRepositoryAdapterTest : BaseRepositoryTest() {
                 boardId = savedBoard.id!!
             )
 
-            val saved = likeBoardPort.save(likeBoard)
+            val saved = likeBoardRepository.save(likeBoard)
 
             assertThat(saved.id).isNotNull
             assertThat(saved.memberId).isEqualTo(savedMember.id)
@@ -66,7 +66,7 @@ class LikeBoardRepositoryAdapterTest : BaseRepositoryTest() {
             )
 
             assertThatThrownBy {
-                likeBoardPort.save(likeBoard)
+                likeBoardRepository.save(likeBoard)
             }.isInstanceOf(MemberException::class.java)
                 .extracting("errorCode")
                 .isEqualTo(MemberErrorCode.MEMBER_NOT_FOUND)
@@ -84,9 +84,9 @@ class LikeBoardRepositoryAdapterTest : BaseRepositoryTest() {
                 memberId = savedMember.id,
                 boardId = savedBoard.id!!
             )
-            likeBoardPort.save(likeBoard)
+            likeBoardRepository.save(likeBoard)
 
-            val exists = likeBoardPort.existsByMemberIdAndBoardId(savedMember.id, savedBoard.id!!)
+            val exists = likeBoardRepository.existsByMemberIdAndBoardId(savedMember.id, savedBoard.id!!)
 
             assertThat(exists).isTrue()
         }
@@ -94,7 +94,7 @@ class LikeBoardRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("좋아요가 존재하지 않으면 false를 반환한다")
         fun `좋아요 존재 확인 - 존재하지 않음`() {
-            val exists = likeBoardPort.existsByMemberIdAndBoardId(savedMember.id, savedBoard.id!!)
+            val exists = likeBoardRepository.existsByMemberIdAndBoardId(savedMember.id, savedBoard.id!!)
 
             assertThat(exists).isFalse()
         }
@@ -111,11 +111,11 @@ class LikeBoardRepositoryAdapterTest : BaseRepositoryTest() {
                 memberId = savedMember.id,
                 boardId = savedBoard.id!!
             )
-            likeBoardPort.save(likeBoard)
+            likeBoardRepository.save(likeBoard)
 
-            likeBoardPort.deleteByMemberIdAndBoardId(savedMember.id, savedBoard.id!!)
+            likeBoardRepository.deleteByMemberIdAndBoardId(savedMember.id, savedBoard.id!!)
 
-            val exists = likeBoardPort.existsByMemberIdAndBoardId(savedMember.id, savedBoard.id!!)
+            val exists = likeBoardRepository.existsByMemberIdAndBoardId(savedMember.id, savedBoard.id!!)
             assertThat(exists).isFalse()
         }
 
@@ -124,14 +124,14 @@ class LikeBoardRepositoryAdapterTest : BaseRepositoryTest() {
         fun `좋아요 삭제 - 존재하지 않는 좋아요`() {
             val otherMember = createAndSaveMember(memberId = "testMember2", email = "test2@example.com", socialId = "2")
             val otherBoard = createAndSaveBoard(title = "다른 게시판")
-            likeBoardPort.save(LikeBoardEntity.create(otherMember.id, savedBoard.id!!))
-            likeBoardPort.save(LikeBoardEntity.create(savedMember.id, otherBoard.id!!))
+            likeBoardRepository.save(LikeBoardEntity.create(otherMember.id, savedBoard.id!!))
+            likeBoardRepository.save(LikeBoardEntity.create(savedMember.id, otherBoard.id!!))
 
-            assertDoesNotThrow { likeBoardPort.deleteByMemberIdAndBoardId(savedMember.id, savedBoard.id!!) }
+            assertDoesNotThrow { likeBoardRepository.deleteByMemberIdAndBoardId(savedMember.id, savedBoard.id!!) }
             flushAndClear()
 
-            assertThat(likeBoardPort.existsByMemberIdAndBoardId(otherMember.id, savedBoard.id!!)).isTrue()
-            assertThat(likeBoardPort.existsByMemberIdAndBoardId(savedMember.id, otherBoard.id!!)).isTrue()
+            assertThat(likeBoardRepository.existsByMemberIdAndBoardId(otherMember.id, savedBoard.id!!)).isTrue()
+            assertThat(likeBoardRepository.existsByMemberIdAndBoardId(savedMember.id, otherBoard.id!!)).isTrue()
         }
     }
 
@@ -151,7 +151,7 @@ class LikeBoardRepositoryAdapterTest : BaseRepositoryTest() {
             val board2LikeId = saveLikeAt(savedMember.id, board2.id!!, hours = 3)
             val pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "createdAt"))
 
-            val page = likeBoardPort.findAllByMemberIdWithBoardInfo(savedMember.id, pageable)
+            val page = likeBoardRepository.findAllByMemberIdWithBoardInfo(savedMember.id, pageable)
 
             assertThat(page.content.map { it.id }).containsExactly(board2LikeId, board3LikeId, savedBoardLikeId)
             assertThat(page.content.map { it.title }).containsExactly("게시판 2", "게시판 3", "테스트 게시판")
@@ -164,12 +164,12 @@ class LikeBoardRepositoryAdapterTest : BaseRepositoryTest() {
         fun `좋아요한 게시판 정보 조회 - 페이징`() {
             val board2 = createAndSaveBoard(title = "테스트 게시판 2")
             val board3 = createAndSaveBoard(title = "테스트 게시판 3")
-            likeBoardPort.save(LikeBoardEntity.create(savedMember.id, savedBoard.id!!))
-            likeBoardPort.save(LikeBoardEntity.create(savedMember.id, board2.id!!))
-            likeBoardPort.save(LikeBoardEntity.create(savedMember.id, board3.id!!))
+            likeBoardRepository.save(LikeBoardEntity.create(savedMember.id, savedBoard.id!!))
+            likeBoardRepository.save(LikeBoardEntity.create(savedMember.id, board2.id!!))
+            likeBoardRepository.save(LikeBoardEntity.create(savedMember.id, board3.id!!))
             val pageable = PageRequest.of(0, 2)
 
-            val page = likeBoardPort.findAllByMemberIdWithBoardInfo(savedMember.id, pageable)
+            val page = likeBoardRepository.findAllByMemberIdWithBoardInfo(savedMember.id, pageable)
 
             assertThat(page.content).hasSize(2)
             assertThat(page.totalElements).isEqualTo(3)
@@ -177,7 +177,7 @@ class LikeBoardRepositoryAdapterTest : BaseRepositoryTest() {
         }
 
         private fun saveLikeAt(memberId: Long, boardId: Long, hours: Long): Long {
-            val likeId = likeBoardPort.save(LikeBoardEntity.create(memberId, boardId)).id!!.value
+            val likeId = likeBoardRepository.save(LikeBoardEntity.create(memberId, boardId)).id!!.value
             flushAndClear()
             jdbcTemplate.update(UPDATE_LIKE_BOARD_CREATED_AT, BASE_TIME.plusHours(hours), likeId)
             return likeId

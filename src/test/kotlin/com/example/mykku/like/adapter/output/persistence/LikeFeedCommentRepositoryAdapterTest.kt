@@ -6,7 +6,7 @@ import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEn
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.repository.FeedCommentJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
-import com.example.mykku.like.application.port.output.LikeFeedCommentPort
+import com.example.mykku.like.application.port.output.LikeFeedCommentRepository
 import com.example.mykku.like.domain.entity.LikeFeedCommentEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.exception.MemberErrorCode
@@ -24,7 +24,7 @@ import org.springframework.beans.factory.annotation.Autowired
 class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
-    private lateinit var likeFeedCommentPort: LikeFeedCommentPort
+    private lateinit var likeFeedCommentRepository: LikeFeedCommentRepository
 
     @Autowired
     private lateinit var feedJpaRepository: FeedJpaRepository
@@ -57,7 +57,7 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
                 feedCommentId = savedComment.id!!
             )
 
-            val saved = likeFeedCommentPort.save(likeComment)
+            val saved = likeFeedCommentRepository.save(likeComment)
 
             assertThat(saved.id).isNotNull
             assertThat(saved.memberId).isEqualTo(savedMember.id)
@@ -73,7 +73,7 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             )
 
             assertThatThrownBy {
-                likeFeedCommentPort.save(likeComment)
+                likeFeedCommentRepository.save(likeComment)
             }.isInstanceOf(MemberException::class.java)
                 .extracting("errorCode")
                 .isEqualTo(MemberErrorCode.MEMBER_NOT_FOUND)
@@ -91,9 +91,9 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
                 memberId = savedMember.id,
                 feedCommentId = savedComment.id!!
             )
-            likeFeedCommentPort.save(likeComment)
+            likeFeedCommentRepository.save(likeComment)
 
-            val exists = likeFeedCommentPort.existsByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!)
+            val exists = likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!)
 
             assertThat(exists).isTrue()
         }
@@ -101,7 +101,7 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("좋아요가 존재하지 않으면 false를 반환한다")
         fun `좋아요 존재 확인 - 존재하지 않음`() {
-            val exists = likeFeedCommentPort.existsByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!)
+            val exists = likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!)
 
             assertThat(exists).isFalse()
         }
@@ -118,11 +118,11 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
                 memberId = savedMember.id,
                 feedCommentId = savedComment.id!!
             )
-            likeFeedCommentPort.save(likeComment)
+            likeFeedCommentRepository.save(likeComment)
 
-            likeFeedCommentPort.deleteByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!)
+            likeFeedCommentRepository.deleteByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!)
 
-            val exists = likeFeedCommentPort.existsByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!)
+            val exists = likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!)
             assertThat(exists).isFalse()
         }
 
@@ -135,12 +135,14 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             like(savedMember, otherComment)
 
             assertDoesNotThrow {
-                likeFeedCommentPort.deleteByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!)
+                likeFeedCommentRepository.deleteByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!)
             }
             flushAndClear()
 
-            assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(member2.id, savedComment.id!!)).isTrue()
-            assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(savedMember.id, otherComment.id!!)).isTrue()
+            assertThat(likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(member2.id, savedComment.id!!))
+                .isTrue()
+            assertThat(likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(savedMember.id, otherComment.id!!))
+                .isTrue()
         }
     }
 
@@ -152,14 +154,15 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
         @DisplayName("여러 댓글의 좋아요를 한 번에 삭제한다")
         fun `댓글 좋아요 일괄 삭제 - 정상 케이스`() {
             val comment2 = feedCommentJpaRepository.save(createFeedCommentJpaEntity(savedFeed, savedMember))
-            likeFeedCommentPort.save(LikeFeedCommentEntity.create(savedMember.id, savedComment.id!!))
-            likeFeedCommentPort.save(LikeFeedCommentEntity.create(savedMember.id, comment2.id!!))
+            likeFeedCommentRepository.save(LikeFeedCommentEntity.create(savedMember.id, savedComment.id!!))
+            likeFeedCommentRepository.save(LikeFeedCommentEntity.create(savedMember.id, comment2.id!!))
 
-            likeFeedCommentPort.deleteAllByFeedCommentIdIn(listOf(savedComment.id!!, comment2.id!!))
+            likeFeedCommentRepository.deleteAllByFeedCommentIdIn(listOf(savedComment.id!!, comment2.id!!))
 
-            assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!))
+            assertThat(likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!))
                 .isFalse()
-            assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(savedMember.id, comment2.id!!)).isFalse()
+            assertThat(likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(savedMember.id, comment2.id!!))
+                .isFalse()
         }
 
         @Test
@@ -170,11 +173,12 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             like(savedMember, savedComment)
             like(member2, comment2)
 
-            assertDoesNotThrow { likeFeedCommentPort.deleteAllByFeedCommentIdIn(emptyList()) }
+            assertDoesNotThrow { likeFeedCommentRepository.deleteAllByFeedCommentIdIn(emptyList()) }
             flushAndClear()
 
-            assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!)).isTrue()
-            assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(member2.id, comment2.id!!)).isTrue()
+            assertThat(likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!))
+                .isTrue()
+            assertThat(likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(member2.id, comment2.id!!)).isTrue()
         }
     }
 
@@ -196,7 +200,7 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             val likeIds = listOf(like(other, reply), like(savedMember, savedComment), like(other, savedComment))
             like(savedMember, otherFeedComment)
 
-            assertThat(likeFeedCommentPort.findIdsByFeedId(savedFeed.id!!)).isEqualTo(likeIds.sorted())
+            assertThat(likeFeedCommentRepository.findIdsByFeedId(savedFeed.id!!)).isEqualTo(likeIds.sorted())
         }
 
         @Test
@@ -208,13 +212,15 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             like(other, comment2)
             val target = like(other, savedComment)
 
-            likeFeedCommentPort.deleteAllByIdsExactly(listOf(target))
-            likeFeedCommentPort.deleteAllByIdsExactly(emptyList())
+            likeFeedCommentRepository.deleteAllByIdsExactly(listOf(target))
+            likeFeedCommentRepository.deleteAllByIdsExactly(emptyList())
             flushAndClear()
 
-            assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(other.id, savedComment.id!!)).isFalse()
-            assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!)).isTrue()
-            assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(other.id, comment2.id!!)).isTrue()
+            assertThat(likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(other.id, savedComment.id!!))
+                .isFalse()
+            assertThat(likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!))
+                .isTrue()
+            assertThat(likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(other.id, comment2.id!!)).isTrue()
         }
     }
 
@@ -244,7 +250,7 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
         fun `댓글 좋아요 수 일괄 조회 - 빈 목록`() {
             like(savedMember, savedComment)
 
-            assertThat(likeFeedCommentPort.countByTargetIdIn(emptyList())).isEmpty()
+            assertThat(likeFeedCommentRepository.countByTargetIdIn(emptyList())).isEmpty()
         }
 
         @Test
@@ -258,7 +264,7 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             like(another, savedComment)
             like(other, comment2)
 
-            val counts = likeFeedCommentPort.countByTargetIdIn(listOf(savedComment.id!!, comment2.id!!))
+            val counts = likeFeedCommentRepository.countByTargetIdIn(listOf(savedComment.id!!, comment2.id!!))
 
             assertThat(counts).isEqualTo(mapOf(savedComment.id!! to 3, comment2.id!! to 1))
         }
@@ -269,7 +275,7 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             val commentWithoutLike = saveComment()
             like(savedMember, savedComment)
 
-            val counts = likeFeedCommentPort.countByTargetIdIn(listOf(savedComment.id!!, commentWithoutLike.id!!))
+            val counts = likeFeedCommentRepository.countByTargetIdIn(listOf(savedComment.id!!, commentWithoutLike.id!!))
 
             assertThat(counts).isEqualTo(mapOf(savedComment.id!! to 1))
             assertThat(counts).doesNotContainKey(commentWithoutLike.id!!)
@@ -284,7 +290,7 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             like(savedMember, outOfTarget)
             like(other, outOfTarget)
 
-            val counts = likeFeedCommentPort.countByTargetIdIn(listOf(savedComment.id!!))
+            val counts = likeFeedCommentRepository.countByTargetIdIn(listOf(savedComment.id!!))
 
             assertThat(counts).isEqualTo(mapOf(savedComment.id!! to 1))
         }
@@ -299,7 +305,7 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
         fun `좋아요한 댓글 ID 조회 - 빈 목록`() {
             like(savedMember, savedComment)
 
-            assertThat(likeFeedCommentPort.findLikedIds(savedMember.id, emptyList())).isEmpty()
+            assertThat(likeFeedCommentRepository.findLikedIds(savedMember.id, emptyList())).isEmpty()
         }
 
         @Test
@@ -311,7 +317,7 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             like(savedMember, comment2)
             val targetIds = listOf(savedComment.id!!, comment2.id!!, notLiked.id!!)
 
-            val likedIds = likeFeedCommentPort.findLikedIds(savedMember.id, targetIds)
+            val likedIds = likeFeedCommentRepository.findLikedIds(savedMember.id, targetIds)
 
             assertThat(likedIds).isEqualTo(setOf(savedComment.id!!, comment2.id!!))
         }
@@ -327,7 +333,7 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             like(other, likedByOther)
             like(savedMember, outOfTarget)
 
-            val likedIds = likeFeedCommentPort.findLikedIds(
+            val likedIds = likeFeedCommentRepository.findLikedIds(
                 savedMember.id,
                 listOf(savedComment.id!!, likedByOther.id!!)
             )
@@ -343,5 +349,5 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
         createAndSaveMember(memberId = name, email = "$name@example.com", socialId = name)
 
     private fun like(member: MemberJpaEntity, comment: FeedCommentJpaEntity): Long =
-        likeFeedCommentPort.save(LikeFeedCommentEntity.create(member.id, comment.id!!)).requireId().value
+        likeFeedCommentRepository.save(LikeFeedCommentEntity.create(member.id, comment.id!!)).requireId().value
 }

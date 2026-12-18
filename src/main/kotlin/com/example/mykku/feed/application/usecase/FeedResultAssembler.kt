@@ -16,7 +16,7 @@ import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.entity.FeedComment
 import com.example.mykku.feed.domain.entity.FeedImage
 import com.example.mykku.feed.domain.entity.FeedTag
-import com.example.mykku.like.application.port.output.LikeFeedPort
+import com.example.mykku.like.application.port.output.LikeFeedRepository
 import com.example.mykku.member.application.usecase.MemberRoleReader
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.role.application.dto.RoleResult
@@ -31,7 +31,7 @@ class FeedResultAssembler(
     private val boardRepository: BoardRepository,
     private val memberRoleReader: MemberRoleReader,
     private val feedContestTagPort: FeedContestTagPort,
-    private val likeFeedPort: LikeFeedPort,
+    private val likeFeedRepository: LikeFeedRepository,
     private val feedBlockFilterPort: FeedBlockFilterPort
 ) {
 
@@ -73,7 +73,7 @@ class FeedResultAssembler(
             boardTitlesById = loadBoardTitles(feeds.map { it.boardId }),
             firstCommentByFeedId = firstComments,
             commentAuthorsById = memberRoleReader.findMembers(firstComments.values.mapNotNull { it.memberId }),
-            likeCountByFeedId = likeFeedPort.countByTargetIdIn(feedIdValues),
+            likeCountByFeedId = likeFeedRepository.countByTargetIdIn(feedIdValues),
             commentCountByFeedId = feedCommentRepository.countByFeedIdIn(feedIds, hiddenMemberIds),
             likedFeedIds = loadLikedFeedIds(viewerId, feedIdValues)
         )
@@ -133,7 +133,7 @@ class FeedResultAssembler(
 
     private fun loadLikedFeedIds(viewerId: Long?, feedIds: List<Long>): Set<Long> {
         if (viewerId == null) return emptySet()
-        return likeFeedPort.findLikedIds(viewerId, feedIds)
+        return likeFeedRepository.findLikedIds(viewerId, feedIds)
     }
 
     private fun missingBoardTitle(feedId: Long, boardId: Long): String {

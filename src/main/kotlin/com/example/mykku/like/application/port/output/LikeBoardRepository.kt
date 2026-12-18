@@ -4,7 +4,7 @@ import com.example.mykku.like.domain.entity.LikeBoardEntity
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 
-interface LikeBoardPort {
+interface LikeBoardRepository {
     fun save(likeBoard: LikeBoardEntity): LikeBoardEntity
     fun existsByMemberIdAndBoardId(memberId: Long, boardId: Long): Boolean
     fun deleteByMemberIdAndBoardId(memberId: Long, boardId: Long)

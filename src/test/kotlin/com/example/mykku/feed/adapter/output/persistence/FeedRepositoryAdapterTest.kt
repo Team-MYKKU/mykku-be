@@ -7,7 +7,7 @@ import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.feed.exception.FeedErrorCode
-import com.example.mykku.like.application.port.output.LikeFeedPort
+import com.example.mykku.like.application.port.output.LikeFeedRepository
 import com.example.mykku.like.domain.entity.LikeFeedEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import org.assertj.core.api.Assertions.assertThat
@@ -341,7 +341,7 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
     inner class FindPopularFeedsByBoardId {
 
         @Autowired
-        private lateinit var likeFeedPort: LikeFeedPort
+        private lateinit var likeFeedRepository: LikeFeedRepository
 
         @Test
         @DisplayName("인기 피드를 좋아요 수 기준 내림차순으로 조회한다")
@@ -408,7 +408,9 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
         ): Feed {
             val feed = Feed.create(title = title, content = "내용", boardId = target.id!!, memberId = member.id)
             val saved = feedRepository.save(feed, target.id!!, member.id)
-            likers.forEach { likeFeedPort.save(LikeFeedEntity.create(memberId = it.id, feedId = saved.id!!.value)) }
+            likers.forEach {
+                likeFeedRepository.save(LikeFeedEntity.create(memberId = it.id, feedId = saved.id!!.value))
+            }
             return saved
         }
     }

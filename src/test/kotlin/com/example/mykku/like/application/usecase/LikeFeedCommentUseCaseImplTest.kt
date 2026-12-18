@@ -8,7 +8,7 @@ import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.like.application.dto.LikeFeedCommentCommand
 import com.example.mykku.like.application.dto.LikeFeedCommentResult
 import com.example.mykku.like.application.dto.UnlikeFeedCommentCommand
-import com.example.mykku.like.application.port.output.LikeFeedCommentPort
+import com.example.mykku.like.application.port.output.LikeFeedCommentRepository
 import com.example.mykku.like.domain.entity.LikeFeedCommentEntity
 import com.example.mykku.like.exception.LikeErrorCode
 import com.example.mykku.like.exception.LikeException
@@ -35,7 +35,7 @@ import java.time.LocalDateTime
 class LikeFeedCommentUseCaseImplTest {
 
     @Mock
-    private lateinit var likeFeedCommentPort: LikeFeedCommentPort
+    private lateinit var likeFeedCommentRepository: LikeFeedCommentRepository
 
     @Mock
     private lateinit var feedCommentRepository: FeedCommentRepository
@@ -49,13 +49,13 @@ class LikeFeedCommentUseCaseImplTest {
     @Test
     @DisplayName("피드 댓글 좋아요 - 좋아요가 없으면 저장한다")
     fun `likeFeedComment - 좋아요가 없으면 회원 ID와 댓글 ID를 담아 save하고 저장된 id를 돌려준다`() {
-        whenever(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)).thenReturn(false)
+        whenever(likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)).thenReturn(false)
         whenever(feedCommentRepository.findById(FeedCommentId.of(COMMENT_ID))).thenReturn(mock())
-        whenever(likeFeedCommentPort.save(any())).thenReturn(savedLike())
+        whenever(likeFeedCommentRepository.save(any())).thenReturn(savedLike())
 
         val result = likeFeedCommentService.likeFeedComment(likeCommand())
 
-        val saved = argumentCaptor<LikeFeedCommentEntity>().apply { verify(likeFeedCommentPort).save(capture()) }
+        val saved = argumentCaptor<LikeFeedCommentEntity>().apply { verify(likeFeedCommentRepository).save(capture()) }
             .firstValue
         assertThat(saved.memberId to saved.feedCommentId).isEqualTo(MEMBER_ID to COMMENT_ID)
         assertThat(result)
@@ -65,12 +65,12 @@ class LikeFeedCommentUseCaseImplTest {
     @Test
     @DisplayName("피드 댓글 좋아요 - 이미 좋아요한 댓글")
     fun `likeFeedComment - 이미 좋아요했으면 LIKE_FEED_COMMENT_ALREADY_LIKED이고 save와 이벤트 발행을 하지 않는다`() {
-        whenever(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)).thenReturn(true)
+        whenever(likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)).thenReturn(true)
 
         val exception = assertThrows<LikeException> { likeFeedCommentService.likeFeedComment(likeCommand()) }
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_FEED_COMMENT_ALREADY_LIKED)
-        verify(likeFeedCommentPort, never()).save(any())
+        verify(likeFeedCommentRepository, never()).save(any())
         verifyNoInteractions(activityEventPublisher)
         verifyNoInteractions(feedCommentRepository)
     }
@@ -78,7 +78,7 @@ class LikeFeedCommentUseCaseImplTest {
     @Test
     @DisplayName("피드 댓글 좋아요 - 없는 댓글")
     fun `likeFeedComment - 중복이 아니고 댓글이 없으면 FEED_COMMENT_NOT_FOUND이고 save와 이벤트 발행을 하지 않는다`() {
-        whenever(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)).thenReturn(false)
+        whenever(likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)).thenReturn(false)
 
         val exception = assertThrows<FeedException> {
             likeFeedCommentService.likeFeedComment(
@@ -87,31 +87,31 @@ class LikeFeedCommentUseCaseImplTest {
         }
 
         assertThat(exception.errorCode).isEqualTo(FeedErrorCode.FEED_COMMENT_NOT_FOUND)
-        verify(likeFeedCommentPort, never()).save(any())
+        verify(likeFeedCommentRepository, never()).save(any())
         verifyNoInteractions(activityEventPublisher)
     }
 
     @Test
     @DisplayName("피드 댓글 좋아요 취소 - 좋아요하지 않은 댓글")
     fun `unlikeFeedComment - 좋아요가 없으면 LIKE_FEED_COMMENT_NOT_FOUND이고 deleteByMemberIdAndFeedCommentId를 부르지 않는다`() {
-        whenever(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)).thenReturn(false)
+        whenever(likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)).thenReturn(false)
 
         val exception = assertThrows<LikeException> { likeFeedCommentService.unlikeFeedComment(unlikeCommand()) }
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_FEED_COMMENT_NOT_FOUND)
-        verify(likeFeedCommentPort, never()).deleteByMemberIdAndFeedCommentId(any(), any())
+        verify(likeFeedCommentRepository, never()).deleteByMemberIdAndFeedCommentId(any(), any())
         verifyNoInteractions(feedCommentRepository)
     }
 
     @Test
     @DisplayName("피드 댓글 좋아요 취소 - 정상 케이스")
     fun `unlikeFeedComment - 좋아요가 있으면 회원 ID와 댓글 ID로 deleteByMemberIdAndFeedCommentId를 부른다`() {
-        whenever(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)).thenReturn(true)
+        whenever(likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)).thenReturn(true)
 
         likeFeedCommentService.unlikeFeedComment(unlikeCommand())
 
-        verify(likeFeedCommentPort).deleteByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)
-        verifyNoMoreInteractions(likeFeedCommentPort)
+        verify(likeFeedCommentRepository).deleteByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)
+        verifyNoMoreInteractions(likeFeedCommentRepository)
         verifyNoInteractions(feedCommentRepository)
     }
 

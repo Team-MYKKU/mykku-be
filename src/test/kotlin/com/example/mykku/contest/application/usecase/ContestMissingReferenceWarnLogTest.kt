@@ -26,7 +26,7 @@ import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.vo.FeedId
-import com.example.mykku.like.application.port.output.LikeFeedPort
+import com.example.mykku.like.application.port.output.LikeFeedRepository
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.util.LogCapture
 import org.assertj.core.api.Assertions.assertThat
@@ -51,7 +51,7 @@ class ContestMissingReferenceWarnLogTest {
     private val feedRepository = mock<FeedRepository>()
     private val feedImageRepository = mock<FeedImageRepository>()
     private val memberRepository = mock<MemberRepository>()
-    private val likeFeedPort = mock<LikeFeedPort>()
+    private val likeFeedRepository = mock<LikeFeedRepository>()
 
     @Test
     @DisplayName("내 수상 목록 - 콘테스트가 없으면 콘테스트 WARN 한 줄을 남기고 contestTitle·thumbnailUrl은 빈 문자열이다")
@@ -264,7 +264,7 @@ class ContestMissingReferenceWarnLogTest {
     private fun participants(): ContestParticipantsResult {
         val useCase = GetContestParticipantsUseCaseImpl(
             CLOCK, contestRepository, contestTagRepository, contestParticipationRepository, contestWinnerRepository,
-            feedRepository, feedImageRepository, memberRepository, likeFeedPort
+            feedRepository, feedImageRepository, memberRepository, likeFeedRepository
         )
         return useCase.execute(GetContestParticipantsQuery(CONTEST, 0, 20))
     }

@@ -10,7 +10,7 @@ import com.example.mykku.like.application.dto.LikeBoardInfoResult
 import com.example.mykku.like.application.dto.LikeBoardResult
 import com.example.mykku.like.application.dto.UnlikeBoardCommand
 import com.example.mykku.like.application.port.input.LikeBoardUseCase
-import com.example.mykku.like.application.port.output.LikeBoardPort
+import com.example.mykku.like.application.port.output.LikeBoardRepository
 import com.example.mykku.like.domain.entity.LikeBoardEntity
 import com.example.mykku.like.exception.LikeException
 import org.springframework.data.domain.Page
@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class LikeBoardUseCaseImpl(
-    private val likeBoardPort: LikeBoardPort,
+    private val likeBoardRepository: LikeBoardRepository,
     private val boardRepository: BoardRepository
 ) : LikeBoardUseCase {
 
@@ -33,7 +33,7 @@ class LikeBoardUseCaseImpl(
             boardId = command.boardId
         )
 
-        val saved = likeBoardPort.save(likeBoard)
+        val saved = likeBoardRepository.save(likeBoard)
 
         return LikeBoardResult(
             id = saved.requireId().value,
@@ -44,17 +44,17 @@ class LikeBoardUseCaseImpl(
     @Transactional
     override fun unlikeBoard(command: UnlikeBoardCommand) {
         requireLiked(command.memberId, command.boardId)
-        likeBoardPort.deleteByMemberIdAndBoardId(command.memberId, command.boardId)
+        likeBoardRepository.deleteByMemberIdAndBoardId(command.memberId, command.boardId)
     }
 
     @Transactional(readOnly = true)
     override fun getLikedBoards(query: GetLikedBoardsQuery): Page<LikeBoardInfoResult> {
-        return likeBoardPort.findAllByMemberIdWithBoardInfo(query.memberId, query.pageable)
+        return likeBoardRepository.findAllByMemberIdWithBoardInfo(query.memberId, query.pageable)
             .map { LikeBoardInfoResult(id = it.id, title = it.title, logo = it.logo) }
     }
 
     private fun requireNotLiked(memberId: Long, boardId: Long) {
-        if (likeBoardPort.existsByMemberIdAndBoardId(memberId, boardId)) {
+        if (likeBoardRepository.existsByMemberIdAndBoardId(memberId, boardId)) {
             throw LikeException.likeBoardAlreadyLiked()
         }
     }
@@ -64,7 +64,7 @@ class LikeBoardUseCaseImpl(
     }
 
     private fun requireLiked(memberId: Long, boardId: Long) {
-        if (!likeBoardPort.existsByMemberIdAndBoardId(memberId, boardId)) {
+        if (!likeBoardRepository.existsByMemberIdAndBoardId(memberId, boardId)) {
             throw LikeException.likeBoardNotFound()
         }
     }

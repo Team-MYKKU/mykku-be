@@ -11,7 +11,7 @@ import com.example.mykku.like.application.dto.LikeDailyMessageCommentCommand
 import com.example.mykku.like.application.dto.LikeDailyMessageCommentResult
 import com.example.mykku.like.application.dto.UnlikeDailyMessageCommentCommand
 import com.example.mykku.like.application.port.input.LikeDailyMessageCommentUseCase
-import com.example.mykku.like.application.port.output.LikeDailyMessageCommentPort
+import com.example.mykku.like.application.port.output.LikeDailyMessageCommentRepository
 import com.example.mykku.like.domain.entity.LikeDailyMessageCommentEntity
 import com.example.mykku.like.exception.LikeException
 import org.springframework.stereotype.Service
@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class LikeDailyMessageCommentUseCaseImpl(
-    private val likeDailyMessageCommentPort: LikeDailyMessageCommentPort,
+    private val likeDailyMessageCommentRepository: LikeDailyMessageCommentRepository,
     private val dailyMessageCommentRepository: DailyMessageCommentRepository,
     private val activityEventPublisher: ActivityEventPublisher
 ) : LikeDailyMessageCommentUseCase {
@@ -34,7 +34,7 @@ class LikeDailyMessageCommentUseCaseImpl(
             dailyMessageCommentId = command.dailyMessageCommentId
         )
 
-        val saved = likeDailyMessageCommentPort.save(likeDailyMessageComment)
+        val saved = likeDailyMessageCommentRepository.save(likeDailyMessageComment)
 
         activityEventPublisher.publish(ActivityEvent(command.memberId, ActivityType.LIKE_PRESS))
 
@@ -51,14 +51,16 @@ class LikeDailyMessageCommentUseCaseImpl(
     @Transactional
     override fun unlikeDailyMessageComment(command: UnlikeDailyMessageCommentCommand) {
         requireLiked(command.memberId, command.dailyMessageCommentId)
-        likeDailyMessageCommentPort.deleteByMemberIdAndDailyMessageCommentId(
+        likeDailyMessageCommentRepository.deleteByMemberIdAndDailyMessageCommentId(
             command.memberId,
             command.dailyMessageCommentId
         )
     }
 
     private fun requireNotLiked(memberId: Long, dailyMessageCommentId: Long) {
-        if (likeDailyMessageCommentPort.existsByMemberIdAndDailyMessageCommentId(memberId, dailyMessageCommentId)) {
+        if (
+            likeDailyMessageCommentRepository.existsByMemberIdAndDailyMessageCommentId(memberId, dailyMessageCommentId)
+        ) {
             throw LikeException.likeDailyMessageCommentAlreadyLiked()
         }
     }
@@ -69,7 +71,9 @@ class LikeDailyMessageCommentUseCaseImpl(
     }
 
     private fun requireLiked(memberId: Long, dailyMessageCommentId: Long) {
-        if (!likeDailyMessageCommentPort.existsByMemberIdAndDailyMessageCommentId(memberId, dailyMessageCommentId)) {
+        if (
+            !likeDailyMessageCommentRepository.existsByMemberIdAndDailyMessageCommentId(memberId, dailyMessageCommentId)
+        ) {
             throw LikeException.likeDailyMessageCommentNotFound()
         }
     }

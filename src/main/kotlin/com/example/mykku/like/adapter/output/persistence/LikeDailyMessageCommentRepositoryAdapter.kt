@@ -4,7 +4,7 @@ import com.example.mykku.common.adapter.persistence.toCountMap
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageCommentJpaRepository
 import com.example.mykku.like.adapter.output.persistence.entity.LikeDailyMessageCommentJpaEntity
 import com.example.mykku.like.adapter.output.persistence.repository.LikeDailyMessageCommentJpaRepository
-import com.example.mykku.like.application.port.output.LikeDailyMessageCommentPort
+import com.example.mykku.like.application.port.output.LikeDailyMessageCommentRepository
 import com.example.mykku.like.domain.entity.LikeDailyMessageCommentEntity
 import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
 import com.example.mykku.member.exception.MemberException
@@ -16,7 +16,7 @@ class LikeDailyMessageCommentRepositoryAdapter(
     private val likeDailyMessageCommentJpaRepository: LikeDailyMessageCommentJpaRepository,
     private val memberJpaRepository: MemberJpaRepository,
     private val dailyMessageCommentJpaRepository: DailyMessageCommentJpaRepository
-) : LikeDailyMessageCommentPort {
+) : LikeDailyMessageCommentRepository {
 
     override fun save(likeDailyMessageComment: LikeDailyMessageCommentEntity): LikeDailyMessageCommentEntity {
         val member = memberJpaRepository.findByIdOrNull(likeDailyMessageComment.memberId)
