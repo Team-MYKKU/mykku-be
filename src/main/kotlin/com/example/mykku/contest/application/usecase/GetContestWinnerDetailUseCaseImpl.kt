@@ -1,6 +1,7 @@
 package com.example.mykku.contest.application.usecase
 
 import com.example.mykku.contest.application.dto.ContestWinnerDetailResult
+import com.example.mykku.contest.application.dto.GetContestWinnerDetailQuery
 import com.example.mykku.contest.application.dto.WinnerDetailResult
 import com.example.mykku.contest.application.port.input.GetContestWinnerDetailUseCase
 import com.example.mykku.contest.application.port.output.ContestParticipationRepository
@@ -33,8 +34,8 @@ class GetContestWinnerDetailUseCaseImpl(
 ) : GetContestWinnerDetailUseCase {
 
     @Transactional(readOnly = true)
-    override fun execute(contestId: Long): ContestWinnerDetailResult {
-        val contest = contestRepository.findById(ContestId.of(contestId))
+    override fun execute(query: GetContestWinnerDetailQuery): ContestWinnerDetailResult {
+        val contest = contestRepository.findById(ContestId.of(query.contestId))
             ?: throw ContestException.contestNotFound()
 
         val winners = contestWinnerRepository.findByContestId(contest.id)

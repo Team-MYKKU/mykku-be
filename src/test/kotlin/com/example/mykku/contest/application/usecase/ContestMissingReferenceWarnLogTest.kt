@@ -5,6 +5,7 @@ import com.example.mykku.contest.application.dto.ContestParticipantsResult
 import com.example.mykku.contest.application.dto.ContestWinnerDetailResult
 import com.example.mykku.contest.application.dto.CurrentContestWinnerResult
 import com.example.mykku.contest.application.dto.GetContestParticipantsQuery
+import com.example.mykku.contest.application.dto.GetContestWinnerDetailQuery
 import com.example.mykku.contest.application.dto.GetMyAwardsQuery
 import com.example.mykku.contest.application.dto.MyAwardContestResult
 import com.example.mykku.contest.application.dto.SetContestWinnersCommand
@@ -257,7 +258,7 @@ class ContestMissingReferenceWarnLogTest {
             contestRepository, contestWinnerRepository, contestParticipationRepository, feedRepository,
             feedImageRepository, memberRepository
         )
-        return useCase.execute(CONTEST)
+        return useCase.execute(GetContestWinnerDetailQuery(CONTEST))
     }
 
     private fun participants(): ContestParticipantsResult {

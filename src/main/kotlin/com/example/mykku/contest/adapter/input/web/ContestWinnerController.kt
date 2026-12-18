@@ -3,6 +3,8 @@ package com.example.mykku.contest.adapter.input.web
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.common.util.PageableValidator
+import com.example.mykku.contest.application.dto.GetContestWinnerAnnouncementQuery
+import com.example.mykku.contest.application.dto.GetContestWinnerDetailQuery
 import com.example.mykku.contest.application.dto.GetMyAwardFeedsQuery
 import com.example.mykku.contest.application.dto.GetMyAwardsPreviewQuery
 import com.example.mykku.contest.application.dto.GetMyAwardsQuery
@@ -55,7 +57,7 @@ class ContestWinnerController(
     fun getContestWinnerDetail(
         @PathVariable contestId: Long
     ): ResponseEntity<ApiResponse<ContestWinnerDetailResponse>> {
-        val result = getContestWinnerDetailUseCase.execute(contestId)
+        val result = getContestWinnerDetailUseCase.execute(GetContestWinnerDetailQuery(contestId))
         return ResponseEntity.ok(
             ApiResponse(
                 message = "수상작 상세 정보를 성공적으로 조회했습니다.",
@@ -68,7 +70,7 @@ class ContestWinnerController(
     fun getContestWinnerAnnouncement(
         @PathVariable contestId: Long
     ): ResponseEntity<ApiResponse<ContestWinnerAnnouncementResponse>> {
-        val result = getContestWinnerAnnouncementUseCase.execute(contestId)
+        val result = getContestWinnerAnnouncementUseCase.execute(GetContestWinnerAnnouncementQuery(contestId))
         return ResponseEntity.ok(
             ApiResponse(
                 message = "수상자 발표 공지를 성공적으로 조회했습니다.",

@@ -104,3 +104,27 @@ data class DeleteFeedContestRecordsCommand(
     val participationIds: List<Long>,
     val winnerIds: List<Long>
 )
+
+data class GetContestQuery(
+    val contestId: Long
+)
+
+data class GetContestForEditQuery(
+    val contestId: Long
+)
+
+data class GetContestDeletionSummariesQuery(
+    val contestIds: List<Long>
+)
+
+data class GetContestWinnerDetailQuery(
+    val contestId: Long
+)
+
+data class GetContestWinnerAnnouncementQuery(
+    val contestId: Long
+)
+
+data class DeleteContestCommand(
+    val contestId: Long
+)
