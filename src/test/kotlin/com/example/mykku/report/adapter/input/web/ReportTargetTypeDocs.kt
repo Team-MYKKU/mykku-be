@@ -14,4 +14,7 @@ object ReportTargetTypeDocs {
             response = "하루 덕담 댓글/답글"
         )
     )
+
+    fun joinEntries(text: (ReportTargetTypeDoc) -> String): String =
+        ReportTargetType.entries.joinToString { "${it.name}: ${text(BY_TYPE.getValue(it))}" }
 }
