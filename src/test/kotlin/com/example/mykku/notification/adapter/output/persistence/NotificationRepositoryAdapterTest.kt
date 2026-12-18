@@ -70,8 +70,8 @@ class NotificationRepositoryAdapterTest : BaseRepositoryTest() {
         }
 
         @Test
-        @DisplayName("senderId가 null인 알림을 저장할 수 있다")
-        fun `알림 저장 - senderId 없음`() {
+        @DisplayName("senderPk가 null인 알림을 저장할 수 있다")
+        fun `알림 저장 - senderPk 없음`() {
             val notification = Notification.create(
                 type = NotificationType.FEED_LIKE,
                 senderPk = null,

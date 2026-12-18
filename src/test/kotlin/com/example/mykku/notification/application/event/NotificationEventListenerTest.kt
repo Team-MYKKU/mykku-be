@@ -148,7 +148,7 @@ class NotificationEventListenerTest {
 
     @Test
     @DisplayName("작성자 없음 - 탈퇴 등으로 피드 작성자가 없으면 좋아요·댓글 알림을 만들지 않고 차단도 조회하지 않는다")
-    fun `feedAuthorId가 null이면 두 이벤트 모두 createAndSendNotification과 차단 조회를 부르지 않는다`() {
+    fun `feedAuthorPk가 null이면 두 이벤트 모두 createAndSendNotification과 차단 조회를 부르지 않는다`() {
         notificationEventListener.handleFeedLikedEvent(FeedLikedEvent(FEED_ID, null, ACTOR_ID, "좋아요덕후"))
         notificationEventListener.handleFeedCommentedEvent(commentedEvent(ACTOR_ID, "댓글").copy(feedAuthorPk = null))
 

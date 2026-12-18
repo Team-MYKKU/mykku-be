@@ -178,7 +178,7 @@ class FeedCommentTest {
     inner class IsOwnedBy {
 
         @Test
-        @DisplayName("작성자와 memberId가 일치하면 true를 반환한다")
+        @DisplayName("작성자와 memberPk가 일치하면 true를 반환한다")
         fun `소유 여부 - 일치`() {
             val comment = createComment()
 
@@ -186,7 +186,7 @@ class FeedCommentTest {
         }
 
         @Test
-        @DisplayName("작성자와 memberId가 다르면 false를 반환한다")
+        @DisplayName("작성자와 memberPk가 다르면 false를 반환한다")
         fun `소유 여부 - 불일치`() {
             val comment = createComment()
 
@@ -194,8 +194,8 @@ class FeedCommentTest {
         }
 
         @Test
-        @DisplayName("작성자가 탈퇴해 memberId가 null인 댓글은 false를 반환한다")
-        fun `소유 여부 - 작성자 탈퇴로 memberId가 null`() {
+        @DisplayName("작성자가 탈퇴해 memberPk가 null인 댓글은 false를 반환한다")
+        fun `소유 여부 - 작성자 탈퇴로 memberPk가 null`() {
             val createdAt = LocalDateTime.of(2026, 1, 1, 12, 0)
             val comment = FeedComment.reconstitute(
                 id = 1L,

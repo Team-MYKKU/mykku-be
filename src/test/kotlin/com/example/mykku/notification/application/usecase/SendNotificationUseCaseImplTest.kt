@@ -114,7 +114,7 @@ class SendNotificationUseCaseImplTest {
 
     @Test
     @DisplayName("알림 생성 - 발신자 ID가 없으면 회원을 조회하지 않고 발신자 닉네임·프로필을 null로 돌려준다")
-    fun `createAndSendNotification - senderId가 null이면 findById를 부르지 않고 senderNickname과 senderProfileImage가 null이다`() {
+    fun `createAndSendNotification - senderPk가 null이면 findById를 부르지 않고 senderNickname과 senderProfileImage가 null이다`() {
         val command = command(NotificationType.FEED_LIKE).copy(senderPk = null)
         stubSettingAndSave(command.type, setting = null)
 

@@ -56,8 +56,8 @@ class NotificationTest {
         }
 
         @Test
-        @DisplayName("senderId 없이 알림을 생성할 수 있다")
-        fun `알림 생성 - senderId 없음`() {
+        @DisplayName("senderPk 없이 알림을 생성할 수 있다")
+        fun `알림 생성 - senderPk 없음`() {
             val notification = Notification.create(
                 type = NotificationType.FEED_LIKE,
                 senderPk = null,

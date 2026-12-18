@@ -59,14 +59,14 @@ class SearchFeedsUseCaseImplTest {
 
     @Test
     @DisplayName("검색어를 정규화하고 로그인 회원 id를 조건으로 넘긴다")
-    fun `검색 조건 - 정규화된 검색어와 viewerId`() {
+    fun `검색 조건 - 정규화된 검색어와 viewerPk`() {
         useCase.execute(SearchFeedsQuery(keyword = "  IVE 컴백\n", memberPk = 7L))
 
         verify(feedSearchRepository).summarizeByBoard(FeedSearchCondition(SearchKeyword.of("ive 컴백"), 7L))
     }
 
     @Test
-    @DisplayName("비로그인이면 viewerId가 null인 조건으로 검색한다")
+    @DisplayName("비로그인이면 viewerPk가 null인 조건으로 검색한다")
     fun `검색 조건 - 비로그인`() {
         useCase.execute(SearchFeedsQuery(keyword = "ive", memberPk = null))
 
