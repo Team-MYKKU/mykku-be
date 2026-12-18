@@ -79,7 +79,7 @@ class ContestParticipationRepositoryAdapterTest : BaseRepositoryTest() {
             val participation = ContestParticipation.create(
                 contestId = ContestId(contest.id!!),
                 feedId = feed.id!!,
-                memberId = member.id
+                memberPk = member.id
             )
 
             val saved = contestParticipationRepository.save(participation)

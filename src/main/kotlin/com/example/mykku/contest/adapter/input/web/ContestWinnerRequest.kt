@@ -12,7 +12,7 @@ data class UpdateAcceptanceSpeechRequest(
     fun toCommand(winnerId: Long, memberId: Long): UpdateAcceptanceSpeechCommand {
         return UpdateAcceptanceSpeechCommand(
             winnerId = winnerId,
-            memberId = memberId,
+            memberPk = memberId,
             acceptanceSpeech = acceptanceSpeech
         )
     }

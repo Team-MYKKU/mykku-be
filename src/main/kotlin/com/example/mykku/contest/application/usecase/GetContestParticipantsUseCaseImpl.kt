@@ -63,7 +63,7 @@ class GetContestParticipantsUseCaseImpl(
 
     private fun loadDetails(participations: List<ContestParticipation>): ParticipationDetails {
         val feedIds = participations.map { it.feedId }.distinct()
-        val memberPks = participations.mapNotNull { it.memberId }.distinct().map { MemberPk.of(it) }
+        val memberPks = participations.mapNotNull { it.memberPk }.distinct().map { MemberPk.of(it) }
         return ParticipationDetails(
             feedTitles = feedRepository.findAllByIds(feedIds.map { FeedId.of(it) })
                 .associate { it.requireId().value to it.title },
@@ -101,7 +101,7 @@ class GetContestParticipantsUseCaseImpl(
                 awardTitle = winner.awardTitle,
                 description = winner.description,
                 feedTitle = participation?.let { details.feedTitles[it.feedId] ?: missingFeedTitle(it) } ?: "",
-                authorMemberId = participation?.memberId?.let { details.members[it]?.memberId }
+                authorMemberId = participation?.memberPk?.let { details.members[it]?.memberId }
             )
         }
     }
@@ -111,7 +111,7 @@ class GetContestParticipantsUseCaseImpl(
         contest: Contest,
         details: ParticipationDetails
     ): ContestParticipantResult {
-        val author = participation.memberId?.let { details.members[it] }
+        val author = participation.memberPk?.let { details.members[it] }
         return ContestParticipantResult(
             participationId = participation.id.value,
             feedId = participation.feedId,

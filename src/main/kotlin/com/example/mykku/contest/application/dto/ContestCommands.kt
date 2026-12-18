@@ -50,32 +50,32 @@ data class WinnerSelectionCommand(
 
 data class UpdateAcceptanceSpeechCommand(
     val winnerId: Long,
-    val memberId: Long,
+    val memberPk: Long,
     val acceptanceSpeech: String
 )
 
 data class GetMyWinnerStatusQuery(
     val contestId: Long,
-    val memberId: Long
+    val memberPk: Long
 )
 
 data class GetMyParticipatedContestsQuery(
-    val memberId: Long,
+    val memberPk: Long,
     val pageable: Pageable
 )
 
 data class GetMyAwardsQuery(
-    val memberId: Long,
+    val memberPk: Long,
     val pageable: Pageable
 )
 
 data class GetMyAwardFeedsQuery(
-    val memberId: Long,
+    val memberPk: Long,
     val pageable: Pageable
 )
 
 data class GetMyAwardsPreviewQuery(
-    val memberId: Long
+    val memberPk: Long
 )
 
 data class UpsertContestWinnerAnnouncementCommand(
@@ -95,7 +95,7 @@ data class UpdateContestCommand(
 )
 
 data class RecordContestParticipationCommand(
-    val memberId: Long,
+    val memberPk: Long,
     val feedId: Long,
     val feedTagTitles: List<String>
 )

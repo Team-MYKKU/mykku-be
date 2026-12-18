@@ -62,7 +62,7 @@ class GetContestWinnerDetailUseCaseImpl(
     }
 
     private fun resolveMembers(participations: Collection<ContestParticipation>): Map<Long, Member> =
-        memberRepository.findByIds(participations.mapNotNull { it.memberId }.map { MemberPk.of(it) })
+        memberRepository.findByIds(participations.mapNotNull { it.memberPk }.map { MemberPk.of(it) })
             .associateBy { it.id.value }
 
     private fun toWinnerDetail(winner: ContestWinner, context: WinnerContext): WinnerDetailResult? {
@@ -70,7 +70,7 @@ class GetContestWinnerDetailUseCaseImpl(
             ?: return null
         val feed = context.feedsMap[participation.feedId] ?: missingFeed(winner, participation)
         val feedImageUrl = feed?.id?.let { context.thumbnailUrls[it] }
-        val member = participation.memberId?.let { context.membersMap[it] }
+        val member = participation.memberPk?.let { context.membersMap[it] }
 
         return WinnerDetailResult(
             winnerId = winner.id.value,

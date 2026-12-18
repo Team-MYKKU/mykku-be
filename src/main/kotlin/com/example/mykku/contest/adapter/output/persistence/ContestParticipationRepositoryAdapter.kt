@@ -29,7 +29,7 @@ class ContestParticipationRepositoryAdapter(
     override fun save(participation: ContestParticipation): ContestParticipation {
         val contestJpaEntity = contestJpaRepository.findById(participation.contestId.value)
             .orElseThrow { ContestException.contestNotFound() }
-        val memberJpaEntity = memberJpaRepository.findById(participation.memberId!!)
+        val memberJpaEntity = memberJpaRepository.findById(participation.memberPk!!)
             .orElseThrow { MemberException.memberNotFound() }
         val feedJpaEntity = feedJpaRepository.findById(participation.feedId)
             .orElseThrow { FeedException.feedNotFound() }
@@ -66,14 +66,14 @@ class ContestParticipationRepositoryAdapter(
             .map { it.toDomain() }
     }
 
-    override fun findContestsByMemberId(memberId: Long, pageable: Pageable): Page<Contest> {
-        return contestParticipationJpaRepository.findContestsByMemberId(memberId, pageable)
+    override fun findContestsByMemberId(memberPk: Long, pageable: Pageable): Page<Contest> {
+        return contestParticipationJpaRepository.findContestsByMemberId(memberPk, pageable)
             .map { it.toDomain() }
     }
 
-    override fun existsByMemberIdAndContestIdAndFeedId(memberId: Long, contestId: ContestId, feedId: Long): Boolean {
+    override fun existsByMemberIdAndContestIdAndFeedId(memberPk: Long, contestId: ContestId, feedId: Long): Boolean {
         return contestParticipationJpaRepository.existsByMember_IdAndContest_IdAndFeed_Id(
-            memberId,
+            memberPk,
             contestId.value,
             feedId
         )

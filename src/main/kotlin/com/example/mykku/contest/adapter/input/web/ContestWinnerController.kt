@@ -86,7 +86,7 @@ class ContestWinnerController(
     ): ResponseEntity<ApiResponse<MyWinnerStatusResponse>> {
         val query = GetMyWinnerStatusQuery(
             contestId = contestId,
-            memberId = member.id.value
+            memberPk = member.id.value
         )
         val result = getMyWinnerStatusUseCase.execute(query)
         return ResponseEntity.ok(
@@ -104,7 +104,7 @@ class ContestWinnerController(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<PagedMyAwardsResponse>> {
         val pageable = PageableValidator.validateAndCreate(page, size)
-        val query = GetMyAwardsQuery(memberId = member.id.value, pageable = pageable)
+        val query = GetMyAwardsQuery(memberPk = member.id.value, pageable = pageable)
         val result = getMyAwardContestsUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(
@@ -121,7 +121,7 @@ class ContestWinnerController(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<PagedFeedsResponse>> {
         val pageable = PageableValidator.validateAndCreate(page, size)
-        val query = GetMyAwardFeedsQuery(memberId = member.id.value, pageable = pageable)
+        val query = GetMyAwardFeedsQuery(memberPk = member.id.value, pageable = pageable)
         val result = getMyAwardFeedsUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(
@@ -135,7 +135,7 @@ class ContestWinnerController(
     fun getMyAwardsPreview(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<List<MyAwardPreviewResponse>>> {
-        val query = GetMyAwardsPreviewQuery(memberId = member.id.value)
+        val query = GetMyAwardsPreviewQuery(memberPk = member.id.value)
         val result = getMyAwardsPreviewUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(
