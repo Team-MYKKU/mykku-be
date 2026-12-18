@@ -3,6 +3,7 @@ package com.example.mykku.contest.application.usecase
 import ch.qos.logback.classic.Level
 import com.example.mykku.contest.application.dto.ContestParticipantsResult
 import com.example.mykku.contest.application.dto.ContestWinnerDetailResult
+import com.example.mykku.contest.application.dto.CurrentContestWinnerResult
 import com.example.mykku.contest.application.dto.GetContestParticipantsQuery
 import com.example.mykku.contest.application.dto.GetMyAwardsQuery
 import com.example.mykku.contest.application.dto.MyAwardContestResult
@@ -23,6 +24,7 @@ import com.example.mykku.contest.domain.vo.ContestWinnerId
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.entity.Feed
+import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.like.application.port.output.LikeFeedPort
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.util.LogCapture
@@ -60,8 +62,7 @@ class ContestMissingReferenceWarnLogTest {
         assertThat(warnings).containsExactly(
             "내 수상 목록에서 콘테스트를 찾지 못해 contestTitle·thumbnailUrl을 빈 문자열로 냅니다: winnerId=4, contestId=1"
         )
-        assertThat(items.map { listOf(it.contestTitle, it.thumbnailUrl, it.feedTitle) })
-            .containsExactly(listOf("", "", "피드"))
+        assertThat(items).containsExactly(MyAwardContestResult(CONTEST, "", "", 1, "대상", "소감", FEED_ID, "피드", null))
     }
 
     @Test
@@ -74,20 +75,22 @@ class ContestMissingReferenceWarnLogTest {
         assertThat(warnings).containsExactly(
             "내 수상 목록에서 참여 기록을 찾지 못해 feedId를 0, feedTitle을 빈 문자열로 냅니다: winnerId=4, participationId=2"
         )
-        assertThat(items.map { it.feedId to it.feedTitle }).containsExactly(0L to "")
+        assertThat(items).containsExactly(MyAwardContestResult(CONTEST, "콘", THUMB, 1, "대상", "소감", 0L, "", THUMB))
     }
 
     @Test
-    @DisplayName("내 수상 목록 - 피드가 없으면 피드 WARN 한 줄을 남기고 feedTitle은 빈 문자열, 이미지는 콘테스트 썸네일이다")
+    @DisplayName("내 수상 목록 - 피드가 없으면 피드 WARN 한 줄을 남기고 feedTitle은 빈 문자열, 피드 이미지가 남아 있어도 콘테스트 썸네일이다")
     fun `내 수상 목록 - 피드 없음`() {
         givenMyAwards(contests = listOf(CONTEST_ROW), participations = listOf(PARTICIPATION), feeds = emptyList())
+        whenever(feedImageRepository.findThumbnailUrlsByFeedIds(any())).thenReturn(mapOf(FeedId(FEED_ID) to IMAGE))
 
         val (items, warnings) = warningsOf(GetMyAwardContestsUseCaseImpl::class.java) { myAwards() }
 
         assertThat(warnings).containsExactly(
             "내 수상 목록에서 피드를 찾지 못해 feedTitle을 빈 문자열로 냅니다: winnerId=4, feedId=3"
         )
-        assertThat(items.map { it.feedTitle to it.feedImageUrl }).containsExactly("" to THUMB)
+        assertThat(items)
+            .containsExactly(MyAwardContestResult(CONTEST, "콘", THUMB, 1, "대상", "소감", FEED_ID, "", THUMB))
     }
 
     @Test
@@ -137,7 +140,8 @@ class ContestMissingReferenceWarnLogTest {
             "어드민 참여자 화면에서 현재 수상자의 참여 기록을 찾지 못해 feedTitle을 빈 문자열, authorMemberId를 null로 냅니다: " +
                 "winnerId=4, participationId=2"
         )
-        assertThat(result.currentWinners.map { it.feedTitle to it.authorMemberId }).containsExactly("" to null)
+        assertThat(result.currentWinners)
+            .containsExactly(CurrentContestWinnerResult(PARTICIPATION_ID, 1, "대상", "설명", "", null))
     }
 
     @Test
@@ -149,8 +153,8 @@ class ContestMissingReferenceWarnLogTest {
         val (result, warnings) = warningsOf(GetContestParticipantsUseCaseImpl::class.java) { participants() }
 
         assertThat(warnings).containsExactly(MISSING_PARTICIPANT_FEED, MISSING_PARTICIPANT_FEED)
-        assertThat(result.participants.content.map { it.feedTitle } + result.currentWinners.map { it.feedTitle })
-            .containsExactly("", "")
+        assertThat(result.participants.content.map { it.feedTitle to it.feedId }).containsExactly("" to FEED_ID)
+        assertThat(result.currentWinners.map { it.feedTitle }).containsExactly("")
     }
 
     @Test
@@ -265,6 +269,7 @@ class ContestMissingReferenceWarnLogTest {
         const val PARTICIPATION_ID = 2L
         const val FEED_ID = 3L
         const val THUMB = "https://cdn.example.com/contest/thumbnail.jpg"
+        const val IMAGE = "https://cdn.example.com/feed/3.jpg"
         const val MISSING_PARTICIPANT_FEED =
             "어드민 참여자 화면에서 참여 기록의 피드를 찾지 못해 feedTitle을 빈 문자열로 냅니다: participationId=2, feedId=3"
         val PAGEABLE: PageRequest = PageRequest.of(0, 20)
