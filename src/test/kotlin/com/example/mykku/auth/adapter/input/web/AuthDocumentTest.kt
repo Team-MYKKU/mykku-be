@@ -1,15 +1,15 @@
 package com.example.mykku.auth.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
+import com.example.mykku.auth.LoginResponseDescriptions
+import com.example.mykku.auth.LoginResponseDocumentFields
+import com.example.mykku.auth.LoginTokenRowOrder
 import com.example.mykku.auth.application.dto.LoginResult
 import com.example.mykku.auth.application.dto.MemberInfoResult
 import com.example.mykku.auth.application.dto.RefreshTokenResult
 import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.auth.exception.AuthException
 import com.example.mykku.docs.ApiRequestConfig
-import com.example.mykku.docs.LoginResponseFields
-import com.example.mykku.docs.LoginResponseRules
-import com.example.mykku.docs.LoginTokenFieldOrder
 import com.example.mykku.docs.RestDocumentationResponse
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberErrorCode
@@ -33,15 +33,14 @@ class AuthDocumentTest : BaseDocumentTest() {
             .filter { it != SocialProvider.EMAIL }
             .joinToString { "${it.name}: ${it.label}" }
 
-        private val LOGIN_RESPONSE_RULES = LoginResponseRules(
-            tokenFieldOrder = LoginTokenFieldOrder.TOKEN_TYPE_BEFORE_REFRESH_TOKEN,
-            profileNullCondition = "프로필 설정 전(isProfileComplete=false)에는 null",
-            email = "이번 로그인에서 소셜 제공자가 준 계정 이메일. 제공자가 이메일을 주지 않으면 서버가 만든 임시 값 " +
+        private val LOGIN_RESPONSE_DESCRIPTIONS = LoginResponseDescriptions(
+            profileNullCondition = LoginResponseDocumentFields.NULL_UNTIL_SET,
+            emailDescription = "이번 로그인에서 소셜 제공자가 준 계정 이메일. 제공자가 이메일을 주지 않으면 서버가 만든 임시 값 " +
                 "(KAKAO: kakao_{소셜 ID}@kakao.com, NAVER: naver_{소셜 ID}@naver.com, " +
                 "APPLE: apple_{Apple sub}@privaterelay.appleid.com). GOOGLE은 항상 구글 계정 이메일",
             profileImageRule = "가입 시 소셜 제공자의 프로필 이미지 URL(APPLE은 빈 문자열)이 저장되고, " +
                 "이후 로그인에서 소셜 제공자 이미지로 다시 갱신되지 않음 (프로필 수정으로 바꾼 값은 그대로 반환)",
-            isExistingUser = "기존 가입자 여부 (true: 이미 가입된 계정, false: 이번 요청에서 새로 가입됨)",
+            isExistingUserDescription = "기존 가입자 여부 (true: 이미 가입된 계정, false: 이번 요청에서 새로 가입됨)",
             isProfileCompleteRule = "기존 가입자도 프로필 설정 전이면 false"
         )
     }
@@ -74,7 +73,12 @@ class AuthDocumentTest : BaseDocumentTest() {
             )
         )
 
-        private fun loginResponse(): RestDocumentationResponse = LoginResponseFields.response(LOGIN_RESPONSE_RULES)
+        private fun loginResponse(): RestDocumentationResponse = response().responseBodyField(
+            *LoginResponseDocumentFields.fields(
+                LOGIN_RESPONSE_DESCRIPTIONS,
+                LoginTokenRowOrder.TOKEN_TYPE_ROW_BEFORE_REFRESH_TOKEN
+            )
+        )
 
         @Test
         fun `성공`() {
@@ -319,14 +323,14 @@ class AuthDocumentTest : BaseDocumentTest() {
                                         "클라이언트는 저장값을 이 값으로 교체해야 함"
                                 ),
                             fieldWithPath("data.tokenType").type(JsonFieldType.STRING)
-                                .description(LoginResponseFields.TOKEN_TYPE_DESCRIPTION),
+                                .description(LoginResponseDocumentFields.TOKEN_TYPE_DESCRIPTION),
                             fieldWithPath("data.expiresIn").type(JsonFieldType.NUMBER)
                                 .description(
-                                    "${LoginResponseFields.ACCESS_TOKEN_EXPIRES_IN_DESCRIPTION}. " +
+                                    "${LoginResponseDocumentFields.ACCESS_TOKEN_EXPIRES_IN_DESCRIPTION}. " +
                                         "로그인 응답의 accessTokenExpiresIn과 같은 의미이며 필드명만 다름"
                                 ),
                             fieldWithPath("data.refreshTokenExpiresIn").type(JsonFieldType.NUMBER)
-                                .description(LoginResponseFields.REFRESH_TOKEN_EXPIRES_IN_DESCRIPTION)
+                                .description(LoginResponseDocumentFields.REFRESH_TOKEN_EXPIRES_IN_DESCRIPTION)
                         )
                 )
                 .build()

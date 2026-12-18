@@ -1,13 +1,13 @@
 package com.example.mykku.email.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
+import com.example.mykku.auth.LoginResponseDescriptions
+import com.example.mykku.auth.LoginResponseDocumentFields
+import com.example.mykku.auth.LoginTokenRowOrder
 import com.example.mykku.auth.application.dto.LoginResult
 import com.example.mykku.auth.application.dto.MemberInfoResult
 import com.example.mykku.common.domain.PasswordPolicy
 import com.example.mykku.docs.ApiRequestConfig
-import com.example.mykku.docs.LoginResponseFields
-import com.example.mykku.docs.LoginResponseRules
-import com.example.mykku.docs.LoginTokenFieldOrder
 import com.example.mykku.docs.RestDocumentationResponse
 import com.example.mykku.email.domain.VerificationPurpose
 import com.example.mykku.email.dto.EmailLoginRequest
@@ -34,26 +34,29 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 private val SPECIAL_CHARACTERS = PasswordPolicy.SPECIAL_CHARACTERS.toList().joinToString(" ")
 
-private val SIGNUP_RESPONSE_RULES = LoginResponseRules(
-    tokenFieldOrder = LoginTokenFieldOrder.REFRESH_TOKEN_BEFORE_TOKEN_TYPE,
+private val SIGNUP_RESPONSE_DESCRIPTIONS = LoginResponseDescriptions(
     profileNullCondition = "회원가입 직후에는 항상 null이며 프로필 설정 후 채워짐",
-    email = "회원 이메일",
+    emailDescription = "회원 이메일",
     profileImageRule = "회원가입 직후에는 이미지가 없어 항상 빈 문자열",
-    isExistingUser = "기존 가입자 여부. 회원가입 응답은 항상 false (소셜 로그인과 같은 응답 구조)",
+    isExistingUserDescription = "기존 가입자 여부. 회원가입 응답은 항상 false (소셜 로그인과 같은 응답 구조)",
     isProfileCompleteRule = "회원가입 직후에는 항상 false",
-    data = "로그인 응답 데이터 (가입과 동시에 로그인 처리되어 토큰이 발급됨)"
+    dataDescription = "로그인 응답 데이터 (가입과 동시에 로그인 처리되어 토큰이 발급됨)"
 )
 
-private val LOGIN_RESPONSE_RULES = LoginResponseRules(
-    tokenFieldOrder = LoginTokenFieldOrder.REFRESH_TOKEN_BEFORE_TOKEN_TYPE,
-    profileNullCondition = "프로필 설정 전(isProfileComplete=false)에는 null",
-    email = "회원 이메일",
+private val LOGIN_RESPONSE_DESCRIPTIONS = LoginResponseDescriptions(
+    profileNullCondition = LoginResponseDocumentFields.NULL_UNTIL_SET,
+    emailDescription = "로그인 요청에 보낸 email 값 그대로 (저장된 이메일과 영문 대소문자가 다를 수 있음)",
     profileImageRule = null,
-    isExistingUser = "기존 가입자 여부. 이메일 로그인은 항상 true (소셜 로그인과 같은 응답 구조)",
+    isExistingUserDescription = "기존 가입자 여부. 이메일 로그인은 항상 true (소셜 로그인과 같은 응답 구조)",
     isProfileCompleteRule = null
 )
 
 class EmailAuthDocumentTest : BaseDocumentTest() {
+
+    private fun emailLoginResponse(descriptions: LoginResponseDescriptions): RestDocumentationResponse =
+        response().responseBodyField(
+            *LoginResponseDocumentFields.fields(descriptions, LoginTokenRowOrder.REFRESH_TOKEN_ROW_BEFORE_TOKEN_TYPE)
+        )
 
     @Nested
     @DisplayName("인증 코드 발송")
@@ -319,7 +322,7 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
 
             val documentFilter = document("email-auth/signup", 200)
                 .request(request().applyConfig(apiConfig))
-                .response(LoginResponseFields.response(SIGNUP_RESPONSE_RULES))
+                .response(emailLoginResponse(SIGNUP_RESPONSE_DESCRIPTIONS))
                 .build()
 
             mockMvc.perform(
@@ -394,7 +397,7 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
 
             val documentFilter = document("email-auth/login", 200)
                 .request(request().applyConfig(apiConfig))
-                .response(LoginResponseFields.response(LOGIN_RESPONSE_RULES))
+                .response(emailLoginResponse(LOGIN_RESPONSE_DESCRIPTIONS))
                 .build()
 
             mockMvc.perform(
