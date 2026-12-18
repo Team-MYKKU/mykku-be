@@ -19,12 +19,12 @@ class LikeFeedCommentEntityTest {
         @DisplayName("정상적으로 피드 댓글 좋아요를 생성한다")
         fun `좋아요 생성 - 정상 케이스`() {
             val likeFeedComment = LikeFeedCommentEntity.create(
-                memberId = 1L,
+                memberPk = 1L,
                 feedCommentId = 1L
             )
 
             assertThat(likeFeedComment.id).isNull()
-            assertThat(likeFeedComment.memberId).isEqualTo(1L)
+            assertThat(likeFeedComment.memberPk).isEqualTo(1L)
             assertThat(likeFeedComment.feedCommentId).isEqualTo(1L)
         }
 
@@ -32,7 +32,7 @@ class LikeFeedCommentEntityTest {
         @DisplayName("생성 시에는 시각을 채우지 않는다. 저장 시각은 JPA Auditing이 정한다")
         fun `좋아요 생성 - 시각은 비어 있다`() {
             val likeFeedComment = LikeFeedCommentEntity.create(
-                memberId = 1L,
+                memberPk = 1L,
                 feedCommentId = 1L
             )
 
@@ -53,14 +53,14 @@ class LikeFeedCommentEntityTest {
 
             val likeFeedComment = LikeFeedCommentEntity.reconstitute(
                 id = 1L,
-                memberId = 1L,
+                memberPk = 1L,
                 feedCommentId = 100L,
                 createdAt = createdAt,
                 updatedAt = updatedAt
             )
 
             assertThat(likeFeedComment.id).isEqualTo(LikeFeedCommentId.of(1L))
-            assertThat(likeFeedComment.memberId).isEqualTo(1L)
+            assertThat(likeFeedComment.memberPk).isEqualTo(1L)
             assertThat(likeFeedComment.feedCommentId).isEqualTo(100L)
             assertThat(likeFeedComment.createdAt).isEqualTo(createdAt)
             assertThat(likeFeedComment.updatedAt).isEqualTo(updatedAt)
@@ -71,7 +71,7 @@ class LikeFeedCommentEntityTest {
         fun `복원 - id Value Object 검증`() {
             val likeFeedComment = LikeFeedCommentEntity.reconstitute(
                 id = 42L,
-                memberId = 1L,
+                memberPk = 1L,
                 feedCommentId = 1L,
                 createdAt = LocalDateTime.now(),
                 updatedAt = LocalDateTime.now()

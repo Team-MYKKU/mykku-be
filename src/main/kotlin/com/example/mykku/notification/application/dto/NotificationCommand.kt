@@ -4,8 +4,8 @@ import com.example.mykku.notification.domain.vo.NotificationType
 
 data class CreateNotificationCommand(
     val type: NotificationType,
-    val senderId: Long?,
-    val receiverId: Long,
+    val senderPk: Long?,
+    val receiverPk: Long,
     val content: String,
     val relatedResourceId: Long? = null,
     val relatedResourceType: String? = null,
@@ -15,14 +15,14 @@ data class CreateNotificationCommand(
 
 data class MarkAsReadCommand(
     val notificationId: Long,
-    val memberId: Long
+    val memberPk: Long
 )
 
 data class MarkAllAsReadCommand(
-    val memberId: Long
+    val memberPk: Long
 )
 
 data class DeleteNotificationCommand(
     val notificationId: Long,
-    val memberId: Long
+    val memberPk: Long
 )

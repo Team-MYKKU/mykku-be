@@ -23,9 +23,9 @@ class ActivityEventListener(
 
     private fun award(event: ActivityEvent) {
         try {
-            awardTitlesUseCase.handleActivity(event.memberId, event.activityType)
+            awardTitlesUseCase.handleActivity(event.memberPk, event.activityType)
         } catch (e: Exception) {
-            log.error("칭호 부여 처리 실패: memberId={}, activityType={}", event.memberId, event.activityType, e)
+            log.error("칭호 부여 처리 실패: memberId={}, activityType={}", event.memberPk, event.activityType, e)
         }
     }
 }

@@ -10,13 +10,10 @@ import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMes
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageCommentJpaRepository
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageJpaRepository
-import com.example.mykku.feed.adapter.input.web.dto.CreateFeedCommentRequest
-import com.example.mykku.feed.adapter.input.web.dto.UpdateFeedCommentRequest
-import com.example.mykku.feed.adapter.input.web.dto.UpdateFeedRequestDto
-import com.example.mykku.feed.adapter.output.persistence.FeedCommentJpaRepository
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedCommentJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.util.HibernateStatisticsDelta
 import com.example.mykku.util.Jackson2Mappers

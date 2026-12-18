@@ -4,7 +4,7 @@ import com.example.mykku.preference.domain.vo.PreferenceCategory
 
 data class UpdatePreferenceCommand<T : Enum<T>>(
     val category: PreferenceCategory<T>,
-    val memberId: Long,
+    val memberPk: Long,
     val types: List<T>
 )
 

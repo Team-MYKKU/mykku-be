@@ -43,7 +43,7 @@ class TitleAwardAsyncConfig {
             log.error(QUEUE_SATURATED, QUEUE_CAPACITY)
             return
         }
-        log.error(ACTIVITY_DISCARDED, QUEUE_CAPACITY, event.memberId, event.activityType)
+        log.error(ACTIVITY_DISCARDED, QUEUE_CAPACITY, event.memberPk, event.activityType)
     }
 
     private fun discardedActivity(task: Runnable): ActivityEvent? {

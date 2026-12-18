@@ -16,10 +16,10 @@ import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEnt
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestTagJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestJpaRepository
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestTagJpaRepository
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
-import com.example.mykku.feed.adapter.output.persistence.FeedTagJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedTagJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedTagJpaRepository
 import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.util.LogCapture

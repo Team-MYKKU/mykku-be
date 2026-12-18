@@ -13,6 +13,6 @@ class AwardFeedAdapter(
     private val getFeedsByIdsUseCase: GetFeedsByIdsUseCase
 ) : AwardFeedPort {
 
-    override fun findPagedFeeds(feedIds: List<Long>, viewerId: Long, pageable: Pageable): PagedFeedsResult =
-        getFeedsByIdsUseCase.execute(GetFeedsByIdsQuery(feedIds.map { FeedId.of(it) }, viewerId, pageable))
+    override fun findPagedFeeds(feedIds: List<Long>, viewerPk: Long, pageable: Pageable): PagedFeedsResult =
+        getFeedsByIdsUseCase.execute(GetFeedsByIdsQuery(feedIds.map { FeedId.of(it) }, viewerPk, pageable))
 }

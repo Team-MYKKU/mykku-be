@@ -82,8 +82,8 @@ class SetContestWinnersUseCaseImpl(
     }
 
     private fun validateOneAwardPerMember(participations: List<ContestParticipation>) {
-        val memberIds = participations.mapNotNull { it.memberId }
-        if (memberIds.size != memberIds.toSet().size) {
+        val memberPks = participations.mapNotNull { it.memberPk }
+        if (memberPks.size != memberPks.toSet().size) {
             throw ContestException.duplicateWinnerMember()
         }
     }
@@ -131,7 +131,7 @@ class SetContestWinnersUseCaseImpl(
                 winnerRank = winner.winnerRank,
                 feedId = participation.feedId,
                 feedTitle = feedTitles[participation.feedId] ?: missingFeedTitle(participation),
-                authorNickname = participation.memberId?.let { nicknames[it] } ?: ""
+                authorNickname = participation.memberPk?.let { nicknames[it] } ?: ""
             )
         }
         return SetContestWinnersResult(contest.id.value, contest.title, winnerInfos)
@@ -143,7 +143,7 @@ class SetContestWinnersUseCaseImpl(
     }
 
     private fun resolveNicknames(participations: Collection<ContestParticipation>): Map<Long, String?> {
-        return memberRepository.findByIds(participations.mapNotNull { it.memberId }.map { MemberPk.of(it) })
+        return memberRepository.findByIds(participations.mapNotNull { it.memberPk }.map { MemberPk.of(it) })
             .associate { it.id.value to it.nickname }
     }
 

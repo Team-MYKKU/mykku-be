@@ -31,8 +31,8 @@ class PersistedIdTest {
     fun `requireId - 저장 전 객체는 IllegalStateException`() {
         val feedId = FeedId.of(FEED_ID)
         listOf(
-            { Feed.create(title = "제목", content = "내용", boardId = 1L, memberId = 1L).requireId() },
-            { FeedComment.create(content = "댓글", feedId = feedId, memberId = 1L).requireId() },
+            { Feed.create(title = "제목", content = "내용", boardId = 1L, memberPk = 1L).requireId() },
+            { FeedComment.create(content = "댓글", feedId = feedId, memberPk = 1L).requireId() },
             {
                 FeedImage.create(url = "https://example.com/a.png", width = 10, height = 10, feedId = feedId)
                     .requireId()
@@ -49,13 +49,13 @@ class PersistedIdTest {
         assertThat(
             Feed.reconstitute(
                 id = FEED_ID, title = "제목", content = "내용", likeCount = 0, commentCount = 0,
-                boardId = 1L, memberId = 1L, createdAt = NOW, updatedAt = NOW
+                boardId = 1L, memberPk = 1L, createdAt = NOW, updatedAt = NOW
             ).requireId()
         ).isEqualTo(FeedId.of(FEED_ID))
         assertThat(
             FeedComment.reconstitute(
                 id = 5L, content = "댓글", likeCount = 0, feedId = FEED_ID, parentCommentId = null,
-                memberId = 1L, createdAt = NOW, updatedAt = NOW
+                memberPk = 1L, createdAt = NOW, updatedAt = NOW
             ).requireId()
         ).isEqualTo(FeedCommentId.of(5L))
         assertThat(

@@ -4,7 +4,7 @@ import com.example.mykku.BaseControllerTest
 import com.example.mykku.achievement.application.port.input.AwardTitlesUseCase
 import com.example.mykku.achievement.application.port.output.MemberActivityCountRepository
 import com.example.mykku.achievement.domain.vo.ActivityType
-import com.example.mykku.feed.adapter.input.web.dto.CreateFeedRequestDto
+import com.example.mykku.feed.adapter.input.web.CreateFeedRequestDto
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import com.example.mykku.util.Jackson2Mappers
 import io.restassured.RestAssured

@@ -7,11 +7,6 @@ import com.example.mykku.docs.DocumentFixtureTime
 import com.example.mykku.docs.RestDocumentationResponse
 import com.example.mykku.image.exception.ImageErrorCode
 import com.example.mykku.image.exception.ImageException
-import com.example.mykku.member.adapter.input.web.dto.ChangeMemberIdRequest
-import com.example.mykku.member.adapter.input.web.dto.ChangePasswordRequest
-import com.example.mykku.member.adapter.input.web.dto.CheckMemberIdRequest
-import com.example.mykku.member.adapter.input.web.dto.SetupProfileRequest
-import com.example.mykku.member.adapter.input.web.dto.UpdateProfileRequest
 import com.example.mykku.member.application.dto.MemberProfileResult
 import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.member.exception.MemberErrorCode

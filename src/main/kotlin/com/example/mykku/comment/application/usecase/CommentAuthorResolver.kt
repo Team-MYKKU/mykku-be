@@ -8,9 +8,9 @@ import org.springframework.stereotype.Component
 class CommentAuthorResolver(
     private val memberRoleReader: MemberRoleReader
 ) {
-    fun resolve(memberIds: List<Long>): Map<Long, CommentAuthorResult> {
-        if (memberIds.isEmpty()) return emptyMap()
-        val members = memberRoleReader.findMembers(memberIds)
+    fun resolve(memberPks: List<Long>): Map<Long, CommentAuthorResult> {
+        if (memberPks.isEmpty()) return emptyMap()
+        val members = memberRoleReader.findMembers(memberPks)
         val rolesById = memberRoleReader.findRoles(members.values)
         return members.mapValues { (_, member) -> CommentAuthorResult.of(member, member.roleId?.let(rolesById::get)) }
     }

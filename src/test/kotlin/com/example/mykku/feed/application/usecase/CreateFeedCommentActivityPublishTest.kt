@@ -77,7 +77,7 @@ class CreateFeedCommentActivityPublishTest {
         val saved = captureSavedComment()
         assertThat(saved.content).isEqualTo(CONTENT)
         assertThat(saved.feedId).isEqualTo(FeedId.of(FEED_ID))
-        assertThat(saved.memberId).isEqualTo(MEMBER_PK)
+        assertThat(saved.memberPk).isEqualTo(MEMBER_PK)
         assertThat(saved.parentCommentId).isNull()
         assertThat(result).isSameAs(expected)
     }
@@ -169,7 +169,7 @@ class CreateFeedCommentActivityPublishTest {
             likeCount = 0,
             commentCount = 0,
             boardId = 1L,
-            memberId = MEMBER_PK,
+            memberPk = MEMBER_PK,
             createdAt = NOW,
             updatedAt = NOW
         )
@@ -181,7 +181,7 @@ class CreateFeedCommentActivityPublishTest {
             likeCount = 0,
             feedId = FEED_ID,
             parentCommentId = null,
-            memberId = MEMBER_PK,
+            memberPk = MEMBER_PK,
             createdAt = NOW,
             updatedAt = NOW
         )

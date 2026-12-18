@@ -13,11 +13,11 @@ class EventEntryTest {
     @Test
     @DisplayName("새 응모는 id 0으로 이벤트·회원을 담는다")
     fun `생성 - 새 응모`() {
-        val entry = EventEntry.create(EventId(3L), memberId = 7L)
+        val entry = EventEntry.create(EventId(3L), memberPk = 7L)
 
         assertThat(entry.id).isEqualTo(EventEntryId(0L))
         assertThat(entry.eventId).isEqualTo(EventId(3L))
-        assertThat(entry.memberId).isEqualTo(7L)
+        assertThat(entry.memberPk).isEqualTo(7L)
     }
 
     @Test
@@ -28,8 +28,8 @@ class EventEntryTest {
 
         assertThat(entry.id).isEqualTo(EventEntryId(9L))
         assertThat(entry.eventId).isEqualTo(EventId(3L))
-        assertThat(entry.memberId).isEqualTo(7L)
+        assertThat(entry.memberPk).isEqualTo(7L)
         assertThat(withdrawn.id).isEqualTo(EventEntryId(10L))
-        assertThat(withdrawn.memberId).isNull()
+        assertThat(withdrawn.memberPk).isNull()
     }
 }

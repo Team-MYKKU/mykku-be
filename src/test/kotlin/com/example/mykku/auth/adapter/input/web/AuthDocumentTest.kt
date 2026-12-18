@@ -1,9 +1,6 @@
 package com.example.mykku.auth.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
-import com.example.mykku.auth.adapter.input.web.dto.LogoutRequest
-import com.example.mykku.auth.adapter.input.web.dto.MobileLoginRequest
-import com.example.mykku.auth.adapter.input.web.dto.RefreshTokenRequest
 import com.example.mykku.auth.application.dto.LoginResult
 import com.example.mykku.auth.application.dto.MemberInfoResult
 import com.example.mykku.auth.application.dto.RefreshTokenResult

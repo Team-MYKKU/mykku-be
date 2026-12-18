@@ -22,8 +22,8 @@ class FeedContestAdapter(
     override fun findContestTagTitles(titles: Collection<String>): Set<String> =
         getContestTagTitlesUseCase.execute(titles)
 
-    override fun recordParticipation(memberId: Long, feedId: Long, feedTagTitles: List<String>) {
-        recordContestParticipationUseCase.execute(RecordContestParticipationCommand(memberId, feedId, feedTagTitles))
+    override fun recordParticipation(memberPk: Long, feedId: Long, feedTagTitles: List<String>) {
+        recordContestParticipationUseCase.execute(RecordContestParticipationCommand(memberPk, feedId, feedTagTitles))
     }
 
     override fun findRecordsByFeedId(feedId: Long): FeedContestRecords {

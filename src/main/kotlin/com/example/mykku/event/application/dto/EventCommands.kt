@@ -40,16 +40,16 @@ data class SetEventWinnersCommand(
 
 data class GetMyEventWinnerStatusQuery(
     val eventId: Long,
-    val id: Long
+    val memberPk: Long
 )
 
 data class GetMyParticipatedEventsQuery(
-    val memberId: Long,
+    val memberPk: Long,
     val pageable: Pageable
 )
 
 data class GetMyAwardEventsQuery(
-    val id: Long,
+    val memberPk: Long,
     val pageable: Pageable
 )
 
@@ -66,7 +66,7 @@ data class AttendEventCommand(
 
 data class GetMyEventStatusQuery(
     val eventId: Long,
-    val memberId: Long
+    val memberPk: Long
 )
 
 data class GetEventGoogleFormQuery(
@@ -93,4 +93,37 @@ data class UpdateEventCommand(
     val thumbnailUrl: String?,
     val keepImageUrls: List<String>,
     val newImageUrls: List<String>
+)
+
+data class GetEventQuery(
+    val eventId: Long,
+    val memberPk: Long
+)
+
+data class GetEventForEditQuery(
+    val eventId: Long
+)
+
+data class GetEventDeletionSummariesQuery(
+    val eventIds: List<Long>
+)
+
+data class GetEventTypesByIdsQuery(
+    val eventIds: List<Long>
+)
+
+data class GetEventWinnersQuery(
+    val eventId: Long
+)
+
+data class GetEventWinnerSelectionQuery(
+    val eventId: Long
+)
+
+data class GetEventWinnerAnnouncementQuery(
+    val eventId: Long
+)
+
+data class DeleteEventCommand(
+    val eventId: Long
 )

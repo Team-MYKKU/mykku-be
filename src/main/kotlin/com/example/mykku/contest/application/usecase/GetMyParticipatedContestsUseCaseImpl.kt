@@ -27,11 +27,11 @@ class GetMyParticipatedContestsUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun execute(query: GetMyParticipatedContestsQuery): PagedContestsResult {
-        val contestPage = contestParticipationRepository.findContestsByMemberId(query.memberId, query.pageable)
+        val contestPage = contestParticipationRepository.findContestsByMemberId(query.memberPk, query.pageable)
         val contestIds = contestPage.content.map { it.id }
         val tagsByContestId = contestTagRepository.findByContestIds(contestIds)
             .groupBy { it.contestId.value }
-        val winnersByContestId = contestWinnerRepository.findByMemberIdAndContestIds(query.memberId, contestIds)
+        val winnersByContestId = contestWinnerRepository.findByMemberIdAndContestIds(query.memberPk, contestIds)
             .associateBy { it.contestId.value }
         val now = LocalDateTime.now(clock)
         val contestListResults = contestPage.content.map { contest ->

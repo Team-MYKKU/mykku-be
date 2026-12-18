@@ -26,9 +26,9 @@ class GetEventEntrantsUseCaseImpl(
         val event = eventRepository.findById(EventId.of(query.eventId)) ?: throw EventException.eventNotFound()
         event.requireType(EventType.ENTRY)
         val page = eventEntryRepository.findEntrants(event.id, query.pageable)
-        val memberPks = page.content.mapNotNull { it.memberId }.distinct().map { MemberPk.of(it) }
+        val memberPks = page.content.mapNotNull { it.memberPk }.distinct().map { MemberPk.of(it) }
         val membersByPk = memberRepository.findIdentitiesByIds(memberPks).associateBy { it.id }
-        val content = page.content.map { EventEntrantResult.of(it, it.memberId?.let(membersByPk::get)) }
+        val content = page.content.map { EventEntrantResult.of(it, it.memberPk?.let(membersByPk::get)) }
         return EventEntrantsResult.of(event, page, content)
     }
 }

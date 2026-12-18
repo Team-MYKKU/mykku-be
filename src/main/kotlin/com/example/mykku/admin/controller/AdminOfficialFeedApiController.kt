@@ -4,8 +4,8 @@ import com.example.mykku.admin.dto.feed.OfficialFeedCreateRequest
 import com.example.mykku.admin.dto.feed.OfficialFeedUpdateRequest
 import com.example.mykku.admin.service.AdminOfficialFeedService
 import com.example.mykku.common.dto.ApiResponse
-import com.example.mykku.feed.adapter.input.web.dto.CreateFeedResponse
-import com.example.mykku.feed.adapter.input.web.dto.FeedDetailResponse
+import com.example.mykku.feed.adapter.input.web.CreateFeedResponse
+import com.example.mykku.feed.adapter.input.web.FeedDetailResponse
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.PatchMapping

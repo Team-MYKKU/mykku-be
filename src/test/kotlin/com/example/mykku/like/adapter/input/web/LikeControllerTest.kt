@@ -3,8 +3,8 @@ package com.example.mykku.like.adapter.input.web
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
-import com.example.mykku.like.adapter.output.persistence.LikeBoardJpaRepository
 import com.example.mykku.like.adapter.output.persistence.entity.LikeBoardJpaEntity
+import com.example.mykku.like.adapter.output.persistence.repository.LikeBoardJpaRepository
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.domain.vo.SocialProvider
 import io.restassured.RestAssured

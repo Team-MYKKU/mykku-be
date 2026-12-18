@@ -3,6 +3,7 @@ package com.example.mykku.event.adapter.input.web
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.event.application.dto.EventListQuery
+import com.example.mykku.event.application.dto.GetEventQuery
 import com.example.mykku.event.application.port.input.GetEventUseCase
 import com.example.mykku.event.application.port.input.ListEventsUseCase
 import com.example.mykku.event.domain.vo.EventSortType
@@ -50,7 +51,7 @@ class EventController(
         @PathVariable eventId: Long,
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<EventDetailResponse>> {
-        val result = getEventUseCase.execute(eventId, member.id.value)
+        val result = getEventUseCase.execute(GetEventQuery(eventId, member.id.value))
         return ResponseEntity.ok(
             ApiResponse(
                 message = "이벤트 상세 정보를 성공적으로 조회했습니다.",
