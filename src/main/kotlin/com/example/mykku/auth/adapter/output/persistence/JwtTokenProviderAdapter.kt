@@ -95,14 +95,18 @@ class JwtTokenProviderAdapter(
             refreshToken = refreshToken,
             accessTokenExpiresIn = jwtProperties.accessTokenExpiration,
             refreshTokenExpiresIn = jwtProperties.refreshTokenExpiration,
-            member = MemberInfoResult(
-                memberId = member.memberId,
-                email = userEmail,
-                nickname = member.nickname,
-                profileImage = member.profileImage
-            ),
+            member = toMemberInfoResult(member, userEmail),
             isExistingUser = isExistingUser,
             isProfileComplete = member.isProfileComplete
+        )
+    }
+
+    private fun toMemberInfoResult(member: Member, userEmail: String): MemberInfoResult {
+        return MemberInfoResult(
+            memberId = member.memberId,
+            email = userEmail,
+            nickname = member.nickname,
+            profileImage = member.profileImage
         )
     }
 
@@ -159,19 +163,23 @@ class JwtTokenProviderAdapter(
             if (previousVerifiers.isEmpty()) {
                 throw e
             }
-            val now = clock.instant()
-            for (previous in previousVerifiers) {
-                if (!now.isBefore(previous.acceptUntil)) {
-                    continue
-                }
-                try {
-                    return previous.parser.parseSignedClaims(token).payload
-                } catch (ignored: SignatureException) {
-                    // 다음 이전 키로 본다
-                }
-            }
-            throw e
+            return parseWithPreviousKeys(token, e)
         }
+    }
+
+    private fun parseWithPreviousKeys(token: String, e: SignatureException): Claims {
+        val now = clock.instant()
+        for (previous in previousVerifiers) {
+            if (!now.isBefore(previous.acceptUntil)) {
+                continue
+            }
+            try {
+                return previous.parser.parseSignedClaims(token).payload
+            } catch (ignored: SignatureException) {
+                // 다음 이전 키로 본다
+            }
+        }
+        throw e
     }
 
     private fun parserFor(key: SecretKey): JwtParser = Jwts.parser().verifyWith(key).build()
