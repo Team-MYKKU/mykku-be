@@ -8,7 +8,7 @@ import java.time.LocalDateTime
 data class CommentSnapshot(
     val id: Long,
     val content: String,
-    val memberId: Long?,
+    val memberPk: Long?,
     val createdAt: LocalDateTime,
     val updatedAt: LocalDateTime,
     val parentId: Long? = null

@@ -19,8 +19,8 @@ class FeedCommentTreeSource(
     override fun countLikes(commentIds: List<Long>): Map<Long, Int> =
         likeFeedCommentRepository.countByTargetIdIn(commentIds)
 
-    override fun findLikedIds(viewerId: Long, commentIds: List<Long>): Set<Long> =
-        likeFeedCommentRepository.findLikedIds(viewerId, commentIds)
+    override fun findLikedIds(viewerPk: Long, commentIds: List<Long>): Set<Long> =
+        likeFeedCommentRepository.findLikedIds(viewerPk, commentIds)
 }
 
 internal fun FeedComment.toSnapshot(): CommentSnapshot =
