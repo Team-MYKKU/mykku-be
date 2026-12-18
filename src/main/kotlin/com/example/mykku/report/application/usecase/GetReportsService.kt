@@ -11,14 +11,14 @@ import org.springframework.transaction.annotation.Transactional
 @Transactional(readOnly = true)
 class GetReportsService(
     private val reportRepository: ReportRepository,
-    private val reportMemberIdResolver: ReportMemberIdResolver
+    private val reportResultAssembler: ReportResultAssembler
 ) : GetReportsUseCase {
 
     override fun getReports(query: ListReportsQuery): PagedReportsResult {
         val page = reportRepository.findAllByStatus(query.status, query.pageable)
 
         return PagedReportsResult(
-            reports = reportMemberIdResolver.toResults(page.content),
+            reports = reportResultAssembler.toResults(page.content),
             currentPage = page.number,
             totalPages = page.totalPages,
             totalElements = page.totalElements,

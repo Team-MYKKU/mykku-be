@@ -85,7 +85,7 @@ class ReportCreateRuleControllerTest : BaseControllerTest() {
             .statusCode(201)
             .body("data.reporterMemberId", equalTo(reporter.memberId))
             .body("data.targetMemberId", equalTo(commenter.memberId))
-        assertThat(reportJpaRepository.findAll().single().targetMemberId).isEqualTo(commenter.id)
+        assertThat(reportJpaRepository.findAll().single().targetMemberPk).isEqualTo(commenter.id)
     }
 
     @Test
@@ -97,7 +97,7 @@ class ReportCreateRuleControllerTest : BaseControllerTest() {
             .statusCode(201)
             .body("data.reporterMemberId", equalTo(reporter.memberId))
             .body("data.targetMemberId", nullValue())
-        assertThat(reportJpaRepository.findAll().single().targetMemberId).isNull()
+        assertThat(reportJpaRepository.findAll().single().targetMemberPk).isNull()
     }
 
     @ParameterizedTest(name = "{displayName} [{0}]")
@@ -123,7 +123,7 @@ class ReportCreateRuleControllerTest : BaseControllerTest() {
         postReport(reporter, request)
             .statusCode(201)
             .body("data.reporterMemberId", equalTo(reporter.memberId))
-        assertThat(reportJpaRepository.findAll().map { it.reporterId })
+        assertThat(reportJpaRepository.findAll().map { it.reporterPk })
             .containsExactlyInAnyOrder(commenter.id, reporter.id)
     }
 
@@ -258,10 +258,10 @@ class ReportCreateRuleControllerTest : BaseControllerTest() {
 
     private fun ownFeedReport(): ReportJpaEntity =
         ReportJpaEntity(
-            reporterId = feedAuthor.id,
+            reporterPk = feedAuthor.id,
             targetType = ReportTargetType.FEED,
             targetId = feed.id!!,
-            targetMemberId = feedAuthor.id,
+            targetMemberPk = feedAuthor.id,
             reason = ReportReason.SPAM,
             status = ReportStatus.PENDING
         )

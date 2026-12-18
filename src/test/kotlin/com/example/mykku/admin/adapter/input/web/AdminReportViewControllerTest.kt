@@ -107,10 +107,10 @@ class AdminReportViewControllerTest : BaseControllerTest() {
     fun `listPage - 탈퇴 회원`() {
         val report = reportJpaRepository.save(
             ReportJpaEntity(
-                reporterId = null,
+                reporterPk = null,
                 targetType = ReportTargetType.FEED,
                 targetId = 999999L,
-                targetMemberId = null,
+                targetMemberPk = null,
                 reason = ReportReason.SPAM,
                 status = ReportStatus.PENDING
             )
@@ -290,10 +290,10 @@ class AdminReportViewControllerTest : BaseControllerTest() {
     ): ReportJpaEntity {
         return reportJpaRepository.save(
             ReportJpaEntity(
-                reporterId = reporter.id,
+                reporterPk = reporter.id,
                 targetType = targetType,
                 targetId = targetId,
-                targetMemberId = author.id,
+                targetMemberPk = author.id,
                 reason = ReportReason.SPAM,
                 detail = detail,
                 status = status,

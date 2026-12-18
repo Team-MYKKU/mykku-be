@@ -8,12 +8,12 @@ import com.example.mykku.report.domain.entity.Report
 import org.springframework.stereotype.Component
 
 @Component
-class ReportMemberIdResolver(
+class ReportResultAssembler(
     private val memberRepository: MemberRepository
 ) {
 
     fun toResults(reports: List<Report>): List<ReportResult> {
-        val members = resolveSummaries(reports.mapNotNull { it.reporterId } + reports.mapNotNull { it.targetMemberId })
+        val members = resolveSummaries(reports.mapNotNull { it.reporterPk } + reports.mapNotNull { it.targetMemberPk })
         return reports.map { toResult(it, members) }
     }
 
@@ -25,8 +25,8 @@ class ReportMemberIdResolver(
     }
 
     private fun toResult(report: Report, members: Map<Long, ReportMemberSummary>): ReportResult {
-        val reporter = report.reporterId?.let { members[it] }
-        val target = report.targetMemberId?.let { members[it] }
+        val reporter = report.reporterPk?.let { members[it] }
+        val target = report.targetMemberPk?.let { members[it] }
         return ReportResult.from(
             report = report,
             reporterMemberId = reporter?.memberId,

@@ -118,10 +118,10 @@ abstract class BaseAdminScreenTest : BaseControllerTest() {
     protected fun saveFeedReport(reporter: MemberJpaEntity, feed: FeedJpaEntity): ReportJpaEntity {
         return reportJpaRepository.save(
             ReportJpaEntity(
-                reporterId = reporter.id,
+                reporterPk = reporter.id,
                 targetType = ReportTargetType.FEED,
                 targetId = feed.id!!,
-                targetMemberId = feed.member?.id,
+                targetMemberPk = feed.member?.id,
                 reason = ReportReason.SPAM,
                 status = ReportStatus.PENDING
             )

@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 class GetReportDetailService(
     private val reportRepository: ReportRepository,
-    private val reportMemberIdResolver: ReportMemberIdResolver,
+    private val reportResultAssembler: ReportResultAssembler,
     private val reportTargetDetailLoader: ReportTargetDetailLoader
 ) : GetReportDetailUseCase {
 
@@ -26,7 +26,7 @@ class GetReportDetailService(
             ?: throw ReportException.reportNotFound()
         val siblings = reportRepository.findAllByTarget(report.targetType, report.targetId)
             .filter { it.id != report.id }
-        val results = reportMemberIdResolver.toResults(listOf(report) + siblings)
+        val results = reportResultAssembler.toResults(listOf(report) + siblings)
         val reportResult = results.first()
         val target = loadTarget(report)
         return ReportDetailResult(
@@ -35,7 +35,7 @@ class GetReportDetailService(
             comment = target.comment,
             dailyMessageComment = target.dailyMessageComment,
             sameTargetReports = results.drop(1),
-            targetMemberReportCount = report.targetMemberId?.let { reportRepository.countByTargetMemberId(it) } ?: 0
+            targetMemberReportCount = report.targetMemberPk?.let { reportRepository.countByTargetMemberPk(it) } ?: 0
         )
     }
 

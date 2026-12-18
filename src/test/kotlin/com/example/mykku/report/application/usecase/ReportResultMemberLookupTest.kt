@@ -31,7 +31,7 @@ class ReportResultMemberLookupTest {
     private val reportRepository = mock<ReportRepository>()
     private val reportTargetResolver = mock<ReportTargetResolver>()
     private val memberRepository = mock<MemberRepository>()
-    private val resolver = ReportMemberIdResolver(memberRepository)
+    private val resolver = ReportResultAssembler(memberRepository)
     private val createService = CreateReportService(reportRepository, reportTargetResolver, resolver)
     private val processService = ProcessReportService(reportRepository, resolver)
 
@@ -64,7 +64,7 @@ class ReportResultMemberLookupTest {
     fun `생성 - 신고자 아이디 없음`() {
         stubCreate(targetPk = TARGET_PK, reporterPk = NO_ID_PK)
 
-        val result = createService.createReport(CREATE_COMMAND.copy(reporterId = NO_ID_PK))
+        val result = createService.createReport(CREATE_COMMAND.copy(reporterPk = NO_ID_PK))
 
         assertThat(lookups()).containsExactly(listOf(NO_ID_PK, TARGET_PK))
         assertThat(memberValues(result)).containsExactly(null, "targetid", null, "작성자", false, false)
@@ -117,8 +117,8 @@ class ReportResultMemberLookupTest {
     }
 
     private fun stubCreate(targetPk: Long?, reporterPk: Long = REPORTER_PK) {
-        whenever(reportTargetResolver.resolveTargetMemberId(ReportTargetType.FEED, TARGET_ID)).thenReturn(targetPk)
-        whenever(reportRepository.existsByReporterIdAndTarget(reporterPk, ReportTargetType.FEED, TARGET_ID))
+        whenever(reportTargetResolver.resolveAuthorPk(ReportTargetType.FEED, TARGET_ID)).thenReturn(targetPk)
+        whenever(reportRepository.existsByReporterPkAndTarget(reporterPk, ReportTargetType.FEED, TARGET_ID))
             .thenReturn(false)
         whenever(reportRepository.save(any())).thenReturn(report(reporterPk, targetPk, ReportStatus.PENDING, null))
         stubMembers()
@@ -171,10 +171,10 @@ class ReportResultMemberLookupTest {
     private fun report(reporterPk: Long?, targetPk: Long?, status: ReportStatus, processedAt: LocalDateTime?): Report =
         Report.reconstitute(
             id = ReportId.of(REPORT_ID),
-            reporterId = reporterPk,
+            reporterPk = reporterPk,
             targetType = ReportTargetType.FEED,
             targetId = TARGET_ID,
-            targetMemberId = targetPk,
+            targetMemberPk = targetPk,
             reason = ReportReason.SPAM,
             detail = null,
             status = status,
