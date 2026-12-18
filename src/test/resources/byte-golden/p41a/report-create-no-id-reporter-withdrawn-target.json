@@ -1,0 +1,1 @@
+{"message":"신고가 접수되었습니다","data":{"id":1,"reporterMemberId":null,"targetType":"FEED_COMMENT","targetTypeDescription":"댓글","targetId":1,"targetMemberId":null,"reason":"ETC","reasonDescription":"기타","detail":"기타 사유","status":"PENDING","statusDescription":"접수","processedAt":null,"createdAt":"<LDT>"}}
