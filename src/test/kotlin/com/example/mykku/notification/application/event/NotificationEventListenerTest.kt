@@ -51,8 +51,8 @@ class NotificationEventListenerTest {
         verify(sendNotificationUseCase).createAndSendNotification(
             CreateNotificationCommand(
                 type = NotificationType.FEED_LIKE,
-                senderId = ACTOR_ID,
-                receiverId = AUTHOR_ID,
+                senderPk = ACTOR_ID,
+                receiverPk = AUTHOR_ID,
                 content = "좋아요덕후님이 회원님의 피드를 좋아합니다.",
                 relatedResourceId = FEED_ID,
                 relatedResourceType = "FEED",
@@ -77,8 +77,8 @@ class NotificationEventListenerTest {
         verify(sendNotificationUseCase).createAndSendNotification(
             CreateNotificationCommand(
                 type = NotificationType.FEED_COMMENT,
-                senderId = ACTOR_ID,
-                receiverId = AUTHOR_ID,
+                senderPk = ACTOR_ID,
+                receiverPk = AUTHOR_ID,
                 content = "${COMMENTER_NICKNAME}님이 회원님의 피드에 댓글을 남겼습니다: 멋진 사진이에요",
                 relatedResourceId = FEED_ID,
                 relatedResourceType = "FEED",
@@ -150,7 +150,7 @@ class NotificationEventListenerTest {
     @DisplayName("작성자 없음 - 탈퇴 등으로 피드 작성자가 없으면 좋아요·댓글 알림을 만들지 않고 차단도 조회하지 않는다")
     fun `feedAuthorId가 null이면 두 이벤트 모두 createAndSendNotification과 차단 조회를 부르지 않는다`() {
         notificationEventListener.handleFeedLikedEvent(FeedLikedEvent(FEED_ID, null, ACTOR_ID, "좋아요덕후"))
-        notificationEventListener.handleFeedCommentedEvent(commentedEvent(ACTOR_ID, "댓글").copy(feedAuthorId = null))
+        notificationEventListener.handleFeedCommentedEvent(commentedEvent(ACTOR_ID, "댓글").copy(feedAuthorPk = null))
 
         verifyNoInteractions(sendNotificationUseCase, notificationBlockFilterPort)
     }
@@ -196,7 +196,7 @@ class NotificationEventListenerTest {
         val command = argumentCaptor<CreateNotificationCommand>()
             .apply { verify(sendNotificationUseCase).createAndSendNotification(capture()) }
             .firstValue
-        assertThat(command.senderId to command.receiverId).isEqualTo(ACTOR_ID to AUTHOR_ID)
+        assertThat(command.senderPk to command.receiverPk).isEqualTo(ACTOR_ID to AUTHOR_ID)
     }
 
     @Test
@@ -246,14 +246,14 @@ class NotificationEventListenerTest {
     private fun commentedEvent(commenterId: Long, comment: String): FeedCommentedEvent =
         FeedCommentedEvent(
             feedId = FEED_ID,
-            feedAuthorId = AUTHOR_ID,
-            commenterId = commenterId,
+            feedAuthorPk = AUTHOR_ID,
+            commenterPk = commenterId,
             commenterNickname = COMMENTER_NICKNAME,
             commentContent = comment
         )
 
     private fun replyEvent(parentAuthorId: Long): FeedCommentedEvent =
-        commentedEvent(ACTOR_ID, "답글").copy(parentCommentAuthorId = parentAuthorId)
+        commentedEvent(ACTOR_ID, "답글").copy(parentCommentAuthorPk = parentAuthorId)
 
     private companion object {
         const val FEED_ID = 42L

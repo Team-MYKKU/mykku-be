@@ -17,20 +17,20 @@ class ManageNotificationSettingUseCaseImpl(
 ) : ManageNotificationSettingUseCase {
 
     override fun getOrCreateSettings(query: GetNotificationSettingsQuery): List<NotificationSettingResult> {
-        val settings = notificationSettingRepository.findAllByMemberId(query.memberId)
+        val settings = notificationSettingRepository.findAllByMemberId(query.memberPk)
 
         val existingTypes = settings.map { it.notificationType }.toSet()
         val missingTypes = NotificationType.entries.filter { it !in existingTypes }
         if (missingTypes.isEmpty()) return settings.map { NotificationSettingResult.from(it) }
 
-        val newSettings = missingTypes.map { NotificationSetting.create(query.memberId, it) }
+        val newSettings = missingTypes.map { NotificationSetting.create(query.memberPk, it) }
         val savedNewSettings = notificationSettingRepository.saveAll(newSettings)
         return (settings + savedNewSettings).map { NotificationSettingResult.from(it) }
     }
 
     override fun updateSetting(command: UpdateNotificationSettingCommand): NotificationSettingResult {
         val existingSetting = notificationSettingRepository.findByMemberIdAndNotificationType(
-            command.memberId,
+            command.memberPk,
             command.notificationType
         )
 
@@ -47,7 +47,7 @@ class ManageNotificationSettingUseCaseImpl(
 
     private fun newNotificationSetting(command: UpdateNotificationSettingCommand): NotificationSetting {
         return NotificationSetting.create(
-            memberId = command.memberId,
+            memberPk = command.memberPk,
             notificationType = command.notificationType,
             isEnabled = command.isEnabled
         )

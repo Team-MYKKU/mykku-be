@@ -18,7 +18,7 @@ class DeleteNotificationUseCaseImpl(
         val notification = notificationRepository.findById(NotificationId.of(command.notificationId))
             ?: throw NotificationException.notificationNotFound()
 
-        if (notification.receiverId != command.memberId) {
+        if (notification.receiverPk != command.memberPk) {
             throw NotificationException.notificationNotAuthorized()
         }
 

@@ -15,8 +15,8 @@ class NotificationSettingRepositoryAdapter(
 ) : NotificationSettingRepository {
 
     override fun save(setting: NotificationSetting): NotificationSetting {
-        val memberEntity = memberJpaRepository.findById(setting.memberId)
-            .orElseThrow { IllegalArgumentException("Member not found: ${setting.memberId}") }
+        val memberEntity = memberJpaRepository.findById(setting.memberPk)
+            .orElseThrow { IllegalArgumentException("Member not found: ${setting.memberPk}") }
 
         val entity = if (setting.id != null) {
             val existingEntity = notificationSettingJpaRepository.findById(setting.id.value)
@@ -34,15 +34,15 @@ class NotificationSettingRepositoryAdapter(
         return settings.map { save(it) }
     }
 
-    override fun findAllByMemberId(memberId: Long): List<NotificationSetting> {
-        return notificationSettingJpaRepository.findAllByMemberId(memberId).map { it.toDomain() }
+    override fun findAllByMemberId(memberPk: Long): List<NotificationSetting> {
+        return notificationSettingJpaRepository.findAllByMemberId(memberPk).map { it.toDomain() }
     }
 
     override fun findByMemberIdAndNotificationType(
-        memberId: Long,
+        memberPk: Long,
         notificationType: NotificationType
     ): NotificationSetting? {
-        return notificationSettingJpaRepository.findByMemberIdAndNotificationType(memberId, notificationType)
+        return notificationSettingJpaRepository.findByMemberIdAndNotificationType(memberPk, notificationType)
             .map { it.toDomain() }
             .orElse(null)
     }

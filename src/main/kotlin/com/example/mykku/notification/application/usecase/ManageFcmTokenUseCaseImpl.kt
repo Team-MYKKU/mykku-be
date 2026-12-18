@@ -16,9 +16,9 @@ class ManageFcmTokenUseCaseImpl(
 ) : ManageFcmTokenUseCase {
 
     override fun registerOrUpdateToken(command: RegisterFcmTokenCommand): FcmTokenResult {
-        releaseTokenFromPreviousOwner(command.token, command.memberId)
+        releaseTokenFromPreviousOwner(command.token, command.memberPk)
 
-        val existingToken = fcmTokenRepository.findByMemberIdAndDeviceId(command.memberId, command.deviceId)
+        val existingToken = fcmTokenRepository.findByMemberIdAndDeviceId(command.memberPk, command.deviceId)
 
         val fcmToken = if (existingToken != null) {
             existingToken.updateToken(command.token)
@@ -32,17 +32,17 @@ class ManageFcmTokenUseCaseImpl(
     }
 
     @Transactional(readOnly = true)
-    override fun getTokens(memberId: Long): List<FcmTokenResult> {
-        return fcmTokenRepository.findAllByMemberId(memberId).map { FcmTokenResult.from(it) }
+    override fun getTokens(memberPk: Long): List<FcmTokenResult> {
+        return fcmTokenRepository.findAllByMemberId(memberPk).map { FcmTokenResult.from(it) }
     }
 
     override fun deleteToken(command: DeleteFcmTokenCommand) {
-        fcmTokenRepository.deleteByMemberIdAndDeviceId(command.memberId, command.deviceId)
+        fcmTokenRepository.deleteByMemberIdAndDeviceId(command.memberPk, command.deviceId)
     }
 
-    private fun releaseTokenFromPreviousOwner(token: String, currentMemberId: Long) {
+    private fun releaseTokenFromPreviousOwner(token: String, currentMemberPk: Long) {
         fcmTokenRepository.findByToken(token)?.let { existingToken ->
-            if (existingToken.memberId != currentMemberId) {
+            if (existingToken.memberPk != currentMemberPk) {
                 fcmTokenRepository.deleteByToken(token)
             }
         }
@@ -50,7 +50,7 @@ class ManageFcmTokenUseCaseImpl(
 
     private fun newFcmToken(command: RegisterFcmTokenCommand): FcmToken {
         return FcmToken.create(
-            memberId = command.memberId,
+            memberPk = command.memberPk,
             token = command.token,
             deviceId = command.deviceId,
             deviceType = command.deviceType

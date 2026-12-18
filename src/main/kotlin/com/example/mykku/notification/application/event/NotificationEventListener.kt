@@ -22,58 +22,58 @@ class NotificationEventListener(
     @Async("notificationExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     fun handleFeedLikedEvent(event: FeedLikedEvent) {
-        val authorId = event.feedAuthorId ?: return
-        notifyUnlessExcluded(event.feedId, event.likerId, authorId, null) { likeCommand(event, authorId) }
+        val authorPk = event.feedAuthorPk ?: return
+        notifyUnlessExcluded(event.feedId, event.likerPk, authorPk, null) { likeCommand(event, authorPk) }
     }
 
     @Async("notificationExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     fun handleFeedCommentedEvent(event: FeedCommentedEvent) {
-        val authorId = event.feedAuthorId ?: return
-        notifyUnlessExcluded(event.feedId, event.commenterId, authorId, event.parentCommentAuthorId) {
-            commentCommand(event, authorId)
+        val authorPk = event.feedAuthorPk ?: return
+        notifyUnlessExcluded(event.feedId, event.commenterPk, authorPk, event.parentCommentAuthorPk) {
+            commentCommand(event, authorPk)
         }
     }
 
     private fun notifyUnlessExcluded(
         feedId: Long,
-        senderId: Long,
-        receiverId: Long,
-        parentCommentAuthorId: Long?,
+        senderPk: Long,
+        receiverPk: Long,
+        parentCommentAuthorPk: Long?,
         command: () -> CreateNotificationCommand
     ) {
         try {
-            if (isExcluded(senderId, receiverId, parentCommentAuthorId)) return
+            if (isExcluded(senderPk, receiverPk, parentCommentAuthorPk)) return
             sendNotificationUseCase.createAndSendNotification(command())
         } catch (exception: Exception) {
-            log.error(NOTIFY_FAILED, feedId, senderId, receiverId, exception)
+            log.error(NOTIFY_FAILED, feedId, senderPk, receiverPk, exception)
         }
     }
 
-    private fun isExcluded(senderId: Long, receiverId: Long, parentCommentAuthorId: Long?): Boolean {
-        if (senderId == receiverId) return true
-        val hiddenMemberIds = notificationBlockFilterPort.getHiddenMemberIds(receiverId)
-        val parentHidden = parentCommentAuthorId != null && parentCommentAuthorId in hiddenMemberIds
-        return senderId in hiddenMemberIds || parentHidden
+    private fun isExcluded(senderPk: Long, receiverPk: Long, parentCommentAuthorPk: Long?): Boolean {
+        if (senderPk == receiverPk) return true
+        val hiddenMemberPks = notificationBlockFilterPort.getHiddenMemberIds(receiverPk)
+        val parentHidden = parentCommentAuthorPk != null && parentCommentAuthorPk in hiddenMemberPks
+        return senderPk in hiddenMemberPks || parentHidden
     }
 
-    private fun likeCommand(event: FeedLikedEvent, receiverId: Long): CreateNotificationCommand =
+    private fun likeCommand(event: FeedLikedEvent, receiverPk: Long): CreateNotificationCommand =
         CreateNotificationCommand(
             type = NotificationType.FEED_LIKE,
-            senderId = event.likerId,
-            receiverId = receiverId,
+            senderPk = event.likerPk,
+            receiverPk = receiverPk,
             content = "${NotificationContentUtil.singleLineNickname(event.likerNickname)}님이 회원님의 피드를 좋아합니다.",
             relatedResourceId = event.feedId,
             relatedResourceType = RELATED_RESOURCE_TYPE,
             dedupe = true
         )
 
-    private fun commentCommand(event: FeedCommentedEvent, receiverId: Long): CreateNotificationCommand {
+    private fun commentCommand(event: FeedCommentedEvent, receiverPk: Long): CreateNotificationCommand {
         val nickname = NotificationContentUtil.singleLineNickname(event.commenterNickname)
         return CreateNotificationCommand(
             type = NotificationType.FEED_COMMENT,
-            senderId = event.commenterId,
-            receiverId = receiverId,
+            senderPk = event.commenterPk,
+            receiverPk = receiverPk,
             content = NotificationContentUtil.buildContent(COMMENT_TEMPLATE, event.commentContent, nickname),
             relatedResourceId = event.feedId,
             relatedResourceType = RELATED_RESOURCE_TYPE,

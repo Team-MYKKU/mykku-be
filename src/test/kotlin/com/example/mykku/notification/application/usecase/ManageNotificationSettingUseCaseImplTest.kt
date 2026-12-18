@@ -134,7 +134,7 @@ class ManageNotificationSettingUseCaseImplTest {
     }
 
     private fun describe(setting: NotificationSetting): String =
-        "${setting.id?.value}:${setting.memberId}:${setting.notificationType}:${setting.isEnabled}"
+        "${setting.id?.value}:${setting.memberPk}:${setting.notificationType}:${setting.isEnabled}"
 
     private fun persisted(settings: List<NotificationSetting>, firstId: Long): List<NotificationSetting> =
         settings.mapIndexed { index, setting -> stored(firstId + index, setting.notificationType, setting.isEnabled) }

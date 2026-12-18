@@ -53,11 +53,11 @@ class CreateFeedCommentUseCaseImpl(
         if (parentId != null && !isTopLevelCommentOf(parent, feed)) return
         val event = FeedCommentedEvent(
             feedId = feed.requireId().value,
-            feedAuthorId = feed.memberId,
-            commenterId = member.id.value,
+            feedAuthorPk = feed.memberId,
+            commenterPk = member.id.value,
             commenterNickname = nickname,
             commentContent = savedComment.content,
-            parentCommentAuthorId = parent?.memberId
+            parentCommentAuthorPk = parent?.memberId
         )
         notificationEventPublisher.publish(event)
     }

@@ -19,7 +19,7 @@ class MarkNotificationReadUseCaseImpl(
         val notification = notificationRepository.findById(NotificationId.of(command.notificationId))
             ?: throw NotificationException.notificationNotFound()
 
-        if (notification.receiverId != command.memberId) {
+        if (notification.receiverPk != command.memberPk) {
             throw NotificationException.notificationNotAuthorized()
         }
 
@@ -28,6 +28,6 @@ class MarkNotificationReadUseCaseImpl(
     }
 
     override fun markAllAsRead(command: MarkAllAsReadCommand) {
-        notificationRepository.markAllAsReadByReceiverId(command.memberId)
+        notificationRepository.markAllAsReadByReceiverId(command.memberPk)
     }
 }

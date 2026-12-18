@@ -10,20 +10,20 @@ import java.time.LocalDateTime
 interface NotificationRepository {
     fun save(notification: Notification): Notification
     fun findById(id: NotificationId): Notification?
-    fun findAllByReceiverId(receiverId: Long, pageable: Pageable): Page<Notification>
-    fun findAllByReceiverIdAndIsRead(receiverId: Long, isRead: Boolean, pageable: Pageable): Page<Notification>
-    fun countByReceiverIdAndIsRead(receiverId: Long, isRead: Boolean): Long
-    fun markAllAsReadByReceiverId(receiverId: Long): Int
+    fun findAllByReceiverId(receiverPk: Long, pageable: Pageable): Page<Notification>
+    fun findAllByReceiverIdAndIsRead(receiverPk: Long, isRead: Boolean, pageable: Pageable): Page<Notification>
+    fun countByReceiverIdAndIsRead(receiverPk: Long, isRead: Boolean): Long
+    fun markAllAsReadByReceiverId(receiverPk: Long): Int
     fun delete(notification: Notification)
     fun existsSameNotification(
-        receiverId: Long,
-        senderId: Long,
+        receiverPk: Long,
+        senderPk: Long,
         type: NotificationType,
         relatedResourceId: Long
     ): Boolean
     fun existsRecentForPush(
-        receiverId: Long,
-        senderId: Long?,
+        receiverPk: Long,
+        senderPk: Long?,
         type: NotificationType,
         relatedResourceId: Long?,
         since: LocalDateTime

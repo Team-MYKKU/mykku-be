@@ -22,29 +22,29 @@ class GetNotificationsUseCaseImpl(
 ) : GetNotificationsUseCase {
 
     override fun getNotifications(query: GetNotificationsQuery): Page<NotificationResult> {
-        val notifications = notificationRepository.findAllByReceiverId(query.memberId, query.pageable)
+        val notifications = notificationRepository.findAllByReceiverId(query.memberPk, query.pageable)
         return toResults(notifications)
     }
 
     override fun getUnreadNotifications(query: GetUnreadNotificationsQuery): Page<NotificationResult> {
-        val notifications = notificationRepository.findAllByReceiverIdAndIsRead(query.memberId, false, query.pageable)
+        val notifications = notificationRepository.findAllByReceiverIdAndIsRead(query.memberPk, false, query.pageable)
         return toResults(notifications)
     }
 
     override fun getUnreadCount(query: GetUnreadCountQuery): Long {
-        return notificationRepository.countByReceiverIdAndIsRead(query.memberId, false)
+        return notificationRepository.countByReceiverIdAndIsRead(query.memberPk, false)
     }
 
     private fun toResults(notifications: Page<Notification>): Page<NotificationResult> {
         val senders = loadSenders(notifications.content)
         return notifications.map { notification ->
-            val sender = notification.senderId?.let { senders[it] }
+            val sender = notification.senderPk?.let { senders[it] }
             NotificationResult.from(notification, sender?.nickname, sender?.profileImage)
         }
     }
 
     private fun loadSenders(notifications: List<Notification>): Map<Long, Member> {
-        val senderPks = notifications.mapNotNull { it.senderId }.distinct().map { MemberPk.of(it) }
+        val senderPks = notifications.mapNotNull { it.senderPk }.distinct().map { MemberPk.of(it) }
         if (senderPks.isEmpty()) return emptyMap()
         return memberRepository.findByIds(senderPks).associateBy { it.id.value }
     }

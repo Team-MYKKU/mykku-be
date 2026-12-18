@@ -93,8 +93,8 @@ class GetNotificationsUseCaseImplTest {
         Notification.reconstitute(
             id = NotificationId.of(id),
             type = NotificationType.FEED_LIKE,
-            senderId = senderId,
-            receiverId = RECEIVER_PK,
+            senderPk = senderId,
+            receiverPk = RECEIVER_PK,
             content = "알림 $id",
             isRead = false,
             relatedResourceId = 7,

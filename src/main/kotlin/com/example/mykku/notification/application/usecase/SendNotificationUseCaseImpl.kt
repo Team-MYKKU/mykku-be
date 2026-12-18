@@ -32,9 +32,9 @@ class SendNotificationUseCaseImpl(
     override fun createAndSendNotification(command: CreateNotificationCommand): NotificationResult? {
         if (isTurnedOffByReceiver(command)) return skip(command, SKIP_TURNED_OFF)
         val notification = newNotification(command)
-        val senderId = command.senderId
-        val sender = senderId?.let { memberRepository.findById(MemberPk.of(it)) }
-        if (senderId != null && sender == null) return skip(command, SKIP_SENDER_GONE)
+        val senderPk = command.senderPk
+        val sender = senderPk?.let { memberRepository.findById(MemberPk.of(it)) }
+        if (senderPk != null && sender == null) return skip(command, SKIP_SENDER_GONE)
         if (isDuplicate(command)) return skip(command, SKIP_DUPLICATE)
 
         val pushAllowed = !isWithinPushCooldown(command)
@@ -45,28 +45,28 @@ class SendNotificationUseCaseImpl(
     }
 
     private fun skip(command: CreateNotificationCommand, reason: String): NotificationResult? {
-        log.info(NOT_CREATED, reason, command.type, command.senderId, command.receiverId, command.relatedResourceId)
+        log.info(NOT_CREATED, reason, command.type, command.senderPk, command.receiverPk, command.relatedResourceId)
         return null
     }
 
     private fun afterSaved(command: CreateNotificationCommand, saved: Notification, pushAllowed: Boolean) {
         val push = if (pushAllowed) submitPush(PushMessage.from(command)) else PUSH_DECISION_COOLDOWN
         val id = saved.requireId().value
-        log.info(CREATED, command.type, command.senderId, command.receiverId, command.relatedResourceId, id, push)
+        log.info(CREATED, command.type, command.senderPk, command.receiverPk, command.relatedResourceId, id, push)
     }
 
     private fun isTurnedOffByReceiver(command: CreateNotificationCommand): Boolean {
-        val setting = notificationSettingRepository.findByMemberIdAndNotificationType(command.receiverId, command.type)
+        val setting = notificationSettingRepository.findByMemberIdAndNotificationType(command.receiverPk, command.type)
         return setting != null && !setting.isEnabled
     }
 
     private fun isDuplicate(command: CreateNotificationCommand): Boolean {
         if (!command.dedupe) return false
-        val senderId = command.senderId ?: return false
+        val senderPk = command.senderPk ?: return false
         val relatedResourceId = command.relatedResourceId ?: return false
         return notificationRepository.existsSameNotification(
-            receiverId = command.receiverId,
-            senderId = senderId,
+            receiverPk = command.receiverPk,
+            senderPk = senderPk,
             type = command.type,
             relatedResourceId = relatedResourceId
         )
@@ -74,8 +74,8 @@ class SendNotificationUseCaseImpl(
 
     private fun isWithinPushCooldown(command: CreateNotificationCommand): Boolean =
         notificationRepository.existsRecentForPush(
-            receiverId = command.receiverId,
-            senderId = command.senderId,
+            receiverPk = command.receiverPk,
+            senderPk = command.senderPk,
             type = command.type,
             relatedResourceId = command.relatedResourceId,
             since = LocalDateTime.now(clock).minus(PUSH_COOLDOWN)
@@ -83,14 +83,14 @@ class SendNotificationUseCaseImpl(
 
     private fun submitPush(message: PushMessage): String =
         runCatching { pushNotificationPort.send(message) }
-            .onFailure { log.warn(PUSH_NOT_SUBMITTED, message.receiverId, it.toString()) }
+            .onFailure { log.warn(PUSH_NOT_SUBMITTED, message.receiverPk, it.toString()) }
             .fold(onSuccess = { PUSH_DECISION_SUBMITTED }, onFailure = { PUSH_DECISION_NOT_SUBMITTED })
 
     private fun newNotification(command: CreateNotificationCommand): Notification =
         Notification.create(
             type = command.type,
-            senderId = command.senderId,
-            receiverId = command.receiverId,
+            senderPk = command.senderPk,
+            receiverPk = command.receiverPk,
             content = command.content,
             relatedResourceId = command.relatedResourceId,
             relatedResourceType = command.relatedResourceType

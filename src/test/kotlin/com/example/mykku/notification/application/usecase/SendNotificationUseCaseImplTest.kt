@@ -94,7 +94,7 @@ class SendNotificationUseCaseImplTest {
         val result = sendNotificationService.createAndSendNotification(command)
 
         val saved = verifySavedThenSent(command)
-        assertThat(saved.receiverId).isEqualTo(RECEIVER_ID)
+        assertThat(saved.receiverPk).isEqualTo(RECEIVER_ID)
         assertThat(result).isEqualTo(expectedResult(command, saved.createdAt, SENDER_NICKNAME, SENDER_PROFILE_IMAGE))
     }
 
@@ -108,14 +108,14 @@ class SendNotificationUseCaseImplTest {
         val result = sendNotificationService.createAndSendNotification(command)
 
         val saved = verifySavedThenSent(command)
-        assertThat(saved.receiverId).isEqualTo(RECEIVER_ID)
+        assertThat(saved.receiverPk).isEqualTo(RECEIVER_ID)
         assertThat(result).isEqualTo(expectedResult(command, saved.createdAt, SENDER_NICKNAME, SENDER_PROFILE_IMAGE))
     }
 
     @Test
     @DisplayName("알림 생성 - 발신자 ID가 없으면 회원을 조회하지 않고 발신자 닉네임·프로필을 null로 돌려준다")
     fun `createAndSendNotification - senderId가 null이면 findById를 부르지 않고 senderNickname과 senderProfileImage가 null이다`() {
-        val command = command(NotificationType.FEED_LIKE).copy(senderId = null)
+        val command = command(NotificationType.FEED_LIKE).copy(senderPk = null)
         stubSettingAndSave(command.type, setting = null)
 
         val result = sendNotificationService.createAndSendNotification(command)
@@ -447,7 +447,7 @@ class SendNotificationUseCaseImplTest {
         NotificationResult(
             id = NOTIFICATION_ID,
             type = command.type,
-            senderId = command.senderId,
+            senderPk = command.senderPk,
             senderNickname = senderNickname,
             senderProfileImage = senderProfileImage,
             content = CONTENT,
@@ -460,8 +460,8 @@ class SendNotificationUseCaseImplTest {
     private fun command(type: NotificationType): CreateNotificationCommand =
         CreateNotificationCommand(
             type = type,
-            senderId = SENDER_ID,
-            receiverId = RECEIVER_ID,
+            senderPk = SENDER_ID,
+            receiverPk = RECEIVER_ID,
             content = CONTENT,
             relatedResourceId = FEED_ID,
             relatedResourceType = "FEED"
@@ -470,7 +470,7 @@ class SendNotificationUseCaseImplTest {
     private fun setting(type: NotificationType, isEnabled: Boolean): NotificationSetting =
         NotificationSetting.reconstitute(
             id = NotificationSettingId.of(SETTING_ID),
-            memberId = RECEIVER_ID,
+            memberPk = RECEIVER_ID,
             notificationType = type,
             isEnabled = isEnabled,
             createdAt = FIXED_TIME,
@@ -481,8 +481,8 @@ class SendNotificationUseCaseImplTest {
         Notification.reconstitute(
             id = NotificationId.of(NOTIFICATION_ID),
             type = notification.type,
-            senderId = notification.senderId,
-            receiverId = notification.receiverId,
+            senderPk = notification.senderPk,
+            receiverPk = notification.receiverPk,
             content = notification.content,
             isRead = notification.isRead,
             relatedResourceId = notification.relatedResourceId,
