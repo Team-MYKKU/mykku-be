@@ -66,6 +66,7 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
   - 쓰는 쪽 `adapter/output/<상대 도메인>/` (예: `feed/adapter/output/block/FeedBlockFilterAdapter`, `auth/adapter/output/member/MemberAuthAdapter`)
   - 상대 도메인의 `adapter/input/<쓰는 도메인>/` (예: `contest/adapter/input/feed/FeedContestAdapter`, `member/adapter/input/role/RoleHolderAdapter`)
 - 포트 파라미터 이름을 바꾸면 다른 도메인에 있는 구현(위임 어댑터·테스트 대역)의 override 파라미터 이름도 같은 커밋에서 맞춘다
+- 공유 리더에 넘기는 전략 포트(`CommentTreeSource`)의 구현(`FeedCommentTreeSource`·`DailyMessageCommentTreeSource`)은 같은 도메인 리더가 구체 타입으로 주입하므로 `application/usecase/`에 둔다. adapter로 옮기면 application이 adapter를 import하게 된다
 
 ---
 
@@ -128,7 +129,7 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
 - **위치**: `[domain]/application/port/input/`
 - **역할**: UseCase 인터페이스 정의
 - **새 포트는 `execute(Command)`·`execute(Query)`로 만든다**: 쓰기는 Command, 읽기는 Query 하나를 받는다. 원시 파라미터(`contestId: Long`)를 받지 않는다
-  - 원시 파라미터를 받는 기존 포트는 그대로 둔다 (콘테스트·이벤트 포트는 Query·Command로 바꿨다)
+  - 원시 파라미터를 받는 기존 포트는 그대로 둔다. 콘테스트 6개·이벤트 8개 포트(삭제·삭제 확인 건수·수정 화면·상세·발표 공지·수상자·당첨자 선정·유형 조회)는 Query·Command로 바꿨고, 콘테스트 피드 연결 포트 2개(`GetContestTagTitlesUseCase`·`GetFeedContestRecordsUseCase`)와 Command·Query에 `Member`를 함께 받는 이벤트 포트 3개는 그대로다
   - Command·Query는 검증 없는 data class로 둔다. 검증(`PageableValidator`, 도메인 생성 검사, 조회 실패 예외)은 지금 위치(컨트롤러·UseCase)와 순서 그대로 두고 생성자 `require`로 옮기지 않는다. 0 이하 id나 틀린 페이지 값의 응답과 에러 우선순위가 바뀐다
 - **예시**:
   ```kotlin
@@ -159,7 +160,7 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
 - **의존성 규칙**: Repository Port(Output)에만 의존
 - **이름**:
   - 입력 포트 하나를 구현하면 `<포트 이름>Impl`이다 (예: `CreateFeedUseCaseImpl`, `BlockFilterUseCaseImpl`)
-  - **묶음 구현 허용**: 같은 도메인의 입력 포트 여러 개를 한 클래스가 구현해도 된다. 이름은 `<도메인>Service`·`<도메인>ManagementService`로 두고 쪼개지 않는다 (예: `RoleService`, `RoleManagementService`, `PreferenceService`). `@Transactional`은 메서드마다 단다
+  - **묶음 구현 허용**: 같은 도메인의 입력 포트 여러 개를 한 클래스가 구현해도 된다. 이름은 `<도메인>Service`·`<도메인>ManagementService`로 두고 쪼개지 않는다 (예: `RoleService`, `RoleManagementService`, `PreferenceService`). 클래스 기본 `@Transactional` 속성과 메서드별 덮어쓰기는 지금 그대로 둔다
   - 포트를 구현하지 않는 같은 도메인의 협력 객체는 역할 이름으로 짓는다 (예: `FeedResultAssembler`, `CommentResultReader`, `SocialMemberLoginService`)
   - 클래스 이름이 빈 이름·로거 이름이다. 이름을 바꿀 때는 `@Qualifier`·빈 이름 문자열·로그 설정·테스트가 읽는 소스 경로 문자열(예: `NotificationEventPublishSitesTest`)에 옛 이름이 없는지 확인한다
 - **예시**:
@@ -226,10 +227,18 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
 - **예시**:
   ```kotlin
   @JvmInline
-  value class FeedId(val value: Long)
+  value class FeedId(val value: Long) {
+      companion object {
+          fun of(value: Long): FeedId = FeedId(value)
+      }
+  }
 
   @JvmInline
-  value class MemberPk(val value: Long)
+  value class MemberPk(val value: Long) {
+      companion object {
+          fun of(value: Long): MemberPk = MemberPk(value)
+      }
+  }
   ```
 
 #### 영속 객체 ID 규칙
@@ -409,14 +418,17 @@ src/main/kotlin/com/example/mykku/
 │   ├── application/
 │   │   ├── dto/                            # Command/Query/Result DTO
 │   │   ├── event/                          # 애플리케이션 이벤트·리스너 (achievement·notification)
+│   │   ├── util/                           # 도메인 전용 도우미 (notification, 일부 도메인)
 │   │   ├── port/
 │   │   │   ├── input/                      # UseCase 인터페이스
 │   │   │   └── output/                     # 출력 포트 (*Repository·*Port)
 │   │   └── usecase/                        # *UseCaseImpl, 묶음 구현 *Service, 같은 도메인 협력 객체
 │   ├── domain/
-│   │   ├── entity/                         # 도메인 엔티티
-│   │   └── vo/                             # Value Object, 도메인 enum
+│   │   ├── entity/                         # 도메인 엔티티 (엔티티가 없는 achievement에는 없다)
+│   │   ├── vo/                             # Value Object, 도메인 enum
+│   │   └── *.kt                            # entity·vo로 나누지 않은 도메인 모델 (예: achievement의 TitleThreshold)
 │   ├── policy/                             # 입력 한도 상수 (예: FeedLimits, 일부 도메인)
+│   ├── config/                             # 도메인 설정·인자 해석 (예: auth의 JwtProperties·@CurrentMember, 일부 도메인)
 │   └── exception/                          # 도메인별 예외
 ├── comment/                                # 피드·하루덕담 댓글 공통 (공유 리더·포트)
 ├── search/                                 # 검색 API (adapter/input/web만)
@@ -736,7 +748,7 @@ fieldWithPath("data.memberId").type(JsonFieldType.STRING)
   - 컨트롤러 파라미터와 `@PathVariable`·`@RequestParam` 바인딩 이름 (P00b 엔드포인트 골든이 바인딩 이름이 없으면 Kotlin 파라미터 이름을 적는다). 파라미터 이름을 꼭 바꿔야 하면 `@PathVariable("memberId") memberPk: Long`처럼 바인딩 이름을 적는다
   - JPA 엔티티 프로퍼티, `@Column`·`@JoinColumn` 이름, Spring Data 파생 쿼리 메서드 이름과 그 파라미터, JPQL의 `:memberId`와 `@Param`
   - 로그 문구의 `memberId={}` 같은 문자열
-- 포트 메서드 이름에 든 `MemberId`(예: `findAllByMemberId`)는 어댑터가 부르는 파생 쿼리 이름과 맞춰 둔다
+- 포트·어댑터 메서드 이름에 든 `MemberId`(예: `findAllByMemberId`, `getHiddenMemberIds`, `getMemberIdFromToken`)는 이번 정리에서 바꾸지 않았다(파라미터·프로퍼티·지역 이름만 바꿨다). 영속 포트 메서드 이름은 어댑터가 부르는 파생 쿼리 이름과 맞춰 두고, 새로 만드는 그 밖의 메서드 이름에는 `MemberPk`를 쓴다
 - `MemberPk` 값 클래스는 UseCase·포트까지만 쓴다. Spring Data 인터페이스, 컨트롤러, 직렬화 DTO 시그니처에는 쓰지 않는다
 
 ---
