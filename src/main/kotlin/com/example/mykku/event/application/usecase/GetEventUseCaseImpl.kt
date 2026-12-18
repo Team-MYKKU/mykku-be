@@ -6,6 +6,8 @@ import com.example.mykku.event.application.port.input.GetEventUseCase
 import com.example.mykku.event.application.port.output.EventImageRepository
 import com.example.mykku.event.application.port.output.EventRepository
 import com.example.mykku.event.application.port.output.EventWinnerRepository
+import com.example.mykku.event.domain.entity.Event
+import com.example.mykku.event.domain.entity.EventImage
 import com.example.mykku.event.domain.vo.EventId
 import com.example.mykku.event.exception.EventException
 import org.springframework.stereotype.Service
@@ -29,6 +31,10 @@ class GetEventUseCaseImpl(
         val images = eventImageRepository.findByEventIds(listOf(event.id))
         val isWinner = eventWinnerRepository.findByEventIdAndMemberId(event.id, memberId) != null
 
+        return toResult(event, images, isWinner)
+    }
+
+    private fun toResult(event: Event, images: List<EventImage>, isWinner: Boolean): EventDetailResult {
         return EventDetailResult(
             id = event.id.value,
             title = event.title,
