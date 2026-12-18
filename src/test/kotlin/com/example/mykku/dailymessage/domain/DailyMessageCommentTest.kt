@@ -200,7 +200,7 @@ class DailyMessageCommentTest {
 
         @Test
         @DisplayName("길이는 UTF-16 코드 유닛으로 세어 이모지 500개(1000자)는 생성·수정되고 한 글자를 더한 1001자는 DM102다")
-        fun `댓글 내용 길이 - 이모지는 2자로 센다`() {
+        fun `댓글 내용 길이 - UTF-16 코드 유닛으로 센다`() {
             val maxContent = EMOJI.repeat(500)
             val tooLongContent = maxContent + "a"
 

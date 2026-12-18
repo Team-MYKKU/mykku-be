@@ -198,7 +198,7 @@ class DailyMessageTest {
 
         @Test
         @DisplayName("길이는 UTF-16 코드 유닛으로 세어 이모지 21개(42자)는 생성·수정되고 한 글자를 더한 43자는 DM101이다")
-        fun `덕담 내용 길이 - 이모지는 2자로 센다`() {
+        fun `덕담 내용 길이 - UTF-16 코드 유닛으로 센다`() {
             val maxContent = EMOJI.repeat(21)
             val tooLongContent = maxContent + "a"
 
