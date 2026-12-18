@@ -66,7 +66,7 @@ class GetEventWinnerSelectionUseCaseImpl(
     private fun findWinnerMemberIds(winners: List<EventWinner>): List<String> {
         val participationsById = eventParticipationRepository.findAllByIdIn(winners.map { it.participationId })
             .associateBy { it.id }
-        val memberPks = winners.mapNotNull { participationsById[it.participationId]?.memberId }
+        val memberPks = winners.mapNotNull { participationsById[it.participationId]?.memberPk }
         val membersByPk = memberRepository.findByIds(memberPks.map { MemberPk.of(it) })
             .associateBy { it.id.value }
         return memberPks.mapNotNull { membersByPk[it]?.memberId }

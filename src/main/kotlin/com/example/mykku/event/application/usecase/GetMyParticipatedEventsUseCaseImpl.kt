@@ -29,12 +29,12 @@ class GetMyParticipatedEventsUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun execute(query: GetMyParticipatedEventsQuery): PagedMyParticipatedEventsResult {
-        memberRepository.findById(MemberPk.of(query.memberId)) ?: throw MemberException.memberNotFound()
+        memberRepository.findById(MemberPk.of(query.memberPk)) ?: throw MemberException.memberNotFound()
 
-        val eventPage = eventParticipationRepository.findEventsByMemberId(query.memberId, query.pageable)
+        val eventPage = eventParticipationRepository.findEventsByMemberId(query.memberPk, query.pageable)
 
         val eventIds = eventPage.content.map { it.id }
-        val wonEventIds = findWonEventIds(query.memberId, eventIds)
+        val wonEventIds = findWonEventIds(query.memberPk, eventIds)
 
         val now = LocalDateTime.now(clock)
         val results = eventPage.content.map { toResult(it, wonEventIds, now) }
@@ -42,8 +42,8 @@ class GetMyParticipatedEventsUseCaseImpl(
         return toPagedResult(eventPage, results)
     }
 
-    private fun findWonEventIds(memberId: Long, eventIds: List<EventId>): Set<Long> {
-        return eventWinnerRepository.findByMemberIdAndEventIds(memberId, eventIds)
+    private fun findWonEventIds(memberPk: Long, eventIds: List<EventId>): Set<Long> {
+        return eventWinnerRepository.findByMemberIdAndEventIds(memberPk, eventIds)
             .map { it.eventId.value }
             .toSet()
     }

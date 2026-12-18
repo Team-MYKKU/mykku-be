@@ -44,7 +44,7 @@ data class GetMyEventWinnerStatusQuery(
 )
 
 data class GetMyParticipatedEventsQuery(
-    val memberId: Long,
+    val memberPk: Long,
     val pageable: Pageable
 )
 
@@ -66,7 +66,7 @@ data class AttendEventCommand(
 
 data class GetMyEventStatusQuery(
     val eventId: Long,
-    val memberId: Long
+    val memberPk: Long
 )
 
 data class GetEventGoogleFormQuery(

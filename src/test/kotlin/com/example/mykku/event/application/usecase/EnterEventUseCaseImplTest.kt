@@ -214,7 +214,7 @@ class EnterEventUseCaseImplTest {
             verify(eventEntryRepository).existsByEventIdAndMemberId(EventId(EVENT_ID), MEMBER_PK)
             val saved = argumentCaptor<EventEntry>().apply { verify(eventEntryRepository).save(capture()) }
             assertThat(saved.firstValue.eventId).isEqualTo(EventId(EVENT_ID))
-            assertThat(saved.firstValue.memberId).isEqualTo(MEMBER_PK)
+            assertThat(saved.firstValue.memberPk).isEqualTo(MEMBER_PK)
         }
     }
 

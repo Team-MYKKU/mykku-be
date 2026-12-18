@@ -49,7 +49,7 @@ class GetEventWinnersUseCaseImpl(
         participationsMap: Map<Long, EventParticipation>,
         membersMap: Map<Long, Member>
     ): EventWinnerResult {
-        val member = participationsMap[winner.participationId.value]?.memberId?.let { membersMap[it] }
+        val member = participationsMap[winner.participationId.value]?.memberPk?.let { membersMap[it] }
         return EventWinnerResult(
             winnerId = winner.id.value,
             memberId = member?.memberId,
@@ -59,6 +59,6 @@ class GetEventWinnersUseCaseImpl(
     }
 
     private fun resolveMembers(participations: Collection<EventParticipation>) =
-        memberRepository.findByIds(participations.mapNotNull { it.memberId }.map { MemberPk.of(it) })
+        memberRepository.findByIds(participations.mapNotNull { it.memberPk }.map { MemberPk.of(it) })
             .associateBy { it.id.value }
 }
