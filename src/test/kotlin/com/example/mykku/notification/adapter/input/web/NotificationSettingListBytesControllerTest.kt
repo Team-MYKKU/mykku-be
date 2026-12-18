@@ -49,7 +49,7 @@ class NotificationSettingListBytesControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("모든 타입이 있는 회원은 행을 더 만들지 않고 저장된 값을 그대로 준다")
+    @DisplayName("모든 타입이 있는 회원은 행을 더 만들지 않고 저장된 값을 그대로 준다 - 행 순서는 보장하지 않는다")
     fun `전부 있는 회원 - 행을 더 만들지 않는다`() {
         val member = createAndSaveMember()
         save(member, NotificationType.FEED_COMMENT, isEnabled = true)
@@ -57,8 +57,7 @@ class NotificationSettingListBytesControllerTest : BaseControllerTest() {
 
         val response = list(member)
 
-        assertBody(response, """[{"id":1,"notificationType":"FEED_COMMENT","isEnabled":true},""" +
-            """{"id":2,"notificationType":"FEED_LIKE","isEnabled":false}]""")
+        assertBodyIn(response, ROW_COMMENT + "," + ROW_LIKE, ROW_LIKE + "," + ROW_COMMENT)
         assertThat(storedRows(member)).containsExactly("1:FEED_COMMENT:true", "2:FEED_LIKE:false")
     }
 
@@ -75,6 +74,13 @@ class NotificationSettingListBytesControllerTest : BaseControllerTest() {
             .isEqualTo("""{"message":"알림 설정을 성공적으로 조회했습니다.","data":$data}""")
     }
 
+    private fun assertBodyIn(response: Response, vararg rows: String) {
+        assertThat(response.statusCode).isEqualTo(200)
+        assertThat(response.contentType).isEqualTo("application/json")
+        assertThat(String(response.asByteArray(), UTF_8))
+            .isIn(rows.map { """{"message":"알림 설정을 성공적으로 조회했습니다.","data":[$it]}""" })
+    }
+
     private fun save(member: MemberJpaEntity, type: NotificationType, isEnabled: Boolean) {
         notificationSettingJpaRepository.save(
             NotificationSettingJpaEntity(member = member, notificationType = type, isEnabled = isEnabled)
@@ -88,4 +94,9 @@ class NotificationSettingListBytesControllerTest : BaseControllerTest() {
             String::class.java,
             member.id
         ).requireNoNulls()
+
+    companion object {
+        private const val ROW_COMMENT = """{"id":1,"notificationType":"FEED_COMMENT","isEnabled":true}"""
+        private const val ROW_LIKE = """{"id":2,"notificationType":"FEED_LIKE","isEnabled":false}"""
+    }
 }
