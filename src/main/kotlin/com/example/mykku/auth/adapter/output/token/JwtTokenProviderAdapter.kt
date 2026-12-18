@@ -59,12 +59,12 @@ class JwtTokenProviderAdapter(
         }
     }
 
-    override fun generateAccessToken(memberId: Long, email: String): String {
+    override fun generateAccessToken(memberPk: Long, email: String): String {
         val now = Date()
         val expiryDate = Date(now.time + jwtProperties.accessTokenExpiration)
 
         return Jwts.builder()
-            .subject(memberId.toString())
+            .subject(memberPk.toString())
             .claim("email", email)
             .claim(TOKEN_TYPE_CLAIM, ACCESS_TOKEN_TYPE)
             .issuedAt(now)
@@ -73,12 +73,12 @@ class JwtTokenProviderAdapter(
             .compact()
     }
 
-    override fun generateRefreshToken(memberId: Long): String {
+    override fun generateRefreshToken(memberPk: Long): String {
         val now = Date()
         val expiryDate = Date(now.time + jwtProperties.refreshTokenExpiration)
 
         return Jwts.builder()
-            .subject(memberId.toString())
+            .subject(memberPk.toString())
             .claim(TOKEN_TYPE_CLAIM, REFRESH_TOKEN_TYPE)
             .issuedAt(now)
             .expiration(expiryDate)

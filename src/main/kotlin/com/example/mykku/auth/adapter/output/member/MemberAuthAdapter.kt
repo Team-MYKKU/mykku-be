@@ -29,8 +29,8 @@ class MemberAuthAdapter(
         return FindOrCreateResult(newMember, isExistingUser = false)
     }
 
-    override fun findById(memberId: Long): Member? {
-        return memberRepository.findById(MemberPk(memberId))
+    override fun findById(memberPk: Long): Member? {
+        return memberRepository.findById(MemberPk(memberPk))
     }
 
     private fun createMember(memberInfo: OAuthMemberInfo): Member {
