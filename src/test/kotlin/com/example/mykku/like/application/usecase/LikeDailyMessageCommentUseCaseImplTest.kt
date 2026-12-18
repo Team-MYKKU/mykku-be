@@ -57,7 +57,7 @@ class LikeDailyMessageCommentUseCaseImplTest {
 
         val saved = argumentCaptor<LikeDailyMessageCommentEntity>()
             .apply { verify(likeDailyMessageCommentRepository).save(capture()) }.firstValue
-        assertThat(saved.memberId to saved.dailyMessageCommentId).isEqualTo(MEMBER_ID to COMMENT_ID)
+        assertThat(saved.memberPk to saved.dailyMessageCommentId).isEqualTo(MEMBER_ID to COMMENT_ID)
         assertThat(result).isEqualTo(
             LikeDailyMessageCommentResult(id = LIKE_ID, dailyMessageCommentId = COMMENT_ID)
         )
@@ -124,15 +124,15 @@ class LikeDailyMessageCommentUseCaseImplTest {
     }
 
     private fun likeCommand() =
-        LikeDailyMessageCommentCommand(memberId = MEMBER_ID, dailyMessageCommentId = COMMENT_ID)
+        LikeDailyMessageCommentCommand(memberPk = MEMBER_ID, dailyMessageCommentId = COMMENT_ID)
 
     private fun unlikeCommand() =
-        UnlikeDailyMessageCommentCommand(memberId = MEMBER_ID, dailyMessageCommentId = COMMENT_ID)
+        UnlikeDailyMessageCommentCommand(memberPk = MEMBER_ID, dailyMessageCommentId = COMMENT_ID)
 
     private fun savedLike(): LikeDailyMessageCommentEntity =
         LikeDailyMessageCommentEntity.reconstitute(
             id = LIKE_ID,
-            memberId = MEMBER_ID,
+            memberPk = MEMBER_ID,
             dailyMessageCommentId = COMMENT_ID,
             createdAt = SAVED_AT,
             updatedAt = SAVED_AT

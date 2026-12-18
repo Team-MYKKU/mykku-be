@@ -19,7 +19,7 @@ class LikeDailyMessageCommentRepositoryAdapter(
 ) : LikeDailyMessageCommentRepository {
 
     override fun save(likeDailyMessageComment: LikeDailyMessageCommentEntity): LikeDailyMessageCommentEntity {
-        val member = memberJpaRepository.findByIdOrNull(likeDailyMessageComment.memberId)
+        val member = memberJpaRepository.findByIdOrNull(likeDailyMessageComment.memberPk)
             ?: throw MemberException.memberNotFound()
         // 댓글 존재는 LikeDailyMessageCommentUseCaseImpl이 같은 트랜잭션에서 먼저 읽어 확인한다
         val dailyMessageComment =
@@ -30,19 +30,19 @@ class LikeDailyMessageCommentRepositoryAdapter(
         return likeDailyMessageCommentJpaRepository.save(jpaEntity).toDomain()
     }
 
-    override fun existsByMemberIdAndDailyMessageCommentId(memberId: Long, dailyMessageCommentId: Long): Boolean {
+    override fun existsByMemberIdAndDailyMessageCommentId(memberPk: Long, dailyMessageCommentId: Long): Boolean {
         return likeDailyMessageCommentJpaRepository
-            .existsByMemberIdAndDailyMessageCommentId(memberId, dailyMessageCommentId)
+            .existsByMemberIdAndDailyMessageCommentId(memberPk, dailyMessageCommentId)
     }
 
-    override fun deleteByMemberIdAndDailyMessageCommentId(memberId: Long, dailyMessageCommentId: Long) {
-        likeDailyMessageCommentJpaRepository.deleteByMemberIdAndDailyMessageCommentId(memberId, dailyMessageCommentId)
+    override fun deleteByMemberIdAndDailyMessageCommentId(memberPk: Long, dailyMessageCommentId: Long) {
+        likeDailyMessageCommentJpaRepository.deleteByMemberIdAndDailyMessageCommentId(memberPk, dailyMessageCommentId)
     }
 
-    override fun findLikedIds(memberId: Long, dailyMessageCommentIds: List<Long>): Set<Long> {
+    override fun findLikedIds(memberPk: Long, dailyMessageCommentIds: List<Long>): Set<Long> {
         if (dailyMessageCommentIds.isEmpty()) return emptySet()
         return likeDailyMessageCommentJpaRepository
-            .findLikedDailyMessageCommentIds(memberId, dailyMessageCommentIds)
+            .findLikedDailyMessageCommentIds(memberPk, dailyMessageCommentIds)
             .toSet()
     }
 

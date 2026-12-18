@@ -26,17 +26,17 @@ class LikeFeedCommentUseCaseImpl(
 
     @Transactional
     override fun likeFeedComment(command: LikeFeedCommentCommand): LikeFeedCommentResult {
-        requireNotLiked(command.memberId, command.feedCommentId)
+        requireNotLiked(command.memberPk, command.feedCommentId)
         validateFeedCommentExists(command.feedCommentId)
 
         val likeFeedComment = LikeFeedCommentEntity.create(
-            memberId = command.memberId,
+            memberPk = command.memberPk,
             feedCommentId = command.feedCommentId
         )
 
         val saved = likeFeedCommentRepository.save(likeFeedComment)
 
-        activityEventPublisher.publish(ActivityEvent(command.memberId, ActivityType.LIKE_PRESS))
+        activityEventPublisher.publish(ActivityEvent(command.memberPk, ActivityType.LIKE_PRESS))
 
         return toResult(saved)
     }
@@ -50,12 +50,12 @@ class LikeFeedCommentUseCaseImpl(
 
     @Transactional
     override fun unlikeFeedComment(command: UnlikeFeedCommentCommand) {
-        requireLiked(command.memberId, command.feedCommentId)
-        likeFeedCommentRepository.deleteByMemberIdAndFeedCommentId(command.memberId, command.feedCommentId)
+        requireLiked(command.memberPk, command.feedCommentId)
+        likeFeedCommentRepository.deleteByMemberIdAndFeedCommentId(command.memberPk, command.feedCommentId)
     }
 
-    private fun requireNotLiked(memberId: Long, feedCommentId: Long) {
-        if (likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(memberId, feedCommentId)) {
+    private fun requireNotLiked(memberPk: Long, feedCommentId: Long) {
+        if (likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(memberPk, feedCommentId)) {
             throw LikeException.likeFeedCommentAlreadyLiked()
         }
     }
@@ -64,8 +64,8 @@ class LikeFeedCommentUseCaseImpl(
         feedCommentRepository.findById(FeedCommentId.of(feedCommentId)) ?: throw FeedException.feedCommentNotFound()
     }
 
-    private fun requireLiked(memberId: Long, feedCommentId: Long) {
-        if (!likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(memberId, feedCommentId)) {
+    private fun requireLiked(memberPk: Long, feedCommentId: Long) {
+        if (!likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(memberPk, feedCommentId)) {
             throw LikeException.likeFeedCommentNotFound()
         }
     }

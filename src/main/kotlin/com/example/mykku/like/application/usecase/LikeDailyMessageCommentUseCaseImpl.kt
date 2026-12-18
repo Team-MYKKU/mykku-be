@@ -26,17 +26,17 @@ class LikeDailyMessageCommentUseCaseImpl(
 
     @Transactional
     override fun likeDailyMessageComment(command: LikeDailyMessageCommentCommand): LikeDailyMessageCommentResult {
-        requireNotLiked(command.memberId, command.dailyMessageCommentId)
+        requireNotLiked(command.memberPk, command.dailyMessageCommentId)
         validateDailyMessageCommentExists(command.dailyMessageCommentId)
 
         val likeDailyMessageComment = LikeDailyMessageCommentEntity.create(
-            memberId = command.memberId,
+            memberPk = command.memberPk,
             dailyMessageCommentId = command.dailyMessageCommentId
         )
 
         val saved = likeDailyMessageCommentRepository.save(likeDailyMessageComment)
 
-        activityEventPublisher.publish(ActivityEvent(command.memberId, ActivityType.LIKE_PRESS))
+        activityEventPublisher.publish(ActivityEvent(command.memberPk, ActivityType.LIKE_PRESS))
 
         return toResult(saved)
     }
@@ -50,16 +50,16 @@ class LikeDailyMessageCommentUseCaseImpl(
 
     @Transactional
     override fun unlikeDailyMessageComment(command: UnlikeDailyMessageCommentCommand) {
-        requireLiked(command.memberId, command.dailyMessageCommentId)
+        requireLiked(command.memberPk, command.dailyMessageCommentId)
         likeDailyMessageCommentRepository.deleteByMemberIdAndDailyMessageCommentId(
-            command.memberId,
+            command.memberPk,
             command.dailyMessageCommentId
         )
     }
 
-    private fun requireNotLiked(memberId: Long, dailyMessageCommentId: Long) {
+    private fun requireNotLiked(memberPk: Long, dailyMessageCommentId: Long) {
         if (
-            likeDailyMessageCommentRepository.existsByMemberIdAndDailyMessageCommentId(memberId, dailyMessageCommentId)
+            likeDailyMessageCommentRepository.existsByMemberIdAndDailyMessageCommentId(memberPk, dailyMessageCommentId)
         ) {
             throw LikeException.likeDailyMessageCommentAlreadyLiked()
         }
@@ -70,9 +70,9 @@ class LikeDailyMessageCommentUseCaseImpl(
             ?: throw DailyMessageException.dailyMessageCommentNotFound()
     }
 
-    private fun requireLiked(memberId: Long, dailyMessageCommentId: Long) {
+    private fun requireLiked(memberPk: Long, dailyMessageCommentId: Long) {
         if (
-            !likeDailyMessageCommentRepository.existsByMemberIdAndDailyMessageCommentId(memberId, dailyMessageCommentId)
+            !likeDailyMessageCommentRepository.existsByMemberIdAndDailyMessageCommentId(memberPk, dailyMessageCommentId)
         ) {
             throw LikeException.likeDailyMessageCommentNotFound()
         }

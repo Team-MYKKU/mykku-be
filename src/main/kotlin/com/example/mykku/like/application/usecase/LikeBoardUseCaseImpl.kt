@@ -25,11 +25,11 @@ class LikeBoardUseCaseImpl(
 
     @Transactional
     override fun likeBoard(command: LikeBoardCommand): LikeBoardResult {
-        requireNotLiked(command.memberId, command.boardId)
+        requireNotLiked(command.memberPk, command.boardId)
         validateBoardExists(command.boardId)
 
         val likeBoard = LikeBoardEntity.create(
-            memberId = command.memberId,
+            memberPk = command.memberPk,
             boardId = command.boardId
         )
 
@@ -43,18 +43,18 @@ class LikeBoardUseCaseImpl(
 
     @Transactional
     override fun unlikeBoard(command: UnlikeBoardCommand) {
-        requireLiked(command.memberId, command.boardId)
-        likeBoardRepository.deleteByMemberIdAndBoardId(command.memberId, command.boardId)
+        requireLiked(command.memberPk, command.boardId)
+        likeBoardRepository.deleteByMemberIdAndBoardId(command.memberPk, command.boardId)
     }
 
     @Transactional(readOnly = true)
     override fun getLikedBoards(query: GetLikedBoardsQuery): Page<LikeBoardInfoResult> {
-        return likeBoardRepository.findAllByMemberIdWithBoardInfo(query.memberId, query.pageable)
+        return likeBoardRepository.findAllByMemberIdWithBoardInfo(query.memberPk, query.pageable)
             .map { LikeBoardInfoResult(id = it.id, title = it.title, logo = it.logo) }
     }
 
-    private fun requireNotLiked(memberId: Long, boardId: Long) {
-        if (likeBoardRepository.existsByMemberIdAndBoardId(memberId, boardId)) {
+    private fun requireNotLiked(memberPk: Long, boardId: Long) {
+        if (likeBoardRepository.existsByMemberIdAndBoardId(memberPk, boardId)) {
             throw LikeException.likeBoardAlreadyLiked()
         }
     }
@@ -63,8 +63,8 @@ class LikeBoardUseCaseImpl(
         boardRepository.findById(BoardId.of(boardId)) ?: throw BoardException.boardNotFound()
     }
 
-    private fun requireLiked(memberId: Long, boardId: Long) {
-        if (!likeBoardRepository.existsByMemberIdAndBoardId(memberId, boardId)) {
+    private fun requireLiked(memberPk: Long, boardId: Long) {
+        if (!likeBoardRepository.existsByMemberIdAndBoardId(memberPk, boardId)) {
             throw LikeException.likeBoardNotFound()
         }
     }

@@ -53,14 +53,14 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
         @DisplayName("피드 댓글 좋아요를 저장하고 ID가 생성된다")
         fun `피드 댓글 좋아요 저장 - 정상 케이스`() {
             val likeComment = LikeFeedCommentEntity.create(
-                memberId = savedMember.id,
+                memberPk = savedMember.id,
                 feedCommentId = savedComment.id!!
             )
 
             val saved = likeFeedCommentRepository.save(likeComment)
 
             assertThat(saved.id).isNotNull
-            assertThat(saved.memberId).isEqualTo(savedMember.id)
+            assertThat(saved.memberPk).isEqualTo(savedMember.id)
             assertThat(saved.feedCommentId).isEqualTo(savedComment.id)
         }
 
@@ -68,7 +68,7 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
         @DisplayName("존재하지 않는 회원이 좋아요하면 예외가 발생한다")
         fun `피드 댓글 좋아요 저장 - 존재하지 않는 회원`() {
             val likeComment = LikeFeedCommentEntity.create(
-                memberId = 999999L,
+                memberPk = 999999L,
                 feedCommentId = savedComment.id!!
             )
 
@@ -88,7 +88,7 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
         @DisplayName("좋아요가 존재하면 true를 반환한다")
         fun `좋아요 존재 확인 - 존재함`() {
             val likeComment = LikeFeedCommentEntity.create(
-                memberId = savedMember.id,
+                memberPk = savedMember.id,
                 feedCommentId = savedComment.id!!
             )
             likeFeedCommentRepository.save(likeComment)
@@ -115,7 +115,7 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
         @DisplayName("좋아요를 삭제한다")
         fun `좋아요 삭제 - 정상 케이스`() {
             val likeComment = LikeFeedCommentEntity.create(
-                memberId = savedMember.id,
+                memberPk = savedMember.id,
                 feedCommentId = savedComment.id!!
             )
             likeFeedCommentRepository.save(likeComment)

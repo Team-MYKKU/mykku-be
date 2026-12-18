@@ -6,7 +6,7 @@ import org.springframework.data.domain.Pageable
 
 interface LikeBoardRepository {
     fun save(likeBoard: LikeBoardEntity): LikeBoardEntity
-    fun existsByMemberIdAndBoardId(memberId: Long, boardId: Long): Boolean
-    fun deleteByMemberIdAndBoardId(memberId: Long, boardId: Long)
-    fun findAllByMemberIdWithBoardInfo(memberId: Long, pageable: Pageable): Page<LikedBoard>
+    fun existsByMemberIdAndBoardId(memberPk: Long, boardId: Long): Boolean
+    fun deleteByMemberIdAndBoardId(memberPk: Long, boardId: Long)
+    fun findAllByMemberIdWithBoardInfo(memberPk: Long, pageable: Pageable): Page<LikedBoard>
 }

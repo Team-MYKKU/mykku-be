@@ -58,11 +58,11 @@ class LikeFeedUseCaseImplTest {
         whenever(likeFeedRepository.save(any())).thenReturn(savedLike())
 
         val result = likeFeedService.likeFeed(
-            LikeFeedCommand(memberId = MEMBER_ID, feedId = FEED_ID, likerNickname = NICKNAME)
+            LikeFeedCommand(memberPk = MEMBER_ID, feedId = FEED_ID, likerNickname = NICKNAME)
         )
 
         val saved = argumentCaptor<LikeFeedEntity>().apply { verify(likeFeedRepository).save(capture()) }.firstValue
-        assertThat(saved.memberId to saved.feedId).isEqualTo(MEMBER_ID to FEED_ID)
+        assertThat(saved.memberPk to saved.feedId).isEqualTo(MEMBER_ID to FEED_ID)
         assertThat(result).isEqualTo(LikeFeedResult(id = LIKE_ID, feedId = FEED_ID))
     }
 
@@ -72,7 +72,7 @@ class LikeFeedUseCaseImplTest {
         whenever(likeFeedRepository.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(true)
 
         val exception = assertThrows<LikeException> {
-            likeFeedService.likeFeed(LikeFeedCommand(memberId = MEMBER_ID, feedId = FEED_ID, likerNickname = NICKNAME))
+            likeFeedService.likeFeed(LikeFeedCommand(memberPk = MEMBER_ID, feedId = FEED_ID, likerNickname = NICKNAME))
         }
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_FEED_ALREADY_LIKED)
@@ -87,7 +87,7 @@ class LikeFeedUseCaseImplTest {
         whenever(likeFeedRepository.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(false)
 
         val exception = assertThrows<FeedException> {
-            likeFeedService.likeFeed(LikeFeedCommand(memberId = MEMBER_ID, feedId = FEED_ID, likerNickname = NICKNAME))
+            likeFeedService.likeFeed(LikeFeedCommand(memberPk = MEMBER_ID, feedId = FEED_ID, likerNickname = NICKNAME))
         }
 
         assertThat(exception.errorCode).isEqualTo(FeedErrorCode.FEED_NOT_FOUND)
@@ -101,7 +101,7 @@ class LikeFeedUseCaseImplTest {
         whenever(likeFeedRepository.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(false)
 
         val exception = assertThrows<LikeException> {
-            likeFeedService.unlikeFeed(UnlikeFeedCommand(memberId = MEMBER_ID, feedId = FEED_ID))
+            likeFeedService.unlikeFeed(UnlikeFeedCommand(memberPk = MEMBER_ID, feedId = FEED_ID))
         }
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_FEED_NOT_FOUND)
@@ -114,7 +114,7 @@ class LikeFeedUseCaseImplTest {
     fun `unlikeFeed - 좋아요가 있으면 회원 ID와 피드 ID로 deleteByMemberIdAndFeedId를 부른다`() {
         whenever(likeFeedRepository.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(true)
 
-        likeFeedService.unlikeFeed(UnlikeFeedCommand(memberId = MEMBER_ID, feedId = FEED_ID))
+        likeFeedService.unlikeFeed(UnlikeFeedCommand(memberPk = MEMBER_ID, feedId = FEED_ID))
 
         verify(likeFeedRepository).deleteByMemberIdAndFeedId(MEMBER_ID, FEED_ID)
         verifyNoMoreInteractions(likeFeedRepository)
@@ -124,7 +124,7 @@ class LikeFeedUseCaseImplTest {
     private fun savedLike(): LikeFeedEntity =
         LikeFeedEntity.reconstitute(
             id = LIKE_ID,
-            memberId = MEMBER_ID,
+            memberPk = MEMBER_ID,
             feedId = FEED_ID,
             createdAt = SAVED_AT,
             updatedAt = SAVED_AT

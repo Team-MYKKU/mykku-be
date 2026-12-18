@@ -4,8 +4,8 @@ import com.example.mykku.like.domain.entity.LikeDailyMessageCommentEntity
 
 interface LikeDailyMessageCommentRepository {
     fun save(likeDailyMessageComment: LikeDailyMessageCommentEntity): LikeDailyMessageCommentEntity
-    fun existsByMemberIdAndDailyMessageCommentId(memberId: Long, dailyMessageCommentId: Long): Boolean
-    fun deleteByMemberIdAndDailyMessageCommentId(memberId: Long, dailyMessageCommentId: Long)
-    fun findLikedIds(memberId: Long, dailyMessageCommentIds: List<Long>): Set<Long>
+    fun existsByMemberIdAndDailyMessageCommentId(memberPk: Long, dailyMessageCommentId: Long): Boolean
+    fun deleteByMemberIdAndDailyMessageCommentId(memberPk: Long, dailyMessageCommentId: Long)
+    fun findLikedIds(memberPk: Long, dailyMessageCommentIds: List<Long>): Set<Long>
     fun countByTargetIdIn(dailyMessageCommentIds: List<Long>): Map<Long, Int>
 }

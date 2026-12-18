@@ -71,7 +71,7 @@ class LikeActivityPublishTest {
         whenever(feedRepository.findById(FeedId.of(2L))).thenReturn(mock())
         whenever(likeFeedRepository.save(any())).thenReturn(savedLikeFeed())
 
-        service.likeFeed(LikeFeedCommand(memberId = 1L, feedId = 2L, likerNickname = "좋아요덕후"))
+        service.likeFeed(LikeFeedCommand(memberPk = 1L, feedId = 2L, likerNickname = "좋아요덕후"))
 
         verify(activityEventPublisher, times(1)).publish(ActivityEvent(1L, ActivityType.LIKE_PRESS))
         verifyNoMoreInteractions(activityEventPublisher)
@@ -84,7 +84,7 @@ class LikeActivityPublishTest {
             LikeFeedUseCaseImpl(likeFeedRepository, feedRepository, activityEventPublisher, notificationEventPublisher)
         whenever(likeFeedRepository.existsByMemberIdAndFeedId(1L, 2L)).thenReturn(true)
 
-        service.unlikeFeed(UnlikeFeedCommand(memberId = 1L, feedId = 2L))
+        service.unlikeFeed(UnlikeFeedCommand(memberPk = 1L, feedId = 2L))
 
         verify(activityEventPublisher, never()).publish(any())
     }
@@ -98,7 +98,7 @@ class LikeActivityPublishTest {
         whenever(feedCommentRepository.findById(FeedCommentId.of(3L))).thenReturn(mock())
         whenever(likeFeedCommentRepository.save(any())).thenReturn(savedLikeFeedComment())
 
-        service.likeFeedComment(LikeFeedCommentCommand(memberId = 1L, feedCommentId = 3L))
+        service.likeFeedComment(LikeFeedCommentCommand(memberPk = 1L, feedCommentId = 3L))
 
         verify(activityEventPublisher, times(1)).publish(ActivityEvent(1L, ActivityType.LIKE_PRESS))
         verifyNoMoreInteractions(activityEventPublisher)
@@ -117,7 +117,7 @@ class LikeActivityPublishTest {
         whenever(likeDailyMessageCommentRepository.save(any())).thenReturn(savedLikeDailyMessageComment())
 
         service.likeDailyMessageComment(
-            LikeDailyMessageCommentCommand(memberId = 1L, dailyMessageCommentId = 4L)
+            LikeDailyMessageCommentCommand(memberPk = 1L, dailyMessageCommentId = 4L)
         )
 
         verify(activityEventPublisher, times(1)).publish(ActivityEvent(1L, ActivityType.LIKE_PRESS))
@@ -127,7 +127,7 @@ class LikeActivityPublishTest {
     private fun savedLikeFeed(): LikeFeedEntity =
         LikeFeedEntity.reconstitute(
             id = 10L,
-            memberId = 1L,
+            memberPk = 1L,
             feedId = 2L,
             createdAt = LocalDateTime.now(),
             updatedAt = LocalDateTime.now()
@@ -136,7 +136,7 @@ class LikeActivityPublishTest {
     private fun savedLikeFeedComment(): LikeFeedCommentEntity =
         LikeFeedCommentEntity.reconstitute(
             id = 11L,
-            memberId = 1L,
+            memberPk = 1L,
             feedCommentId = 3L,
             createdAt = LocalDateTime.now(),
             updatedAt = LocalDateTime.now()
@@ -145,7 +145,7 @@ class LikeActivityPublishTest {
     private fun savedLikeDailyMessageComment(): LikeDailyMessageCommentEntity =
         LikeDailyMessageCommentEntity.reconstitute(
             id = 12L,
-            memberId = 1L,
+            memberPk = 1L,
             dailyMessageCommentId = 4L,
             createdAt = LocalDateTime.now(),
             updatedAt = LocalDateTime.now()

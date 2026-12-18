@@ -57,7 +57,7 @@ class LikeFeedCommentUseCaseImplTest {
 
         val saved = argumentCaptor<LikeFeedCommentEntity>().apply { verify(likeFeedCommentRepository).save(capture()) }
             .firstValue
-        assertThat(saved.memberId to saved.feedCommentId).isEqualTo(MEMBER_ID to COMMENT_ID)
+        assertThat(saved.memberPk to saved.feedCommentId).isEqualTo(MEMBER_ID to COMMENT_ID)
         assertThat(result)
             .isEqualTo(LikeFeedCommentResult(id = LIKE_ID, feedCommentId = COMMENT_ID))
     }
@@ -82,7 +82,7 @@ class LikeFeedCommentUseCaseImplTest {
 
         val exception = assertThrows<FeedException> {
             likeFeedCommentService.likeFeedComment(
-                LikeFeedCommentCommand(memberId = MEMBER_ID, feedCommentId = COMMENT_ID)
+                LikeFeedCommentCommand(memberPk = MEMBER_ID, feedCommentId = COMMENT_ID)
             )
         }
 
@@ -115,14 +115,14 @@ class LikeFeedCommentUseCaseImplTest {
         verifyNoInteractions(feedCommentRepository)
     }
 
-    private fun likeCommand() = LikeFeedCommentCommand(memberId = MEMBER_ID, feedCommentId = COMMENT_ID)
+    private fun likeCommand() = LikeFeedCommentCommand(memberPk = MEMBER_ID, feedCommentId = COMMENT_ID)
 
-    private fun unlikeCommand() = UnlikeFeedCommentCommand(memberId = MEMBER_ID, feedCommentId = COMMENT_ID)
+    private fun unlikeCommand() = UnlikeFeedCommentCommand(memberPk = MEMBER_ID, feedCommentId = COMMENT_ID)
 
     private fun savedLike(): LikeFeedCommentEntity =
         LikeFeedCommentEntity.reconstitute(
             id = LIKE_ID,
-            memberId = MEMBER_ID,
+            memberPk = MEMBER_ID,
             feedCommentId = COMMENT_ID,
             createdAt = SAVED_AT,
             updatedAt = SAVED_AT

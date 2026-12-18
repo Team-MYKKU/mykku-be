@@ -30,12 +30,12 @@ class LikeFeedUseCaseImpl(
 
     @Transactional
     override fun likeFeed(command: LikeFeedCommand): LikeFeedResult {
-        requireNotLiked(command.memberId, command.feedId)
+        requireNotLiked(command.memberPk, command.feedId)
         val feed = findFeedOrThrow(command.feedId)
 
-        val saved = likeFeedRepository.save(LikeFeedEntity.create(memberId = command.memberId, feedId = command.feedId))
+        val saved = likeFeedRepository.save(LikeFeedEntity.create(memberPk = command.memberPk, feedId = command.feedId))
 
-        activityEventPublisher.publish(ActivityEvent(command.memberId, ActivityType.LIKE_PRESS))
+        activityEventPublisher.publish(ActivityEvent(command.memberPk, ActivityType.LIKE_PRESS))
         publishLikeNotification(command, feed)
 
         return LikeFeedResult(
@@ -46,12 +46,12 @@ class LikeFeedUseCaseImpl(
 
     @Transactional
     override fun unlikeFeed(command: UnlikeFeedCommand) {
-        requireLiked(command.memberId, command.feedId)
-        likeFeedRepository.deleteByMemberIdAndFeedId(command.memberId, command.feedId)
+        requireLiked(command.memberPk, command.feedId)
+        likeFeedRepository.deleteByMemberIdAndFeedId(command.memberPk, command.feedId)
     }
 
-    private fun requireNotLiked(memberId: Long, feedId: Long) {
-        if (likeFeedRepository.existsByMemberIdAndFeedId(memberId, feedId)) {
+    private fun requireNotLiked(memberPk: Long, feedId: Long) {
+        if (likeFeedRepository.existsByMemberIdAndFeedId(memberPk, feedId)) {
             throw LikeException.likeFeedAlreadyLiked()
         }
     }
@@ -61,11 +61,11 @@ class LikeFeedUseCaseImpl(
 
     private fun publishLikeNotification(command: LikeFeedCommand, feed: Feed) {
         val nickname = command.likerNickname ?: return
-        notificationEventPublisher.publish(FeedLikedEvent(command.feedId, feed.memberId, command.memberId, nickname))
+        notificationEventPublisher.publish(FeedLikedEvent(command.feedId, feed.memberId, command.memberPk, nickname))
     }
 
-    private fun requireLiked(memberId: Long, feedId: Long) {
-        if (!likeFeedRepository.existsByMemberIdAndFeedId(memberId, feedId)) {
+    private fun requireLiked(memberPk: Long, feedId: Long) {
+        if (!likeFeedRepository.existsByMemberIdAndFeedId(memberPk, feedId)) {
             throw LikeException.likeFeedNotFound()
         }
     }

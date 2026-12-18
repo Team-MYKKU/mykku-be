@@ -409,7 +409,7 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
             val feed = Feed.create(title = title, content = "내용", boardId = target.id!!, memberId = member.id)
             val saved = feedRepository.save(feed, target.id!!, member.id)
             likers.forEach {
-                likeFeedRepository.save(LikeFeedEntity.create(memberId = it.id, feedId = saved.id!!.value))
+                likeFeedRepository.save(LikeFeedEntity.create(memberPk = it.id, feedId = saved.id!!.value))
             }
             return saved
         }

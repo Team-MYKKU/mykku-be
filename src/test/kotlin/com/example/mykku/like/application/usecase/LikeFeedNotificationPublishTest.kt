@@ -113,7 +113,7 @@ class LikeFeedNotificationPublishTest {
         whenever(feedRepository.findById(FeedId.of(FEED_ID))).thenReturn(feed)
         whenever(likeFeedRepository.save(any())).thenReturn(
             LikeFeedEntity.reconstitute(
-                id = LIKE_ID, memberId = MEMBER_ID, feedId = FEED_ID, createdAt = NOW, updatedAt = NOW
+                id = LIKE_ID, memberPk = MEMBER_ID, feedId = FEED_ID, createdAt = NOW, updatedAt = NOW
             )
         )
     }

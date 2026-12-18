@@ -20,7 +20,7 @@ class LikeFeedCommentRepositoryAdapter(
 ) : LikeFeedCommentRepository {
 
     override fun save(likeFeedComment: LikeFeedCommentEntity): LikeFeedCommentEntity {
-        val member = memberJpaRepository.findByIdOrNull(likeFeedComment.memberId)
+        val member = memberJpaRepository.findByIdOrNull(likeFeedComment.memberPk)
             ?: throw MemberException.memberNotFound()
         // 댓글 존재는 LikeFeedCommentUseCaseImpl이 같은 트랜잭션에서 먼저 읽어 확인한다
         val feedComment = feedCommentJpaRepository.getReferenceById(likeFeedComment.feedCommentId)
@@ -29,12 +29,12 @@ class LikeFeedCommentRepositoryAdapter(
         return likeFeedCommentJpaRepository.save(jpaEntity).toDomain()
     }
 
-    override fun existsByMemberIdAndFeedCommentId(memberId: Long, feedCommentId: Long): Boolean {
-        return likeFeedCommentJpaRepository.existsByMemberIdAndFeedCommentId(memberId, feedCommentId)
+    override fun existsByMemberIdAndFeedCommentId(memberPk: Long, feedCommentId: Long): Boolean {
+        return likeFeedCommentJpaRepository.existsByMemberIdAndFeedCommentId(memberPk, feedCommentId)
     }
 
-    override fun deleteByMemberIdAndFeedCommentId(memberId: Long, feedCommentId: Long) {
-        likeFeedCommentJpaRepository.deleteByMemberIdAndFeedCommentId(memberId, feedCommentId)
+    override fun deleteByMemberIdAndFeedCommentId(memberPk: Long, feedCommentId: Long) {
+        likeFeedCommentJpaRepository.deleteByMemberIdAndFeedCommentId(memberPk, feedCommentId)
     }
 
     override fun deleteAllByFeedCommentIdIn(feedCommentIds: List<Long>) {
@@ -57,8 +57,8 @@ class LikeFeedCommentRepositoryAdapter(
         return likeFeedCommentJpaRepository.countGroupedByFeedCommentIdIn(feedCommentIds).toCountMap()
     }
 
-    override fun findLikedIds(memberId: Long, feedCommentIds: List<Long>): Set<Long> {
+    override fun findLikedIds(memberPk: Long, feedCommentIds: List<Long>): Set<Long> {
         if (feedCommentIds.isEmpty()) return emptySet()
-        return likeFeedCommentJpaRepository.findLikedFeedCommentIds(memberId, feedCommentIds).toSet()
+        return likeFeedCommentJpaRepository.findLikedFeedCommentIds(memberPk, feedCommentIds).toSet()
     }
 }

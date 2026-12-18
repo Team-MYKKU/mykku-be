@@ -20,7 +20,7 @@ class LikeFeedRepositoryAdapter(
 ) : LikeFeedRepository {
 
     override fun save(likeFeed: LikeFeedEntity): LikeFeedEntity {
-        val member = memberJpaRepository.findByIdOrNull(likeFeed.memberId)
+        val member = memberJpaRepository.findByIdOrNull(likeFeed.memberPk)
             ?: throw MemberException.memberNotFound()
         // 피드 존재는 LikeFeedUseCaseImpl이 같은 트랜잭션에서 먼저 읽어 확인한다
         val feed = feedJpaRepository.getReferenceById(likeFeed.feedId)
@@ -29,17 +29,17 @@ class LikeFeedRepositoryAdapter(
         return likeFeedJpaRepository.save(jpaEntity).toDomain()
     }
 
-    override fun existsByMemberIdAndFeedId(memberId: Long, feedId: Long): Boolean {
-        return likeFeedJpaRepository.existsByMemberIdAndFeedId(memberId, feedId)
+    override fun existsByMemberIdAndFeedId(memberPk: Long, feedId: Long): Boolean {
+        return likeFeedJpaRepository.existsByMemberIdAndFeedId(memberPk, feedId)
     }
 
-    override fun deleteByMemberIdAndFeedId(memberId: Long, feedId: Long) {
-        likeFeedJpaRepository.deleteByMemberIdAndFeedId(memberId, feedId)
+    override fun deleteByMemberIdAndFeedId(memberPk: Long, feedId: Long) {
+        likeFeedJpaRepository.deleteByMemberIdAndFeedId(memberPk, feedId)
     }
 
-    override fun findLikedIds(memberId: Long, feedIds: List<Long>): Set<Long> {
+    override fun findLikedIds(memberPk: Long, feedIds: List<Long>): Set<Long> {
         if (feedIds.isEmpty()) return emptySet()
-        return likeFeedJpaRepository.findLikedFeedIds(memberId, feedIds).toSet()
+        return likeFeedJpaRepository.findLikedFeedIds(memberPk, feedIds).toSet()
     }
 
     override fun findIdsByFeedId(feedId: Long): List<Long> {

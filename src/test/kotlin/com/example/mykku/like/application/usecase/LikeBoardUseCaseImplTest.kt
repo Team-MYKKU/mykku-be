@@ -57,10 +57,10 @@ class LikeBoardUseCaseImplTest {
         whenever(boardRepository.findById(BoardId.of(BOARD_ID))).thenReturn(mock())
         whenever(likeBoardRepository.save(any())).thenReturn(savedLike())
 
-        val result = likeBoardService.likeBoard(LikeBoardCommand(memberId = MEMBER_ID, boardId = BOARD_ID))
+        val result = likeBoardService.likeBoard(LikeBoardCommand(memberPk = MEMBER_ID, boardId = BOARD_ID))
 
         val saved = argumentCaptor<LikeBoardEntity>().apply { verify(likeBoardRepository).save(capture()) }.firstValue
-        assertThat(saved.memberId to saved.boardId).isEqualTo(MEMBER_ID to BOARD_ID)
+        assertThat(saved.memberPk to saved.boardId).isEqualTo(MEMBER_ID to BOARD_ID)
         assertThat(result).isEqualTo(LikeBoardResult(id = LIKE_ID, boardId = BOARD_ID))
     }
 
@@ -70,7 +70,7 @@ class LikeBoardUseCaseImplTest {
         whenever(likeBoardRepository.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(true)
 
         val exception = assertThrows<LikeException> {
-            likeBoardService.likeBoard(LikeBoardCommand(memberId = MEMBER_ID, boardId = BOARD_ID))
+            likeBoardService.likeBoard(LikeBoardCommand(memberPk = MEMBER_ID, boardId = BOARD_ID))
         }
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_BOARD_ALREADY_LIKED)
@@ -84,7 +84,7 @@ class LikeBoardUseCaseImplTest {
         whenever(likeBoardRepository.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(false)
 
         val exception = assertThrows<BoardException> {
-            likeBoardService.likeBoard(LikeBoardCommand(memberId = MEMBER_ID, boardId = BOARD_ID))
+            likeBoardService.likeBoard(LikeBoardCommand(memberPk = MEMBER_ID, boardId = BOARD_ID))
         }
 
         assertThat(exception.errorCode).isEqualTo(BoardErrorCode.BOARD_NOT_FOUND)
@@ -97,7 +97,7 @@ class LikeBoardUseCaseImplTest {
         whenever(likeBoardRepository.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(false)
 
         val exception = assertThrows<LikeException> {
-            likeBoardService.unlikeBoard(UnlikeBoardCommand(memberId = MEMBER_ID, boardId = BOARD_ID))
+            likeBoardService.unlikeBoard(UnlikeBoardCommand(memberPk = MEMBER_ID, boardId = BOARD_ID))
         }
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_BOARD_NOT_FOUND)
@@ -110,7 +110,7 @@ class LikeBoardUseCaseImplTest {
     fun `unlikeBoard - 즐겨찾기가 있으면 회원 ID와 게시판 ID로 deleteByMemberIdAndBoardId를 부른다`() {
         whenever(likeBoardRepository.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(true)
 
-        likeBoardService.unlikeBoard(UnlikeBoardCommand(memberId = MEMBER_ID, boardId = BOARD_ID))
+        likeBoardService.unlikeBoard(UnlikeBoardCommand(memberPk = MEMBER_ID, boardId = BOARD_ID))
 
         verify(likeBoardRepository).deleteByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)
         verifyNoMoreInteractions(likeBoardRepository)
@@ -135,7 +135,7 @@ class LikeBoardUseCaseImplTest {
     private fun savedLike(): LikeBoardEntity =
         LikeBoardEntity.reconstitute(
             id = LIKE_ID,
-            memberId = MEMBER_ID,
+            memberPk = MEMBER_ID,
             boardId = BOARD_ID,
             createdAt = SAVED_AT,
             updatedAt = SAVED_AT

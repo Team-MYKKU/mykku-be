@@ -22,7 +22,7 @@ class LikeBoardRepositoryAdapter(
 ) : LikeBoardRepository {
 
     override fun save(likeBoard: LikeBoardEntity): LikeBoardEntity {
-        val member = memberJpaRepository.findByIdOrNull(likeBoard.memberId)
+        val member = memberJpaRepository.findByIdOrNull(likeBoard.memberPk)
             ?: throw MemberException.memberNotFound()
         // 게시판 존재는 LikeBoardUseCaseImpl이 같은 트랜잭션에서 먼저 읽어 확인한다
         val board = boardJpaRepository.getReferenceById(likeBoard.boardId)
@@ -31,16 +31,16 @@ class LikeBoardRepositoryAdapter(
         return likeBoardJpaRepository.save(jpaEntity).toDomain()
     }
 
-    override fun existsByMemberIdAndBoardId(memberId: Long, boardId: Long): Boolean {
-        return likeBoardJpaRepository.existsByMemberIdAndBoardId(memberId, boardId)
+    override fun existsByMemberIdAndBoardId(memberPk: Long, boardId: Long): Boolean {
+        return likeBoardJpaRepository.existsByMemberIdAndBoardId(memberPk, boardId)
     }
 
-    override fun deleteByMemberIdAndBoardId(memberId: Long, boardId: Long) {
-        likeBoardJpaRepository.deleteByMemberIdAndBoardId(memberId, boardId)
+    override fun deleteByMemberIdAndBoardId(memberPk: Long, boardId: Long) {
+        likeBoardJpaRepository.deleteByMemberIdAndBoardId(memberPk, boardId)
     }
 
-    override fun findAllByMemberIdWithBoardInfo(memberId: Long, pageable: Pageable): Page<LikedBoard> {
-        return likeBoardJpaRepository.findAllByMemberId(memberId, pageable)
+    override fun findAllByMemberIdWithBoardInfo(memberPk: Long, pageable: Pageable): Page<LikedBoard> {
+        return likeBoardJpaRepository.findAllByMemberId(memberPk, pageable)
             .map { jpaEntity ->
                 LikedBoard(
                     id = requirePersistedId(jpaEntity.id, "LikeBoardJpaEntity"),
