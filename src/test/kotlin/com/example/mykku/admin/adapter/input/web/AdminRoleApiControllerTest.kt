@@ -18,8 +18,8 @@ import io.restassured.http.ContentType
 import io.restassured.response.Response
 import io.restassured.specification.RequestSpecification
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.equalTo
-import org.hamcrest.Matchers.greaterThanOrEqualTo
 import org.hamcrest.Matchers.hasSize
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -65,7 +65,8 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
             .then()
             .statusCode(200)
             .body("message", equalTo("칭호 목록 조회 성공"))
-            .body("data", hasSize<Any>(greaterThanOrEqualTo(2)))
+            .body("data", hasSize<Any>(2))
+            .body("data.name", containsInAnyOrder("칭호1", "칭호2"))
     }
 
     @Test
