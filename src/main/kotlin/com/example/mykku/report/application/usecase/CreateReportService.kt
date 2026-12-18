@@ -23,11 +23,7 @@ class CreateReportService(
 
         val saved = reportRepository.save(newReport(command, targetMemberPk))
 
-        return ReportResult.from(
-            report = saved,
-            reporterMemberId = reportMemberIdResolver.resolveOne(saved.reporterId),
-            targetMemberId = reportMemberIdResolver.resolveOne(saved.targetMemberId)
-        )
+        return reportMemberIdResolver.toResults(listOf(saved)).single()
     }
 
     private fun validateReportable(command: CreateReportCommand, targetMemberPk: Long?) {

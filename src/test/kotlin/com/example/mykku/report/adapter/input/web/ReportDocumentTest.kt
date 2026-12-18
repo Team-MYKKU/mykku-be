@@ -90,7 +90,9 @@ class ReportDocumentTest : BaseDocumentTest() {
                 status = ReportStatus.PENDING.name,
                 statusDescription = ReportStatus.PENDING.description,
                 processedAt = null,
-                createdAt = DocumentFixtureTime.NOW
+                createdAt = DocumentFixtureTime.NOW,
+                reporterNickname = testMember.nickname,
+                targetNickname = "작성자"
             )
 
             `when`(createReportUseCase.createReport(any())).thenReturn(result)

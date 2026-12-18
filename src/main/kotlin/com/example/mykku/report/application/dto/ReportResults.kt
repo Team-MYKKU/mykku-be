@@ -18,8 +18,8 @@ data class ReportResult(
     val statusDescription: String,
     val processedAt: LocalDateTime?,
     val createdAt: LocalDateTime,
-    val reporterNickname: String? = null,
-    val targetNickname: String? = null,
+    val reporterNickname: String?,
+    val targetNickname: String?,
     val reporterWithdrawn: Boolean = false,
     val targetWithdrawn: Boolean = false
 ) {
@@ -28,8 +28,8 @@ data class ReportResult(
             report: Report,
             reporterMemberId: String?,
             targetMemberId: String?,
-            reporterNickname: String? = null,
-            targetNickname: String? = null
+            reporterNickname: String?,
+            targetNickname: String?
         ): ReportResult {
             return ReportResult(
                 id = report.requireId().value,

@@ -25,10 +25,6 @@ class ProcessReportService(
         report.process(command.status)
         val updated = reportRepository.update(report)
 
-        return ReportResult.from(
-            report = updated,
-            reporterMemberId = reportMemberIdResolver.resolveOne(updated.reporterId),
-            targetMemberId = reportMemberIdResolver.resolveOne(updated.targetMemberId)
-        )
+        return reportMemberIdResolver.toResults(listOf(updated)).single()
     }
 }

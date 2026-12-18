@@ -25,7 +25,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import java.time.LocalDateTime
 
-@DisplayName("신고 생성·처리 결과 - save/update가 돌려준 신고로 만들고, 회원 findByIds 호출과 결과 회원 값 (MAINT-55 기준)")
+@DisplayName("신고 생성·처리 결과 - save/update가 돌려준 신고로 만들고, 회원은 findByIds 한 번(PK가 없으면 0번)으로 읽는다 (MAINT-55)")
 class ReportResultMemberLookupTest {
 
     private val reportRepository = mock<ReportRepository>()
@@ -36,72 +36,72 @@ class ReportResultMemberLookupTest {
     private val processService = ProcessReportService(reportRepository, resolver)
 
     @Test
-    @DisplayName("현재 동작 - 생성: 피신고자가 있으면 신고자·피신고자를 한 명씩 두 번 조회하고 결과 닉네임은 null이다")
+    @DisplayName("생성: 피신고자가 있으면 신고자·피신고자를 findByIds 한 번으로 읽고 결과에 닉네임도 채운다")
     fun `생성 - 피신고자 있음`() {
         stubCreate(targetPk = TARGET_PK)
 
         val result = createService.createReport(CREATE_COMMAND)
 
-        assertThat(lookups()).containsExactly(listOf(REPORTER_PK), listOf(TARGET_PK))
-        assertThat(memberValues(result)).containsExactly("reporterid", "targetid", null, null, false, false)
+        assertThat(lookups()).containsExactly(listOf(REPORTER_PK, TARGET_PK))
+        assertThat(memberValues(result)).containsExactly("reporterid", "targetid", "신고자", "작성자", false, false)
         assertSavedSource(result)
     }
 
     @Test
-    @DisplayName("현재 동작 - 생성: 작성자가 탈퇴한 콘텐츠면 신고자만 한 번 조회하고 targetMemberId는 null이다")
+    @DisplayName("생성: 작성자가 탈퇴한 콘텐츠면 신고자만 한 번 조회하고 targetMemberId는 null이다")
     fun `생성 - 피신고자 탈퇴`() {
         stubCreate(targetPk = null)
 
         val result = createService.createReport(CREATE_COMMAND)
 
         assertThat(lookups()).containsExactly(listOf(REPORTER_PK))
-        assertThat(memberValues(result)).containsExactly("reporterid", null, null, null, false, true)
+        assertThat(memberValues(result)).containsExactly("reporterid", null, "신고자", null, false, true)
         assertSavedSource(result)
     }
 
     @Test
-    @DisplayName("현재 동작 - 생성: 아이디를 정하지 않은 신고자는 reporterMemberId가 null이고 탈퇴로 보지 않는다")
+    @DisplayName("생성: 아이디를 정하지 않은 신고자는 reporterMemberId가 null이고 탈퇴로 보지 않는다")
     fun `생성 - 신고자 아이디 없음`() {
         stubCreate(targetPk = TARGET_PK, reporterPk = NO_ID_PK)
 
         val result = createService.createReport(CREATE_COMMAND.copy(reporterId = NO_ID_PK))
 
-        assertThat(lookups()).containsExactly(listOf(NO_ID_PK), listOf(TARGET_PK))
-        assertThat(memberValues(result)).containsExactly(null, "targetid", null, null, false, false)
+        assertThat(lookups()).containsExactly(listOf(NO_ID_PK, TARGET_PK))
+        assertThat(memberValues(result)).containsExactly(null, "targetid", null, "작성자", false, false)
     }
 
     @Test
-    @DisplayName("현재 동작 - 처리: 신고자·피신고자가 모두 남아 있으면 한 명씩 두 번 조회한다")
+    @DisplayName("처리: 신고자·피신고자가 모두 남아 있으면 findByIds 한 번으로 읽는다")
     fun `처리 - 둘 다 있음`() {
         stubProcess(reporterPk = REPORTER_PK, targetPk = TARGET_PK)
 
         val result = processService.processReport(PROCESS_COMMAND)
 
-        assertThat(lookups()).containsExactly(listOf(REPORTER_PK), listOf(TARGET_PK))
-        assertThat(memberValues(result)).containsExactly("reporterid", "targetid", null, null, false, false)
+        assertThat(lookups()).containsExactly(listOf(REPORTER_PK, TARGET_PK))
+        assertThat(memberValues(result)).containsExactly("reporterid", "targetid", "신고자", "작성자", false, false)
         assertUpdatedSource(result)
     }
 
     @Test
-    @DisplayName("현재 동작 - 처리: 피신고자가 탈퇴했으면 신고자만 한 번 조회한다")
+    @DisplayName("처리: 피신고자가 탈퇴했으면 신고자만 한 번 조회한다")
     fun `처리 - 피신고자 탈퇴`() {
         stubProcess(reporterPk = REPORTER_PK, targetPk = null)
 
         val result = processService.processReport(PROCESS_COMMAND)
 
         assertThat(lookups()).containsExactly(listOf(REPORTER_PK))
-        assertThat(memberValues(result)).containsExactly("reporterid", null, null, null, false, true)
+        assertThat(memberValues(result)).containsExactly("reporterid", null, "신고자", null, false, true)
     }
 
     @Test
-    @DisplayName("현재 동작 - 처리: 신고자가 탈퇴했으면 피신고자만 한 번 조회한다")
+    @DisplayName("처리: 신고자가 탈퇴했으면 피신고자만 한 번 조회한다")
     fun `처리 - 신고자 탈퇴`() {
         stubProcess(reporterPk = null, targetPk = TARGET_PK)
 
         val result = processService.processReport(PROCESS_COMMAND)
 
         assertThat(lookups()).containsExactly(listOf(TARGET_PK))
-        assertThat(memberValues(result)).containsExactly(null, "targetid", null, null, true, false)
+        assertThat(memberValues(result)).containsExactly(null, "targetid", null, "작성자", true, false)
     }
 
     @Test
