@@ -79,7 +79,6 @@ class LikeControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("게시판 좋아요 목록 조회 - 인증되지 않은 사용자")
     fun `getLikedBoards - 인증되지 않은 사용자는 조회할 수 없다`() {
-        // when & then
         RestAssured.given()
             .`when`()
             .get("/api/v1/likes/boards")
@@ -91,7 +90,6 @@ class LikeControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("게시판 좋아요 - 정상 케이스")
     fun `likeBoard - 정상적으로 게시판을 좋아요한다`() {
-        // given
         val member = memberJpaRepository.save(
             MemberJpaEntity(
                 memberId = "member1",
@@ -111,7 +109,6 @@ class LikeControllerTest : BaseControllerTest() {
         )
         val authHeader = getBearerToken(member.id)
 
-        // when & then
         RestAssured.given()
             .header("Authorization", authHeader)
             .contentType(ContentType.JSON)
@@ -127,7 +124,6 @@ class LikeControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("게시판 좋아요 - 인증되지 않은 사용자")
     fun `likeBoard - 인증되지 않은 사용자는 좋아요할 수 없다`() {
-        // when & then
         RestAssured.given()
             .contentType(ContentType.JSON)
             .`when`()

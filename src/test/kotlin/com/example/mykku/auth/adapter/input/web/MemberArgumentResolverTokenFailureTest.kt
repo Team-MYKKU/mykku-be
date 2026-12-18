@@ -57,7 +57,8 @@ class MemberArgumentResolverTokenFailureTest : BaseControllerTest() {
     @EnumSource(TokenCase::class)
     @DisplayName("선택 인증 - 200 비로그인 응답이고 SQL 수가 헤더 없는 요청과 같다")
     fun `선택 인증은 비로그인으로 처리하고 SQL 수가 헤더 없는 요청과 같다`(case: TokenCase) {
-        val liker = createAndSaveMember(memberId = "optionalfail", email = "optionalfail@example.com", socialId = "liker")
+        val liker =
+            createAndSaveMember(memberId = "optionalfail", email = "optionalfail@example.com", socialId = "liker")
         val path = "/api/v1/feeds/${createFeedLikedBy(liker)}"
         val anonymousStatements = statistics.statements { get(path, null) }
         val authorization = case.authorization(jwtTestTokens, liker.id)

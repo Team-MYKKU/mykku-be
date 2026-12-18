@@ -47,7 +47,6 @@ class FeedControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("피드 생성 - 정상 케이스")
     fun `createFeed - 정상적으로 피드를 생성한다`() {
-        // given
         val member = memberJpaRepository.save(
             MemberJpaEntity(
                 memberId = "testmemberid1",
@@ -75,7 +74,6 @@ class FeedControllerTest : BaseControllerTest() {
         val objectMapper = Jackson2Mappers.PLAIN
         val requestJson = objectMapper.writeValueAsString(request)
 
-        // when & then
         RestAssured.given()
             .header("Authorization", authHeader)
             .contentType(ContentType.MULTIPART)
@@ -91,7 +89,6 @@ class FeedControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("피드 생성 - 인증되지 않은 사용자")
     fun `createFeed - 인증되지 않은 사용자는 피드를 생성할 수 없다`() {
-        // given
         val board = boardJpaRepository.save(
             BoardJpaEntity(
                 title = "테스트 게시판",
@@ -108,7 +105,6 @@ class FeedControllerTest : BaseControllerTest() {
         val objectMapper = Jackson2Mappers.PLAIN
         val requestJson = objectMapper.writeValueAsString(request)
 
-        // when & then
         RestAssured.given()
             .contentType(ContentType.MULTIPART)
             .multiPart("request", requestJson, "application/json")
@@ -124,7 +120,6 @@ class FeedControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("피드 생성 - 아이디를 설정하지 않은 회원")
     fun `createFeed - memberId가 없는 회원은 피드를 생성할 수 없다`() {
-        // given
         val member = memberJpaRepository.save(
             MemberJpaEntity(
                 memberId = null,
@@ -151,7 +146,6 @@ class FeedControllerTest : BaseControllerTest() {
         )
         val requestJson = Jackson2Mappers.PLAIN.writeValueAsString(request)
 
-        // when & then
         RestAssured.given()
             .header("Authorization", authHeader)
             .contentType(ContentType.MULTIPART)
@@ -166,7 +160,6 @@ class FeedControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("피드 생성 - 닉네임을 설정하지 않은 회원")
     fun `createFeed - nickname이 없는 회원은 피드를 생성할 수 없다`() {
-        // given
         val member = memberJpaRepository.save(
             MemberJpaEntity(
                 memberId = "incompletenick",
@@ -193,7 +186,6 @@ class FeedControllerTest : BaseControllerTest() {
         )
         val requestJson = Jackson2Mappers.PLAIN.writeValueAsString(request)
 
-        // when & then
         RestAssured.given()
             .header("Authorization", authHeader)
             .contentType(ContentType.MULTIPART)
@@ -208,7 +200,6 @@ class FeedControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("피드 댓글 조회 - 정상 케이스")
     fun `getComments - 정상적으로 피드 댓글을 조회한다`() {
-        // given
         val member = memberJpaRepository.save(
             MemberJpaEntity(
                 memberId = "testmemberid2",
@@ -237,7 +228,6 @@ class FeedControllerTest : BaseControllerTest() {
         val authHeader = getBearerToken(member.id)
         val (comment, reply) = saveCommentAndReply(feed, member)
 
-        // when & then
         RestAssured.given()
             .header("Authorization", authHeader)
             .queryParam("page", 0)
@@ -529,7 +519,6 @@ class FeedControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("피드 상세 조회 - 정상 케이스")
     fun `getFeedDetail - 정상적으로 피드 상세 정보를 조회한다`() {
-        // given
         val member = memberJpaRepository.save(
             MemberJpaEntity(
                 memberId = "testmemberid4",
@@ -557,7 +546,6 @@ class FeedControllerTest : BaseControllerTest() {
         )
         val authHeader = getBearerToken(member.id)
 
-        // when & then
         RestAssured.given()
             .header("Authorization", authHeader)
             .`when`()
@@ -574,7 +562,6 @@ class FeedControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("피드 상세 조회 - 인증 없이도 조회 가능")
     fun `getFeedDetail - 인증 없이도 피드 상세 정보를 조회할 수 있다`() {
-        // given
         val member = memberJpaRepository.save(
             MemberJpaEntity(
                 memberId = "testmemberid5",
@@ -601,7 +588,6 @@ class FeedControllerTest : BaseControllerTest() {
             )
         )
 
-        // when & then
         RestAssured.given()
             .`when`()
             .get("/api/v1/feeds/{feedId}", feed.id)
@@ -616,7 +602,6 @@ class FeedControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("피드 삭제 - 정상 케이스")
     fun `deleteFeed - 작성자가 정상적으로 피드를 삭제한다`() {
-        // given
         val member = memberJpaRepository.save(
             MemberJpaEntity(
                 memberId = "testmemberid6",
@@ -644,7 +629,6 @@ class FeedControllerTest : BaseControllerTest() {
         )
         val authHeader = getBearerToken(member.id)
 
-        // when & then
         RestAssured.given()
             .header("Authorization", authHeader)
             .`when`()
@@ -696,7 +680,6 @@ class FeedControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("피드 삭제 - 인증되지 않은 사용자")
     fun `deleteFeed - 인증되지 않은 사용자는 피드를 삭제할 수 없다`() {
-        // given
         val member = memberJpaRepository.save(
             MemberJpaEntity(
                 memberId = "testmemberid7",
@@ -723,7 +706,6 @@ class FeedControllerTest : BaseControllerTest() {
             )
         )
 
-        // when & then
         RestAssured.given()
             .`when`()
             .delete("/api/v1/feeds/{feedId}", feed.id)
@@ -737,7 +719,6 @@ class FeedControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("피드 삭제 - 다른 사용자의 피드 삭제 시도")
     fun `deleteFeed - 다른 사용자의 피드는 삭제할 수 없다`() {
-        // given
         val owner = memberJpaRepository.save(
             MemberJpaEntity(
                 memberId = "testmemberid8",
@@ -776,7 +757,6 @@ class FeedControllerTest : BaseControllerTest() {
         )
         val authHeader = getBearerToken(otherMember.id)
 
-        // when & then
         RestAssured.given()
             .header("Authorization", authHeader)
             .`when`()
@@ -791,7 +771,6 @@ class FeedControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("피드 삭제 - 존재하지 않는 피드")
     fun `deleteFeed - 존재하지 않는 피드는 삭제할 수 없다`() {
-        // given
         val member = memberJpaRepository.save(
             MemberJpaEntity(
                 memberId = "testmemberid10",
@@ -806,7 +785,6 @@ class FeedControllerTest : BaseControllerTest() {
         val authHeader = getBearerToken(member.id)
         val nonExistentFeedId = 99999L
 
-        // when & then
         RestAssured.given()
             .header("Authorization", authHeader)
             .`when`()

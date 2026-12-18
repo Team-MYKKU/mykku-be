@@ -44,7 +44,6 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("댓글 생성 - 정상 케이스")
     fun `createComment - 정상적으로 댓글을 생성한다`() {
-        // given
         val member = memberJpaRepository.save(
             MemberJpaEntity(
                 memberId = "testmemberid1",
@@ -66,7 +65,6 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
         val authHeader = getBearerToken(member.id)
         val request = CreateDailyMessageCommentRequest(content = "좋은 글이네요!")
 
-        // when & then
         RestAssured.given()
             .header("Authorization", authHeader)
             .contentType(ContentType.JSON)
@@ -90,7 +88,6 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("댓글 생성 - 인증되지 않은 사용자")
     fun `createComment - 인증되지 않은 사용자는 댓글을 생성할 수 없다`() {
-        // given
         val dailyMessage = dailyMessageJpaRepository.save(
             DailyMessageJpaEntity(
                 title = "오늘의 덕담",
@@ -100,7 +97,6 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
         )
         val request = CreateDailyMessageCommentRequest(content = "좋은 글이네요!")
 
-        // when & then
         RestAssured.given()
             .contentType(ContentType.JSON)
             .body(request)
@@ -113,7 +109,6 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("댓글 생성 - 아이디를 설정하지 않은 회원")
     fun `createComment - memberId가 없는 회원은 댓글을 생성할 수 없다`() {
-        // given
         val member = memberJpaRepository.save(
             MemberJpaEntity(
                 memberId = null,
@@ -135,7 +130,6 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
         val authHeader = getBearerToken(member.id)
         val request = CreateDailyMessageCommentRequest(content = "좋은 글이네요!")
 
-        // when & then
         RestAssured.given()
             .header("Authorization", authHeader)
             .contentType(ContentType.JSON)
@@ -150,7 +144,6 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("댓글 생성 - 닉네임을 설정하지 않은 회원")
     fun `createComment - nickname이 없는 회원은 댓글을 생성할 수 없다`() {
-        // given
         val member = memberJpaRepository.save(
             MemberJpaEntity(
                 memberId = "incompletenick",
@@ -172,7 +165,6 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
         val authHeader = getBearerToken(member.id)
         val request = CreateDailyMessageCommentRequest(content = "좋은 글이네요!")
 
-        // when & then
         RestAssured.given()
             .header("Authorization", authHeader)
             .contentType(ContentType.JSON)
@@ -187,7 +179,6 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("댓글 수정 - 정상 케이스")
     fun `updateComment - 정상적으로 댓글을 수정한다`() {
-        // given
         val member = memberJpaRepository.save(
             MemberJpaEntity(
                 memberId = "testmemberid2",
@@ -235,7 +226,6 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
         val authHeader = getBearerToken(member.id)
         val request = UpdateDailyMessageCommentRequest(content = "수정된 댓글")
 
-        // when & then
         RestAssured.given()
             .header("Authorization", authHeader)
             .contentType(ContentType.JSON)
@@ -257,10 +247,8 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("댓글 수정 - 인증되지 않은 사용자")
     fun `updateComment - 인증되지 않은 사용자는 댓글을 수정할 수 없다`() {
-        // given
         val request = UpdateDailyMessageCommentRequest(content = "수정된 댓글")
 
-        // when & then
         RestAssured.given()
             .contentType(ContentType.JSON)
             .body(request)
@@ -273,7 +261,6 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("댓글 삭제 - 정상 케이스")
     fun `deleteComment - 정상적으로 댓글을 삭제한다`() {
-        // given
         val member = memberJpaRepository.save(
             MemberJpaEntity(
                 memberId = "testmemberid3",
@@ -301,7 +288,6 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
         )
         val authHeader = getBearerToken(member.id)
 
-        // when & then
         RestAssured.given()
             .header("Authorization", authHeader)
             .`when`()
@@ -314,7 +300,6 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("댓글 삭제 - 권한 없는 사용자")
     fun `deleteComment - 다른 사용자의 댓글은 삭제할 수 없다`() {
-        // given
         val member1 = memberJpaRepository.save(
             MemberJpaEntity(
                 memberId = "testmemberid4",
@@ -353,7 +338,6 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
         )
         val authHeader = getBearerToken(member2.id)
 
-        // when & then
         RestAssured.given()
             .header("Authorization", authHeader)
             .`when`()
@@ -368,7 +352,6 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("댓글 삭제 - 인증되지 않은 사용자")
     fun `deleteComment - 인증되지 않은 사용자는 댓글을 삭제할 수 없다`() {
-        // when & then
         RestAssured.given()
             .`when`()
             .delete("/api/v1/daily-messages/comments/{commentId}", 1L)
@@ -379,7 +362,6 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("댓글 목록 조회 - 로그인 멤버가 좋아요한 댓글/답글은 isLiked=true로 표시된다")
     fun `getComments - 내가 좋아요한 댓글과 답글은 isLiked가 true다`() {
-        // given
         val member = memberJpaRepository.save(
             MemberJpaEntity(
                 memberId = "likemember1",
@@ -413,7 +395,6 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
         )
         val authHeader = getBearerToken(member.id)
 
-        // when & then
         RestAssured.given()
             .header("Authorization", authHeader)
             .`when`()
@@ -427,7 +408,6 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("댓글 목록 조회 - 비로그인 사용자는 모든 isLiked가 false다")
     fun `getComments - 비로그인 사용자는 isLiked가 false다`() {
-        // given
         val member = memberJpaRepository.save(
             MemberJpaEntity(
                 memberId = "likemember2",
@@ -449,7 +429,6 @@ class DailyMessageCommentControllerTest : BaseControllerTest() {
             LikeDailyMessageCommentJpaEntity(member = member, dailyMessageComment = comment)
         )
 
-        // when & then
         RestAssured.given()
             .`when`()
             .get("/api/v1/daily-messages/{dailyMessageId}/comments", dailyMessage.id)

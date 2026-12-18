@@ -16,7 +16,7 @@ class LikeBoardEntityTest {
     inner class Create {
 
         @Test
-        @DisplayName("정상적으로 게시글 좋아요를 생성한다")
+        @DisplayName("정상적으로 게시판 즐겨찾기를 생성한다")
         fun `좋아요 생성 - 정상 케이스`() {
             val likeBoard = LikeBoardEntity.create(
                 memberId = 1L,

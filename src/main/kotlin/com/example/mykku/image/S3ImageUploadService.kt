@@ -41,7 +41,7 @@ class S3ImageUploadService(
 ) : ImageUploadService {
     companion object {
         private val ALLOWED_EXTENSIONS = setOf("jpg", "jpeg", "png", "gif", "webp")
-        private const val MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
+        private const val MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024
         private val FILENAME_TS_FORMATTER: DateTimeFormatter =
             DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
         private val DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
@@ -124,7 +124,7 @@ class S3ImageUploadService(
             throw ImageException.imageFileEmpty()
         }
 
-        if (image.size > MAX_FILE_SIZE) {
+        if (image.size > MAX_FILE_SIZE_BYTES) {
             throw ImageException.imageFileTooLarge()
         }
 

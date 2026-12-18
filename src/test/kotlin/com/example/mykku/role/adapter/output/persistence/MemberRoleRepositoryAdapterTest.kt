@@ -37,7 +37,8 @@ class MemberRoleRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(first).isTrue()
             assertThat(second).isFalse()
-            assertThat(memberRoleRepository.findByMemberIdWithRole(member.id).map { it.memberRole.roleId }).containsExactly(roleId)
+            assertThat(memberRoleRepository.findByMemberIdWithRole(member.id).map { it.memberRole.roleId })
+                .containsExactly(roleId)
         }
     }
 

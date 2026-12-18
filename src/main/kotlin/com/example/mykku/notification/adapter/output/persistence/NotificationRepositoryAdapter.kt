@@ -52,7 +52,11 @@ class NotificationRepositoryAdapter(
             .map { it.toDomain() }
     }
 
-    override fun findAllByReceiverIdAndIsRead(receiverId: Long, isRead: Boolean, pageable: Pageable): Page<Notification> {
+    override fun findAllByReceiverIdAndIsRead(
+        receiverId: Long,
+        isRead: Boolean,
+        pageable: Pageable
+    ): Page<Notification> {
         return notificationJpaRepository.findAllByReceiverIdAndIsRead(receiverId, isRead, pageable)
             .map { it.toDomain() }
     }

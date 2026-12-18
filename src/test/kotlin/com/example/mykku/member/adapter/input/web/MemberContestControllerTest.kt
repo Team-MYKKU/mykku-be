@@ -65,11 +65,9 @@ class MemberContestControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("내가 참여한 콘테스트 목록 조회 - 참여한 콘테스트가 없는 경우")
     fun `getMyParticipatedContests - 참여한 콘테스트가 없으면 빈 목록을 반환한다`() {
-        // given
         val member = createAndSaveMember()
         val authHeader = getBearerToken(member.id)
 
-        // when & then
         RestAssured.given()
             .header("Authorization", authHeader)
             .queryParam("page", 0)
@@ -86,7 +84,6 @@ class MemberContestControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("내가 참여한 콘테스트 목록 조회 - 페이지네이션 동작 확인")
     fun `getMyParticipatedContests - 페이지네이션이 정상 동작한다`() {
-        // given
         val member = createAndSaveMember()
         val board = createAndSaveBoard()
         val authHeader = getBearerToken(member.id)
@@ -103,10 +100,10 @@ class MemberContestControllerTest : BaseControllerTest() {
             val feed = feedJpaRepository.save(
                 FeedJpaEntity(title = "피드${index + 1}", content = "내용", board = board, member = member)
             )
-            contestParticipationJpaRepository.save(ContestParticipationJpaEntity(member = member, contest = contest, feed = feed))
+            contestParticipationJpaRepository
+                .save(ContestParticipationJpaEntity(member = member, contest = contest, feed = feed))
         }
 
-        // when & then
         RestAssured.given()
             .header("Authorization", authHeader)
             .queryParam("page", 0)
@@ -246,7 +243,6 @@ class MemberContestControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("내가 참여한 콘테스트 목록 조회 - 인증 없이 접근 시 401 에러")
     fun `getMyParticipatedContests - 인증 없이 접근하면 401 에러가 발생한다`() {
-        // when & then
         RestAssured.given()
             .queryParam("page", 0)
             .queryParam("size", 20)
@@ -298,8 +294,9 @@ class MemberContestControllerTest : BaseControllerTest() {
         val contest = saveAnnouncedContest(title = "두 피드로 참여한 콘테스트")
         saveWinner(participate(member, contest), winnerRank = 2)
         participate(member, contest)
-        assertThat(contestParticipationJpaRepository.countGroupedByContestIdIn(listOf(contest.id!!)).single().getCountValue())
-            .isEqualTo(2)
+        assertThat(
+            contestParticipationJpaRepository.countGroupedByContestIdIn(listOf(contest.id!!)).single().getCountValue()
+        ).isEqualTo(2)
 
         requestMyContests(member.id, page = 0, size = 20)
             .statusCode(200)

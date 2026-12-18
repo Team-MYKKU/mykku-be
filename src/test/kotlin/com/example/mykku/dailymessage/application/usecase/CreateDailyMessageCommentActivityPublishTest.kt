@@ -79,7 +79,9 @@ class CreateDailyMessageCommentActivityPublishTest {
         ).thenReturn(stubComment(id = 7L, parentCommentId = null))
         whenever(dailyMessageCommentRepository.save(any())).thenReturn(stubComment(id = 9L, parentCommentId = 7L))
 
-        useCase.execute(CreateDailyMessageCommentCommand(dailyMessageId = 3L, memberId = 1L, content = "답글", parentCommentId = 7L))
+        useCase.execute(
+            CreateDailyMessageCommentCommand(dailyMessageId = 3L, memberId = 1L, content = "답글", parentCommentId = 7L)
+        )
 
         verify(activityEventPublisher, times(1)).publish(ActivityEvent(1L, ActivityType.COMMENT_CREATE))
         verifyNoMoreInteractions(activityEventPublisher)

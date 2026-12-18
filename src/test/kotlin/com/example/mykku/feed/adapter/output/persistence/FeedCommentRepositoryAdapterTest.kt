@@ -317,13 +317,19 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
                 FeedComment.create(content = "부모 댓글 2", feedId = feedId, memberId = member.id)
             )
             feedCommentRepository.save(
-                FeedComment.create(content = "대댓글 1-1", feedId = feedId, memberId = member.id, parentCommentId = parentComment1.id)
+                FeedComment.create(
+                    content = "대댓글 1-1", feedId = feedId, memberId = member.id, parentCommentId = parentComment1.id
+                )
             )
             feedCommentRepository.save(
-                FeedComment.create(content = "대댓글 2-1", feedId = feedId, memberId = member.id, parentCommentId = parentComment2.id)
+                FeedComment.create(
+                    content = "대댓글 2-1", feedId = feedId, memberId = member.id, parentCommentId = parentComment2.id
+                )
             )
             feedCommentRepository.save(
-                FeedComment.create(content = "대댓글 2-2", feedId = feedId, memberId = member.id, parentCommentId = parentComment2.id)
+                FeedComment.create(
+                    content = "대댓글 2-2", feedId = feedId, memberId = member.id, parentCommentId = parentComment2.id
+                )
             )
 
             val replies = feedCommentRepository.findByParentCommentIds(listOf(parentComment1.id!!, parentComment2.id!!))
@@ -367,10 +373,14 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
                 FeedComment.create(content = "부모 댓글", feedId = feedId, memberId = member.id)
             )
             feedCommentRepository.save(
-                FeedComment.create(content = "대댓글 1", feedId = feedId, memberId = member.id, parentCommentId = parentComment.id)
+                FeedComment.create(
+                    content = "대댓글 1", feedId = feedId, memberId = member.id, parentCommentId = parentComment.id
+                )
             )
             feedCommentRepository.save(
-                FeedComment.create(content = "대댓글 2", feedId = feedId, memberId = member.id, parentCommentId = parentComment.id)
+                FeedComment.create(
+                    content = "대댓글 2", feedId = feedId, memberId = member.id, parentCommentId = parentComment.id
+                )
             )
 
             val count = feedCommentRepository.countByFeedId(feedId, emptySet())
@@ -556,7 +566,9 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
                 FeedComment.create(content = "부모 댓글", feedId = feedId, memberId = member.id)
             )
             feedCommentRepository.save(
-                FeedComment.create(content = "대댓글", feedId = feedId, memberId = member.id, parentCommentId = parentComment.id)
+                FeedComment.create(
+                    content = "대댓글", feedId = feedId, memberId = member.id, parentCommentId = parentComment.id
+                )
             )
 
             val comments = feedCommentRepository.findAllByFeedId(feedId)
@@ -614,7 +626,8 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("답글 조회는 작성자가 없는 답글을 포함하고 오래된 순으로 반환한다")
         fun `findByParentCommentIds - 탈퇴 회원 답글 포함`() {
-            val parent = feedCommentJpaRepository.save(FeedCommentJpaEntity(content = "부모", feed = feed, member = member))
+            val parent =
+                feedCommentJpaRepository.save(FeedCommentJpaEntity(content = "부모", feed = feed, member = member))
             feedCommentJpaRepository.save(
                 FeedCommentJpaEntity(content = "탈퇴자 답글", feed = feed, member = null, parentComment = parent)
             )

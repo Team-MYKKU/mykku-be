@@ -52,11 +52,9 @@ class MemberFeedControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("내가 쓴 피드 목록 조회 - 작성한 피드가 없는 경우")
     fun `getMyFeeds - 작성한 피드가 없으면 빈 목록을 반환한다`() {
-        // given
         val member = createAndSaveMember()
         val authHeader = getBearerToken(member.id)
 
-        // when & then
         RestAssured.given()
             .header("Authorization", authHeader)
             .queryParam("page", 0)
@@ -73,7 +71,6 @@ class MemberFeedControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("내가 쓴 피드 목록 조회 - 페이지네이션 동작 확인")
     fun `getMyFeeds - 페이지네이션이 정상 동작한다`() {
-        // given
         val member = createAndSaveMember()
         val board = createAndSaveBoard()
         val authHeader = getBearerToken(member.id)
@@ -84,7 +81,6 @@ class MemberFeedControllerTest : BaseControllerTest() {
             )
         }
 
-        // when & then
         RestAssured.given()
             .header("Authorization", authHeader)
             .queryParam("page", 0)
@@ -101,7 +97,6 @@ class MemberFeedControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("내가 쓴 피드 목록 조회 - 인증 없이 접근 시 401 에러")
     fun `getMyFeeds - 인증 없이 접근하면 401 에러가 발생한다`() {
-        // when & then
         RestAssured.given()
             .queryParam("page", 0)
             .queryParam("size", 20)

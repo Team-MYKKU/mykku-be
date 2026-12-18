@@ -83,7 +83,9 @@ class BlockController(
         val query = GetMemberBlocksQuery(member.id.value, pageable)
         val result = getMemberBlocksUseCase.getMemberBlocks(query)
 
-        return ResponseEntity.ok(ApiResponse(message = "차단한 사용자 목록을 조회했습니다.", data = MemberBlockListResponse.from(result)))
+        return ResponseEntity.ok(
+            ApiResponse(message = "차단한 사용자 목록을 조회했습니다.", data = MemberBlockListResponse.from(result))
+        )
     }
 
     @PostMapping("/keywords")
@@ -130,6 +132,8 @@ class BlockController(
         val query = GetKeywordBlocksQuery(member.id.value, pageable)
         val result = getKeywordBlocksUseCase.getKeywordBlocks(query)
 
-        return ResponseEntity.ok(ApiResponse(message = "차단한 키워드 목록을 조회했습니다.", data = KeywordBlockListResponse.from(result)))
+        return ResponseEntity.ok(
+            ApiResponse(message = "차단한 키워드 목록을 조회했습니다.", data = KeywordBlockListResponse.from(result))
+        )
     }
 }
