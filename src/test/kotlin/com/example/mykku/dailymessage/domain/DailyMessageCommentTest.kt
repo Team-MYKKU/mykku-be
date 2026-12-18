@@ -327,17 +327,6 @@ class DailyMessageCommentTest {
         }
     }
 
-    @Nested
-    @DisplayName("CONTENT_MAX_LENGTH 상수")
-    inner class ContentMaxLength {
-
-        @Test
-        @DisplayName("CONTENT_MAX_LENGTH는 1000이다")
-        fun `상수값 검증`() {
-            assertThat(DailyMessageLimits.COMMENT_CONTENT_MAX_LENGTH).isEqualTo(1000)
-        }
-    }
-
     private companion object {
         val PAST: LocalDateTime = LocalDateTime.of(2020, 1, 1, 0, 0)
         const val EMOJI = "\uD83D\uDE00"

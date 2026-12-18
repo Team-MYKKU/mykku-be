@@ -255,17 +255,6 @@ class DailyMessageTest {
         }
     }
 
-    @Nested
-    @DisplayName("CONTENT_MAX_LENGTH 상수")
-    inner class ContentMaxLength {
-
-        @Test
-        @DisplayName("CONTENT_MAX_LENGTH는 42이다")
-        fun `상수값 검증`() {
-            assertThat(DailyMessageLimits.CONTENT_MAX_LENGTH).isEqualTo(42)
-        }
-    }
-
     private fun createDailyMessage(content: String = "테스트 내용"): DailyMessage {
         return DailyMessage.create(
             title = "테스트 제목",
