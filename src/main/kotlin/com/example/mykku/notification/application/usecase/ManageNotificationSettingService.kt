@@ -17,22 +17,15 @@ class ManageNotificationSettingService(
 ) : ManageNotificationSettingUseCase {
 
     override fun getOrCreateSettings(query: GetNotificationSettingsQuery): List<NotificationSettingResult> {
-        var settings = notificationSettingRepository.findAllByMemberId(query.memberId)
+        val settings = notificationSettingRepository.findAllByMemberId(query.memberId)
 
-        if (settings.isEmpty()) {
-            val defaultSettings = NotificationSetting.createDefaultSettings(query.memberId)
-            settings = notificationSettingRepository.saveAll(defaultSettings)
-        } else {
-            val existingTypes = settings.map { it.notificationType }.toSet()
-            val missingTypes = NotificationType.entries.filter { it !in existingTypes }
-            if (missingTypes.isNotEmpty()) {
-                val newSettings = missingTypes.map { NotificationSetting.create(query.memberId, it) }
-                val savedNewSettings = notificationSettingRepository.saveAll(newSettings)
-                settings = settings + savedNewSettings
-            }
-        }
+        val existingTypes = settings.map { it.notificationType }.toSet()
+        val missingTypes = NotificationType.entries.filter { it !in existingTypes }
+        if (missingTypes.isEmpty()) return settings.map { NotificationSettingResult.from(it) }
 
-        return settings.map { NotificationSettingResult.from(it) }
+        val newSettings = missingTypes.map { NotificationSetting.create(query.memberId, it) }
+        val savedNewSettings = notificationSettingRepository.saveAll(newSettings)
+        return (settings + savedNewSettings).map { NotificationSettingResult.from(it) }
     }
 
     override fun updateSetting(command: UpdateNotificationSettingCommand): NotificationSettingResult {
@@ -45,14 +38,18 @@ class ManageNotificationSettingService(
             existingSetting.updateEnabled(command.isEnabled)
             notificationSettingRepository.save(existingSetting)
         } else {
-            val newSetting = NotificationSetting.create(
-                memberId = command.memberId,
-                notificationType = command.notificationType,
-                isEnabled = command.isEnabled
-            )
+            val newSetting = newNotificationSetting(command)
             notificationSettingRepository.save(newSetting)
         }
 
         return NotificationSettingResult.from(setting)
+    }
+
+    private fun newNotificationSetting(command: UpdateNotificationSettingCommand): NotificationSetting {
+        return NotificationSetting.create(
+            memberId = command.memberId,
+            notificationType = command.notificationType,
+            isEnabled = command.isEnabled
+        )
     }
 }
