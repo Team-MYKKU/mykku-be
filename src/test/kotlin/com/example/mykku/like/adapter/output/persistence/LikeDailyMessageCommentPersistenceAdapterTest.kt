@@ -40,7 +40,8 @@ class LikeDailyMessageCommentPersistenceAdapterTest : BaseRepositoryTest() {
     fun setUp() {
         savedMember = createAndSaveMember(memberId = "testMember1")
         savedDailyMessage = dailyMessageJpaRepository.save(createDailyMessageJpaEntity())
-        savedComment = dailyMessageCommentJpaRepository.save(createDailyMessageCommentJpaEntity(savedDailyMessage, savedMember))
+        savedComment =
+            dailyMessageCommentJpaRepository.save(createDailyMessageCommentJpaEntity(savedDailyMessage, savedMember))
     }
 
     @Nested
@@ -91,7 +92,8 @@ class LikeDailyMessageCommentPersistenceAdapterTest : BaseRepositoryTest() {
             )
             likeDailyMessageCommentPort.save(likeComment)
 
-            val exists = likeDailyMessageCommentPort.existsByMemberIdAndDailyMessageCommentId(savedMember.id, savedComment.id!!)
+            val exists =
+                likeDailyMessageCommentPort.existsByMemberIdAndDailyMessageCommentId(savedMember.id, savedComment.id!!)
 
             assertThat(exists).isTrue()
         }
@@ -99,7 +101,8 @@ class LikeDailyMessageCommentPersistenceAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("좋아요가 존재하지 않으면 false를 반환한다")
         fun `좋아요 존재 확인 - 존재하지 않음`() {
-            val exists = likeDailyMessageCommentPort.existsByMemberIdAndDailyMessageCommentId(savedMember.id, savedComment.id!!)
+            val exists =
+                likeDailyMessageCommentPort.existsByMemberIdAndDailyMessageCommentId(savedMember.id, savedComment.id!!)
 
             assertThat(exists).isFalse()
         }
@@ -120,7 +123,8 @@ class LikeDailyMessageCommentPersistenceAdapterTest : BaseRepositoryTest() {
 
             likeDailyMessageCommentPort.deleteByMemberIdAndDailyMessageCommentId(savedMember.id, savedComment.id!!)
 
-            val exists = likeDailyMessageCommentPort.existsByMemberIdAndDailyMessageCommentId(savedMember.id, savedComment.id!!)
+            val exists =
+                likeDailyMessageCommentPort.existsByMemberIdAndDailyMessageCommentId(savedMember.id, savedComment.id!!)
             assertThat(exists).isFalse()
         }
 

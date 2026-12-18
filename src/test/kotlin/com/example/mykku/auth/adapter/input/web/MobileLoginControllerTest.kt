@@ -253,7 +253,8 @@ class MobileLoginControllerTest : BaseControllerTest() {
     fun `Google 요청에 idToken을 함께 보내도 accessToken으로만 사용자 정보를 받는다`() {
         expectUserInfo(SocialProvider.GOOGLE, googleUser("google-both", "both@gmail.com", GOOGLE_PICTURE))
 
-        val response = loginWithBothTokens(SocialProvider.GOOGLE, accessToken = ACCESS_TOKEN, idToken = "ignored-id-token")
+        val response =
+            loginWithBothTokens(SocialProvider.GOOGLE, accessToken = ACCESS_TOKEN, idToken = "ignored-id-token")
             .expectLogin(LoginExpectation("both@gmail.com", GOOGLE_PICTURE, isExistingUser = false))
 
         response.assertTokensBelongTo(savedMember(SocialProvider.GOOGLE, "google-both").id, "both@gmail.com")
@@ -412,7 +413,11 @@ class MobileLoginControllerTest : BaseControllerTest() {
             .then()
     }
 
-    private fun loginWithBothTokens(provider: SocialProvider, accessToken: String, idToken: String): ValidatableResponse =
+    private fun loginWithBothTokens(
+        provider: SocialProvider,
+        accessToken: String,
+        idToken: String
+    ): ValidatableResponse =
         RestAssured.given()
             .contentType(ContentType.JSON)
             .body(mapOf("provider" to provider.name, "accessToken" to accessToken, "idToken" to idToken))

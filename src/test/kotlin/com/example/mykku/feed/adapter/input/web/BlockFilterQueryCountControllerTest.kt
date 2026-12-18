@@ -138,7 +138,9 @@ class BlockFilterQueryCountControllerTest : BaseControllerTest() {
         QueryCase("피드 수정", 2) { patchFeed() },
         QueryCase("피드 댓글 작성", 2) { json(CreateFeedCommentRequest("새 댓글")).post(FEED_COMMENTS, feed.id) },
         QueryCase("피드 댓글 수정", 2) { json(UpdateFeedCommentRequest("수정")).put(FEED_COMMENT, comment.id) },
-        QueryCase("덕담 댓글 작성", 2) { json(CreateDailyMessageCommentRequest("새 댓글")).post(DAILY_COMMENTS, dailyMessage.id) },
+        QueryCase("덕담 댓글 작성", 2) {
+            json(CreateDailyMessageCommentRequest("새 댓글")).post(DAILY_COMMENTS, dailyMessage.id)
+        },
         QueryCase("덕담 댓글 수정", 2) { json(UpdateDailyMessageCommentRequest("수정")).put(DAILY_COMMENT, dailyComment.id) }
     )
 

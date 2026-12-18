@@ -157,7 +157,8 @@ class LikeFeedCommentPersistenceAdapterTest : BaseRepositoryTest() {
 
             likeFeedCommentPort.deleteAllByFeedCommentIdIn(listOf(savedComment.id!!, comment2.id!!))
 
-            assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!)).isFalse()
+            assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(savedMember.id, savedComment.id!!))
+                .isFalse()
             assertThat(likeFeedCommentPort.existsByMemberIdAndFeedCommentId(savedMember.id, comment2.id!!)).isFalse()
         }
 

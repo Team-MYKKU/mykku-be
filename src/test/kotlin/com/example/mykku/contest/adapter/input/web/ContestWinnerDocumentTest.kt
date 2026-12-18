@@ -494,7 +494,8 @@ class ContestWinnerDocumentTest : BaseDocumentTest() {
                                         "(재선정 때 유지된 수상은 처음 선정된 시각 기준), 수상 이력이 없으면 빈 배열)"
                                 ),
                             fieldWithPath("data.content[].contestId").type(JsonFieldType.NUMBER).description("콘테스트 ID"),
-                            fieldWithPath("data.content[].contestTitle").type(JsonFieldType.STRING).description("콘테스트 제목"),
+                            fieldWithPath("data.content[].contestTitle").type(JsonFieldType.STRING)
+                                .description("콘테스트 제목"),
                             fieldWithPath("data.content[].thumbnailUrl").type(JsonFieldType.STRING)
                                 .description("콘테스트 대표 썸네일 URL (수상 피드 이미지와 다름)"),
                             fieldWithPath("data.content[].winnerRank").type(JsonFieldType.NUMBER)
@@ -592,13 +593,20 @@ class ContestWinnerDocumentTest : BaseDocumentTest() {
                                         "수상 이력이 없으면 빈 배열)"
                                 ),
                             fieldWithPath("data.feeds[].id").type(JsonFieldType.NUMBER).description("피드 ID"),
-                            fieldWithPath("data.feeds[].author").type(JsonFieldType.OBJECT).description("작성자 정보").optional(),
-                            fieldWithPath("data.feeds[].author.memberId").type(JsonFieldType.STRING).description("작성자 회원 ID").optional(),
-                            fieldWithPath("data.feeds[].author.nickname").type(JsonFieldType.STRING).description("작성자 닉네임").optional(),
-                            fieldWithPath("data.feeds[].author.profileImage").type(JsonFieldType.STRING).description("작성자 프로필 이미지"),
-                            fieldWithPath("data.feeds[].author.role").type(JsonFieldType.OBJECT).description("작성자 역할").optional(),
-                            fieldWithPath("data.feeds[].author.role.id").type(JsonFieldType.NUMBER).description("역할 ID"),
-                            fieldWithPath("data.feeds[].author.role.name").type(JsonFieldType.STRING).description("역할 이름"),
+                            fieldWithPath("data.feeds[].author").type(JsonFieldType.OBJECT)
+                                .description("작성자 정보").optional(),
+                            fieldWithPath("data.feeds[].author.memberId").type(JsonFieldType.STRING)
+                                .description("작성자 회원 ID").optional(),
+                            fieldWithPath("data.feeds[].author.nickname").type(JsonFieldType.STRING)
+                                .description("작성자 닉네임").optional(),
+                            fieldWithPath("data.feeds[].author.profileImage").type(JsonFieldType.STRING)
+                                .description("작성자 프로필 이미지"),
+                            fieldWithPath("data.feeds[].author.role").type(JsonFieldType.OBJECT)
+                                .description("작성자 역할").optional(),
+                            fieldWithPath("data.feeds[].author.role.id").type(JsonFieldType.NUMBER)
+                                .description("역할 ID"),
+                            fieldWithPath("data.feeds[].author.role.name").type(JsonFieldType.STRING)
+                                .description("역할 이름"),
                             fieldWithPath("data.feeds[].author.role.description").type(JsonFieldType.STRING)
                                 .description("역할 설명 (설명이 없는 역할이면 null)").optional(),
                             fieldWithPath("data.feeds[].board").type(JsonFieldType.STRING).description("게시판 이름"),
@@ -608,12 +616,16 @@ class ContestWinnerDocumentTest : BaseDocumentTest() {
                             fieldWithPath("data.feeds[].content").type(JsonFieldType.STRING).description("피드 내용"),
                             fieldWithPath("data.feeds[].images[]").type(JsonFieldType.ARRAY).description("이미지 목록"),
                             fieldWithPath("data.feeds[].images[].id").type(JsonFieldType.NUMBER).description("이미지 ID"),
-                            fieldWithPath("data.feeds[].images[].url").type(JsonFieldType.STRING).description("이미지 URL"),
-                            fieldWithPath("data.feeds[].images[].width").type(JsonFieldType.NUMBER).description("이미지 너비"),
-                            fieldWithPath("data.feeds[].images[].height").type(JsonFieldType.NUMBER).description("이미지 높이"),
+                            fieldWithPath("data.feeds[].images[].url").type(JsonFieldType.STRING)
+                                .description("이미지 URL"),
+                            fieldWithPath("data.feeds[].images[].width").type(JsonFieldType.NUMBER)
+                                .description("이미지 너비"),
+                            fieldWithPath("data.feeds[].images[].height").type(JsonFieldType.NUMBER)
+                                .description("이미지 높이"),
                             fieldWithPath("data.feeds[].tags[]").type(JsonFieldType.ARRAY).description("태그 목록"),
                             fieldWithPath("data.feeds[].tags[].title").type(JsonFieldType.STRING).description("태그 제목"),
-                            fieldWithPath("data.feeds[].tags[].isContest").type(JsonFieldType.BOOLEAN).description("콘테스트 태그 여부"),
+                            fieldWithPath("data.feeds[].tags[].isContest").type(JsonFieldType.BOOLEAN)
+                                .description("콘테스트 태그 여부"),
                             fieldWithPath("data.feeds[].likeCount").type(JsonFieldType.NUMBER).description("좋아요 수"),
                             fieldWithPath("data.feeds[].isLiked").type(JsonFieldType.BOOLEAN)
                                 .description("요청한 사용자가 이 피드에 좋아요를 눌렀는지 여부"),

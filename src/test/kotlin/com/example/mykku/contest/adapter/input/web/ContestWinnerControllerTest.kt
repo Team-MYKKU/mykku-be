@@ -198,7 +198,9 @@ class ContestWinnerControllerTest : BaseControllerTest() {
     @DisplayName("수상 여부 조회 - 수상자가 아닌 경우")
     fun `getMyWinnerStatus - 수상자가 아닌 경우 false를 반환한다`() {
         val winnerMember = createAndSaveMember(memberId = "winner")
-        val nonWinner = createAndSaveMember(memberId = "nonwinner", nickname = "비수상자", email = "nonwinner@example.com", socialId = "99999")
+        val nonWinner = createAndSaveMember(
+            memberId = "nonwinner", nickname = "비수상자", email = "nonwinner@example.com", socialId = "99999"
+        )
         val authHeader = getBearerToken(nonWinner.id)
         val board = createAndSaveBoard()
         val contest = createAndSaveContest(status = ContestStatusType.WINNER_SELECTED)

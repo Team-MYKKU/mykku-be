@@ -113,7 +113,8 @@ class AdminOfficialAccountTest {
     @Test
     @DisplayName("dev 설정은 공식 계정을 회원 PK 18, 아이디 mykku로 묶는다")
     fun `dev 설정의 공식 계정`() {
-        val devProfile = YamlPropertiesFactoryBean().apply { setResources(ClassPathResource("application-dev.yml")) }.getObject()!!
+        val devProfile =
+            YamlPropertiesFactoryBean().apply { setResources(ClassPathResource("application-dev.yml")) }.getObject()!!
         val source = MapConfigurationPropertySource(
             devProfile.entries
                 .filter { (key, _) -> key.toString().startsWith("admin.official-account.") }

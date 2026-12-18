@@ -27,7 +27,8 @@ class ResponseBodies(
             ?.kotlinFunction
             ?.returnType
         return when (val handler = returnValueHandlers.firstOrNull { it.supportsReturnType(returnType) }) {
-            is HttpEntityMethodProcessor, is ResponseEntityReturnValueHandler -> body(entityBody(returnType), declared?.arguments?.firstOrNull()?.type)
+            is HttpEntityMethodProcessor, is ResponseEntityReturnValueHandler ->
+                body(entityBody(returnType), declared?.arguments?.firstOrNull()?.type)
             is RequestResponseBodyMethodProcessor -> body(ResolvableType.forMethodParameter(returnType), declared)
             is ViewNameMethodReturnValueHandler, is ModelAndViewMethodReturnValueHandler -> listOf("$ROOT view")
             else -> listOf("$ROOT ${handler?.javaClass?.simpleName ?: "unhandled"}")

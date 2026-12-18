@@ -182,8 +182,10 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
         fun `조회 - 부모 댓글만`() {
             val parentComment1 = dailyMessageCommentRepository.save(createComment(content = "부모댓글1"))
             val parentComment2 = dailyMessageCommentRepository.save(createComment(content = "부모댓글2"))
-            dailyMessageCommentRepository.save(createComment(parentCommentId = parentComment1.id.value, content = "대댓글1"))
-            dailyMessageCommentRepository.save(createComment(parentCommentId = parentComment2.id.value, content = "대댓글2"))
+            dailyMessageCommentRepository
+                .save(createComment(parentCommentId = parentComment1.id.value, content = "대댓글1"))
+            dailyMessageCommentRepository
+                .save(createComment(parentCommentId = parentComment2.id.value, content = "대댓글2"))
 
             val pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "createdAt"))
             val result = dailyMessageCommentRepository.findByDailyMessageIdAndParentCommentIsNull(

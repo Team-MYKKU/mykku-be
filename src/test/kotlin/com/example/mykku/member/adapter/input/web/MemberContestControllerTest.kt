@@ -100,7 +100,8 @@ class MemberContestControllerTest : BaseControllerTest() {
             val feed = feedJpaRepository.save(
                 FeedJpaEntity(title = "피드${index + 1}", content = "내용", board = board, member = member)
             )
-            contestParticipationJpaRepository.save(ContestParticipationJpaEntity(member = member, contest = contest, feed = feed))
+            contestParticipationJpaRepository
+                .save(ContestParticipationJpaEntity(member = member, contest = contest, feed = feed))
         }
 
         RestAssured.given()
@@ -293,8 +294,9 @@ class MemberContestControllerTest : BaseControllerTest() {
         val contest = saveAnnouncedContest(title = "두 피드로 참여한 콘테스트")
         saveWinner(participate(member, contest), winnerRank = 2)
         participate(member, contest)
-        assertThat(contestParticipationJpaRepository.countGroupedByContestIdIn(listOf(contest.id!!)).single().getCountValue())
-            .isEqualTo(2)
+        assertThat(
+            contestParticipationJpaRepository.countGroupedByContestIdIn(listOf(contest.id!!)).single().getCountValue()
+        ).isEqualTo(2)
 
         requestMyContests(member.id, page = 0, size = 20)
             .statusCode(200)
