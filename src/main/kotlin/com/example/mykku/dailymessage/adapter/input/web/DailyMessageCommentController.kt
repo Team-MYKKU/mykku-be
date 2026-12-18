@@ -61,7 +61,7 @@ class DailyMessageCommentController(
     ): ResponseEntity<ApiResponse<CommentResponse>> {
         val command = request.toCommand(
             dailyMessageId = dailyMessageId,
-            memberId = member.id.value
+            memberPk = member.id.value
         )
         val result = createCommentUseCase.execute(command)
 

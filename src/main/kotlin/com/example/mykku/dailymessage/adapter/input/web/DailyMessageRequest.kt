@@ -9,11 +9,11 @@ data class CreateDailyMessageCommentRequest(
 ) {
     fun toCommand(
         dailyMessageId: Long,
-        memberId: Long
+        memberPk: Long
     ): CreateDailyMessageCommentCommand {
         return CreateDailyMessageCommentCommand(
             dailyMessageId = dailyMessageId,
-            memberPk = memberId,
+            memberPk = memberPk,
             content = content,
             parentCommentId = parentCommentId
         )
@@ -23,10 +23,10 @@ data class CreateDailyMessageCommentRequest(
 data class UpdateDailyMessageCommentRequest(
     val content: String
 ) {
-    fun toCommand(commentId: Long, memberId: Long): UpdateDailyMessageCommentCommand {
+    fun toCommand(commentId: Long, memberPk: Long): UpdateDailyMessageCommentCommand {
         return UpdateDailyMessageCommentCommand(
             commentId = commentId,
-            memberPk = memberId,
+            memberPk = memberPk,
             content = content
         )
     }

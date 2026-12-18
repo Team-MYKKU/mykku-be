@@ -32,9 +32,9 @@ class GetMemberBlocksUseCaseImpl(
     }
 
     private fun loadMembers(memberPks: List<Long>): Map<Long, Member> {
-        val memberPks = memberPks.distinct().map { MemberPk.of(it) }
-        if (memberPks.isEmpty()) return emptyMap()
-        return memberRepository.findByIds(memberPks).associateBy { it.id.value }
+        val pks = memberPks.distinct().map { MemberPk.of(it) }
+        if (pks.isEmpty()) return emptyMap()
+        return memberRepository.findByIds(pks).associateBy { it.id.value }
     }
 
     private fun toResult(memberBlock: MemberBlock, blockedMember: Member?): MemberBlockResult =

@@ -44,23 +44,23 @@ class FeedResultAssembler(
     private fun assembleHiding(
         feeds: List<Feed>,
         viewerPk: Long?,
-        hiddenMemberIdsOf: () -> Set<Long>
+        hiddenMemberPksOf: () -> Set<Long>
     ): List<FeedResult> {
         if (feeds.isEmpty()) return emptyList()
 
-        val context = loadContext(feeds, viewerPk, hiddenMemberIdsOf)
+        val context = loadContext(feeds, viewerPk, hiddenMemberPksOf)
         return feeds.map { buildFeedResult(it, context) }
     }
 
     private fun loadContext(
         feeds: List<Feed>,
         viewerPk: Long?,
-        hiddenMemberIdsOf: () -> Set<Long>
+        hiddenMemberPksOf: () -> Set<Long>
     ): FeedAssemblyContext {
         val feedIds = feeds.map { it.requireId() }
         val feedIdValues = feedIds.map { it.value }
         val tagsByFeedId = feedTagRepository.findByFeedIds(feedIds).groupBy { it.feedId.value }
-        val hiddenMemberPks = hiddenMemberIdsOf()
+        val hiddenMemberPks = hiddenMemberPksOf()
         val firstComments = feedCommentRepository.findFirstCommentsByFeedIds(feedIds, hiddenMemberPks)
         val authors = memberRoleReader.findMembers(feeds.mapNotNull { it.memberPk })
 

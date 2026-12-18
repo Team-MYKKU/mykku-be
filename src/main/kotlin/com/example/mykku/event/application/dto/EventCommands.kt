@@ -40,7 +40,7 @@ data class SetEventWinnersCommand(
 
 data class GetMyEventWinnerStatusQuery(
     val eventId: Long,
-    val id: Long
+    val memberPk: Long
 )
 
 data class GetMyParticipatedEventsQuery(
@@ -49,7 +49,7 @@ data class GetMyParticipatedEventsQuery(
 )
 
 data class GetMyAwardEventsQuery(
-    val id: Long,
+    val memberPk: Long,
     val pageable: Pageable
 )
 
