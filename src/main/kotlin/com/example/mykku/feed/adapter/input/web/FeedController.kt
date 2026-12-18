@@ -102,14 +102,7 @@ class FeedController(
     ): ResponseEntity<ApiResponse<FeedDetailResponse>> {
         val request = UpdateFeedRequest.from(requestDto, images)
 
-        val command = UpdateFeedCommand(
-            feedId = feedId,
-            title = request.title,
-            content = request.content,
-            tags = request.tags,
-            deleteImageIds = request.deleteImageIds,
-            newImages = request.newImages.toUploadFiles()
-        )
+        val command = updateFeedCommand(feedId, request)
 
         val result = updateFeedUseCase.execute(command, member)
 
@@ -120,4 +113,13 @@ class FeedController(
             )
         )
     }
+
+    private fun updateFeedCommand(feedId: Long, request: UpdateFeedRequest) = UpdateFeedCommand(
+        feedId = feedId,
+        title = request.title,
+        content = request.content,
+        tags = request.tags,
+        deleteImageIds = request.deleteImageIds,
+        newImages = request.newImages.toUploadFiles()
+    )
 }
