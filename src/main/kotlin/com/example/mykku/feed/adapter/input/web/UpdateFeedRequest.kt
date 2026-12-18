@@ -1,4 +1,4 @@
-package com.example.mykku.feed.adapter.input.web.dto
+package com.example.mykku.feed.adapter.input.web
 
 import org.springframework.web.multipart.MultipartFile
 

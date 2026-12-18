@@ -3,11 +3,6 @@ package com.example.mykku.feed.adapter.input.web
 import com.example.mykku.common.web.toUploadFiles
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.common.dto.ApiResponse
-import com.example.mykku.feed.adapter.input.web.dto.CreateFeedRequestDto
-import com.example.mykku.feed.adapter.input.web.dto.CreateFeedResponse
-import com.example.mykku.feed.adapter.input.web.dto.FeedDetailResponse
-import com.example.mykku.feed.adapter.input.web.dto.UpdateFeedRequest
-import com.example.mykku.feed.adapter.input.web.dto.UpdateFeedRequestDto
 import com.example.mykku.feed.application.dto.CreateFeedCommand
 import com.example.mykku.feed.application.dto.DeleteFeedCommand
 import com.example.mykku.feed.application.dto.GetFeedDetailQuery

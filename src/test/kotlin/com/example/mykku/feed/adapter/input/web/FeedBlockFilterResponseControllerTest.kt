@@ -4,8 +4,6 @@ import com.example.mykku.BaseControllerTest
 import com.example.mykku.block.adapter.output.persistence.entity.MemberBlockJpaEntity
 import com.example.mykku.block.adapter.output.persistence.repository.MemberBlockJpaRepository
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
-import com.example.mykku.feed.adapter.input.web.dto.CreateFeedCommentRequest
-import com.example.mykku.feed.adapter.input.web.dto.UpdateFeedCommentRequest
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.repository.FeedCommentJpaRepository

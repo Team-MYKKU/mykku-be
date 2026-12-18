@@ -1,4 +1,4 @@
-package com.example.mykku.auth.adapter.input.web.dto
+package com.example.mykku.auth.adapter.input.web
 
 import com.example.mykku.auth.application.dto.LoginResult
 import com.example.mykku.auth.application.dto.MemberInfoResult

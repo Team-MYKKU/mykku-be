@@ -1,12 +1,10 @@
 package com.example.mykku.feed.adapter.input.web
 
 import com.example.mykku.auth.config.CurrentMember
-import com.example.mykku.comment.adapter.input.web.dto.CommentPageResponse
-import com.example.mykku.comment.adapter.input.web.dto.CommentResponse
+import com.example.mykku.comment.adapter.input.web.CommentPageResponse
+import com.example.mykku.comment.adapter.input.web.CommentResponse
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.common.util.PageableValidator
-import com.example.mykku.feed.adapter.input.web.dto.CreateFeedCommentRequest
-import com.example.mykku.feed.adapter.input.web.dto.UpdateFeedCommentRequest
 import com.example.mykku.feed.application.dto.CreateFeedCommentCommand
 import com.example.mykku.feed.application.dto.DeleteFeedCommentCommand
 import com.example.mykku.feed.application.dto.GetFeedCommentsQuery

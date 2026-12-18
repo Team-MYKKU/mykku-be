@@ -1,4 +1,4 @@
-package com.example.mykku.feed.adapter.input.web.dto
+package com.example.mykku.feed.adapter.input.web
 
 data class CreateFeedCommentRequest(
     val content: String,

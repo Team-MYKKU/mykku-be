@@ -3,9 +3,6 @@ package com.example.mykku.feed.adapter.input.web
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.common.util.PageableValidator
-import com.example.mykku.feed.adapter.input.web.dto.PagedFeedsResponse
-import com.example.mykku.feed.adapter.input.web.dto.PinnedFeedsResponse
-import com.example.mykku.feed.adapter.input.web.dto.PopularFeedsResponse
 import com.example.mykku.feed.application.dto.GetPinnedFeedsQuery
 import com.example.mykku.feed.application.dto.GetPopularFeedsQuery
 import com.example.mykku.feed.application.dto.ListFeedsQuery

@@ -1,4 +1,4 @@
-package com.example.mykku.member.adapter.input.web.dto
+package com.example.mykku.member.adapter.input.web
 
 import com.example.mykku.member.application.dto.MemberProfileResult
 import com.example.mykku.role.adapter.input.web.RoleResponse

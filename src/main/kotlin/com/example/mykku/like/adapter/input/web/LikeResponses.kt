@@ -1,4 +1,4 @@
-package com.example.mykku.like.adapter.input.web.dto
+package com.example.mykku.like.adapter.input.web
 
 import com.example.mykku.like.application.dto.LikeBoardInfoResult
 import com.example.mykku.like.application.dto.LikeBoardResult

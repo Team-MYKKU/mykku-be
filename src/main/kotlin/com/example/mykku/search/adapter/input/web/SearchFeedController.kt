@@ -3,8 +3,8 @@ package com.example.mykku.search.adapter.input.web
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.common.util.PageableValidator
-import com.example.mykku.feed.adapter.input.web.dto.FeedSearchResponse
-import com.example.mykku.feed.adapter.input.web.dto.PagedFeedSearchResponse
+import com.example.mykku.feed.adapter.input.web.FeedSearchResponse
+import com.example.mykku.feed.adapter.input.web.PagedFeedSearchResponse
 import com.example.mykku.feed.application.dto.SearchBoardFeedsQuery
 import com.example.mykku.feed.application.dto.SearchFeedsQuery
 import com.example.mykku.feed.application.port.input.SearchBoardFeedsUseCase

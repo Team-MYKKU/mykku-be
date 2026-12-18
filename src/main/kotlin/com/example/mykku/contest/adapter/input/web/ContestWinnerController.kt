@@ -17,7 +17,7 @@ import com.example.mykku.contest.application.port.input.GetMyAwardFeedsUseCase
 import com.example.mykku.contest.application.port.input.GetMyAwardsPreviewUseCase
 import com.example.mykku.contest.application.port.input.GetMyWinnerStatusUseCase
 import com.example.mykku.contest.application.port.input.UpdateAcceptanceSpeechUseCase
-import com.example.mykku.feed.adapter.input.web.dto.PagedFeedsResponse
+import com.example.mykku.feed.adapter.input.web.PagedFeedsResponse
 import com.example.mykku.member.domain.entity.Member
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity

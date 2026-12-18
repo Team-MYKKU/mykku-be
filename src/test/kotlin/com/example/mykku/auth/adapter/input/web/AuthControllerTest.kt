@@ -1,8 +1,6 @@
 package com.example.mykku.auth.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
-import com.example.mykku.auth.adapter.input.web.dto.LogoutRequest
-import com.example.mykku.auth.adapter.input.web.dto.RefreshTokenRequest
 import com.example.mykku.auth.application.port.output.TokenProvider
 import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.common.exception.CommonErrorCode

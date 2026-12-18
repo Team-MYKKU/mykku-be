@@ -1,6 +1,6 @@
 package com.example.mykku.member.domain
 
-import com.example.mykku.member.adapter.input.web.dto.SetupProfileRequest
+import com.example.mykku.member.adapter.input.web.SetupProfileRequest
 import com.example.mykku.member.domain.entity.Member
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern

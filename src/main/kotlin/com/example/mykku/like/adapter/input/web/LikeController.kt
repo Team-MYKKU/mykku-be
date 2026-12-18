@@ -3,11 +3,6 @@ package com.example.mykku.like.adapter.input.web
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.common.util.PageableValidator
-import com.example.mykku.like.adapter.input.web.dto.LikeBoardInfoResponse
-import com.example.mykku.like.adapter.input.web.dto.LikeBoardResponse
-import com.example.mykku.like.adapter.input.web.dto.LikeDailyMessageCommentResponse
-import com.example.mykku.like.adapter.input.web.dto.LikeFeedCommentResponse
-import com.example.mykku.like.adapter.input.web.dto.LikeFeedResponse
 import com.example.mykku.like.application.dto.GetLikedBoardsQuery
 import com.example.mykku.like.application.dto.LikeBoardCommand
 import com.example.mykku.like.application.dto.LikeDailyMessageCommentCommand

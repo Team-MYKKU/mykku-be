@@ -1,4 +1,4 @@
-package com.example.mykku.comment.adapter.input.web.dto
+package com.example.mykku.comment.adapter.input.web
 
 import com.example.mykku.comment.application.dto.CommentAuthorResult
 import com.example.mykku.comment.application.dto.CommentPageResult

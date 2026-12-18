@@ -1,4 +1,4 @@
-package com.example.mykku.feed.adapter.input.web.dto
+package com.example.mykku.feed.adapter.input.web
 
 import com.example.mykku.feed.policy.FeedLimits
 import jakarta.validation.constraints.NotBlank

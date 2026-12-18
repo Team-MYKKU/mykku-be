@@ -1,4 +1,4 @@
-package com.example.mykku.member.adapter.input.web.dto
+package com.example.mykku.member.adapter.input.web
 
 import com.example.mykku.common.web.toUploadFile
 import com.example.mykku.common.domain.PasswordPolicy

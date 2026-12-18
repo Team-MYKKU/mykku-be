@@ -2,7 +2,6 @@ package com.example.mykku.feed.adapter.input.web
 
 import ch.qos.logback.classic.Level
 import com.example.mykku.BaseControllerTest
-import com.example.mykku.feed.adapter.input.web.dto.UpdateFeedRequestDto
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.feed.application.usecase.UpdateFeedUseCaseImpl

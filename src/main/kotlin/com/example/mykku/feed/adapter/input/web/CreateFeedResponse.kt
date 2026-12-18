@@ -1,4 +1,4 @@
-package com.example.mykku.feed.adapter.input.web.dto
+package com.example.mykku.feed.adapter.input.web
 
 import com.example.mykku.feed.application.dto.CreateFeedResult
 import java.time.LocalDateTime
