@@ -17,11 +17,11 @@ class GoodsPreferenceRepositoryAdapter(
     PreferenceCategory.GOODS, jpaRepository, memberJpaRepository
 ) {
 
-    override fun findEntitiesByMemberId(memberId: Long): List<MemberGoodsPreferenceJpaEntity> =
-        jpaRepository.findByMemberId(memberId)
+    override fun findEntitiesByMemberId(memberPk: Long): List<MemberGoodsPreferenceJpaEntity> =
+        jpaRepository.findByMemberId(memberPk)
 
-    override fun deleteEntitiesByMemberId(memberId: Long) {
-        jpaRepository.deleteByMemberId(memberId)
+    override fun deleteEntitiesByMemberId(memberPk: Long) {
+        jpaRepository.deleteByMemberId(memberPk)
     }
 
     override fun toEntity(

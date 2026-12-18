@@ -17,11 +17,11 @@ class MoodPreferenceRepositoryAdapter(
     PreferenceCategory.MOOD, jpaRepository, memberJpaRepository
 ) {
 
-    override fun findEntitiesByMemberId(memberId: Long): List<MemberMoodPreferenceJpaEntity> =
-        jpaRepository.findByMemberId(memberId)
+    override fun findEntitiesByMemberId(memberPk: Long): List<MemberMoodPreferenceJpaEntity> =
+        jpaRepository.findByMemberId(memberPk)
 
-    override fun deleteEntitiesByMemberId(memberId: Long) {
-        jpaRepository.deleteByMemberId(memberId)
+    override fun deleteEntitiesByMemberId(memberPk: Long) {
+        jpaRepository.deleteByMemberId(memberPk)
     }
 
     override fun toEntity(
