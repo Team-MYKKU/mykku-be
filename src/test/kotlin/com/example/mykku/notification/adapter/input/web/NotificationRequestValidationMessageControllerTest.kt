@@ -1,7 +1,9 @@
 package com.example.mykku.notification.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.util.ErrorResponseBytes
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import io.restassured.response.Response
@@ -39,25 +41,24 @@ class NotificationRequestValidationMessageControllerTest : BaseControllerTest() 
         {"token":"","deviceId":"device-1"}           | FCM 토큰은 필수입니다
         {"token":"   ","deviceId":"device-1"}        | FCM 토큰은 필수입니다
         {"token":"fcm-token","deviceId":""}          | 디바이스 ID는 필수입니다
-        {"token":"fcm-token","deviceId":"   "}       | 디바이스 ID는 필수입니다
-        {"token":"fcm-token"}                        | 입력값이 올바르지 않습니다
-        {"token":null,"deviceId":"device-1"}         | 입력값이 올바르지 않습니다"""
+        {"token":"fcm-token","deviceId":"   "}       | 디바이스 ID는 필수입니다"""
     )
-    fun `FCM 토큰 등록의 C101 message`(body: String, message: String) {
-        assertInvalidInput(send("POST", FCM_TOKENS, body), message)
+    fun `FCM 토큰 등록의 빈 값은 필드 검증 message의 C101이다`(body: String, message: String) {
+        assertInvalidInputWithMessage(send("POST", FCM_TOKENS, body), message)
         assertThat(jdbcTemplate.queryForObject(COUNT_FCM_TOKENS, Long::class.java)).isZero()
     }
 
-    @ParameterizedTest(name = "{0} -> {1}")
-    @CsvSource(
-        delimiter = '|',
-        textBlock = """
-        {"notificationType":null,"isEnabled":true}      | 입력값이 올바르지 않습니다
-        {"isEnabled":true}                              | 입력값이 올바르지 않습니다
-        {"notificationType":"UNKNOWN","isEnabled":true} | 입력값이 올바르지 않습니다"""
-    )
-    fun `알림 설정 변경의 C101 message`(body: String, message: String) {
-        assertInvalidInput(send("PATCH", NOTIFICATION_SETTINGS, body), message)
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = [MISSING_DEVICE_ID, NULL_TOKEN])
+    fun `FCM 토큰 등록의 누락·null은 기본 message의 C101이다`(body: String) {
+        ErrorResponseBytes.assertExact(send("POST", FCM_TOKENS, body), CommonErrorCode.INVALID_INPUT)
+        assertThat(jdbcTemplate.queryForObject(COUNT_FCM_TOKENS, Long::class.java)).isZero()
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = [NULL_TYPE, MISSING_TYPE, UNKNOWN_TYPE])
+    fun `알림 설정 변경의 notificationType null·누락·모르는 값은 기본 message의 C101이다`(body: String) {
+        ErrorResponseBytes.assertExact(send("PATCH", NOTIFICATION_SETTINGS, body), CommonErrorCode.INVALID_INPUT)
         assertThat(jdbcTemplate.queryForObject(COUNT_SETTINGS, Long::class.java)).isZero()
     }
 
@@ -79,10 +80,11 @@ class NotificationRequestValidationMessageControllerTest : BaseControllerTest() 
             .`when`()
             .request(method, path)
 
-    private fun assertInvalidInput(response: Response, message: String) {
-        assertThat(response.statusCode).isEqualTo(400)
+    private fun assertInvalidInputWithMessage(response: Response, message: String) {
+        val error = CommonErrorCode.INVALID_INPUT
+        assertThat(response.statusCode).isEqualTo(error.status.value())
         assertThat(response.contentType).isEqualTo(MediaType.APPLICATION_JSON_VALUE)
-        assertThat(String(response.asByteArray(), UTF_8)).isEqualTo("""{"code":"C101","message":"$message"}""")
+        assertThat(String(response.asByteArray(), UTF_8)).isEqualTo("""{"code":"${error.code}","message":"$message"}""")
     }
 
     private fun disabledFeedLikeBody(): String {
@@ -99,6 +101,11 @@ class NotificationRequestValidationMessageControllerTest : BaseControllerTest() 
         const val FEED_LIKE_WHERE = "FROM notification_setting WHERE member_id = ? AND notification_type = 'FEED_LIKE'"
         const val FEED_LIKE_ID = "SELECT id $FEED_LIKE_WHERE"
         const val FEED_LIKE_ENABLED = "SELECT is_enabled $FEED_LIKE_WHERE"
+        const val MISSING_DEVICE_ID = """{"token":"fcm-token"}"""
+        const val NULL_TOKEN = """{"token":null,"deviceId":"device-1"}"""
+        const val NULL_TYPE = """{"notificationType":null,"isEnabled":true}"""
+        const val MISSING_TYPE = """{"isEnabled":true}"""
+        const val UNKNOWN_TYPE = """{"notificationType":"UNKNOWN","isEnabled":true}"""
         const val MISSING_IS_ENABLED = """{"notificationType":"FEED_LIKE"}"""
         const val NULL_IS_ENABLED = """{"notificationType":"FEED_LIKE","isEnabled":null}"""
     }
