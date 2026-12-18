@@ -30,16 +30,19 @@ class FirebaseConfig(
             return
         }
 
-        val inputStream = if (serviceAccountKeyPath.startsWith("classpath:")) {
+        val inputStream = openServiceAccountKey()
+
+        inputStream.use { serviceAccount -> FirebaseApp.initializeApp(options(serviceAccount)) }
+    }
+
+    private fun openServiceAccountKey(): InputStream =
+        if (serviceAccountKeyPath.startsWith("classpath:")) {
             val path = serviceAccountKeyPath.removePrefix("classpath:")
             this::class.java.classLoader.getResourceAsStream(path)
                 ?: throw IllegalStateException("Firebase service account key not found: $serviceAccountKeyPath")
         } else {
             FileInputStream(serviceAccountKeyPath)
         }
-
-        inputStream.use { serviceAccount -> FirebaseApp.initializeApp(options(serviceAccount)) }
-    }
 
     private fun options(serviceAccount: InputStream): FirebaseOptions =
         FirebaseOptions.builder()
