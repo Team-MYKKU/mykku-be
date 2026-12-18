@@ -6,8 +6,8 @@ import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEnt
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestParticipationJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestJpaRepository
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestParticipationJpaRepository
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import io.restassured.RestAssured
 import io.restassured.response.ValidatableResponse

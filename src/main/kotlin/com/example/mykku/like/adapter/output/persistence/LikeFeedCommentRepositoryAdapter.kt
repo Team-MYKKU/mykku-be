@@ -2,17 +2,18 @@ package com.example.mykku.like.adapter.output.persistence
 
 import com.example.mykku.common.adapter.persistence.ChunkedIds
 import com.example.mykku.common.adapter.persistence.toCountMap
-import com.example.mykku.feed.adapter.output.persistence.FeedCommentJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedCommentJpaRepository
 import com.example.mykku.like.adapter.output.persistence.entity.LikeFeedCommentJpaEntity
+import com.example.mykku.like.adapter.output.persistence.repository.LikeFeedCommentJpaRepository
 import com.example.mykku.like.application.port.output.LikeFeedCommentPort
 import com.example.mykku.like.domain.entity.LikeFeedCommentEntity
-import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
+import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
 import com.example.mykku.member.exception.MemberException
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Repository
 
 @Repository
-class LikeFeedCommentPersistenceAdapter(
+class LikeFeedCommentRepositoryAdapter(
     private val likeFeedCommentJpaRepository: LikeFeedCommentJpaRepository,
     private val memberJpaRepository: MemberJpaRepository,
     private val feedCommentJpaRepository: FeedCommentJpaRepository

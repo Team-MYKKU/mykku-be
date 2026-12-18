@@ -7,6 +7,7 @@ import com.example.mykku.block.adapter.output.persistence.repository.KeywordBloc
 import com.example.mykku.block.adapter.output.persistence.repository.MemberBlockJpaRepository
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.feed.application.dto.BoardMatchSummary
 import com.example.mykku.feed.application.dto.FeedSearchCondition
 import com.example.mykku.feed.application.port.output.FeedSearchRepository

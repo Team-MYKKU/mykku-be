@@ -7,7 +7,7 @@ import com.example.mykku.dailymessage.application.port.output.DailyMessageCommen
 import com.example.mykku.dailymessage.domain.entity.DailyMessageComment
 import com.example.mykku.dailymessage.domain.vo.DailyMessageCommentId
 import com.example.mykku.dailymessage.domain.vo.DailyMessageId
-import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
+import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.repository.findByIdOrNull

@@ -1,4 +1,4 @@
-package com.example.mykku.auth.adapter.output.persistence
+package com.example.mykku.auth.adapter.output.token
 
 import com.example.mykku.auth.application.dto.MemberInfoResult
 import com.example.mykku.auth.config.JwtProperties

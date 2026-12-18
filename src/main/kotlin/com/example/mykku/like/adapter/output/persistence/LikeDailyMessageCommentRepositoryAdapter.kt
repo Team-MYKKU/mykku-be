@@ -3,15 +3,16 @@ package com.example.mykku.like.adapter.output.persistence
 import com.example.mykku.common.adapter.persistence.toCountMap
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageCommentJpaRepository
 import com.example.mykku.like.adapter.output.persistence.entity.LikeDailyMessageCommentJpaEntity
+import com.example.mykku.like.adapter.output.persistence.repository.LikeDailyMessageCommentJpaRepository
 import com.example.mykku.like.application.port.output.LikeDailyMessageCommentPort
 import com.example.mykku.like.domain.entity.LikeDailyMessageCommentEntity
-import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
+import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
 import com.example.mykku.member.exception.MemberException
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Repository
 
 @Repository
-class LikeDailyMessageCommentPersistenceAdapter(
+class LikeDailyMessageCommentRepositoryAdapter(
     private val likeDailyMessageCommentJpaRepository: LikeDailyMessageCommentJpaRepository,
     private val memberJpaRepository: MemberJpaRepository,
     private val dailyMessageCommentJpaRepository: DailyMessageCommentJpaRepository

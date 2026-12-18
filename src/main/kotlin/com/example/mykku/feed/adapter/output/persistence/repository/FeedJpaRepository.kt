@@ -1,4 +1,4 @@
-package com.example.mykku.feed.adapter.output.persistence
+package com.example.mykku.feed.adapter.output.persistence.repository
 
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.common.adapter.persistence.IdCountRow

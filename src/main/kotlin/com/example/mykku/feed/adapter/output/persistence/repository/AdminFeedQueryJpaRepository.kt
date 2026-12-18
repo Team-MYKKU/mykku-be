@@ -1,5 +1,7 @@
-package com.example.mykku.feed.adapter.output.persistence
+package com.example.mykku.feed.adapter.output.persistence.repository
 
+import com.example.mykku.feed.adapter.output.persistence.AdminFeedCountRow
+import com.example.mykku.feed.adapter.output.persistence.AdminFeedRow
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable

@@ -10,9 +10,9 @@ import com.example.mykku.contest.domain.entity.ContestParticipation
 import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.domain.vo.ContestParticipationId
 import com.example.mykku.contest.exception.ContestException
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.feed.exception.FeedException
-import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
+import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
 import com.example.mykku.member.exception.MemberException
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable

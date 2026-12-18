@@ -11,7 +11,7 @@ import com.example.mykku.event.adapter.output.persistence.repository.EventJpaRep
 import com.example.mykku.event.domain.vo.EventType
 import com.example.mykku.fannote.adapter.output.persistence.entity.FanNoteJpaEntity
 import com.example.mykku.fannote.adapter.output.persistence.repository.FanNoteJpaRepository
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.notice.adapter.output.persistence.entity.NoticeJpaEntity

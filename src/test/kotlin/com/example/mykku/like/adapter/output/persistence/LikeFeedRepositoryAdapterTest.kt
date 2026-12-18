@@ -3,8 +3,8 @@ package com.example.mykku.like.adapter.output.persistence
 import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.common.domain.requirePersistedId
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.like.application.port.output.LikeFeedPort
 import com.example.mykku.like.domain.entity.LikeFeedEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
@@ -19,8 +19,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.springframework.beans.factory.annotation.Autowired
 
-@DisplayName("LikeFeedPersistenceAdapter 통합 테스트")
-class LikeFeedPersistenceAdapterTest : BaseRepositoryTest() {
+@DisplayName("LikeFeedRepositoryAdapter 통합 테스트")
+class LikeFeedRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
     private lateinit var likeFeedPort: LikeFeedPort

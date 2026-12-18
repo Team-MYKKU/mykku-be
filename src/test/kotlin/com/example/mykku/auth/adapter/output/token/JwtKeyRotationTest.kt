@@ -1,4 +1,4 @@
-package com.example.mykku.auth.adapter.output.persistence
+package com.example.mykku.auth.adapter.output.token
 
 import com.example.mykku.auth.adapter.input.web.MemberArgumentResolver
 import com.example.mykku.auth.application.dto.RefreshTokenCommand

@@ -1,4 +1,4 @@
-package com.example.mykku.auth.adapter.output.persistence
+package com.example.mykku.auth.adapter.output.member
 
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher

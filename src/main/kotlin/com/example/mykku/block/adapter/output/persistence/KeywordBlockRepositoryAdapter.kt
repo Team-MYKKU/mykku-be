@@ -4,7 +4,7 @@ import com.example.mykku.block.adapter.output.persistence.entity.KeywordBlockJpa
 import com.example.mykku.block.adapter.output.persistence.repository.KeywordBlockJpaRepository
 import com.example.mykku.block.application.port.output.KeywordBlockRepository
 import com.example.mykku.block.domain.entity.KeywordBlock
-import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
+import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Repository

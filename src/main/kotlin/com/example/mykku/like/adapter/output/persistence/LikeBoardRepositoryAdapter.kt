@@ -1,12 +1,13 @@
 package com.example.mykku.like.adapter.output.persistence
 
-import com.example.mykku.board.adapter.output.persistence.BoardJpaRepository
+import com.example.mykku.board.adapter.output.persistence.repository.BoardJpaRepository
 import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.like.adapter.output.persistence.entity.LikeBoardJpaEntity
+import com.example.mykku.like.adapter.output.persistence.repository.LikeBoardJpaRepository
 import com.example.mykku.like.application.port.output.LikeBoardPort
 import com.example.mykku.like.application.port.output.LikedBoard
 import com.example.mykku.like.domain.entity.LikeBoardEntity
-import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
+import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
 import com.example.mykku.member.exception.MemberException
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -14,7 +15,7 @@ import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Repository
 
 @Repository
-class LikeBoardPersistenceAdapter(
+class LikeBoardRepositoryAdapter(
     private val likeBoardJpaRepository: LikeBoardJpaRepository,
     private val memberJpaRepository: MemberJpaRepository,
     private val boardJpaRepository: BoardJpaRepository

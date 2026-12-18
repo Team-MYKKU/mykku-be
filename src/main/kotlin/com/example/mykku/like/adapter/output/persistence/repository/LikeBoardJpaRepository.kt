@@ -1,4 +1,4 @@
-package com.example.mykku.like.adapter.output.persistence
+package com.example.mykku.like.adapter.output.persistence.repository
 
 import com.example.mykku.like.adapter.output.persistence.entity.LikeBoardJpaEntity
 import org.springframework.data.domain.Page

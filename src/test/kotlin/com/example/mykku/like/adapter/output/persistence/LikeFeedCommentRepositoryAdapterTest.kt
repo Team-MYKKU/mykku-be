@@ -2,10 +2,10 @@ package com.example.mykku.like.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
-import com.example.mykku.feed.adapter.output.persistence.FeedCommentJpaRepository
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedCommentJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.like.application.port.output.LikeFeedCommentPort
 import com.example.mykku.like.domain.entity.LikeFeedCommentEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
@@ -20,8 +20,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.springframework.beans.factory.annotation.Autowired
 
-@DisplayName("LikeFeedCommentPersistenceAdapter 통합 테스트")
-class LikeFeedCommentPersistenceAdapterTest : BaseRepositoryTest() {
+@DisplayName("LikeFeedCommentRepositoryAdapter 통합 테스트")
+class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
     private lateinit var likeFeedCommentPort: LikeFeedCommentPort

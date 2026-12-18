@@ -3,12 +3,14 @@ package com.example.mykku.feed.adapter.output.persistence
 import com.example.mykku.common.adapter.persistence.toCountMap
 import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedCommentJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
 import com.example.mykku.feed.domain.entity.FeedComment
 import com.example.mykku.feed.domain.vo.FeedCommentId
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.exception.FeedException
-import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
+import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
 import org.slf4j.LoggerFactory
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable

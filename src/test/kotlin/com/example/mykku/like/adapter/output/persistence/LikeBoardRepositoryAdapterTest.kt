@@ -20,8 +20,8 @@ import org.springframework.data.domain.Sort
 import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDateTime
 
-@DisplayName("LikeBoardPersistenceAdapter 통합 테스트")
-class LikeBoardPersistenceAdapterTest : BaseRepositoryTest() {
+@DisplayName("LikeBoardRepositoryAdapter 통합 테스트")
+class LikeBoardRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
     private lateinit var likeBoardPort: LikeBoardPort

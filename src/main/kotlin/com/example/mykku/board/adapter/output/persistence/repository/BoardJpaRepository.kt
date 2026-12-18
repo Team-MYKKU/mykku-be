@@ -1,4 +1,4 @@
-package com.example.mykku.board.adapter.output.persistence
+package com.example.mykku.board.adapter.output.persistence.repository
 
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import jakarta.persistence.LockModeType

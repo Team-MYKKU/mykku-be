@@ -20,8 +20,8 @@ import org.junit.jupiter.api.assertDoesNotThrow
 import org.springframework.beans.factory.annotation.Autowired
 import java.time.LocalDate
 
-@DisplayName("LikeDailyMessageCommentPersistenceAdapter 통합 테스트")
-class LikeDailyMessageCommentPersistenceAdapterTest : BaseRepositoryTest() {
+@DisplayName("LikeDailyMessageCommentRepositoryAdapter 통합 테스트")
+class LikeDailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
     private lateinit var likeDailyMessageCommentPort: LikeDailyMessageCommentPort

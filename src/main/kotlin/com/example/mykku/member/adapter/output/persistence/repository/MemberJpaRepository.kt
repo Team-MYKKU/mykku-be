@@ -1,4 +1,4 @@
-package com.example.mykku.member.adapter.output.persistence
+package com.example.mykku.member.adapter.output.persistence.repository
 
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.application.dto.MemberIdentityItem

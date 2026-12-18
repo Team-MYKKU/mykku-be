@@ -1,7 +1,7 @@
 package com.example.mykku.preference.adapter.output.persistence
 
-import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
 import com.example.mykku.preference.adapter.output.persistence.entity.MemberMoodPreferenceJpaEntity
 import com.example.mykku.preference.adapter.output.persistence.repository.MemberMoodPreferenceJpaRepository
 import com.example.mykku.preference.domain.entity.MemberPreference

@@ -1,4 +1,4 @@
-package com.example.mykku.like.adapter.output.persistence
+package com.example.mykku.like.adapter.output.persistence.repository
 
 import com.example.mykku.common.adapter.persistence.IdCountRow
 import com.example.mykku.like.adapter.output.persistence.entity.LikeFeedCommentJpaEntity

@@ -1,5 +1,7 @@
-package com.example.mykku.feed.adapter.output.persistence
+package com.example.mykku.feed.adapter.output.persistence.repository
 
+import com.example.mykku.feed.adapter.output.persistence.FeedImageRefRow
+import com.example.mykku.feed.adapter.output.persistence.FeedThumbnailRow
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedImageJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import org.springframework.data.jpa.repository.JpaRepository

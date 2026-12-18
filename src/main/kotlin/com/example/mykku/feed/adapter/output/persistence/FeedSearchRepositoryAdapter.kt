@@ -1,5 +1,6 @@
 package com.example.mykku.feed.adapter.output.persistence
 
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedSearchJpaRepository
 import com.example.mykku.feed.application.dto.BoardMatchSummary
 import com.example.mykku.feed.application.dto.FeedSearchCondition
 import com.example.mykku.feed.application.port.output.FeedSearchRepository
