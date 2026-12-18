@@ -40,7 +40,7 @@ class ReportResultMemberLookupTest {
     fun `생성 - 피신고자 있음`() {
         stubCreate(targetPk = TARGET_PK)
 
-        val result = createService.createReport(CREATE_COMMAND)
+        val result = createService.execute(CREATE_COMMAND)
 
         assertThat(lookups()).containsExactly(listOf(REPORTER_PK, TARGET_PK))
         assertThat(memberValues(result)).containsExactly("reporterid", "targetid", "신고자", "작성자", false, false)
@@ -52,7 +52,7 @@ class ReportResultMemberLookupTest {
     fun `생성 - 피신고자 탈퇴`() {
         stubCreate(targetPk = null)
 
-        val result = createService.createReport(CREATE_COMMAND)
+        val result = createService.execute(CREATE_COMMAND)
 
         assertThat(lookups()).containsExactly(listOf(REPORTER_PK))
         assertThat(memberValues(result)).containsExactly("reporterid", null, "신고자", null, false, true)
@@ -64,7 +64,7 @@ class ReportResultMemberLookupTest {
     fun `생성 - 신고자 아이디 없음`() {
         stubCreate(targetPk = TARGET_PK, reporterPk = NO_ID_PK)
 
-        val result = createService.createReport(CREATE_COMMAND.copy(reporterPk = NO_ID_PK))
+        val result = createService.execute(CREATE_COMMAND.copy(reporterPk = NO_ID_PK))
 
         assertThat(lookups()).containsExactly(listOf(NO_ID_PK, TARGET_PK))
         assertThat(memberValues(result)).containsExactly(null, "targetid", null, "작성자", false, false)
@@ -75,7 +75,7 @@ class ReportResultMemberLookupTest {
     fun `처리 - 둘 다 있음`() {
         stubProcess(reporterPk = REPORTER_PK, targetPk = TARGET_PK)
 
-        val result = processService.processReport(PROCESS_COMMAND)
+        val result = processService.execute(PROCESS_COMMAND)
 
         assertThat(lookups()).containsExactly(listOf(REPORTER_PK, TARGET_PK))
         assertThat(memberValues(result)).containsExactly("reporterid", "targetid", "신고자", "작성자", false, false)
@@ -87,7 +87,7 @@ class ReportResultMemberLookupTest {
     fun `처리 - 피신고자 탈퇴`() {
         stubProcess(reporterPk = REPORTER_PK, targetPk = null)
 
-        val result = processService.processReport(PROCESS_COMMAND)
+        val result = processService.execute(PROCESS_COMMAND)
 
         assertThat(lookups()).containsExactly(listOf(REPORTER_PK))
         assertThat(memberValues(result)).containsExactly("reporterid", null, "신고자", null, false, true)
@@ -98,7 +98,7 @@ class ReportResultMemberLookupTest {
     fun `처리 - 신고자 탈퇴`() {
         stubProcess(reporterPk = null, targetPk = TARGET_PK)
 
-        val result = processService.processReport(PROCESS_COMMAND)
+        val result = processService.execute(PROCESS_COMMAND)
 
         assertThat(lookups()).containsExactly(listOf(TARGET_PK))
         assertThat(memberValues(result)).containsExactly(null, "targetid", null, "작성자", true, false)
@@ -109,7 +109,7 @@ class ReportResultMemberLookupTest {
     fun `처리 - 둘 다 탈퇴`() {
         stubProcess(reporterPk = null, targetPk = null)
 
-        val result = processService.processReport(PROCESS_COMMAND)
+        val result = processService.execute(PROCESS_COMMAND)
 
         assertThat(lookups()).isEmpty()
         assertThat(memberValues(result)).containsExactly(null, null, null, null, true, true)

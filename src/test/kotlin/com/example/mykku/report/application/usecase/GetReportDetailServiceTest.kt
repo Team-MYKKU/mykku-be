@@ -1,5 +1,6 @@
 package com.example.mykku.report.application.usecase
 
+import com.example.mykku.report.application.dto.GetReportDetailQuery
 import com.example.mykku.report.application.dto.ReportResult
 import com.example.mykku.report.application.dto.ReportedCommentResult
 import com.example.mykku.report.application.dto.ReportedDailyMessageCommentResult
@@ -40,7 +41,7 @@ class GetReportDetailServiceTest {
     fun `없는 신고`() {
         whenever(reportRepository.findById(ReportId.of(1L))).thenReturn(null)
 
-        val exception = assertThrows<ReportException> { service.execute(1L) }
+        val exception = assertThrows<ReportException> { service.execute(GetReportDetailQuery(1L)) }
 
         assertThat(exception.errorCode).isEqualTo(ReportErrorCode.REPORT_NOT_FOUND)
     }
@@ -54,7 +55,7 @@ class GetReportDetailServiceTest {
         whenever(reportResultAssembler.toResults(listOf(report))).thenReturn(listOf(result(1L)))
         whenever(reportTargetDetailLoader.loadFeed(10L)).thenReturn(null)
 
-        val detail = service.execute(1L)
+        val detail = service.execute(GetReportDetailQuery(1L))
 
         assertThat(detail.targetDeleted).isTrue()
         verify(reportTargetDetailLoader, never()).loadComment(any())
@@ -72,7 +73,7 @@ class GetReportDetailServiceTest {
         whenever(reportTargetDetailLoader.loadFeed(10L)).thenReturn(feed())
         whenever(reportRepository.countByTargetMemberPk(7L)).thenReturn(5L)
 
-        val detail = service.execute(1L)
+        val detail = service.execute(GetReportDetailQuery(1L))
 
         assertThat(detail.report.id).isEqualTo(1L)
         assertThat(detail.sameTargetReports.map { it.id }).containsExactly(2L)
@@ -88,7 +89,7 @@ class GetReportDetailServiceTest {
         whenever(reportRepository.findAllByTarget(ReportTargetType.FEED, 10L)).thenReturn(listOf(report))
         whenever(reportResultAssembler.toResults(listOf(report))).thenReturn(listOf(result(1L)))
 
-        val detail = service.execute(1L)
+        val detail = service.execute(GetReportDetailQuery(1L))
 
         assertThat(detail.targetMemberReportCount).isZero()
         verify(reportRepository, never()).countByTargetMemberPk(any())
@@ -104,7 +105,7 @@ class GetReportDetailServiceTest {
         whenever(reportResultAssembler.toResults(listOf(report))).thenReturn(listOf(result(1L)))
         whenever(reportTargetDetailLoader.loadDailyMessageComment(10L)).thenReturn(dailyMessageComment())
 
-        val detail = service.execute(1L)
+        val detail = service.execute(GetReportDetailQuery(1L))
 
         assertThat(detail.dailyMessageComment?.content).isEqualTo("덕담 댓글")
         assertThat(detail.targetDeleted).isFalse()
@@ -118,7 +119,7 @@ class GetReportDetailServiceTest {
         stubReport(report(1L, targetMemberPk = 7L, targetType = ReportTargetType.FEED_COMMENT))
         whenever(reportTargetDetailLoader.loadComment(10L)).thenReturn(comment())
 
-        val detail = service.execute(1L)
+        val detail = service.execute(GetReportDetailQuery(1L))
 
         assertThat(detail.comment).isEqualTo(comment())
         assertThat(listOf(detail.feed, detail.dailyMessageComment)).containsOnlyNulls()
@@ -133,7 +134,7 @@ class GetReportDetailServiceTest {
     fun `종류별 대상 없음`(targetType: ReportTargetType) {
         stubReport(report(1L, targetMemberPk = 7L, targetType = targetType))
 
-        val detail = service.execute(1L)
+        val detail = service.execute(GetReportDetailQuery(1L))
 
         assertThat(listOf(detail.feed, detail.comment, detail.dailyMessageComment)).containsOnlyNulls()
         assertThat(detail.targetDeleted).isTrue()

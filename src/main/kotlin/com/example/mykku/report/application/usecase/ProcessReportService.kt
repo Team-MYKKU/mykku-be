@@ -16,7 +16,7 @@ class ProcessReportService(
     private val reportResultAssembler: ReportResultAssembler
 ) : ProcessReportUseCase {
 
-    override fun processReport(command: ProcessReportCommand): ReportResult {
+    override fun execute(command: ProcessReportCommand): ReportResult {
         if (command.reportId <= 0) throw ReportException.reportNotFound()
 
         val report = reportRepository.findById(ReportId.of(command.reportId))

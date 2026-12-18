@@ -17,7 +17,7 @@ class CreateReportService(
     private val reportResultAssembler: ReportResultAssembler
 ) : CreateReportUseCase {
 
-    override fun createReport(command: CreateReportCommand): ReportResult {
+    override fun execute(command: CreateReportCommand): ReportResult {
         val targetMemberPk = reportTargetResolver.resolveAuthorPk(command.targetType, command.targetId)
         validateReportable(command, targetMemberPk)
 

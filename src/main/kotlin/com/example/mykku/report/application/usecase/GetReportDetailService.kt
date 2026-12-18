@@ -1,5 +1,6 @@
 package com.example.mykku.report.application.usecase
 
+import com.example.mykku.report.application.dto.GetReportDetailQuery
 import com.example.mykku.report.application.dto.ReportDetailResult
 import com.example.mykku.report.application.dto.ReportedCommentResult
 import com.example.mykku.report.application.dto.ReportedDailyMessageCommentResult
@@ -21,8 +22,8 @@ class GetReportDetailService(
 ) : GetReportDetailUseCase {
 
     @Transactional(readOnly = true)
-    override fun execute(reportId: Long): ReportDetailResult {
-        val report = reportRepository.findById(ReportId.of(reportId))
+    override fun execute(query: GetReportDetailQuery): ReportDetailResult {
+        val report = reportRepository.findById(ReportId.of(query.reportId))
             ?: throw ReportException.reportNotFound()
         val siblings = reportRepository.findAllByTarget(report.targetType, report.targetId)
             .filter { it.id != report.id }

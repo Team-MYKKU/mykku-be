@@ -95,7 +95,7 @@ class ReportDocumentTest : BaseDocumentTest() {
                 targetNickname = "작성자"
             )
 
-            `when`(createReportUseCase.createReport(any())).thenReturn(result)
+            `when`(createReportUseCase.execute(any())).thenReturn(result)
 
             val documentFilter = document("report/create", 201)
                 .request(request().applyConfig(apiConfig))
@@ -178,7 +178,7 @@ class ReportDocumentTest : BaseDocumentTest() {
                 detail = null
             )
 
-            `when`(createReportUseCase.createReport(any()))
+            `when`(createReportUseCase.execute(any()))
                 .thenThrow(ReportException(ReportErrorCode.REPORT_TARGET_NOT_FOUND))
 
             val documentFilter = document("report/create", "REPORT_TARGET_NOT_FOUND")
@@ -205,7 +205,7 @@ class ReportDocumentTest : BaseDocumentTest() {
                 detail = null
             )
 
-            `when`(createReportUseCase.createReport(any()))
+            `when`(createReportUseCase.execute(any()))
                 .thenThrow(ReportException(ReportErrorCode.CANNOT_REPORT_OWN_CONTENT))
 
             val documentFilter = document("report/create", "CANNOT_REPORT_OWN_CONTENT")
@@ -232,7 +232,7 @@ class ReportDocumentTest : BaseDocumentTest() {
                 detail = "   "
             )
 
-            `when`(createReportUseCase.createReport(any()))
+            `when`(createReportUseCase.execute(any()))
                 .thenThrow(ReportException(ReportErrorCode.REPORT_DETAIL_REQUIRED))
 
             val documentFilter = document("report/create", "REPORT_DETAIL_REQUIRED")
@@ -259,7 +259,7 @@ class ReportDocumentTest : BaseDocumentTest() {
                 detail = null
             )
 
-            `when`(createReportUseCase.createReport(any()))
+            `when`(createReportUseCase.execute(any()))
                 .thenThrow(ReportException(ReportErrorCode.ALREADY_REPORTED))
 
             val documentFilter = document("report/create", "ALREADY_REPORTED")
@@ -286,7 +286,7 @@ class ReportDocumentTest : BaseDocumentTest() {
                 detail = null
             )
 
-            `when`(createReportUseCase.createReport(any()))
+            `when`(createReportUseCase.execute(any()))
                 .thenThrow(DataIntegrityViolationException("uk_report_reporter_target"))
 
             val documentFilter = document("report/create", "DATA_INTEGRITY_VIOLATION")

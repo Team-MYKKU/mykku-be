@@ -14,7 +14,7 @@ class GetReportsService(
     private val reportResultAssembler: ReportResultAssembler
 ) : GetReportsUseCase {
 
-    override fun getReports(query: ListReportsQuery): PagedReportsResult {
+    override fun execute(query: ListReportsQuery): PagedReportsResult {
         val page = reportRepository.findAllByStatus(query.status, query.pageable)
 
         return PagedReportsResult(
