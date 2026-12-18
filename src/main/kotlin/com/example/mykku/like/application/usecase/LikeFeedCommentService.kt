@@ -38,6 +38,10 @@ class LikeFeedCommentService(
 
         activityEventPublisher.publish(ActivityEvent(command.memberId, ActivityType.LIKE_PRESS))
 
+        return toResult(saved)
+    }
+
+    private fun toResult(saved: LikeFeedCommentEntity): LikeFeedCommentResult {
         return LikeFeedCommentResult(
             id = saved.requireId().value,
             feedCommentId = saved.feedCommentId

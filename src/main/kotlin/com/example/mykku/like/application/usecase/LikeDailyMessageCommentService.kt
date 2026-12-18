@@ -38,6 +38,10 @@ class LikeDailyMessageCommentService(
 
         activityEventPublisher.publish(ActivityEvent(command.memberId, ActivityType.LIKE_PRESS))
 
+        return toResult(saved)
+    }
+
+    private fun toResult(saved: LikeDailyMessageCommentEntity): LikeDailyMessageCommentResult {
         return LikeDailyMessageCommentResult(
             id = saved.requireId().value,
             dailyMessageCommentId = saved.dailyMessageCommentId

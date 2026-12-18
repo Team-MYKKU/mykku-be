@@ -20,13 +20,7 @@ class BlockKeywordService(
     override fun blockKeyword(command: BlockKeywordCommand): KeywordBlockResult {
         val keyword = BlockedKeyword.of(command.keyword)
 
-        if (keywordBlockRepository.existsByMemberIdAndKeyword(command.memberId, keyword.value)) {
-            throw BlockException.keywordAlreadyBlocked()
-        }
-
-        if (keywordBlockRepository.countByMemberId(command.memberId) >= BlockLimits.MAX_KEYWORD_COUNT) {
-            throw BlockException.keywordLimitExceeded()
-        }
+        validateBlockable(command, keyword)
 
         val keywordBlock = KeywordBlock.create(
             memberId = command.memberId,
@@ -35,5 +29,15 @@ class BlockKeywordService(
 
         val savedBlock = keywordBlockRepository.save(keywordBlock)
         return KeywordBlockResult.from(savedBlock)
+    }
+
+    private fun validateBlockable(command: BlockKeywordCommand, keyword: BlockedKeyword) {
+        if (keywordBlockRepository.existsByMemberIdAndKeyword(command.memberId, keyword.value)) {
+            throw BlockException.keywordAlreadyBlocked()
+        }
+
+        if (keywordBlockRepository.countByMemberId(command.memberId) >= BlockLimits.MAX_KEYWORD_COUNT) {
+            throw BlockException.keywordLimitExceeded()
+        }
     }
 }
