@@ -59,6 +59,11 @@ data class GetMyWinnerStatusQuery(
     val memberId: Long
 )
 
+data class GetMyParticipatedContestsQuery(
+    val memberId: Long,
+    val pageable: Pageable
+)
+
 data class GetMyAwardsQuery(
     val memberId: Long,
     val pageable: Pageable

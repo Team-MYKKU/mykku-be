@@ -74,7 +74,7 @@ class MemberContestDocumentTest : BaseDocumentTest() {
                 isLast = true
             )
 
-            whenever(getMyParticipatedContestsUseCase.execute(any(), any(), any())).thenReturn(result)
+            whenever(getMyParticipatedContestsUseCase.execute(any())).thenReturn(result)
 
             val documentFilter = document("member/contests", 200)
                 .request(request().applyConfig(apiConfig))
@@ -158,7 +158,7 @@ class MemberContestDocumentTest : BaseDocumentTest() {
                 isLast = true
             )
 
-            whenever(getMyParticipatedContestsUseCase.execute(any(), any(), any())).thenReturn(result)
+            whenever(getMyParticipatedContestsUseCase.execute(any())).thenReturn(result)
 
             val documentFilter = document("member/contests", "empty")
                 .request(request().applyConfig(apiConfig))

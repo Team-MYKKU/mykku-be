@@ -66,7 +66,7 @@ class MemberEventDocumentTest : BaseDocumentTest() {
                 isLast = true
             )
 
-            whenever(getMyParticipatedEventsUseCase.execute(any(), any(), any())).thenReturn(result)
+            whenever(getMyParticipatedEventsUseCase.execute(any())).thenReturn(result)
 
             val documentFilter = document("member/events", 200)
                 .request(request().applyConfig(apiConfig))
@@ -145,7 +145,7 @@ class MemberEventDocumentTest : BaseDocumentTest() {
                 isLast = true
             )
 
-            whenever(getMyParticipatedEventsUseCase.execute(any(), any(), any())).thenReturn(result)
+            whenever(getMyParticipatedEventsUseCase.execute(any())).thenReturn(result)
 
             val documentFilter = document("member/events", "empty")
                 .request(request().applyConfig(apiConfig))

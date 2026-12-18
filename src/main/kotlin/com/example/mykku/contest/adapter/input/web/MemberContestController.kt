@@ -2,6 +2,8 @@ package com.example.mykku.contest.adapter.input.web
 
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.common.dto.ApiResponse
+import com.example.mykku.common.util.PageableValidator
+import com.example.mykku.contest.application.dto.GetMyParticipatedContestsQuery
 import com.example.mykku.contest.application.port.input.GetMyParticipatedContestsUseCase
 import com.example.mykku.member.domain.entity.Member
 import org.springframework.http.ResponseEntity
@@ -22,11 +24,9 @@ class MemberContestController(
         @RequestParam(defaultValue = "20") size: Int,
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<PagedContestsResponse>> {
-        val result = getMyParticipatedContestsUseCase.execute(
-            memberId = member.id.value,
-            page = page,
-            size = size
-        )
+        val pageable = PageableValidator.validateAndCreate(page, size)
+        val query = GetMyParticipatedContestsQuery(memberId = member.id.value, pageable = pageable)
+        val result = getMyParticipatedContestsUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(
                 message = "참여한 콘테스트 목록을 성공적으로 조회했습니다.",
