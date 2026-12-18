@@ -2,6 +2,7 @@ package com.example.mykku.event.application.usecase
 
 import com.example.mykku.event.application.dto.EventDetailResult
 import com.example.mykku.event.application.dto.EventImageResult
+import com.example.mykku.event.application.dto.GetEventQuery
 import com.example.mykku.event.application.port.input.GetEventUseCase
 import com.example.mykku.event.application.port.output.EventImageRepository
 import com.example.mykku.event.application.port.output.EventRepository
@@ -24,12 +25,12 @@ class GetEventUseCaseImpl(
 ) : GetEventUseCase {
 
     @Transactional(readOnly = true)
-    override fun execute(eventId: Long, memberId: Long): EventDetailResult {
-        val event = eventRepository.findById(EventId.of(eventId))
+    override fun execute(query: GetEventQuery): EventDetailResult {
+        val event = eventRepository.findById(EventId.of(query.eventId))
             ?: throw EventException.eventNotFound()
 
         val images = eventImageRepository.findByEventIds(listOf(event.id))
-        val isWinner = eventWinnerRepository.findByEventIdAndMemberId(event.id, memberId) != null
+        val isWinner = eventWinnerRepository.findByEventIdAndMemberId(event.id, query.memberPk) != null
 
         return toResult(event, images, isWinner)
     }

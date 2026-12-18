@@ -1,6 +1,7 @@
 package com.example.mykku.event.application.usecase
 
 import com.example.mykku.event.application.dto.EventWinnerSelectionResult
+import com.example.mykku.event.application.dto.GetEventWinnerSelectionQuery
 import com.example.mykku.event.application.port.input.GetEventWinnerSelectionUseCase
 import com.example.mykku.event.application.port.output.EventEntryRepository
 import com.example.mykku.event.application.port.output.EventParticipationRepository
@@ -29,8 +30,8 @@ class GetEventWinnerSelectionUseCaseImpl(
 ) : GetEventWinnerSelectionUseCase {
 
     @Transactional(readOnly = true)
-    override fun execute(eventId: Long): EventWinnerSelectionResult {
-        val event = eventRepository.findById(EventId.of(eventId))
+    override fun execute(query: GetEventWinnerSelectionQuery): EventWinnerSelectionResult {
+        val event = eventRepository.findById(EventId.of(query.eventId))
             ?: throw EventException.eventNotFound()
         val winners = eventWinnerRepository.findByEventId(event.id).sortedBy { it.id.value }
         val winnerMemberIds = findWinnerMemberIds(winners)
