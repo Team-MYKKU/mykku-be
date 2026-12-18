@@ -79,7 +79,7 @@ class DailyMessageCommentTest {
         @Test
         @DisplayName("댓글 내용이 1000자를 초과하면 예외가 발생한다")
         fun `댓글 생성 - 컨텐츠 길이 초과시 예외`() {
-            val longContent = "a".repeat(DailyMessageLimits.COMMENT_CONTENT_MAX_LENGTH + 1)
+            val longContent = "a".repeat(1001)
 
             val exception = assertThrows<DailyMessageException> {
                 DailyMessageComment.create(
@@ -95,7 +95,7 @@ class DailyMessageCommentTest {
         @Test
         @DisplayName("댓글 내용이 정확히 1000자일 때는 생성된다")
         fun `댓글 생성 - 컨텐츠 길이 경계값`() {
-            val exactContent = "a".repeat(DailyMessageLimits.COMMENT_CONTENT_MAX_LENGTH)
+            val exactContent = "a".repeat(1000)
 
             val comment = DailyMessageComment.create(
                 dailyMessageId = DailyMessageId.of(1L),
@@ -103,7 +103,7 @@ class DailyMessageCommentTest {
                 content = exactContent
             )
 
-            assertThat(comment.content.length).isEqualTo(DailyMessageLimits.COMMENT_CONTENT_MAX_LENGTH)
+            assertThat(comment.content.length).isEqualTo(1000)
         }
 
         @Test
@@ -173,7 +173,7 @@ class DailyMessageCommentTest {
         @DisplayName("수정할 내용이 1000자를 초과하면 예외가 발생한다")
         fun `댓글 수정 - 컨텐츠 길이 초과시 예외`() {
             val comment = createComment()
-            val longContent = "a".repeat(DailyMessageLimits.COMMENT_CONTENT_MAX_LENGTH + 1)
+            val longContent = "a".repeat(1001)
 
             val exception = assertThrows<DailyMessageException> {
                 comment.updateContent(longContent)
@@ -186,11 +186,29 @@ class DailyMessageCommentTest {
         @DisplayName("수정할 내용이 정확히 1000자일 때는 수정된다")
         fun `댓글 수정 - 컨텐츠 길이 경계값`() {
             val comment = createComment()
-            val exactContent = "a".repeat(DailyMessageLimits.COMMENT_CONTENT_MAX_LENGTH)
+            val exactContent = "a".repeat(1000)
 
             val updatedComment = comment.updateContent(exactContent)
 
-            assertThat(updatedComment.content.length).isEqualTo(DailyMessageLimits.COMMENT_CONTENT_MAX_LENGTH)
+            assertThat(updatedComment.content.length).isEqualTo(1000)
+        }
+    }
+
+    @Nested
+    @DisplayName("내용 길이 단위")
+    inner class ContentLengthUnit {
+
+        @Test
+        @DisplayName("길이는 UTF-16 코드 유닛으로 세어 이모지 500개(1000자)는 생성·수정되고 한 글자를 더한 1001자는 DM102다")
+        fun `댓글 내용 길이 - 이모지는 2자로 센다`() {
+            val maxContent = EMOJI.repeat(500)
+            val tooLongContent = maxContent + "a"
+
+            assertThat(listOf(maxContent.length, tooLongContent.length)).containsExactly(1000, 1001)
+            assertThat(createComment(maxContent).content).isEqualTo(maxContent)
+            assertThat(createComment().updateContent(maxContent).content).isEqualTo(maxContent)
+            assertContentTooLong { createComment(tooLongContent) }
+            assertContentTooLong { createComment().updateContent(tooLongContent) }
         }
     }
 
@@ -322,13 +340,20 @@ class DailyMessageCommentTest {
 
     private companion object {
         val PAST: LocalDateTime = LocalDateTime.of(2020, 1, 1, 0, 0)
+        const val EMOJI = "\uD83D\uDE00"
     }
 
-    private fun createComment(): DailyMessageComment {
+    private fun createComment(content: String = "테스트 댓글"): DailyMessageComment {
         return DailyMessageComment.create(
             dailyMessageId = DailyMessageId.of(1L),
             memberPk = 1L,
-            content = "테스트 댓글"
+            content = content
         )
+    }
+
+    private fun assertContentTooLong(action: () -> Unit) {
+        val exception = assertThrows<DailyMessageException>(action)
+
+        assertThat(exception.errorCode).isEqualTo(DailyMessageErrorCode.DAILY_MESSAGE_COMMENT_CONTENT_TOO_LONG)
     }
 }
