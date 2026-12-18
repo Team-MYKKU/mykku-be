@@ -138,10 +138,11 @@ class ReportResultMemberLookupTest {
         }
     }
 
-    private fun lookups(): List<List<Long>> =
-        mockingDetails(memberRepository).invocations
-            .filter { it.method.name == "findByIds" }
-            .map { pksOf(it.arguments[0]) }
+    private fun lookups(): List<List<Long>> {
+        val invocations = mockingDetails(memberRepository).invocations
+        assertThat(invocations.map { it.method.name }).allMatch { it == "findByIds" }
+        return invocations.map { pksOf(it.arguments[0]) }
+    }
 
     private fun pksOf(argument: Any?): List<Long> = (argument as List<*>).map { (it as MemberPk).value }
 
