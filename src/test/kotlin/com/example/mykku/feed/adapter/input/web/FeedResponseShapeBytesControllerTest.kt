@@ -6,6 +6,7 @@ import com.example.mykku.util.FeedFixtureRows
 import io.restassured.RestAssured
 import io.restassured.builder.MultiPartSpecBuilder
 import io.restassured.http.ContentType
+import io.restassured.specification.MultiPartSpecification
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -42,11 +43,14 @@ class FeedResponseShapeBytesControllerTest : BaseControllerTest() {
         val json = """{"title":"이미지 없는 새 글","content":"태그도 없다","boardId":$boardId}"""
 
         val bytes = RestAssured.given().headers(createAuthHeaders(author.id)).contentType(ContentType.MULTIPART)
-            .multiPart(MultiPartSpecBuilder(json).controlName("request").mimeType("application/json").charset(UTF_8).build())
+            .multiPart(jsonPart(json))
             .`when`().post("/api/v1/feeds").then().statusCode(200).extract().asByteArray()
 
         ByteGolden.assertSame("p41a/feed-create-without-images-tags.json", maskCreatedAt(String(bytes, UTF_8)))
     }
+
+    private fun jsonPart(json: String): MultiPartSpecification =
+        MultiPartSpecBuilder(json).controlName("request").mimeType("application/json").charset(UTF_8).build()
 
     private fun maskCreatedAt(body: String): String {
         assertThat(CREATED_AT_VALUE.findAll(body).count()).isEqualTo(1)

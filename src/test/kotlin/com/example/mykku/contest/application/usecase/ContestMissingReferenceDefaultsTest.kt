@@ -1,5 +1,6 @@
 package com.example.mykku.contest.application.usecase
 
+import com.example.mykku.contest.application.dto.ContestParticipantsResult
 import com.example.mykku.contest.application.dto.CurrentContestWinnerResult
 import com.example.mykku.contest.application.dto.GetContestParticipantsQuery
 import com.example.mykku.contest.application.dto.GetMyAwardsQuery
@@ -50,7 +51,8 @@ class ContestMissingReferenceDefaultsTest {
     fun `내 수상 목록 - 콘테스트 없음`() {
         givenMyAwards(contests = emptyList(), participations = listOf(PARTICIPATION), feeds = listOf(FEED))
 
-        assertThat(myAwards()).containsExactly(MyAwardContestResult(CONTEST, "", "", 1, "대상", "소감", FEED_ID, "피드", null))
+        assertThat(myAwards())
+            .containsExactly(MyAwardContestResult(CONTEST, "", "", 1, "대상", "소감", FEED_ID, "피드", null))
     }
 
     @Test
@@ -58,7 +60,8 @@ class ContestMissingReferenceDefaultsTest {
     fun `내 수상 목록 - 참여 기록 없음`() {
         givenMyAwards(contests = listOf(CONTEST_ROW), participations = emptyList(), feeds = emptyList())
 
-        assertThat(myAwards()).containsExactly(MyAwardContestResult(CONTEST, "콘", THUMB, 1, "대상", "소감", 0L, "", THUMB))
+        assertThat(myAwards())
+            .containsExactly(MyAwardContestResult(CONTEST, "콘", THUMB, 1, "대상", "소감", 0L, "", THUMB))
     }
 
     @Test
@@ -67,7 +70,8 @@ class ContestMissingReferenceDefaultsTest {
         givenMyAwards(contests = listOf(CONTEST_ROW), participations = listOf(PARTICIPATION), feeds = emptyList())
         whenever(feedImageRepository.findThumbnailUrlsByFeedIds(any())).thenReturn(mapOf(FeedId(FEED_ID) to IMAGE))
 
-        assertThat(myAwards()).containsExactly(MyAwardContestResult(CONTEST, "콘", THUMB, 1, "대상", "소감", FEED_ID, "", THUMB))
+        assertThat(myAwards())
+            .containsExactly(MyAwardContestResult(CONTEST, "콘", THUMB, 1, "대상", "소감", FEED_ID, "", THUMB))
     }
 
     @Test
@@ -77,7 +81,8 @@ class ContestMissingReferenceDefaultsTest {
 
         val result = participants()
 
-        assertThat(result.currentWinners).containsExactly(CurrentContestWinnerResult(PARTICIPATION_ID, 1, "대상", "설명", "", null))
+        assertThat(result.currentWinners)
+            .containsExactly(CurrentContestWinnerResult(PARTICIPATION_ID, 1, "대상", "설명", "", null))
     }
 
     @Test
@@ -106,17 +111,21 @@ class ContestMissingReferenceDefaultsTest {
         whenever(contestParticipationRepository.findAllByIdIn(any())).thenReturn(winnerParticipations)
     }
 
-    private fun myAwards(): List<MyAwardContestResult> =
-        GetMyAwardContestsUseCaseImpl(
+    private fun myAwards(): List<MyAwardContestResult> {
+        val useCase = GetMyAwardContestsUseCaseImpl(
             contestWinnerRepository, contestRepository, contestParticipationRepository, feedRepository,
             feedImageRepository
-        ).execute(GetMyAwardsQuery(MEMBER_PK, PAGEABLE)).content
+        )
+        return useCase.execute(GetMyAwardsQuery(MEMBER_PK, PAGEABLE)).content
+    }
 
-    private fun participants() =
-        GetContestParticipantsUseCaseImpl(
+    private fun participants(): ContestParticipantsResult {
+        val useCase = GetContestParticipantsUseCaseImpl(
             CLOCK, contestRepository, contestTagRepository, contestParticipationRepository, contestWinnerRepository,
             feedRepository, feedImageRepository, memberRepository, likeFeedPort
-        ).execute(GetContestParticipantsQuery(CONTEST, 0, 20))
+        )
+        return useCase.execute(GetContestParticipantsQuery(CONTEST, 0, 20))
+    }
 
     private companion object {
         const val MEMBER_PK = 5L
@@ -127,9 +136,11 @@ class ContestMissingReferenceDefaultsTest {
         const val IMAGE = "https://cdn.example.com/feed/3.jpg"
         val PAGEABLE: PageRequest = PageRequest.of(0, 20)
         val AT: LocalDateTime = LocalDateTime.of(2026, 11, 1, 10, 0)
-        val CLOCK: Clock = Clock.fixed(AT.plusMonths(1).atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault())
+        val CLOCK: Clock =
+            Clock.fixed(AT.plusMonths(1).atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault())
         val CONTEST_ROW: Contest = Contest.reconstitute(
-            ContestId.of(CONTEST), "콘", null, null, AT, AT.plusDays(10), THUMB, ContestStatusType.WINNER_SELECTED, AT, AT
+            ContestId.of(CONTEST), "콘", null, null, AT, AT.plusDays(10), THUMB, ContestStatusType.WINNER_SELECTED,
+            AT, AT
         )
         val PARTICIPATION: ContestParticipation = ContestParticipation.reconstitute(
             ContestParticipationId.of(PARTICIPATION_ID), ContestId.of(CONTEST), FEED_ID, MEMBER_PK, AT, AT
