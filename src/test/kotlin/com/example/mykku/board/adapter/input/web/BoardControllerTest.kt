@@ -65,7 +65,6 @@ class BoardControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("게시판 목록 조회 - 빈 목록")
     fun `getBoards - 게시판이 없으면 빈 목록을 반환한다`() {
-        // when & then
         RestAssured.given()
             .`when`()
             .get("/api/v1/boards")

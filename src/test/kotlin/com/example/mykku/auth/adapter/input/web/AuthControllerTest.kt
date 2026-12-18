@@ -35,7 +35,6 @@ class AuthControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("리프레시 토큰으로 액세스 토큰 재발급 - 정상 케이스")
     fun `refreshToken - 유효한 리프레시 토큰으로 새로운 액세스 토큰을 발급받는다`() {
-        // given
         val role = roleJpaRepository.save(RoleJpaEntity(name = "일반 덕후", description = "테스트용 칭호"))
         val member = memberJpaRepository.save(
             MemberJpaEntity(
@@ -52,7 +51,6 @@ class AuthControllerTest : BaseControllerTest() {
         val refreshToken = tokenProvider.generateRefreshToken(member.id)
         val request = RefreshTokenRequest(refreshToken = refreshToken)
 
-        // when & then
         val response = RestAssured.given()
             .contentType(ContentType.JSON)
             .body(request)
@@ -78,11 +76,9 @@ class AuthControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("리프레시 토큰으로 액세스 토큰 재발급 - 유효하지 않은 리프레시 토큰")
     fun `refreshToken - 유효하지 않은 리프레시 토큰으로 요청시 실패한다`() {
-        // given
         val invalidRefreshToken = "invalid.refresh.token"
         val request = RefreshTokenRequest(refreshToken = invalidRefreshToken)
 
-        // when & then
         RestAssured.given()
             .contentType(ContentType.JSON)
             .body(request)
@@ -96,7 +92,6 @@ class AuthControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("리프레시 토큰으로 액세스 토큰 재발급 - 액세스 토큰으로 요청시 실패")
     fun `refreshToken - 액세스 토큰으로 리프레시 요청시 실패한다`() {
-        // given
         val role = roleJpaRepository.save(RoleJpaEntity(name = "일반 덕후", description = "테스트용 칭호"))
         val member = memberJpaRepository.save(
             MemberJpaEntity(
@@ -110,11 +105,9 @@ class AuthControllerTest : BaseControllerTest() {
             )
         )
 
-        // 액세스 토큰 생성 (리프레시 토큰이 아님)
         val accessToken = tokenProvider.generateAccessToken(member.id, member.email)
         val request = RefreshTokenRequest(refreshToken = accessToken)
 
-        // when & then
         RestAssured.given()
             .contentType(ContentType.JSON)
             .body(request)
@@ -144,8 +137,6 @@ class AuthControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("리프레시 토큰으로 액세스 토큰 재발급 - 존재하지 않는 회원")
     fun `refreshToken - 존재하지 않는 회원의 리프레시 토큰으로 요청시 실패한다`() {
-        // given
-        // 토큰 생성 후 회원 삭제 시나리오
         val role = roleJpaRepository.save(RoleJpaEntity(name = "일반 덕후", description = "테스트용 칭호"))
         val member = memberJpaRepository.save(
             MemberJpaEntity(
@@ -160,11 +151,10 @@ class AuthControllerTest : BaseControllerTest() {
         )
 
         val refreshToken = tokenProvider.generateRefreshToken(member.id)
-        memberJpaRepository.delete(member) // 회원 삭제
+        memberJpaRepository.delete(member)
 
         val request = RefreshTokenRequest(refreshToken = refreshToken)
 
-        // when & then
         RestAssured.given()
             .contentType(ContentType.JSON)
             .body(request)

@@ -36,7 +36,6 @@ class RoleControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("내 칭호 목록을 조회할 수 있다")
     fun `getMyRoles - 내 칭호 목록을 조회한다`() {
-        // given
         val member = createAndSaveMember(
             nickname = "테스터",
             role = role1
@@ -45,7 +44,6 @@ class RoleControllerTest : BaseControllerTest() {
         memberRoleJpaRepository.save(MemberRoleJpaEntity(memberId = member.id, role = role1))
         memberRoleJpaRepository.save(MemberRoleJpaEntity(memberId = member.id, role = role2))
 
-        // when & then
         RestAssured
             .given()
             .contentType(ContentType.JSON)
@@ -63,11 +61,9 @@ class RoleControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("새로 획득한 칭호를 조회할 수 있다")
     fun `getNewRoles - 새로 획득한 칭호를 조회한다`() {
-        // given
         val member = createAndSaveMember(nickname = "테스터", role = role1)
         memberRoleJpaRepository.save(MemberRoleJpaEntity(memberId = member.id, role = role1))
 
-        // when & then
         requestNewRoles(member.id)
             .body("message", equalTo("새로 획득한 칭호 조회 성공"))
             .body("data", hasSize<Any>(1))
@@ -78,14 +74,12 @@ class RoleControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("한 번 조회한 칭호는 다시 조회되지 않는다")
     fun `getNewRoles - 재호출하면 빈 배열을 반환한다`() {
-        // given
         val member = createAndSaveMember(nickname = "테스터", role = role1)
         memberRoleJpaRepository.save(MemberRoleJpaEntity(memberId = member.id, role = role1))
 
         requestNewRoles(member.id)
             .body("data", hasSize<Any>(1))
 
-        // when & then
         requestNewRoles(member.id)
             .body("data", hasSize<Any>(0))
     }
@@ -93,14 +87,12 @@ class RoleControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("이미 확인 처리된 칭호는 신규 목록에 나오지 않는다")
     fun `getNewRoles - 확인된 칭호는 제외된다`() {
-        // given
         val member = createAndSaveMember(nickname = "테스터", role = role1)
         memberRoleJpaRepository.save(
             MemberRoleJpaEntity(memberId = member.id, role = role1, checkedAt = LocalDateTime.now())
         )
         memberRoleJpaRepository.save(MemberRoleJpaEntity(memberId = member.id, role = role2))
 
-        // when & then
         requestNewRoles(member.id)
             .body("data", hasSize<Any>(1))
             .body("data[0].role.name", equalTo("칭호2"))
@@ -109,7 +101,6 @@ class RoleControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("인증되지 않은 사용자는 새로 획득한 칭호를 조회할 수 없다")
     fun `getNewRoles - 인증되지 않은 사용자는 401을 반환한다`() {
-        // when & then
         RestAssured
             .given()
             .contentType(ContentType.JSON)
@@ -122,10 +113,8 @@ class RoleControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("전체 칭호 목록을 조회할 수 있다")
     fun `getRoles - 전체 칭호 목록을 조회한다`() {
-        // given
         val member = createAndSaveMember(nickname = "테스터")
 
-        // when & then
         RestAssured
             .given()
             .contentType(ContentType.JSON)
@@ -141,7 +130,6 @@ class RoleControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("인증되지 않은 사용자는 전체 칭호 목록을 조회할 수 없다")
     fun `getRoles - 인증되지 않은 사용자는 401을 반환한다`() {
-        // when & then
         RestAssured
             .given()
             .contentType(ContentType.JSON)
@@ -154,7 +142,6 @@ class RoleControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("대표 칭호를 변경할 수 있다")
     fun `changeRepresentativeRole - 대표 칭호를 변경한다`() {
-        // given
         val member = createAndSaveMember(
             nickname = "테스터",
             role = role1
@@ -162,7 +149,6 @@ class RoleControllerTest : BaseControllerTest() {
         val memberRole1 = memberRoleJpaRepository.save(MemberRoleJpaEntity(memberId = member.id, role = role1))
         val memberRole2 = memberRoleJpaRepository.save(MemberRoleJpaEntity(memberId = member.id, role = role2))
 
-        // when & then
         RestAssured
             .given()
             .contentType(ContentType.JSON)

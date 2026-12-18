@@ -157,11 +157,9 @@ class MemberEventControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("내가 참여한 이벤트 목록 조회 - 참여한 이벤트가 없는 경우")
     fun `getMyParticipatedEvents - 참여한 이벤트가 없으면 빈 목록을 반환한다`() {
-        // given
         val member = createAndSaveMember()
         val authHeader = getBearerToken(member.id)
 
-        // when & then
         RestAssured.given()
             .header("Authorization", authHeader)
             .queryParam("page", 0)
@@ -178,7 +176,6 @@ class MemberEventControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("내가 참여한 이벤트 목록 조회 - 페이지네이션 동작 확인")
     fun `getMyParticipatedEvents - 페이지네이션이 정상 동작한다`() {
-        // given
         val member = createAndSaveMember()
         val authHeader = getBearerToken(member.id)
 
@@ -194,7 +191,6 @@ class MemberEventControllerTest : BaseControllerTest() {
             eventParticipationJpaRepository.save(EventParticipationJpaEntity(memberId = member.id, event = event))
         }
 
-        // when & then
         RestAssured.given()
             .header("Authorization", authHeader)
             .queryParam("page", 0)
@@ -211,7 +207,6 @@ class MemberEventControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("내가 참여한 이벤트 목록 조회 - 인증 없이 접근 시 401 에러")
     fun `getMyParticipatedEvents - 인증 없이 접근하면 401 에러가 발생한다`() {
-        // when & then
         RestAssured.given()
             .queryParam("page", 0)
             .queryParam("size", 20)

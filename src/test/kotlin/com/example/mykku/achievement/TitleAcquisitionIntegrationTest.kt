@@ -62,14 +62,11 @@ class TitleAcquisitionIntegrationTest : BaseControllerTest() {
     @Test
     @DisplayName("피드를 작성하면 게시글 칭호가 자동 부여되고 신규 칭호 조회에 나온다")
     fun awardsFeedUploadTitle() {
-        // given
         val member = createAndSaveMember(memberId = "titleacqtester", nickname = "테스터", role = null)
         val board = createAndSaveBoard()
 
-        // when
         createFeed(member.id, board.id!!)
 
-        // then
         requestNewRoles(member.id)
             .body("data", hasSize<Any>(1))
             .body("data[0].role.name", equalTo("이 몸 등장"))
@@ -79,28 +76,23 @@ class TitleAcquisitionIntegrationTest : BaseControllerTest() {
     @Test
     @DisplayName("신규 칭호를 조회한 뒤에는 같은 칭호가 다시 나오지 않는다")
     fun newTitleIsReturnedOnlyOnce() {
-        // given
         val member = createAndSaveMember(memberId = "titleacqtester", nickname = "테스터", role = null)
         val board = createAndSaveBoard()
         createFeed(member.id, board.id!!)
 
         requestNewRoles(member.id).body("data", hasSize<Any>(1))
 
-        // when & then
         requestNewRoles(member.id).body("data", hasSize<Any>(0))
     }
 
     @Test
     @DisplayName("피드를 5회 작성하면 다음 단계 칭호까지 부여된다")
     fun awardsNextTierAtFifthFeed() {
-        // given
         val member = createAndSaveMember(memberId = "titleacqtester", nickname = "테스터", role = null)
         val board = createAndSaveBoard()
 
-        // when
         repeat(5) { createFeed(member.id, board.id!!) }
 
-        // then
         requestNewRoles(member.id)
             .body("data", hasSize<Any>(2))
             .body("data.role.name", hasItems("이 몸 등장", "영역전개"))
@@ -109,7 +101,6 @@ class TitleAcquisitionIntegrationTest : BaseControllerTest() {
     @Test
     @DisplayName("콘테스트 태그가 일치하는 피드를 작성하면 콘테스트 칭호가 부여된다")
     fun awardsContestParticipationTitle() {
-        // given
         roleJpaRepository.save(RoleJpaEntity(name = "처음의 설레임", description = "콘테스트 1회 참여"))
         val member = createAndSaveMember(memberId = "titleacqtester", nickname = "테스터", role = null)
         val board = createAndSaveBoard()
@@ -125,10 +116,8 @@ class TitleAcquisitionIntegrationTest : BaseControllerTest() {
         )
         contestTagJpaRepository.save(ContestTagJpaEntity(title = "콘테스트태그", contest = contest))
 
-        // when
         createFeed(member.id, board.id!!, tags = listOf("콘테스트태그"))
 
-        // then
         requestNewRoles(member.id)
             .body("data.role.name", hasItems("이 몸 등장", "처음의 설레임"))
     }
@@ -136,7 +125,6 @@ class TitleAcquisitionIntegrationTest : BaseControllerTest() {
     @Test
     @DisplayName("덕질노트를 조회하면 조회 칭호가 자동 부여되고 신규 칭호 조회에 나온다")
     fun awardsFanNoteViewTitle() {
-        // given
         roleJpaRepository.save(RoleJpaEntity(name = "초보 오타쿠", description = "덕질노트 1회 열람"))
         val member = createAndSaveMember(memberId = "titleacqtester", nickname = "테스터", role = null)
         val fanNote = fanNoteJpaRepository.save(
@@ -149,7 +137,6 @@ class TitleAcquisitionIntegrationTest : BaseControllerTest() {
             )
         )
 
-        // when
         RestAssured
             .given()
             .contentType(ContentType.JSON)
@@ -159,7 +146,6 @@ class TitleAcquisitionIntegrationTest : BaseControllerTest() {
             .then()
             .statusCode(200)
 
-        // then
         requestNewRoles(member.id)
             .body("data", hasSize<Any>(1))
             .body("data[0].role.name", equalTo("초보 오타쿠"))
@@ -169,7 +155,6 @@ class TitleAcquisitionIntegrationTest : BaseControllerTest() {
     @Test
     @DisplayName("테스트 컨텍스트의 칭호 부여 실행기는 동기 실행기로 대체되어 있다")
     fun titleAwardExecutorIsSynchronousInTests() {
-        // when & then
         assertThat(titleAwardExecutor).isInstanceOf(SyncTaskExecutor::class.java)
     }
 

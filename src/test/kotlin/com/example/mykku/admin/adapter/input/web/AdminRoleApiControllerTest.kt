@@ -56,7 +56,6 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("모든 칭호를 조회할 수 있다")
     fun `getAllRoles - 모든 칭호를 조회한다`() {
-        // when & then
         RestAssured
             .given()
             .sessionId(adminSessionId)
@@ -72,10 +71,8 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("새로운 칭호를 생성할 수 있다")
     fun `createRole - 새로운 칭호를 생성한다`() {
-        // given
         val request = CreateRoleRequest(name = "새로운칭호", description = "새로운 설명")
 
-        // when & then
         RestAssured
             .given()
             .sessionId(adminSessionId)
@@ -93,10 +90,8 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("칭호를 수정할 수 있다")
     fun `updateRole - 칭호를 수정한다`() {
-        // given
         val request = UpdateRoleRequest(name = "수정된칭호", description = "수정된 설명")
 
-        // when & then
         RestAssured
             .given()
             .sessionId(adminSessionId)
@@ -171,10 +166,8 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("칭호를 삭제할 수 있다")
     fun `deleteRole - 칭호를 삭제한다`() {
-        // given
         val roleToDelete = roleJpaRepository.save(RoleJpaEntity(name = "삭제될칭호", description = "설명"))
 
-        // when & then
         RestAssured
             .given()
             .sessionId(adminSessionId)
@@ -191,13 +184,11 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("회원에게 칭호를 부여할 수 있다")
     fun `assignRoleToMember - 회원에게 칭호를 부여한다`() {
-        // given
         val member = createAndSaveMember(
             nickname = "테스터",
             role = role1
         )
 
-        // when & then
         RestAssured
             .given()
             .sessionId(adminSessionId)
@@ -213,10 +204,8 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("같은 칭호를 두 번 부여해도 실패하지 않는다")
     fun `assignRoleToMember - 중복 부여는 멱등하게 처리된다`() {
-        // given
         val member = createAndSaveMember(nickname = "테스터", role = role1)
 
-        // when & then
         repeat(2) {
             RestAssured
                 .given()
@@ -340,10 +329,8 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("대표 칭호가 없는 회원에게 부여하면 대표 칭호로 지정된다")
     fun `assignRoleToMember - 대표 칭호가 없으면 대표로 지정한다`() {
-        // given
         val member = createAndSaveMember(nickname = "테스터", role = null)
 
-        // when & then
         RestAssured
             .given()
             .sessionId(adminSessionId)
