@@ -12,8 +12,8 @@ class MemberRoleReader(
     private val memberRepository: MemberRepository,
     private val representativeRoleReader: RepresentativeRoleReader
 ) {
-    fun findMembers(memberIds: Collection<Long>): Map<Long, Member> {
-        val memberPks = memberIds.distinct().map { MemberPk.of(it) }
+    fun findMembers(memberPks: Collection<Long>): Map<Long, Member> {
+        val memberPks = memberPks.distinct().map { MemberPk.of(it) }
         if (memberPks.isEmpty()) return emptyMap()
         return memberRepository.findByIds(memberPks).associateBy { it.id.value }
     }
