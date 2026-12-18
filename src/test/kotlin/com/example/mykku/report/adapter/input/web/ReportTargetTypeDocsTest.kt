@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test
 class ReportTargetTypeDocsTest {
 
     @Test
-    @DisplayName("설명 맵의 키는 ReportTargetType 상수 전체와 같다 (상수를 더하거나 지우면 문서 설명도 함께 고쳐야 실패가 풀린다)")
+    @DisplayName("설명 맵의 키는 ReportTargetType 상수 전체와 같다 (상수를 더하면 신고 문서 targetType 설명 문구를 이 맵에 더해야 통과한다)")
     fun `설명 맵의 키는 ReportTargetType entries와 같다`() {
         assertThat(ReportTargetTypeDocs.BY_TYPE.keys).containsExactlyInAnyOrderElementsOf(ReportTargetType.entries)
     }

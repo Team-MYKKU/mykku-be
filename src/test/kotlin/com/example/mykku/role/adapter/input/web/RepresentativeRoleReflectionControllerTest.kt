@@ -28,14 +28,18 @@ class RepresentativeRoleReflectionControllerTest : BaseControllerTest() {
     @Autowired private lateinit var dailyMessageCommentJpaRepository: DailyMessageCommentJpaRepository
 
     @Test
-    @DisplayName("대표 칭호를 바꾸면 프로필·피드 상세·게시판 피드 목록과 피드·하루 덕담 댓글 목록의 댓글·답글 작성자 칭호가 새 칭호가 된다")
+    @DisplayName("대표 칭호를 바꾸면 프로필·피드 상세·게시판 피드 목록과 피드·하루 덕담 댓글 목록의 댓글·답글 작성자 칭호가 이전 칭호에서 새 칭호로 바뀐다")
     fun `대표 칭호 변경 - 프로필과 피드·댓글·답글 작성자 칭호에 반영된다`() {
         val fixture = saveFixture()
-        get(fixture.member, "/api/v1/members/me").body("data.role", equalTo(roleMap(fixture.oldRole)))
+        assertRepresentativeRole(fixture, fixture.oldRole)
 
         changeRepresentative(fixture.member, fixture.newMemberRoleId)
 
-        val expected = roleMap(fixture.newRole)
+        assertRepresentativeRole(fixture, fixture.newRole)
+    }
+
+    private fun assertRepresentativeRole(fixture: Fixture, role: RoleJpaEntity) {
+        val expected = roleMap(role)
         get(fixture.member, "/api/v1/members/me").body("data.role", equalTo(expected))
         get(fixture.member, "/api/v1/feeds/{feedId}", fixture.feedId).body("data.author.role", equalTo(expected))
         get(fixture.member, "/api/v1/boards/{boardId}/feeds", fixture.boardId)
@@ -46,21 +50,27 @@ class RepresentativeRoleReflectionControllerTest : BaseControllerTest() {
     }
 
     private fun saveFixture(): Fixture {
-        val oldRole = roleJpaRepository.save(RoleJpaEntity(name = "이전 칭호", description = "이전 설명"))
-        val newRole = roleJpaRepository.save(RoleJpaEntity(name = "새 칭호", description = "새 설명"))
+        val (oldRole, newRole) = saveRoles()
         val member = createAndSaveMember(memberId = "roleswitch", nickname = "칭호변경", role = oldRole)
+        val newMemberRoleId = saveMemberRole(member.id, newRole).id.value
         saveMemberRole(member.id, oldRole)
-        val newMemberRole = saveMemberRole(member.id, newRole)
-        val board = createAndSaveBoard()
+        val boardId = createAndSaveBoard().id!!
         return Fixture(
             member = member,
             oldRole = oldRole,
             newRole = newRole,
-            newMemberRoleId = newMemberRole.id.value,
-            boardId = board.id!!,
-            feedId = saveFeedThread(member, board.id!!),
+            newMemberRoleId = newMemberRoleId,
+            boardId = boardId,
+            feedId = saveFeedThread(member, boardId),
             dailyMessageId = saveDailyMessageThread(member)
         )
+    }
+
+    private fun saveRoles(): Pair<RoleJpaEntity, RoleJpaEntity> {
+        roleJpaRepository.save(RoleJpaEntity(name = "미끼 칭호", description = "아무도 대표로 두지 않는 칭호"))
+        val oldRole = roleJpaRepository.save(RoleJpaEntity(name = "이전 칭호", description = "이전 설명"))
+        val newRole = roleJpaRepository.save(RoleJpaEntity(name = "새 칭호", description = "새 설명"))
+        return oldRole to newRole
     }
 
     private fun saveFeedThread(member: MemberJpaEntity, boardId: Long): Long {
