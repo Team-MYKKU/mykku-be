@@ -20,14 +20,14 @@ class AdminFeedCommentReader(
     fun read(feedId: FeedId): List<AdminFeedCommentResult> {
         val comments = feedCommentRepository.findAllByFeedId(feedId)
         if (comments.isEmpty()) return emptyList()
-        val authors = loadAuthors(comments.mapNotNull { it.memberId })
+        val authors = loadAuthors(comments.mapNotNull { it.memberPk })
         val likeCounts = likeFeedCommentRepository.countByTargetIdIn(comments.map { it.requireId().value })
         return AdminFeedCommentTree.flatten(comments).map { toResult(it, authors, likeCounts) }
     }
 
-    private fun loadAuthors(memberIds: List<Long>): Map<Long, Member> {
-        if (memberIds.isEmpty()) return emptyMap()
-        return memberRepository.findByIds(memberIds.distinct().map { MemberPk.of(it) }).associateBy { it.id.value }
+    private fun loadAuthors(memberPks: List<Long>): Map<Long, Member> {
+        if (memberPks.isEmpty()) return emptyMap()
+        return memberRepository.findByIds(memberPks.distinct().map { MemberPk.of(it) }).associateBy { it.id.value }
     }
 
     private fun toResult(
@@ -41,7 +41,7 @@ class AdminFeedCommentReader(
             depth = node.depth,
             descendantCount = node.descendantCount,
             content = comment.content,
-            author = AdminFeedAuthorResult.of(comment.memberId?.let { authors[it] }),
+            author = AdminFeedAuthorResult.of(comment.memberPk?.let { authors[it] }),
             likeCount = likeCounts[comment.requireId().value] ?: 0,
             createdAt = comment.createdAt
         )

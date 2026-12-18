@@ -35,7 +35,7 @@ class CreateFeedCommentUseCaseImpl(
         val comment = FeedComment.create(
             content = command.content,
             feedId = feed.requireId(),
-            memberId = member.id.value,
+            memberPk = member.id.value,
             parentCommentId = command.parentCommentId?.let { FeedCommentId.of(it) }
         )
         val savedComment = feedCommentRepository.save(comment)
@@ -53,11 +53,11 @@ class CreateFeedCommentUseCaseImpl(
         if (parentId != null && !isTopLevelCommentOf(parent, feed)) return
         val event = FeedCommentedEvent(
             feedId = feed.requireId().value,
-            feedAuthorPk = feed.memberId,
+            feedAuthorPk = feed.memberPk,
             commenterPk = member.id.value,
             commenterNickname = nickname,
             commentContent = savedComment.content,
-            parentCommentAuthorPk = parent?.memberId
+            parentCommentAuthorPk = parent?.memberPk
         )
         notificationEventPublisher.publish(event)
     }

@@ -158,7 +158,7 @@ class SearchBoardFeedsUseCaseImplTest {
             likeCount = 0,
             commentCount = 0,
             boardId = 2L,
-            memberId = null,
+            memberPk = null,
             createdAt = base,
             updatedAt = base
         )

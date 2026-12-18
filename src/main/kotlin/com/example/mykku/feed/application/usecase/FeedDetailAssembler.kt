@@ -33,18 +33,18 @@ class FeedDetailAssembler(
         feed: Feed,
         images: List<FeedImage>,
         tags: List<FeedTag>,
-        viewerId: Long?,
+        viewerPk: Long?,
         authorOf: () -> Member?
-    ): FeedDetailResult = toResult(feed, images, tags, lookUp(feed, tags, viewerId, authorOf))
+    ): FeedDetailResult = toResult(feed, images, tags, lookUp(feed, tags, viewerPk, authorOf))
 
-    private fun lookUp(feed: Feed, tags: List<FeedTag>, viewerId: Long?, authorOf: () -> Member?): Lookups {
+    private fun lookUp(feed: Feed, tags: List<FeedTag>, viewerPk: Long?, authorOf: () -> Member?): Lookups {
         val feedId = feed.requireId()
         val boardTitle = findBoardTitle(feed.boardId)
         val author = authorOf()?.let(::toAuthorResult)
         val contestTagTitles = feedContestTagPort.findContestTagTitles(tags.map { it.title })
-        val isLiked = viewerId?.let { likeFeedRepository.existsByMemberIdAndFeedId(it, feedId.value) } ?: false
+        val isLiked = viewerPk?.let { likeFeedRepository.existsByMemberIdAndFeedId(it, feedId.value) } ?: false
         val likeCount = likeFeedRepository.countByFeedId(feedId.value)
-        return Lookups(boardTitle, author, contestTagTitles, isLiked, likeCount, countVisibleComments(feedId, viewerId))
+        return Lookups(boardTitle, author, contestTagTitles, isLiked, likeCount, countVisibleComments(feedId, viewerPk))
     }
 
     private fun findBoardTitle(boardId: Long): String =
@@ -57,8 +57,8 @@ class FeedDetailAssembler(
         role = representativeRoleReader.read(member.roleId)
     )
 
-    private fun countVisibleComments(feedId: FeedId, viewerId: Long?): Int =
-        feedCommentRepository.countByFeedId(feedId, feedBlockFilterPort.getHiddenMemberIds(viewerId)).toInt()
+    private fun countVisibleComments(feedId: FeedId, viewerPk: Long?): Int =
+        feedCommentRepository.countByFeedId(feedId, feedBlockFilterPort.getHiddenMemberIds(viewerPk)).toInt()
 
     private fun toResult(feed: Feed, images: List<FeedImage>, tags: List<FeedTag>, lookups: Lookups) = FeedDetailResult(
         id = feed.requireId().value,

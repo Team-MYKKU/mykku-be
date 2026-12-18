@@ -149,7 +149,7 @@ class UpdateFeedUseCaseImplTest {
         likeCount = 0,
         commentCount = 0,
         boardId = BOARD_ID,
-        memberId = OWNER_PK,
+        memberPk = OWNER_PK,
         createdAt = NOW,
         updatedAt = NOW
     )

@@ -61,7 +61,7 @@ class FeedController(
         @PathVariable feedId: Long,
         @CurrentMember(required = false) member: Member?
     ): ResponseEntity<ApiResponse<FeedDetailResponse>> {
-        val query = GetFeedDetailQuery(feedId = feedId, memberId = member?.id?.value)
+        val query = GetFeedDetailQuery(feedId = feedId, memberPk = member?.id?.value)
         val result = getFeedDetailUseCase.execute(query)
 
         return ResponseEntity.ok(

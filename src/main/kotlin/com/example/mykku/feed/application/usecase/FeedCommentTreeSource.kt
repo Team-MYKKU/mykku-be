@@ -24,4 +24,4 @@ class FeedCommentTreeSource(
 }
 
 internal fun FeedComment.toSnapshot(): CommentSnapshot =
-    CommentSnapshot(requireId().value, content, memberId, createdAt, updatedAt, parentCommentId?.value)
+    CommentSnapshot(requireId().value, content, memberPk, createdAt, updatedAt, parentCommentId?.value)

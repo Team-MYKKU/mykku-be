@@ -61,7 +61,7 @@ class LikeFeedUseCaseImpl(
 
     private fun publishLikeNotification(command: LikeFeedCommand, feed: Feed) {
         val nickname = command.likerNickname ?: return
-        notificationEventPublisher.publish(FeedLikedEvent(command.feedId, feed.memberId, command.memberPk, nickname))
+        notificationEventPublisher.publish(FeedLikedEvent(command.feedId, feed.memberPk, command.memberPk, nickname))
     }
 
     private fun requireLiked(memberPk: Long, feedId: Long) {

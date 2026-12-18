@@ -29,11 +29,11 @@ class FeedRepositoryAdapter(
         const val DEFAULT_POPULAR_FEEDS_DAYS_AGO = 7
     }
 
-    override fun save(feed: Feed, boardId: Long, memberId: Long): Feed {
+    override fun save(feed: Feed, boardId: Long, memberPk: Long): Feed {
         val board = boardJpaRepository.findById(boardId)
             .orElseThrow { IllegalArgumentException("Board not found: $boardId") }
-        val member = memberJpaRepository.findById(memberId)
-            .orElseThrow { IllegalArgumentException("Member not found: $memberId") }
+        val member = memberJpaRepository.findById(memberPk)
+            .orElseThrow { IllegalArgumentException("Member not found: $memberPk") }
         val jpaEntity = FeedJpaEntity.fromDomain(feed, board, member)
         return feedJpaRepository.save(jpaEntity).toDomain()
     }
@@ -71,8 +71,8 @@ class FeedRepositoryAdapter(
             .map { it.toDomain() }
     }
 
-    override fun findByMemberId(memberId: Long, pageable: Pageable): Page<Feed> {
-        return feedJpaRepository.findAllByMemberIdOrderByCreatedAtDesc(memberId, pageable)
+    override fun findByMemberId(memberPk: Long, pageable: Pageable): Page<Feed> {
+        return feedJpaRepository.findAllByMemberIdOrderByCreatedAtDesc(memberPk, pageable)
             .map { it.toDomain() }
     }
 

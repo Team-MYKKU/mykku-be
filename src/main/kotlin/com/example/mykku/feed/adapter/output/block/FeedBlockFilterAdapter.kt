@@ -10,23 +10,23 @@ class FeedBlockFilterAdapter(
     private val blockFilterUseCase: BlockFilterUseCase
 ) : FeedBlockFilterPort {
 
-    override fun getHiddenMemberIds(viewerId: Long?): Set<Long> =
-        blockFilterUseCase.getHiddenMemberIds(viewerId)
+    override fun getHiddenMemberIds(viewerPk: Long?): Set<Long> =
+        blockFilterUseCase.getHiddenMemberIds(viewerPk)
 
-    override fun excludeBlockedFeeds(feeds: List<Feed>, viewerId: Long?): List<Feed> =
+    override fun excludeBlockedFeeds(feeds: List<Feed>, viewerPk: Long?): List<Feed> =
         blockFilterUseCase.filterContent(
             items = feeds,
-            memberPk = viewerId,
-            memberPkExtractor = { it.memberId },
+            memberPk = viewerPk,
+            memberPkExtractor = { it.memberPk },
             contentExtractors = FEED_TEXTS
         )
 
-    override fun excludeBlockedFeeds(feeds: List<Feed>, viewerId: Long?, hiddenMemberIds: Set<Long>): List<Feed> =
+    override fun excludeBlockedFeeds(feeds: List<Feed>, viewerPk: Long?, hiddenMemberPks: Set<Long>): List<Feed> =
         blockFilterUseCase.filterContent(
             items = feeds,
-            memberPk = viewerId,
-            hiddenMemberPks = hiddenMemberIds,
-            memberPkExtractor = { it.memberId },
+            memberPk = viewerPk,
+            hiddenMemberPks = hiddenMemberPks,
+            memberPkExtractor = { it.memberPk },
             contentExtractors = FEED_TEXTS
         )
 

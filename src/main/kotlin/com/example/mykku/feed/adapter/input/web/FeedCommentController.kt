@@ -63,7 +63,7 @@ class FeedCommentController(
 
         return GetFeedCommentsQuery(
             feedId = feedId,
-            memberId = member?.id?.value,
+            memberPk = member?.id?.value,
             pageable = pageable
         )
     }

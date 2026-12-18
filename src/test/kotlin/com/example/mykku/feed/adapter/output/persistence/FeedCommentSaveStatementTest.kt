@@ -92,7 +92,7 @@ class FeedCommentSaveStatementTest : BaseRepositoryTest() {
         val reply = FeedComment.create(
             content = "답글",
             feedId = feedId,
-            memberId = member.id,
+            memberPk = member.id,
             parentCommentId = parentId?.let { FeedCommentId.of(it) }
         )
         feedCommentRepository.save(reply)

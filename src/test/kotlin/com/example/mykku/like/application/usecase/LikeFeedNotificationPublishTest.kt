@@ -126,7 +126,7 @@ class LikeFeedNotificationPublishTest {
             likeCount = 0,
             commentCount = 0,
             boardId = 1L,
-            memberId = authorId,
+            memberPk = authorId,
             createdAt = NOW,
             updatedAt = NOW
         )

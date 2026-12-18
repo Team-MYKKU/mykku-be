@@ -26,13 +26,13 @@ class FeedCommentTest {
             val comment = FeedComment.create(
                 content = "테스트 댓글",
                 feedId = FeedId.of(1L),
-                memberId = 1L
+                memberPk = 1L
             )
 
             assertThat(comment.id).isNull()
             assertThat(comment.content).isEqualTo("테스트 댓글")
             assertThat(comment.feedId.value).isEqualTo(1L)
-            assertThat(comment.memberId).isEqualTo(1L)
+            assertThat(comment.memberPk).isEqualTo(1L)
             assertThat(comment.parentCommentId).isNull()
         }
 
@@ -42,7 +42,7 @@ class FeedCommentTest {
             val comment = FeedComment.create(
                 content = "테스트 댓글",
                 feedId = FeedId.of(1L),
-                memberId = 1L
+                memberPk = 1L
             )
 
             assertThat(comment.likeCount).isEqualTo(0)
@@ -54,7 +54,7 @@ class FeedCommentTest {
             val comment = FeedComment.create(
                 content = "테스트 댓글",
                 feedId = FeedId.of(1L),
-                memberId = 1L
+                memberPk = 1L
             )
 
             assertThat(comment.createdAt).isEqualTo(comment.updatedAt)
@@ -68,7 +68,7 @@ class FeedCommentTest {
             val comment = FeedComment.create(
                 content = "대댓글",
                 feedId = FeedId.of(1L),
-                memberId = 1L,
+                memberPk = 1L,
                 parentCommentId = parentCommentId
             )
 
@@ -85,7 +85,7 @@ class FeedCommentTest {
                 FeedComment.create(
                     content = longContent,
                     feedId = FeedId.of(1L),
-                    memberId = 1L
+                    memberPk = 1L
                 )
             }
 
@@ -100,7 +100,7 @@ class FeedCommentTest {
             val comment = FeedComment.create(
                 content = exactContent,
                 feedId = FeedId.of(1L),
-                memberId = 1L
+                memberPk = 1L
             )
 
             assertThat(comment.content.length).isEqualTo(FeedLimits.COMMENT_CONTENT_MAX_LENGTH)
@@ -131,7 +131,7 @@ class FeedCommentTest {
                 likeCount = 0,
                 feedId = 1L,
                 parentCommentId = null,
-                memberId = 1L,
+                memberPk = 1L,
                 createdAt = past,
                 updatedAt = past
             )
@@ -153,7 +153,7 @@ class FeedCommentTest {
 
             assertThat(updatedComment.id).isEqualTo(comment.id)
             assertThat(updatedComment.feedId).isEqualTo(comment.feedId)
-            assertThat(updatedComment.memberId).isEqualTo(comment.memberId)
+            assertThat(updatedComment.memberPk).isEqualTo(comment.memberPk)
             assertThat(updatedComment.likeCount).isEqualTo(comment.likeCount)
             assertThat(updatedComment.parentCommentId).isEqualTo(comment.parentCommentId)
             assertThat(updatedComment.createdAt).isEqualTo(writtenAt)
@@ -203,7 +203,7 @@ class FeedCommentTest {
                 likeCount = 0,
                 feedId = 1L,
                 parentCommentId = null,
-                memberId = null,
+                memberPk = null,
                 createdAt = createdAt,
                 updatedAt = createdAt
             )
@@ -226,7 +226,7 @@ class FeedCommentTest {
                 likeCount = 5,
                 feedId = 1L,
                 parentCommentId = null,
-                memberId = 1L,
+                memberPk = 1L,
                 createdAt = now,
                 updatedAt = now
             )
@@ -248,7 +248,7 @@ class FeedCommentTest {
                 likeCount = 0,
                 feedId = 1L,
                 parentCommentId = 1L,
-                memberId = 1L,
+                memberPk = 1L,
                 createdAt = now,
                 updatedAt = now
             )
@@ -261,7 +261,7 @@ class FeedCommentTest {
         return FeedComment.create(
             content = "테스트 댓글",
             feedId = FeedId.of(1L),
-            memberId = 1L
+            memberPk = 1L
         )
     }
 
@@ -271,7 +271,7 @@ class FeedCommentTest {
         likeCount = 2,
         feedId = 1L,
         parentCommentId = 4L,
-        memberId = 1L,
+        memberPk = 1L,
         createdAt = writtenAt,
         updatedAt = writtenAt
     )

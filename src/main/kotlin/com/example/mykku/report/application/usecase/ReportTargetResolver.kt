@@ -27,13 +27,13 @@ class ReportTargetResolver(
 
     private fun resolveFeedAuthorPk(targetId: Long): Long? {
         val feed = feedRepository.findById(FeedId.of(targetId)) ?: throw ReportException.targetNotFound()
-        return feed.memberId
+        return feed.memberPk
     }
 
     private fun resolveFeedCommentAuthorPk(targetId: Long): Long? {
         val comment = feedCommentRepository.findById(FeedCommentId.of(targetId))
             ?: throw ReportException.targetNotFound()
-        return comment.memberId
+        return comment.memberPk
     }
 
     private fun resolveDailyMessageCommentAuthorPk(targetId: Long): Long? {

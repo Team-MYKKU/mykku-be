@@ -48,7 +48,7 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
                 title = "테스트 피드",
                 content = "테스트 내용",
                 boardId = board.id!!,
-                memberId = member.id
+                memberPk = member.id
             )
 
             val savedFeed = feedRepository.save(feed, board.id!!, member.id)
@@ -57,7 +57,7 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
             assertThat(savedFeed.title).isEqualTo("테스트 피드")
             assertThat(savedFeed.content).isEqualTo("테스트 내용")
             assertThat(savedFeed.boardId).isEqualTo(board.id)
-            assertThat(savedFeed.memberId).isEqualTo(member.id)
+            assertThat(savedFeed.memberPk).isEqualTo(member.id)
         }
 
         @Test
@@ -67,7 +67,7 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
                 title = "테스트 피드",
                 content = "테스트 내용",
                 boardId = board.id!!,
-                memberId = member.id
+                memberPk = member.id
             )
 
             val savedFeed = feedRepository.save(feed, board.id!!, member.id)
@@ -108,7 +108,7 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
                 likeCount = 0,
                 commentCount = 0,
                 boardId = board.id!!,
-                memberId = member.id,
+                memberPk = member.id,
                 createdAt = java.time.LocalDateTime.now(),
                 updatedAt = java.time.LocalDateTime.now()
             )
@@ -125,7 +125,7 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
                 title = title,
                 content = content,
                 boardId = board.id!!,
-                memberId = member.id
+                memberPk = member.id
             )
             return feedRepository.save(feed, board.id!!, member.id)
         }
@@ -142,7 +142,7 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
                 title = "테스트 피드",
                 content = "테스트 내용",
                 boardId = board.id!!,
-                memberId = member.id
+                memberPk = member.id
             )
             val savedFeed = feedRepository.save(feed, board.id!!, member.id)
 
@@ -173,7 +173,7 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
                 title = "테스트 피드",
                 content = "테스트 내용",
                 boardId = board.id!!,
-                memberId = member.id
+                memberPk = member.id
             )
             val savedFeed = feedRepository.save(feed, board.id!!, member.id)
 
@@ -206,7 +206,7 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
                     title = "피드 $index",
                     content = "내용 $index",
                     boardId = board.id!!,
-                    memberId = member.id
+                    memberPk = member.id
                 )
                 feedRepository.save(feed, board.id!!, member.id)
             }
@@ -226,7 +226,7 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
                     title = "피드 $index",
                     content = "내용 $index",
                     boardId = board.id!!,
-                    memberId = member.id
+                    memberPk = member.id
                 )
                 feedRepository.save(feed, board.id!!, member.id)
             }
@@ -254,7 +254,7 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
                     title = "피드 $index",
                     content = "내용 $index",
                     boardId = board.id!!,
-                    memberId = member.id
+                    memberPk = member.id
                 )
                 feedRepository.save(feed, board.id!!, member.id)
             }
@@ -275,13 +275,13 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
                 title = "피드 1",
                 content = "내용 1",
                 boardId = board.id!!,
-                memberId = member.id
+                memberPk = member.id
             )
             val feed2 = Feed.create(
                 title = "피드 2",
                 content = "내용 2",
                 boardId = otherBoard.id!!,
-                memberId = member.id
+                memberPk = member.id
             )
             feedRepository.save(feed1, board.id!!, member.id)
             feedRepository.save(feed2, otherBoard.id!!, member.id)
@@ -309,7 +309,7 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
             val result = feedRepository.findByMemberId(member.id, PageRequest.of(0, 10))
 
             assertThat(result.content.map { it.id!!.value }).containsExactlyInAnyOrderElementsOf(myFeedIds)
-            assertThat(result.content.map { it.memberId }).containsOnly(member.id)
+            assertThat(result.content.map { it.memberPk }).containsOnly(member.id)
             assertThat(result.totalElements).isEqualTo(2)
         }
 
@@ -331,7 +331,7 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
         }
 
         private fun saveFeedOf(owner: MemberJpaEntity, title: String): Feed {
-            val feed = Feed.create(title = title, content = "내용", boardId = board.id!!, memberId = owner.id)
+            val feed = Feed.create(title = title, content = "내용", boardId = board.id!!, memberPk = owner.id)
             return feedRepository.save(feed, board.id!!, owner.id)
         }
     }
@@ -367,7 +367,7 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
                         title = "피드 $index",
                         content = "내용 $index",
                         boardId = board.id!!,
-                        memberId = member.id
+                        memberPk = member.id
                     ),
                     board.id!!,
                     member.id
@@ -406,7 +406,7 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
             likers: List<MemberJpaEntity>,
             target: BoardJpaEntity = board
         ): Feed {
-            val feed = Feed.create(title = title, content = "내용", boardId = target.id!!, memberId = member.id)
+            val feed = Feed.create(title = title, content = "내용", boardId = target.id!!, memberPk = member.id)
             val saved = feedRepository.save(feed, target.id!!, member.id)
             likers.forEach {
                 likeFeedRepository.save(LikeFeedEntity.create(memberPk = it.id, feedId = saved.id!!.value))
@@ -426,7 +426,7 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
                 title = "삭제할 피드",
                 content = "삭제할 내용",
                 boardId = board.id!!,
-                memberId = member.id
+                memberPk = member.id
             )
             val savedFeed = feedRepository.save(feed, board.id!!, member.id)
 
@@ -448,7 +448,7 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
                 likeCount = 0,
                 commentCount = 0,
                 boardId = board.id!!,
-                memberId = member.id,
+                memberPk = member.id,
                 createdAt = java.time.LocalDateTime.now(),
                 updatedAt = java.time.LocalDateTime.now()
             )

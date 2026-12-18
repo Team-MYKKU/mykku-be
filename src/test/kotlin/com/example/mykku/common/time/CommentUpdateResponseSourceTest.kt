@@ -89,7 +89,7 @@ class CommentUpdateResponseSourceTest {
             likeCount = 0,
             feedId = 1L,
             parentCommentId = null,
-            memberId = MEMBER_ID,
+            memberPk = MEMBER_ID,
             createdAt = PAST,
             updatedAt = updatedAt
         )

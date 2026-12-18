@@ -25,7 +25,7 @@ class MemberFeedController(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<PagedFeedsResponse>> {
         val pageable = PageableValidator.validateAndCreate(page, size)
-        val query = GetMyFeedsQuery(memberId = member.id.value, pageable = pageable)
+        val query = GetMyFeedsQuery(memberPk = member.id.value, pageable = pageable)
         val result = getMyFeedsUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(

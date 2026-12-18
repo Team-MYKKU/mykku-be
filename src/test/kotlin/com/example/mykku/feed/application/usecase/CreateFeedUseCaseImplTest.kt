@@ -176,7 +176,7 @@ class CreateFeedUseCaseImplTest {
         likeCount = 0,
         commentCount = 0,
         boardId = BOARD_ID,
-        memberId = MEMBER_PK,
+        memberPk = MEMBER_PK,
         createdAt = NOW,
         updatedAt = NOW
     )

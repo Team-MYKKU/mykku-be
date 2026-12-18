@@ -210,7 +210,7 @@ class FeedSearchRepositoryAdapterTest : BaseRepositoryTest() {
             val feeds = searchFeeds("컴백", viewerId = viewer.id)
 
             assertThat(feeds.map { it.id?.value }).containsExactly(withdrawn.id)
-            assertThat(feeds.single().memberId).isNull()
+            assertThat(feeds.single().memberPk).isNull()
             assertThat(previewIds("컴백", viewerId = viewer.id)).containsExactly(withdrawn.id)
         }
 
@@ -406,7 +406,7 @@ class FeedSearchRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     private fun condition(raw: String, viewerId: Long? = null): FeedSearchCondition {
-        return FeedSearchCondition(keyword = SearchKeyword.of(raw), viewerId = viewerId)
+        return FeedSearchCondition(keyword = SearchKeyword.of(raw), viewerPk = viewerId)
     }
 
     private fun searchFeeds(raw: String, viewerId: Long? = null): List<Feed> {

@@ -5,6 +5,6 @@ import org.springframework.data.domain.Pageable
 
 data class GetFeedsByIdsQuery(
     val feedIds: List<FeedId>,
-    val viewerId: Long,
+    val viewerPk: Long,
     val pageable: Pageable
 )

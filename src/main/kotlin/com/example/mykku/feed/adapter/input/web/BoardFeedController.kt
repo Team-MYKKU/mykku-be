@@ -34,7 +34,7 @@ class BoardFeedController(
         val pageable = PageableValidator.validateAndCreate(page, size)
         val query = ListFeedsQuery(
             boardId = boardId,
-            memberId = member?.id?.value,
+            memberPk = member?.id?.value,
             pageable = pageable
         )
         val result = listFeedsUseCase.execute(query)
@@ -51,7 +51,7 @@ class BoardFeedController(
         @PathVariable boardId: Long,
         @CurrentMember(required = false) member: Member?
     ): ResponseEntity<ApiResponse<PopularFeedsResponse>> {
-        val query = GetPopularFeedsQuery(boardId = boardId, memberId = member?.id?.value)
+        val query = GetPopularFeedsQuery(boardId = boardId, memberPk = member?.id?.value)
         val result = getPopularFeedsUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(
@@ -66,7 +66,7 @@ class BoardFeedController(
         @PathVariable boardId: Long,
         @CurrentMember(required = false) member: Member?
     ): ResponseEntity<ApiResponse<PinnedFeedsResponse>> {
-        val query = GetPinnedFeedsQuery(boardId = boardId, memberId = member?.id?.value)
+        val query = GetPinnedFeedsQuery(boardId = boardId, memberPk = member?.id?.value)
         val result = getPinnedFeedsUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(
