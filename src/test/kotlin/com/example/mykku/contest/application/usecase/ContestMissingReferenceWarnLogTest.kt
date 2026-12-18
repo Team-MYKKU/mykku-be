@@ -94,6 +94,20 @@ class ContestMissingReferenceWarnLogTest {
     }
 
     @Test
+    @DisplayName("내 수상 목록 - 콘테스트와 참여 기록이 함께 없으면 콘테스트 WARN 다음 참여 기록 WARN 두 줄이고 피드 WARN은 없다")
+    fun `내 수상 목록 - 콘테스트와 참여 기록 함께 없음`() {
+        givenMyAwards(contests = emptyList(), participations = emptyList(), feeds = emptyList())
+
+        val (items, warnings) = warningsOf(GetMyAwardContestsUseCaseImpl::class.java) { myAwards() }
+
+        assertThat(warnings).containsExactly(
+            "내 수상 목록에서 콘테스트를 찾지 못해 contestTitle·thumbnailUrl을 빈 문자열로 냅니다: winnerId=4, contestId=1",
+            "내 수상 목록에서 참여 기록을 찾지 못해 feedId를 0, feedTitle을 빈 문자열로 냅니다: winnerId=4, participationId=2"
+        )
+        assertThat(items).containsExactly(MyAwardContestResult(CONTEST, "", "", 1, "대상", "소감", 0L, "", null))
+    }
+
+    @Test
     @DisplayName("내 수상 목록 - 참조 행이 모두 있고 피드 이미지만 없으면(썸네일 대체) WARN이 없다")
     fun `내 수상 목록 - 이미지 없음은 WARN 없음`() {
         givenMyAwards(contests = listOf(CONTEST_ROW), participations = listOf(PARTICIPATION), feeds = listOf(FEED))
