@@ -13,6 +13,6 @@ data class RefreshTokenCommand(
 )
 
 data class LogoutCommand(
-    val memberId: Long,
+    val memberPk: Long,
     val deviceId: String
 )

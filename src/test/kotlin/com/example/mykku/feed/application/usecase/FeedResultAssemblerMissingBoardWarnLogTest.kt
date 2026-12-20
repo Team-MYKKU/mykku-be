@@ -10,7 +10,7 @@ import com.example.mykku.feed.application.port.output.FeedContestTagPort
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedTagRepository
 import com.example.mykku.feed.domain.entity.Feed
-import com.example.mykku.like.application.port.output.LikeFeedPort
+import com.example.mykku.like.application.port.output.LikeFeedRepository
 import com.example.mykku.member.application.usecase.MemberRoleReader
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.SocialProvider
@@ -30,7 +30,7 @@ class FeedResultAssemblerMissingBoardWarnLogTest {
     private val memberRoleReader = mock<MemberRoleReader>()
     private val assembler = FeedResultAssembler(
         mock<FeedImageRepository>(), mock<FeedTagRepository>(), mock<FeedCommentRepository>(), boardRepository,
-        memberRoleReader, mock<FeedContestTagPort>(), mock<LikeFeedPort>(), mock<FeedBlockFilterPort>()
+        memberRoleReader, mock<FeedContestTagPort>(), mock<LikeFeedRepository>(), mock<FeedBlockFilterPort>()
     )
 
     @Test

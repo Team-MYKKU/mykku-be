@@ -2,7 +2,7 @@ package com.example.mykku.auth.adapter.input.web
 
 import com.example.mykku.achievement.adapter.output.persistence.repository.MemberActivityCountJpaRepository
 import com.example.mykku.achievement.domain.TitleThreshold
-import com.example.mykku.auth.adapter.output.persistence.JwtTokenProviderAdapter
+import com.example.mykku.auth.adapter.output.token.JwtTokenProviderAdapter
 import com.example.mykku.auth.support.OauthLoginTestSupport
 import com.example.mykku.auth.support.OauthProviderFixtures
 import com.example.mykku.common.exception.CommonErrorCode

@@ -22,7 +22,7 @@ class MyEventStatusController(
         @PathVariable eventId: Long,
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<MyEventStatusResponse>> {
-        val query = GetMyEventStatusQuery(eventId = eventId, memberId = member.id.value)
+        val query = GetMyEventStatusQuery(eventId = eventId, memberPk = member.id.value)
         val result = getMyEventStatusUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(

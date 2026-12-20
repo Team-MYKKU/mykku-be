@@ -1,7 +1,8 @@
 package com.example.mykku.contest.application.port.input
 
 import com.example.mykku.contest.application.dto.ContestDeletionSummaryResult
+import com.example.mykku.contest.application.dto.GetContestDeletionSummariesQuery
 
 interface GetContestDeletionSummariesUseCase {
-    fun execute(contestIds: List<Long>): Map<Long, ContestDeletionSummaryResult>
+    fun execute(query: GetContestDeletionSummariesQuery): Map<Long, ContestDeletionSummaryResult>
 }

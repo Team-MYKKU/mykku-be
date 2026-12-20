@@ -14,21 +14,21 @@ class DailyMessageCommentResultReader(
 ) {
     fun readAll(
         comments: List<DailyMessageComment>,
-        viewerId: Long?,
-        hiddenMemberIds: Set<Long>
+        viewerPk: Long?,
+        hiddenMemberPks: Set<Long>
     ): List<CommentResult> = commentResultReader.readAll(
         comments.map { it.toSnapshot() },
-        viewerId,
-        hiddenMemberIds,
+        viewerPk,
+        hiddenMemberPks,
         dailyMessageCommentTreeSource
     )
 
-    fun readOne(comment: DailyMessageComment, viewerId: Long?): CommentResult {
-        val hiddenMemberIds = dailyMessageBlockFilterPort.getHiddenMemberIds(viewerId)
+    fun readOne(comment: DailyMessageComment, viewerPk: Long?): CommentResult {
+        val hiddenMemberPks = dailyMessageBlockFilterPort.getHiddenMemberIds(viewerPk)
         return commentResultReader.readOne(
             comment.toSnapshot(),
-            viewerId,
-            hiddenMemberIds,
+            viewerPk,
+            hiddenMemberPks,
             dailyMessageCommentTreeSource
         )
     }

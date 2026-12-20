@@ -3,11 +3,6 @@ package com.example.mykku.like.adapter.input.web
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.common.util.PageableValidator
-import com.example.mykku.like.adapter.input.web.dto.LikeBoardInfoResponse
-import com.example.mykku.like.adapter.input.web.dto.LikeBoardResponse
-import com.example.mykku.like.adapter.input.web.dto.LikeDailyMessageCommentResponse
-import com.example.mykku.like.adapter.input.web.dto.LikeFeedCommentResponse
-import com.example.mykku.like.adapter.input.web.dto.LikeFeedResponse
 import com.example.mykku.like.application.dto.GetLikedBoardsQuery
 import com.example.mykku.like.application.dto.LikeBoardCommand
 import com.example.mykku.like.application.dto.LikeDailyMessageCommentCommand
@@ -49,7 +44,7 @@ class LikeController(
         @RequestParam(defaultValue = "20") size: Int
     ): ResponseEntity<ApiResponse<Page<LikeBoardInfoResponse>>> {
         val query = GetLikedBoardsQuery(
-            memberId = member.id.value,
+            memberPk = member.id.value,
             pageable = PageableValidator.validateAndCreate(page, size, "createdAt", Sort.Direction.DESC)
         )
         val result = likeBoardUseCase.getLikedBoards(query)
@@ -68,7 +63,7 @@ class LikeController(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<LikeBoardResponse>> {
         val command = LikeBoardCommand(
-            memberId = member.id.value,
+            memberPk = member.id.value,
             boardId = boardId
         )
         val result = likeBoardUseCase.likeBoard(command)
@@ -86,7 +81,7 @@ class LikeController(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<Unit>> {
         val command = UnlikeBoardCommand(
-            memberId = member.id.value,
+            memberPk = member.id.value,
             boardId = boardId
         )
         likeBoardUseCase.unlikeBoard(command)
@@ -104,7 +99,7 @@ class LikeController(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<LikeFeedResponse>> {
         val command = LikeFeedCommand(
-            memberId = member.id.value,
+            memberPk = member.id.value,
             feedId = feedId,
             likerNickname = member.nickname.takeIf { member.isProfileComplete }
         )
@@ -123,7 +118,7 @@ class LikeController(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<Unit>> {
         val command = UnlikeFeedCommand(
-            memberId = member.id.value,
+            memberPk = member.id.value,
             feedId = feedId
         )
         likeFeedUseCase.unlikeFeed(command)
@@ -141,7 +136,7 @@ class LikeController(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<LikeDailyMessageCommentResponse>> {
         val command = LikeDailyMessageCommentCommand(
-            memberId = member.id.value,
+            memberPk = member.id.value,
             dailyMessageCommentId = dailyMessageCommentId
         )
         val result = likeDailyMessageCommentUseCase.likeDailyMessageComment(command)
@@ -159,7 +154,7 @@ class LikeController(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<Unit>> {
         val command = UnlikeDailyMessageCommentCommand(
-            memberId = member.id.value,
+            memberPk = member.id.value,
             dailyMessageCommentId = dailyMessageCommentId
         )
         likeDailyMessageCommentUseCase.unlikeDailyMessageComment(command)
@@ -177,7 +172,7 @@ class LikeController(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<LikeFeedCommentResponse>> {
         val command = LikeFeedCommentCommand(
-            memberId = member.id.value,
+            memberPk = member.id.value,
             feedCommentId = feedCommentId
         )
         val result = likeFeedCommentUseCase.likeFeedComment(command)
@@ -195,7 +190,7 @@ class LikeController(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<Unit>> {
         val command = UnlikeFeedCommentCommand(
-            memberId = member.id.value,
+            memberPk = member.id.value,
             feedCommentId = feedCommentId
         )
         likeFeedCommentUseCase.unlikeFeedComment(command)

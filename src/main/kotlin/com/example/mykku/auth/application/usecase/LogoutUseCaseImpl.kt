@@ -15,7 +15,7 @@ class LogoutUseCaseImpl(
 ) : LogoutUseCase {
 
     override fun logout(command: LogoutCommand) {
-        fcmTokenRepository.deleteByMemberIdAndDeviceId(command.memberId, command.deviceId)
-        sessionObservationPort.sessionLoggedOut(command.memberId)
+        fcmTokenRepository.deleteByMemberIdAndDeviceId(command.memberPk, command.deviceId)
+        sessionObservationPort.sessionLoggedOut(command.memberPk)
     }
 }

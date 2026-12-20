@@ -20,7 +20,7 @@ class KeywordBlockRepositoryAdapterTest : BaseRepositoryTest() {
         memberId: Long,
         keyword: String = "차단키워드"
     ): KeywordBlock {
-        return KeywordBlock.create(memberId = memberId, keyword = keyword)
+        return KeywordBlock.create(memberPk = memberId, keyword = keyword)
     }
 
     @Nested
@@ -37,7 +37,7 @@ class KeywordBlockRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(savedKeywordBlock.id).isNotNull
             assertThat(savedKeywordBlock.id!!.value).isGreaterThan(0)
-            assertThat(savedKeywordBlock.memberId).isEqualTo(keywordBlock.memberId)
+            assertThat(savedKeywordBlock.memberPk).isEqualTo(keywordBlock.memberPk)
             assertThat(savedKeywordBlock.keyword).isEqualTo(keywordBlock.keyword)
         }
     }

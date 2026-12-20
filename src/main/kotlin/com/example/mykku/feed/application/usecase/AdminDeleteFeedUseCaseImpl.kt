@@ -16,7 +16,7 @@ class AdminDeleteFeedUseCaseImpl(
     @Transactional
     override fun execute(feedId: Long) {
         val feed = feedRepository.findByIdOrThrow(FeedId.of(feedId))
-        log.info("admin delete feed id={}, boardId={}, memberId={}", feedId, feed.boardId, feed.memberId)
+        log.info("admin delete feed id={}, boardId={}, memberId={}", feedId, feed.boardId, feed.memberPk)
         feedCascadeDeleter.deleteFeed(feed)
     }
 

@@ -4,5 +4,5 @@ import com.example.mykku.comment.application.dto.CommentPageResult
 import org.springframework.data.domain.Pageable
 
 interface GetDailyMessageCommentsUseCase {
-    fun execute(dailyMessageId: Long, memberId: Long?, pageable: Pageable): CommentPageResult
+    fun execute(dailyMessageId: Long, memberPk: Long?, pageable: Pageable): CommentPageResult
 }

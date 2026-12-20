@@ -20,15 +20,15 @@ class GetDailyMessageCommentsUseCaseImpl(
     private val dailyMessageBlockFilterPort: DailyMessageBlockFilterPort
 ) : GetDailyMessageCommentsUseCase {
 
-    override fun execute(dailyMessageId: Long, memberId: Long?, pageable: Pageable): CommentPageResult {
+    override fun execute(dailyMessageId: Long, memberPk: Long?, pageable: Pageable): CommentPageResult {
         val id = DailyMessageId.of(dailyMessageId)
         dailyMessageRepository.findById(id)
             ?: throw DailyMessageException.dailyMessageNotFound()
 
-        val hiddenMemberIds = dailyMessageBlockFilterPort.getHiddenMemberIds(memberId)
+        val hiddenMemberPks = dailyMessageBlockFilterPort.getHiddenMemberIds(memberPk)
         val page = dailyMessageCommentRepository
-            .findByDailyMessageIdAndParentCommentIsNull(id, hiddenMemberIds, pageable)
-        val comments = dailyMessageCommentResultReader.readAll(page.content, memberId, hiddenMemberIds)
+            .findByDailyMessageIdAndParentCommentIsNull(id, hiddenMemberPks, pageable)
+        val comments = dailyMessageCommentResultReader.readAll(page.content, memberPk, hiddenMemberPks)
         return CommentPageResult.of(page, comments)
     }
 }

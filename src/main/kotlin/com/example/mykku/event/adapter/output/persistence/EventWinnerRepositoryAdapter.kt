@@ -53,18 +53,18 @@ class EventWinnerRepositoryAdapter(
         return eventWinnerJpaRepository.findByEvent_Id(eventId.value).map { it.toDomain() }
     }
 
-    override fun findByEventIdAndMemberId(eventId: EventId, memberId: Long): EventWinner? {
-        return eventWinnerJpaRepository.findByEventIdAndMemberId(eventId.value, memberId)?.toDomain()
+    override fun findByEventIdAndMemberId(eventId: EventId, memberPk: Long): EventWinner? {
+        return eventWinnerJpaRepository.findByEventIdAndMemberId(eventId.value, memberPk)?.toDomain()
     }
 
-    override fun findByMemberId(memberId: Long, pageable: Pageable): Page<EventWinner> {
-        return eventWinnerJpaRepository.findByMemberId(memberId, pageable).map { it.toDomain() }
+    override fun findByMemberId(memberPk: Long, pageable: Pageable): Page<EventWinner> {
+        return eventWinnerJpaRepository.findByMemberId(memberPk, pageable).map { it.toDomain() }
     }
 
-    override fun findByMemberIdAndEventIds(memberId: Long, eventIds: List<EventId>): List<EventWinner> {
+    override fun findByMemberIdAndEventIds(memberPk: Long, eventIds: List<EventId>): List<EventWinner> {
         if (eventIds.isEmpty()) return emptyList()
 
-        return eventWinnerJpaRepository.findByMemberIdAndEventIdIn(memberId, eventIds.map { it.value })
+        return eventWinnerJpaRepository.findByMemberIdAndEventIdIn(memberPk, eventIds.map { it.value })
             .map { it.toDomain() }
     }
 

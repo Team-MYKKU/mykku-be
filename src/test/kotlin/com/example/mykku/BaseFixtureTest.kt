@@ -1,9 +1,9 @@
 package com.example.mykku
 
-import com.example.mykku.board.adapter.output.persistence.BoardJpaRepository
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
-import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
+import com.example.mykku.board.adapter.output.persistence.repository.BoardJpaRepository
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.role.adapter.output.persistence.entity.MemberRoleJpaEntity
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity

@@ -36,7 +36,7 @@ class UpdateAcceptanceSpeechUseCaseImpl(
         val participation = contestParticipationRepository.findById(winner.participationId)
             ?: throw ContestException.participationNotFound()
 
-        if (!participation.isOwnedBy(command.memberId)) {
+        if (!participation.isOwnedBy(command.memberPk)) {
             throw ContestException.notWinnerOwner()
         }
     }

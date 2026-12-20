@@ -34,7 +34,7 @@ class GetPopularFeedsUseCaseImpl(
             DEFAULT_POPULAR_FEEDS_DAYS_AGO
         )
 
-        val filteredFeeds = feedBlockFilterPort.excludeBlockedFeeds(popularFeeds, query.memberId)
+        val filteredFeeds = feedBlockFilterPort.excludeBlockedFeeds(popularFeeds, query.memberPk)
 
         return PopularFeedsResult(feeds = filteredFeeds.mapIndexed { index, feed -> toRankedResult(feed, index) })
     }

@@ -6,6 +6,6 @@ import com.example.mykku.preference.domain.vo.PreferenceCategory
 interface PreferenceRepository<T : Enum<T>> {
     val category: PreferenceCategory<T>
     fun saveAll(preferences: List<MemberPreference<T>>): List<MemberPreference<T>>
-    fun findByMemberId(memberId: Long): List<MemberPreference<T>>
-    fun deleteByMemberId(memberId: Long)
+    fun findByMemberId(memberPk: Long): List<MemberPreference<T>>
+    fun deleteByMemberId(memberPk: Long)
 }

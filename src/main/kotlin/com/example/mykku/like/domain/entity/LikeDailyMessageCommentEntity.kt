@@ -6,19 +6,19 @@ import java.time.LocalDateTime
 
 class LikeDailyMessageCommentEntity private constructor(
     val id: LikeDailyMessageCommentId?,
-    val memberId: Long,
+    val memberPk: Long,
     val dailyMessageCommentId: Long,
     val createdAt: LocalDateTime?,
     val updatedAt: LocalDateTime?
 ) {
     companion object {
         fun create(
-            memberId: Long,
+            memberPk: Long,
             dailyMessageCommentId: Long
         ): LikeDailyMessageCommentEntity {
             return LikeDailyMessageCommentEntity(
                 id = null,
-                memberId = memberId,
+                memberPk = memberPk,
                 dailyMessageCommentId = dailyMessageCommentId,
                 createdAt = null,
                 updatedAt = null
@@ -27,14 +27,14 @@ class LikeDailyMessageCommentEntity private constructor(
 
         fun reconstitute(
             id: Long,
-            memberId: Long,
+            memberPk: Long,
             dailyMessageCommentId: Long,
             createdAt: LocalDateTime,
             updatedAt: LocalDateTime
         ): LikeDailyMessageCommentEntity {
             return LikeDailyMessageCommentEntity(
                 id = LikeDailyMessageCommentId.of(id),
-                memberId = memberId,
+                memberPk = memberPk,
                 dailyMessageCommentId = dailyMessageCommentId,
                 createdAt = createdAt,
                 updatedAt = updatedAt
