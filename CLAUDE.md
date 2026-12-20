@@ -144,7 +144,7 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
 - 범위를 정하는 자리는 하나다
   - `Member`를 받는 포트(출석·응모·구글폼·피드 작성)는 UseCase가 `member.viewerScope()`로 정한다
   - 그 밖의 앱 포트는 컨트롤러가 정해 Query의 **기본값 없는** `scope`로 넘긴다(인증 없는 조회는 `@CurrentMember(required = false)`가 없으면 GENERAL 고정)
-- ADMIN은 어드민이 함께 쓰는 앱 UseCase 4곳(`ListEventsUseCase`·`GetEventWinnerAnnouncementUseCase`·`ListContestsUseCase`·`GetContestWinnerAnnouncementUseCase`)을 `admin/`에서 부를 때만 쓴다. 앱 전용 포트는 `scope.requireViewer()`로 ADMIN을 거부한다. `ViewerScope.ADMIN` 리터럴은 `admin/`·정의 파일·영속 어댑터(`*/adapter/output/persistence/`)의 ADMIN 분기에서만 쓴다(`common/architecture/ViewerScopeAdminRuleTest`)
+- ADMIN은 어드민이 함께 쓰는 앱 UseCase 4곳(`ListEventsUseCase`·`GetEventWinnerAnnouncementUseCase`·`ListContestsUseCase`·`GetContestWinnerAnnouncementUseCase`)을 `admin/`에서 부를 때만 쓴다. 앱 전용 포트는 `scope.requireViewer()`로 ADMIN을 거부한다. `ViewerScope.ADMIN` 리터럴은 `admin/`·정의 파일·영속 어댑터(`*/adapter/output/persistence/`)의 ADMIN 분기에서만 쓴다. `ViewerScope.valueOf`·`entries`·`values`로 고르거나 별표 import로 쓰는 것도 같다(`common/architecture/ViewerScopeAdminRuleTest`)
 - 숨김 판정은 첫 조회 바로 뒤에서 기존 not-found 코드(EV001·CN001·NT001)로 한다. 목록·개수는 쿼리에서 거른다(UseCase에서 걸러 개수가 새지 않게). 앱 응답에 공개 상태·테스터 여부 필드를 더하지 않는다
 - 공개 상태 컬럼(`event.visibility`·`contest.visibility`)과 `member.is_tester`는 JPA에서 `updatable = false`(테스터는 `insertable = false`도)로 두고 전용 네이티브 UPDATE로만 바꾼다. 엔티티 저장이 읽은 시점 값으로 덮어쓰지 않게 하기 위해서다
 
