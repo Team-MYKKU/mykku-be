@@ -17,6 +17,8 @@ import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDateTime
@@ -122,6 +124,20 @@ class MyContestAwardsControllerTest : BaseControllerTest() {
             .statusCode(200)
             .body("data.feeds.id", contains(*idsOf(listOf(feeds.twiceAwarded))))
             .body("data.totalPages", equalTo(3))
+            .body("data.hasNext", equalTo(false))
+            .body("data.hasPrevious", equalTo(true))
+    }
+
+    @ParameterizedTest(name = "page={0}, size={1}")
+    @CsvSource("2147483,1000,1", "2147483647,1,3")
+    @DisplayName("내 수상 피드 목록 조회 - page×size는 Int 최대값 이하이고 (page+1)×size만 넘는 page는 200 빈 목록·hasNext=false다 (BUG-45)")
+    fun `getMyAwardFeeds - (page+1)×size만 Int 최대값을 넘으면 빈 목록에 hasNext=false다`(page: Int, size: Int, pages: Int) {
+        requestAs(saveAwards().me, MY_AWARD_FEEDS, mapOf("page" to page, "size" to size))
+            .statusCode(200)
+            .body("data.feeds.size()", equalTo(0))
+            .body("data.currentPage", equalTo(page))
+            .body("data.totalPages", equalTo(pages))
+            .body("data.totalElements", equalTo(3))
             .body("data.hasNext", equalTo(false))
             .body("data.hasPrevious", equalTo(true))
     }
