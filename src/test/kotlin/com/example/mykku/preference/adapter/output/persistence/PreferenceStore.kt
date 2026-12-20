@@ -20,7 +20,7 @@ class PreferenceBinding<T : Enum<T>>(val category: PreferenceCategory<T>, privat
         typed(repository).findByMemberId(memberId).map(::stored)
 
     private fun stored(preference: MemberPreference<T>) =
-        StoredPreference(preference.id.value, preference.memberId, preference.type)
+        StoredPreference(preference.id.value, preference.memberPk, preference.type)
 
     @Suppress("UNCHECKED_CAST")
     private fun typed(repository: PreferenceRepository<*>): PreferenceRepository<T> {

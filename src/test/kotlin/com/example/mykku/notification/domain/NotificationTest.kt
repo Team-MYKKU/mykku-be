@@ -24,15 +24,15 @@ class NotificationTest {
         fun `알림 생성 - 정상 케이스`() {
             val notification = Notification.create(
                 type = NotificationType.FEED_LIKE,
-                senderId = 1L,
-                receiverId = 2L,
+                senderPk = 1L,
+                receiverPk = 2L,
                 content = "테스트 알림 내용"
             )
 
             assertThat(notification.id).isNull()
             assertThat(notification.type).isEqualTo(NotificationType.FEED_LIKE)
-            assertThat(notification.senderId).isEqualTo(1L)
-            assertThat(notification.receiverId).isEqualTo(2L)
+            assertThat(notification.senderPk).isEqualTo(1L)
+            assertThat(notification.receiverPk).isEqualTo(2L)
             assertThat(notification.content).isEqualTo("테스트 알림 내용")
         }
 
@@ -56,16 +56,16 @@ class NotificationTest {
         }
 
         @Test
-        @DisplayName("senderId 없이 알림을 생성할 수 있다")
-        fun `알림 생성 - senderId 없음`() {
+        @DisplayName("senderPk 없이 알림을 생성할 수 있다")
+        fun `알림 생성 - senderPk 없음`() {
             val notification = Notification.create(
                 type = NotificationType.FEED_LIKE,
-                senderId = null,
-                receiverId = 2L,
+                senderPk = null,
+                receiverPk = 2L,
                 content = "알림 내용입니다"
             )
 
-            assertThat(notification.senderId).isNull()
+            assertThat(notification.senderPk).isNull()
             assertThat(notification.type).isEqualTo(NotificationType.FEED_LIKE)
         }
 
@@ -74,8 +74,8 @@ class NotificationTest {
         fun `알림 생성 - 연관 리소스 포함`() {
             val notification = Notification.create(
                 type = NotificationType.FEED_COMMENT,
-                senderId = 1L,
-                receiverId = 2L,
+                senderPk = 1L,
+                receiverPk = 2L,
                 content = "새로운 댓글이 달렸습니다",
                 relatedResourceId = 123L,
                 relatedResourceType = "FEED"
@@ -93,8 +93,8 @@ class NotificationTest {
             val exception = assertThrows<CommonException> {
                 Notification.create(
                     type = NotificationType.FEED_LIKE,
-                    senderId = 1L,
-                    receiverId = 2L,
+                    senderPk = 1L,
+                    receiverPk = 2L,
                     content = longContent
                 )
             }
@@ -109,8 +109,8 @@ class NotificationTest {
 
             val notification = Notification.create(
                 type = NotificationType.FEED_LIKE,
-                senderId = 1L,
-                receiverId = 2L,
+                senderPk = 1L,
+                receiverPk = 2L,
                 content = exactContent
             )
 
@@ -157,8 +157,8 @@ class NotificationTest {
             val notification = Notification.reconstitute(
                 id = NotificationId(1L),
                 type = NotificationType.FEED_LIKE,
-                senderId = 1L,
-                receiverId = 2L,
+                senderPk = 1L,
+                receiverPk = 2L,
                 content = "알림 내용",
                 isRead = true,
                 relatedResourceId = 100L,
@@ -181,8 +181,8 @@ class NotificationTest {
             val notification = Notification.reconstitute(
                 id = NotificationId(1L),
                 type = NotificationType.FEED_COMMENT,
-                senderId = 1L,
-                receiverId = 2L,
+                senderPk = 1L,
+                receiverPk = 2L,
                 content = "댓글 알림",
                 isRead = false,
                 relatedResourceId = null,
@@ -206,8 +206,8 @@ class NotificationTest {
         fun `타입 검증 - FEED_LIKE`() {
             val notification = Notification.create(
                 type = NotificationType.FEED_LIKE,
-                senderId = 1L,
-                receiverId = 2L,
+                senderPk = 1L,
+                receiverPk = 2L,
                 content = "좋아요 알림"
             )
 
@@ -220,8 +220,8 @@ class NotificationTest {
         fun `타입 검증 - FEED_COMMENT`() {
             val notification = Notification.create(
                 type = NotificationType.FEED_COMMENT,
-                senderId = 1L,
-                receiverId = 2L,
+                senderPk = 1L,
+                receiverPk = 2L,
                 content = "댓글 알림"
             )
 
@@ -233,8 +233,8 @@ class NotificationTest {
     private fun createNotification(): Notification {
         return Notification.create(
             type = NotificationType.FEED_LIKE,
-            senderId = 1L,
-            receiverId = 2L,
+            senderPk = 1L,
+            receiverPk = 2L,
             content = "테스트 알림 내용"
         )
     }

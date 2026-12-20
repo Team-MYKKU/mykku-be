@@ -26,16 +26,16 @@ class ListFeedsUseCaseImpl(
     override fun execute(query: ListFeedsQuery): PagedFeedsResult {
         boardRepository.findById(BoardId.of(query.boardId)) ?: throw BoardException.boardNotFound()
         val feedPage = feedRepository.findByBoardId(query.boardId, query.pageable)
-        val hiddenMemberIds = hiddenMemberIdsOf(feedPage.content, query.memberId)
+        val hiddenMemberPks = hiddenMemberIdsOf(feedPage.content, query.memberPk)
 
-        val filteredFeeds = feedBlockFilterPort.excludeBlockedFeeds(feedPage.content, query.memberId, hiddenMemberIds)
+        val filteredFeeds = feedBlockFilterPort.excludeBlockedFeeds(feedPage.content, query.memberPk, hiddenMemberPks)
 
-        return toPagedResult(feedPage, feedResultAssembler.assemble(filteredFeeds, query.memberId, hiddenMemberIds))
+        return toPagedResult(feedPage, feedResultAssembler.assemble(filteredFeeds, query.memberPk, hiddenMemberPks))
     }
 
-    private fun hiddenMemberIdsOf(feeds: List<Feed>, viewerId: Long?): Set<Long> {
+    private fun hiddenMemberIdsOf(feeds: List<Feed>, viewerPk: Long?): Set<Long> {
         if (feeds.isEmpty()) return emptySet()
-        return feedBlockFilterPort.getHiddenMemberIds(viewerId)
+        return feedBlockFilterPort.getHiddenMemberIds(viewerPk)
     }
 
     private fun toPagedResult(feedPage: Page<Feed>, feeds: List<FeedResult>): PagedFeedsResult {

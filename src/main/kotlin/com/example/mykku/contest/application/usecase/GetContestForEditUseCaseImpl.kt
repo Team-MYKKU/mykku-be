@@ -1,6 +1,7 @@
 package com.example.mykku.contest.application.usecase
 
 import com.example.mykku.contest.application.dto.ContestEditResult
+import com.example.mykku.contest.application.dto.GetContestForEditQuery
 import com.example.mykku.contest.application.port.input.GetContestForEditUseCase
 import com.example.mykku.contest.application.port.output.ContestImageRepository
 import com.example.mykku.contest.application.port.output.ContestRepository
@@ -22,8 +23,8 @@ class GetContestForEditUseCaseImpl(
 ) : GetContestForEditUseCase {
 
     @Transactional(readOnly = true)
-    override fun execute(contestId: Long): ContestEditResult {
-        val contest = contestRepository.findById(ContestId.of(contestId))
+    override fun execute(query: GetContestForEditQuery): ContestEditResult {
+        val contest = contestRepository.findById(ContestId.of(query.contestId))
             ?: throw ContestException.contestNotFound()
         return toEditResult(contest)
     }

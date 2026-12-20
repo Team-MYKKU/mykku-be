@@ -106,7 +106,7 @@ class FeedSearchItemAssemblerTest {
             likeCount = 0,
             commentCount = 0,
             boardId = boardId,
-            memberId = null,
+            memberPk = null,
             createdAt = createdAt,
             updatedAt = createdAt
         )

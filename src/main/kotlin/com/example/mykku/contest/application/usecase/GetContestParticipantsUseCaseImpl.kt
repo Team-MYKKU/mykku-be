@@ -20,7 +20,7 @@ import com.example.mykku.contest.exception.ContestException
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.vo.FeedId
-import com.example.mykku.like.application.port.output.LikeFeedPort
+import com.example.mykku.like.application.port.output.LikeFeedRepository
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.MemberPk
@@ -41,7 +41,7 @@ class GetContestParticipantsUseCaseImpl(
     private val feedRepository: FeedRepository,
     private val feedImageRepository: FeedImageRepository,
     private val memberRepository: MemberRepository,
-    private val likeFeedPort: LikeFeedPort
+    private val likeFeedRepository: LikeFeedRepository
 ) : GetContestParticipantsUseCase {
 
     @Transactional(readOnly = true)
@@ -63,14 +63,14 @@ class GetContestParticipantsUseCaseImpl(
 
     private fun loadDetails(participations: List<ContestParticipation>): ParticipationDetails {
         val feedIds = participations.map { it.feedId }.distinct()
-        val memberPks = participations.mapNotNull { it.memberId }.distinct().map { MemberPk.of(it) }
+        val memberPks = participations.mapNotNull { it.memberPk }.distinct().map { MemberPk.of(it) }
         return ParticipationDetails(
             feedTitles = feedRepository.findAllByIds(feedIds.map { FeedId.of(it) })
                 .associate { it.requireId().value to it.title },
             imageUrls = feedImageRepository.findThumbnailUrlsByFeedIds(feedIds.map { FeedId.of(it) })
                 .mapKeys { it.key.value },
             members = memberRepository.findByIds(memberPks).associateBy { it.id.value },
-            likeCounts = likeFeedPort.countByTargetIdIn(feedIds)
+            likeCounts = likeFeedRepository.countByTargetIdIn(feedIds)
         )
     }
 
@@ -101,7 +101,7 @@ class GetContestParticipantsUseCaseImpl(
                 awardTitle = winner.awardTitle,
                 description = winner.description,
                 feedTitle = participation?.let { details.feedTitles[it.feedId] ?: missingFeedTitle(it) } ?: "",
-                authorMemberId = participation?.memberId?.let { details.members[it]?.memberId }
+                authorMemberId = participation?.memberPk?.let { details.members[it]?.memberId }
             )
         }
     }
@@ -111,7 +111,7 @@ class GetContestParticipantsUseCaseImpl(
         contest: Contest,
         details: ParticipationDetails
     ): ContestParticipantResult {
-        val author = participation.memberId?.let { details.members[it] }
+        val author = participation.memberPk?.let { details.members[it] }
         return ContestParticipantResult(
             participationId = participation.id.value,
             feedId = participation.feedId,

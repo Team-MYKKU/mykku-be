@@ -19,16 +19,16 @@ class PreferenceService(
         repositories.associateBy { it.category }
 
     @Transactional(readOnly = true)
-    override fun <T : Enum<T>> getPreferences(category: PreferenceCategory<T>, memberId: Long): PreferenceResult<T> {
-        val preferences = repositoryOf(category).findByMemberId(memberId)
+    override fun <T : Enum<T>> getPreferences(category: PreferenceCategory<T>, memberPk: Long): PreferenceResult<T> {
+        val preferences = repositoryOf(category).findByMemberId(memberPk)
         return PreferenceResult(types = preferences.map { it.type })
     }
 
     @Transactional
     override fun <T : Enum<T>> updatePreferences(command: UpdatePreferenceCommand<T>) {
         val repository = repositoryOf(command.category)
-        repository.deleteByMemberId(command.memberId)
-        repository.saveAll(command.types.map { MemberPreference.create(command.memberId, it) })
+        repository.deleteByMemberId(command.memberPk)
+        repository.saveAll(command.types.map { MemberPreference.create(command.memberPk, it) })
     }
 
     @Suppress("UNCHECKED_CAST")

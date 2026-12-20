@@ -12,24 +12,24 @@ class RoleHolderAdapter(
     private val memberRepository: MemberRepository
 ) : RoleHolderPort {
 
-    override fun requireMember(memberId: Long) {
-        findMember(memberId)
+    override fun requireMember(memberPk: Long) {
+        findMember(memberPk)
     }
 
-    override fun requireRepresentativeRoleId(memberId: Long): Long? = findMember(memberId).roleId
+    override fun requireRepresentativeRoleId(memberPk: Long): Long? = findMember(memberPk).roleId
 
-    override fun findRepresentativeRoleId(memberId: Long): Long? =
-        memberRepository.findById(MemberPk.of(memberId))?.roleId
+    override fun findRepresentativeRoleId(memberPk: Long): Long? =
+        memberRepository.findById(MemberPk.of(memberPk))?.roleId
 
-    override fun assignRepresentativeRole(memberId: Long, roleId: Long) {
-        memberRepository.assignRole(MemberPk.of(memberId), roleId)
+    override fun assignRepresentativeRole(memberPk: Long, roleId: Long) {
+        memberRepository.assignRole(MemberPk.of(memberPk), roleId)
     }
 
-    override fun assignRepresentativeRoleIfAbsent(memberId: Long, roleId: Long): Boolean =
-        memberRepository.assignRoleIfAbsent(MemberPk.of(memberId), roleId)
+    override fun assignRepresentativeRoleIfAbsent(memberPk: Long, roleId: Long): Boolean =
+        memberRepository.assignRoleIfAbsent(MemberPk.of(memberPk), roleId)
 
     override fun existsByRepresentativeRoleId(roleId: Long): Boolean = memberRepository.existsByRoleId(roleId)
 
-    private fun findMember(memberId: Long): Member =
-        memberRepository.findById(MemberPk.of(memberId)) ?: throw MemberException.memberNotFound()
+    private fun findMember(memberPk: Long): Member =
+        memberRepository.findById(MemberPk.of(memberPk)) ?: throw MemberException.memberNotFound()
 }

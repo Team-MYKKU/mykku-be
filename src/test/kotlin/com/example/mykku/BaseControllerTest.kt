@@ -11,9 +11,9 @@ import com.example.mykku.config.TestImageCleanupTracker
 import com.example.mykku.config.TestImageUploadConfig
 import com.example.mykku.config.TestImageUploadService
 import com.example.mykku.contract.support.ContractManifestExtension
-import com.example.mykku.feed.adapter.output.persistence.FeedImageJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedImageJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedImageJpaRepository
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.util.DatabaseCleaner
 import com.example.mykku.util.ExecutorDrain

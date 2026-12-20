@@ -69,7 +69,7 @@ class ReportRepositoryAdapterUpdateTest : BaseRepositoryTest() {
         val reporter = createAndSaveMember(memberId = "reporter", email = "reporter@example.com", socialId = "reporter")
         val reportId = reportJpaRepository.save(
             ReportJpaEntity(
-                reporterId = reporter.id, targetType = ReportTargetType.FEED, targetId = TARGET_ID,
+                reporterPk = reporter.id, targetType = ReportTargetType.FEED, targetId = TARGET_ID,
                 reason = ReportReason.SPAM, status = ReportStatus.PENDING
             )
         ).id!!
@@ -79,8 +79,8 @@ class ReportRepositoryAdapterUpdateTest : BaseRepositoryTest() {
     }
 
     private fun reconstitute(id: ReportId): Report = Report.reconstitute(
-        id = id, reporterId = REPORTER_PK, targetType = ReportTargetType.FEED, targetId = TARGET_ID,
-        targetMemberId = null, reason = ReportReason.SPAM, detail = null, status = ReportStatus.PENDING,
+        id = id, reporterPk = REPORTER_PK, targetType = ReportTargetType.FEED, targetId = TARGET_ID,
+        targetMemberPk = null, reason = ReportReason.SPAM, detail = null, status = ReportStatus.PENDING,
         processedAt = null, createdAt = STORED_CREATED_AT, updatedAt = STORED_CREATED_AT
     )
 

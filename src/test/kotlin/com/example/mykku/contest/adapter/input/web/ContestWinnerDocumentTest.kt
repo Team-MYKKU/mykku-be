@@ -5,6 +5,8 @@ import com.example.mykku.contest.application.dto.ContestWinnerAnnouncementResult
 import com.example.mykku.contest.application.dto.ContestWinnerDetailResult
 import com.example.mykku.contest.application.dto.ContestWinnerPreviewResult
 import com.example.mykku.contest.application.dto.ContestWinnersListResult
+import com.example.mykku.contest.application.dto.GetContestWinnerAnnouncementQuery
+import com.example.mykku.contest.application.dto.GetContestWinnerDetailQuery
 import com.example.mykku.contest.application.dto.MyAwardContestResult
 import com.example.mykku.contest.application.dto.MyAwardPreviewResult
 import com.example.mykku.contest.application.dto.MyWinnerStatusResult
@@ -177,7 +179,7 @@ class ContestWinnerDocumentTest : BaseDocumentTest() {
                 )
             )
 
-            `when`(getContestWinnerDetailUseCase.execute(contestId)).thenReturn(result)
+            `when`(getContestWinnerDetailUseCase.execute(GetContestWinnerDetailQuery(contestId))).thenReturn(result)
 
             val documentFilter = document("contest-winner/detail", 200)
                 .request(request().applyConfig(apiConfig))
@@ -227,7 +229,7 @@ class ContestWinnerDocumentTest : BaseDocumentTest() {
         fun `콘테스트 없음`() {
             val contestId = 999L
 
-            `when`(getContestWinnerDetailUseCase.execute(contestId))
+            `when`(getContestWinnerDetailUseCase.execute(GetContestWinnerDetailQuery(contestId)))
                 .thenThrow(ContestException(ContestErrorCode.CONTEST_NOT_FOUND))
 
             val documentFilter = document("contest-winner/detail", "CONTEST_NOT_FOUND")
@@ -265,7 +267,8 @@ class ContestWinnerDocumentTest : BaseDocumentTest() {
                 announcedAt = LocalDate.of(2025, 10, 10)
             )
 
-            `when`(getContestWinnerAnnouncementUseCase.execute(contestId)).thenReturn(result)
+            `when`(getContestWinnerAnnouncementUseCase.execute(GetContestWinnerAnnouncementQuery(contestId)))
+                .thenReturn(result)
 
             val documentFilter = document("contest-winner/announcement", 200)
                 .request(request().applyConfig(apiConfig))
@@ -300,7 +303,7 @@ class ContestWinnerDocumentTest : BaseDocumentTest() {
         fun `콘테스트 없음`() {
             val contestId = 999L
 
-            `when`(getContestWinnerAnnouncementUseCase.execute(contestId))
+            `when`(getContestWinnerAnnouncementUseCase.execute(GetContestWinnerAnnouncementQuery(contestId)))
                 .thenThrow(ContestException(ContestErrorCode.CONTEST_NOT_FOUND))
 
             val documentFilter = document("contest-winner/announcement", "CONTEST_NOT_FOUND")
@@ -320,7 +323,7 @@ class ContestWinnerDocumentTest : BaseDocumentTest() {
         fun `공지 없음`() {
             val contestId = 999L
 
-            `when`(getContestWinnerAnnouncementUseCase.execute(contestId))
+            `when`(getContestWinnerAnnouncementUseCase.execute(GetContestWinnerAnnouncementQuery(contestId)))
                 .thenThrow(ContestException(ContestErrorCode.WINNER_ANNOUNCEMENT_NOT_FOUND))
 
             val documentFilter = document("contest-winner/announcement", "WINNER_ANNOUNCEMENT_NOT_FOUND")

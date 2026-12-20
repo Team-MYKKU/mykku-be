@@ -37,8 +37,8 @@ class MemberBlockJpaEntity(
     fun toDomain(): MemberBlock {
         return MemberBlock.reconstitute(
             id = MemberBlockId.of(requirePersistedId(id, "MemberBlockJpaEntity")),
-            blockerId = blocker.id,
-            blockedId = blocked.id,
+            blockerPk = blocker.id,
+            blockedPk = blocked.id,
             createdAt = createdAt,
             updatedAt = updatedAt
         )

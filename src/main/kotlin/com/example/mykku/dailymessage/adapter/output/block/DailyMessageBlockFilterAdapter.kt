@@ -9,6 +9,6 @@ class DailyMessageBlockFilterAdapter(
     private val blockFilterUseCase: BlockFilterUseCase
 ) : DailyMessageBlockFilterPort {
 
-    override fun getHiddenMemberIds(viewerId: Long?): Set<Long> =
-        blockFilterUseCase.getHiddenMemberIds(viewerId)
+    override fun getHiddenMemberIds(viewerPk: Long?): Set<Long> =
+        blockFilterUseCase.getHiddenMemberIds(viewerPk)
 }
