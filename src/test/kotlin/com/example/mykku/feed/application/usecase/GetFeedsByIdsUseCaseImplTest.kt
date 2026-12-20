@@ -21,7 +21,7 @@ import org.springframework.data.domain.PageRequest
 import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
-@DisplayName("ID 목록 피드 페이지 조회 단위 테스트 (ARCH-08)")
+@DisplayName("ID 목록 피드 페이지 조회 단위 테스트 (ARCH-08·BUG-45)")
 class GetFeedsByIdsUseCaseImplTest {
 
     @Mock
@@ -60,18 +60,6 @@ class GetFeedsByIdsUseCaseImplTest {
 
         assertThat(listOf(result.currentPage, result.totalPages, result.size)).containsExactly(2, 0, 20)
         assertThat(listOf(result.hasNext, result.hasPrevious)).containsExactly(false, true)
-    }
-
-    @Test
-    @DisplayName("시작 위치는 Int 곱이라 넘치면 음수가 되어 subList가 실패한다")
-    fun `Int 곱 넘침`() {
-        whenever(feedRepository.findAllByIds(IDS)).thenReturn(listOf(feed(1, 1)))
-
-        val query = GetFeedsByIdsQuery(IDS, VIEWER_ID, PageRequest.of(Int.MAX_VALUE, 20))
-
-        val thrown = runCatching { useCase.execute(query) }
-
-        assertThat(thrown.exceptionOrNull()).isInstanceOf(IndexOutOfBoundsException::class.java)
     }
 
     @ParameterizedTest(name = "page={0}, size={1}")

@@ -32,15 +32,13 @@ class GetFeedsByIdsUseCaseImpl(
     }
 
     private fun pageOf(feeds: List<Feed>, pageable: Pageable): List<Feed> {
-        val start = pageable.pageNumber * pageable.pageSize
+        val start = pageable.offset
         if (start >= feeds.size) return emptyList()
-        return feeds.subList(start, endIndexOf(feeds.size, pageable))
+        return feeds.subList(start.toInt(), endIndexOf(feeds.size, pageable))
     }
 
-    private fun endIndexOf(totalSize: Int, pageable: Pageable): Int {
-        val start = pageable.pageNumber * pageable.pageSize
-        return minOf(start + pageable.pageSize, totalSize)
-    }
+    private fun endIndexOf(totalSize: Int, pageable: Pageable): Int =
+        minOf(pageable.offset + pageable.pageSize, totalSize.toLong()).toInt()
 
     private fun totalPagesOf(totalSize: Int, pageSize: Int): Int {
         if (totalSize == 0) return 0

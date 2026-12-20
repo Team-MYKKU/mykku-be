@@ -139,8 +139,8 @@ class GrayZoneSnapshotTest : ContractSnapshotTest(), GrayZoneSession {
 
         private fun awardFeedsPageOverflow(): GrayZoneCase = case(
             "bug-45-award-feeds-page-overflow", "BUG-45",
-            "수상 이력이 있는 회원의 내 수상 피드에 큰 page(page×size가 Int 최대값을 넘으면 400 C103, " +
-                "바로 아래 page는 빈 목록에 hasNext=true. 수정 전에는 500 C402·Int 래핑된 첫 페이지)",
+            "수상 이력이 있는 회원의 내 수상 피드에 큰 page(page×size가 Int 최대값을 넘으면 400 C103, 바로 아래 page는 " +
+                "빈 목록에 hasNext=false. 수정 전에는 500 C402·Int 래핑된 첫 페이지·빈 목록에 hasNext=true)",
             listOf(
                 FIRST_OVERFLOW_PAGE to OVERFLOW_PAGE_SIZE,
                 WRAPPED_TO_ZERO_PAGE to WRAPPED_TO_ZERO_SIZE,
