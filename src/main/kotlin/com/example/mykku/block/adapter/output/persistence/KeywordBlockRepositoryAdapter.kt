@@ -4,8 +4,7 @@ import com.example.mykku.block.adapter.output.persistence.entity.KeywordBlockJpa
 import com.example.mykku.block.adapter.output.persistence.repository.KeywordBlockJpaRepository
 import com.example.mykku.block.application.port.output.KeywordBlockRepository
 import com.example.mykku.block.domain.entity.KeywordBlock
-import com.example.mykku.block.domain.vo.KeywordBlockId
-import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
+import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Repository
@@ -17,47 +16,31 @@ class KeywordBlockRepositoryAdapter(
 ) : KeywordBlockRepository {
 
     override fun save(keywordBlock: KeywordBlock): KeywordBlock {
-        val memberEntity = memberJpaRepository.findById(keywordBlock.memberId)
-            .orElseThrow { IllegalArgumentException("Member not found: ${keywordBlock.memberId}") }
+        val memberEntity = memberJpaRepository.findById(keywordBlock.memberPk)
+            .orElseThrow { IllegalArgumentException("Member not found: ${keywordBlock.memberPk}") }
 
         val entity = KeywordBlockJpaEntity.fromDomain(keywordBlock, memberEntity)
         return keywordBlockJpaRepository.save(entity).toDomain()
     }
 
-    override fun findById(id: KeywordBlockId): KeywordBlock? {
-        return keywordBlockJpaRepository.findById(id.value)
-            .map { it.toDomain() }
-            .orElse(null)
+    override fun existsByMemberIdAndKeyword(memberPk: Long, keyword: String): Boolean {
+        return keywordBlockJpaRepository.existsByMemberIdAndKeyword(memberPk, keyword)
     }
 
-    override fun findByMemberIdAndKeyword(memberId: Long, keyword: String): KeywordBlock? {
-        return keywordBlockJpaRepository.findByMemberIdAndKeyword(memberId, keyword)?.toDomain()
-    }
-
-    override fun existsByMemberIdAndKeyword(memberId: Long, keyword: String): Boolean {
-        return keywordBlockJpaRepository.existsByMemberIdAndKeyword(memberId, keyword)
-    }
-
-    override fun findAllByMemberId(memberId: Long, pageable: Pageable): Page<KeywordBlock> {
-        return keywordBlockJpaRepository.findAllByMemberId(memberId, pageable)
+    override fun findAllByMemberId(memberPk: Long, pageable: Pageable): Page<KeywordBlock> {
+        return keywordBlockJpaRepository.findAllByMemberId(memberPk, pageable)
             .map { it.toDomain() }
     }
 
-    override fun findKeywordsByMemberId(memberId: Long): List<String> {
-        return keywordBlockJpaRepository.findKeywordsByMemberId(memberId)
+    override fun findKeywordsByMemberId(memberPk: Long): List<String> {
+        return keywordBlockJpaRepository.findKeywordsByMemberId(memberPk)
     }
 
-    override fun countByMemberId(memberId: Long): Long {
-        return keywordBlockJpaRepository.countByMemberId(memberId)
+    override fun countByMemberId(memberPk: Long): Long {
+        return keywordBlockJpaRepository.countByMemberId(memberPk)
     }
 
-    override fun delete(keywordBlock: KeywordBlock) {
-        keywordBlock.id?.let { id ->
-            keywordBlockJpaRepository.deleteById(id.value)
-        }
-    }
-
-    override fun deleteByMemberIdAndKeyword(memberId: Long, keyword: String) {
-        keywordBlockJpaRepository.deleteByMemberIdAndKeyword(memberId, keyword)
+    override fun deleteByMemberIdAndKeyword(memberPk: Long, keyword: String) {
+        keywordBlockJpaRepository.deleteByMemberIdAndKeyword(memberPk, keyword)
     }
 }

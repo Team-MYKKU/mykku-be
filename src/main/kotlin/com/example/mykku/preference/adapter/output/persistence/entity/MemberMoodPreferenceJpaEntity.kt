@@ -36,7 +36,7 @@ class MemberMoodPreferenceJpaEntity(
     fun toDomain(): MemberPreference<MoodType> {
         return MemberPreference.reconstitute(
             id = PreferenceId.of(id),
-            memberId = member.id,
+            memberPk = member.id,
             type = moodType
         )
     }

@@ -26,8 +26,7 @@ class Member private constructor(
     var nickname: String? = nickname
         private set
 
-    var roleId: Long? = roleId
-        private set
+    val roleId: Long? = roleId
 
     var profileImage: String = profileImage
         private set
@@ -35,8 +34,7 @@ class Member private constructor(
     var password: String? = password
         private set
 
-    var emailVerified: Boolean = emailVerified
-        private set
+    val emailVerified: Boolean = emailVerified
 
     val isProfileComplete: Boolean
         get() = isProfileComplete(memberId, nickname)
@@ -174,13 +172,5 @@ class Member private constructor(
 
     fun changePassword(newEncodedPassword: String) {
         this.password = newEncodedPassword
-    }
-
-    fun assignRole(roleId: Long) {
-        this.roleId = roleId
-    }
-
-    fun verifyEmail() {
-        this.emailVerified = true
     }
 }

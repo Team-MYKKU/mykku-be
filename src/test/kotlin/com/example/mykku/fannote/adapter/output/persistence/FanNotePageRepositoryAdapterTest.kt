@@ -59,17 +59,14 @@ class FanNotePageRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("여러 덕질노트 페이지를 저장한다")
         fun `여러 덕질노트 페이지를 저장한다`() {
-            // given
             val pages = listOf(
                 createFanNotePage(pageNumber = 1, imageUrl = "https://example.com/page1.jpg"),
                 createFanNotePage(pageNumber = 2, imageUrl = "https://example.com/page2.jpg"),
                 createFanNotePage(pageNumber = 3, imageUrl = "https://example.com/page3.jpg")
             )
 
-            // when
             val savedPages = fanNotePageRepository.saveAll(pages)
 
-            // then
             assertThat(savedPages).hasSize(3)
             assertThat(savedPages[0].pageNumber).isEqualTo(1)
             assertThat(savedPages[0].imageUrl).isEqualTo("https://example.com/page1.jpg")
@@ -82,27 +79,22 @@ class FanNotePageRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("빈 리스트를 저장하면 빈 리스트를 반환한다")
         fun `빈 리스트를 저장하면 빈 리스트를 반환한다`() {
-            // given
             val pages = emptyList<FanNotePage>()
 
-            // when
             val savedPages = fanNotePageRepository.saveAll(pages)
 
-            // then
             assertThat(savedPages).isEmpty()
         }
 
         @Test
         @DisplayName("존재하지 않는 덕질노트에 페이지들 저장 시 예외가 발생한다")
         fun `존재하지 않는 덕질노트에 페이지들 저장 시 예외가 발생한다`() {
-            // given
             val nonExistentFanNoteId = 999L
             val pages = listOf(
                 createFanNotePage(fanNoteId = nonExistentFanNoteId, pageNumber = 1),
                 createFanNotePage(fanNoteId = nonExistentFanNoteId, pageNumber = 2)
             )
 
-            // when & then
             val exception = assertThrows<FanNoteException> {
                 fanNotePageRepository.saveAll(pages)
             }
@@ -117,16 +109,13 @@ class FanNotePageRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("덕질노트 ID로 페이지를 조회하고 페이지 번호순으로 정렬한다")
         fun `덕질노트 ID로 페이지를 조회하고 페이지 번호순으로 정렬한다`() {
-            // given
             val page3 = createFanNotePage(pageNumber = 3, imageUrl = "https://example.com/page3.jpg")
             val page1 = createFanNotePage(pageNumber = 1, imageUrl = "https://example.com/page1.jpg")
             val page2 = createFanNotePage(pageNumber = 2, imageUrl = "https://example.com/page2.jpg")
             fanNotePageRepository.saveAll(listOf(page3, page1, page2))
 
-            // when
             val pages = fanNotePageRepository.findByFanNoteIdOrderByPageNumber(savedFanNote.id)
 
-            // then
             assertThat(pages).hasSize(3)
             assertThat(pages[0].pageNumber).isEqualTo(1)
             assertThat(pages[1].pageNumber).isEqualTo(2)
@@ -136,25 +125,18 @@ class FanNotePageRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("존재하지 않는 덕질노트 ID로 조회하면 빈 리스트를 반환한다")
         fun `존재하지 않는 덕질노트 ID로 조회하면 빈 리스트를 반환한다`() {
-            // given
             val nonExistentFanNoteId = FanNoteId(999L)
 
-            // when
             val pages = fanNotePageRepository.findByFanNoteIdOrderByPageNumber(nonExistentFanNoteId)
 
-            // then
             assertThat(pages).isEmpty()
         }
 
         @Test
         @DisplayName("페이지가 없는 덕질노트로 조회하면 빈 리스트를 반환한다")
         fun `페이지가 없는 덕질노트로 조회하면 빈 리스트를 반환한다`() {
-            // given - savedFanNote has no pages
-
-            // when
             val pages = fanNotePageRepository.findByFanNoteIdOrderByPageNumber(savedFanNote.id)
 
-            // then
             assertThat(pages).isEmpty()
         }
     }
@@ -166,16 +148,13 @@ class FanNotePageRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("덕질노트 ID로 모든 페이지를 삭제한다")
         fun `덕질노트 ID로 모든 페이지를 삭제한다`() {
-            // given
             val page1 = createFanNotePage(pageNumber = 1)
             val page2 = createFanNotePage(pageNumber = 2)
             val page3 = createFanNotePage(pageNumber = 3)
             fanNotePageRepository.saveAll(listOf(page1, page2, page3))
 
-            // when
             fanNotePageRepository.deleteByFanNoteId(savedFanNote.id)
 
-            // then
             val remainingPages = fanNotePageRepository.findByFanNoteIdOrderByPageNumber(savedFanNote.id)
             assertThat(remainingPages).isEmpty()
         }
@@ -183,17 +162,14 @@ class FanNotePageRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("존재하지 않는 덕질노트 ID로 삭제 시도시 예외가 발생하지 않는다")
         fun `존재하지 않는 덕질노트 ID로 삭제 시도시 예외가 발생하지 않는다`() {
-            // given
             val nonExistentFanNoteId = FanNoteId(999L)
 
-            // when & then
             fanNotePageRepository.deleteByFanNoteId(nonExistentFanNoteId)
         }
 
         @Test
         @DisplayName("다른 덕질노트의 페이지는 삭제되지 않는다")
         fun `다른 덕질노트의 페이지는 삭제되지 않는다`() {
-            // given
             val page1 = createFanNotePage(pageNumber = 1)
             fanNotePageRepository.saveAll(listOf(page1))
 
@@ -213,10 +189,8 @@ class FanNotePageRepositoryAdapterTest : BaseRepositoryTest() {
             )
             fanNotePageRepository.saveAll(listOf(anotherPage))
 
-            // when
             fanNotePageRepository.deleteByFanNoteId(savedFanNote.id)
 
-            // then
             val deletedPages = fanNotePageRepository.findByFanNoteIdOrderByPageNumber(savedFanNote.id)
             val remainingPages = fanNotePageRepository.findByFanNoteIdOrderByPageNumber(anotherFanNote.id)
 

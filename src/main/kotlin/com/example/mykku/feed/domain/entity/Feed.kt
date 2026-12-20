@@ -14,7 +14,7 @@ class Feed private constructor(
     val likeCount: Int,
     val commentCount: Int,
     val boardId: Long,
-    val memberId: Long?,
+    val memberPk: Long?,
     val createdAt: LocalDateTime,
     val updatedAt: LocalDateTime
 ) {
@@ -23,7 +23,7 @@ class Feed private constructor(
             title: String,
             content: String,
             boardId: Long,
-            memberId: Long
+            memberPk: Long
         ): Feed {
             validateContent(content)
             val now = DomainClock.now()
@@ -34,7 +34,7 @@ class Feed private constructor(
                 likeCount = 0,
                 commentCount = 0,
                 boardId = boardId,
-                memberId = memberId,
+                memberPk = memberPk,
                 createdAt = now,
                 updatedAt = now
             )
@@ -47,7 +47,7 @@ class Feed private constructor(
             likeCount: Int,
             commentCount: Int,
             boardId: Long,
-            memberId: Long?,
+            memberPk: Long?,
             createdAt: LocalDateTime,
             updatedAt: LocalDateTime
         ): Feed {
@@ -58,7 +58,7 @@ class Feed private constructor(
                 likeCount = likeCount,
                 commentCount = commentCount,
                 boardId = boardId,
-                memberId = memberId,
+                memberPk = memberPk,
                 createdAt = createdAt,
                 updatedAt = updatedAt
             )
@@ -86,13 +86,13 @@ class Feed private constructor(
             likeCount = this.likeCount,
             commentCount = this.commentCount,
             boardId = this.boardId,
-            memberId = this.memberId,
+            memberPk = this.memberPk,
             createdAt = this.createdAt,
             updatedAt = DomainClock.now()
         )
     }
 
-    fun isOwnedBy(memberId: Long): Boolean = this.memberId == memberId
+    fun isOwnedBy(memberPk: Long): Boolean = this.memberPk == memberPk
 
     fun requireId(): FeedId = requirePersistedId(id, "Feed")
 }

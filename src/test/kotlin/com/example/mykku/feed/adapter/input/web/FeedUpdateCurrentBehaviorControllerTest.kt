@@ -2,8 +2,8 @@ package com.example.mykku.feed.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.common.exception.CommonErrorCode
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import io.restassured.RestAssured
 import io.restassured.builder.MultiPartSpecBuilder
 import io.restassured.http.ContentType

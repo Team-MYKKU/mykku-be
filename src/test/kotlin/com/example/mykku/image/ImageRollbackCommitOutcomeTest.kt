@@ -4,7 +4,7 @@ import ch.qos.logback.classic.Level
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
-import com.example.mykku.feed.adapter.input.web.dto.CreateFeedRequestDto
+import com.example.mykku.feed.adapter.input.web.CreateFeedRequestDto
 import com.example.mykku.feed.application.port.input.CreateFeedUseCase
 import com.example.mykku.util.Jackson2Mappers
 import com.example.mykku.util.LogCapture

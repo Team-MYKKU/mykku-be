@@ -25,14 +25,14 @@ class FeedTest {
                 title = "테스트 제목",
                 content = "테스트 내용",
                 boardId = 1L,
-                memberId = 1L
+                memberPk = 1L
             )
 
             assertThat(feed.id).isNull()
             assertThat(feed.title).isEqualTo("테스트 제목")
             assertThat(feed.content).isEqualTo("테스트 내용")
             assertThat(feed.boardId).isEqualTo(1L)
-            assertThat(feed.memberId).isEqualTo(1L)
+            assertThat(feed.memberPk).isEqualTo(1L)
         }
 
         @Test
@@ -42,7 +42,7 @@ class FeedTest {
                 title = "테스트 제목",
                 content = "테스트 내용",
                 boardId = 1L,
-                memberId = 1L
+                memberPk = 1L
             )
 
             assertThat(feed.likeCount).isEqualTo(0)
@@ -56,7 +56,7 @@ class FeedTest {
                 title = "테스트 제목",
                 content = "테스트 내용",
                 boardId = 1L,
-                memberId = 1L
+                memberPk = 1L
             )
 
             assertThat(feed.createdAt).isNotNull()
@@ -74,7 +74,7 @@ class FeedTest {
                     title = "테스트 제목",
                     content = longContent,
                     boardId = 1L,
-                    memberId = 1L
+                    memberPk = 1L
                 )
             }
 
@@ -90,7 +90,7 @@ class FeedTest {
                 title = "테스트 제목",
                 content = exactContent,
                 boardId = 1L,
-                memberId = 1L
+                memberPk = 1L
             )
 
             assertThat(feed.content.length).isEqualTo(FeedLimits.CONTENT_MAX_LENGTH)
@@ -135,7 +135,7 @@ class FeedTest {
                 likeCount = 0,
                 commentCount = 0,
                 boardId = 1L,
-                memberId = 1L,
+                memberPk = 1L,
                 createdAt = past,
                 updatedAt = past
             )
@@ -157,7 +157,7 @@ class FeedTest {
                 likeCount = 10,
                 commentCount = 5,
                 boardId = 1L,
-                memberId = 1L,
+                memberPk = 1L,
                 createdAt = LocalDateTime.now(),
                 updatedAt = LocalDateTime.now()
             )
@@ -187,7 +187,7 @@ class FeedTest {
     inner class IsOwnedBy {
 
         @Test
-        @DisplayName("작성자와 memberId가 일치하면 true를 반환한다")
+        @DisplayName("작성자와 memberPk가 일치하면 true를 반환한다")
         fun `소유 여부 - 일치`() {
             val feed = createFeed()
 
@@ -195,7 +195,7 @@ class FeedTest {
         }
 
         @Test
-        @DisplayName("작성자와 memberId가 다르면 false를 반환한다")
+        @DisplayName("작성자와 memberPk가 다르면 false를 반환한다")
         fun `소유 여부 - 불일치`() {
             val feed = createFeed()
 
@@ -203,7 +203,7 @@ class FeedTest {
         }
 
         @Test
-        @DisplayName("작성자가 탈퇴해 memberId가 null이면 false를 반환한다")
+        @DisplayName("작성자가 탈퇴해 memberPk가 null이면 false를 반환한다")
         fun `소유 여부 - 탈퇴한 작성자`() {
             val feed = Feed.reconstitute(
                 id = 1L,
@@ -212,7 +212,7 @@ class FeedTest {
                 likeCount = 0,
                 commentCount = 0,
                 boardId = 1L,
-                memberId = null,
+                memberPk = null,
                 createdAt = LocalDateTime.now(),
                 updatedAt = LocalDateTime.now()
             )
@@ -236,7 +236,7 @@ class FeedTest {
                 likeCount = 10,
                 commentCount = 5,
                 boardId = 1L,
-                memberId = 1L,
+                memberPk = 1L,
                 createdAt = now,
                 updatedAt = now
             )
@@ -254,7 +254,7 @@ class FeedTest {
             title = "테스트 제목",
             content = "테스트 내용",
             boardId = 1L,
-            memberId = 1L
+            memberPk = 1L
         )
     }
 }

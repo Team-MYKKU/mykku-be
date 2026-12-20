@@ -26,12 +26,12 @@ class EventAttendanceRepositoryAdapter(
         }
     }
 
-    override fun existsByEventIdAndMemberIdAndDate(eventId: EventId, memberId: Long, date: LocalDate): Boolean {
-        return eventAttendanceJpaRepository.existsByEventIdAndMemberIdAndAttendanceDate(eventId.value, memberId, date)
+    override fun existsByEventIdAndMemberIdAndDate(eventId: EventId, memberPk: Long, date: LocalDate): Boolean {
+        return eventAttendanceJpaRepository.existsByEventIdAndMemberIdAndAttendanceDate(eventId.value, memberPk, date)
     }
 
-    override fun findDates(eventId: EventId, memberId: Long, from: LocalDate, to: LocalDate): List<LocalDate> {
-        return eventAttendanceJpaRepository.findAttendanceDates(eventId.value, memberId, from, to)
+    override fun findDates(eventId: EventId, memberPk: Long, from: LocalDate, to: LocalDate): List<LocalDate> {
+        return eventAttendanceJpaRepository.findAttendanceDates(eventId.value, memberPk, from, to)
     }
 
     override fun countByEventIds(eventIds: List<EventId>): Map<Long, Int> {

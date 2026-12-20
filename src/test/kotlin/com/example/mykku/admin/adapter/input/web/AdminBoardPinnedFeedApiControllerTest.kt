@@ -8,7 +8,7 @@ import com.example.mykku.admin.exception.AdminExceptionHandler
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.board.exception.BoardErrorCode
 import com.example.mykku.common.exception.CommonErrorCode
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.feed.application.dto.GetAdminBoardFeedQuery
 import com.example.mykku.feed.application.dto.PinBoardFeedCommand

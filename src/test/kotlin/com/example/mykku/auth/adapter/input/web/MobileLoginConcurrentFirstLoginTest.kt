@@ -1,6 +1,6 @@
 package com.example.mykku.auth.adapter.input.web
 
-import com.example.mykku.auth.adapter.output.persistence.MemberAuthAdapter
+import com.example.mykku.auth.adapter.output.member.MemberAuthAdapter
 import com.example.mykku.auth.application.port.output.TokenProvider
 import com.example.mykku.auth.support.OauthLoginTestSupport
 import com.example.mykku.auth.support.OauthProviderFixtures

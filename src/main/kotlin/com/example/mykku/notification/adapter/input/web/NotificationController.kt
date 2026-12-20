@@ -14,6 +14,7 @@ import com.example.mykku.notification.application.port.input.DeleteNotificationU
 import com.example.mykku.notification.application.port.input.GetNotificationsUseCase
 import com.example.mykku.notification.application.port.input.MarkNotificationReadUseCase
 import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Sort
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -38,12 +39,7 @@ class NotificationController(
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int
     ): ResponseEntity<ApiResponse<Page<NotificationResponse>>> {
-        val pageable = PageableValidator.validateAndCreate(
-            page,
-            size,
-            "createdAt",
-            Sort.Direction.DESC
-        )
+        val pageable = createdAtDescPageable(page, size)
 
         val query = GetNotificationsQuery(member.id.value, pageable)
         val notifications = getNotificationsUseCase.getNotifications(query)
@@ -62,12 +58,7 @@ class NotificationController(
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int
     ): ResponseEntity<ApiResponse<Page<NotificationResponse>>> {
-        val pageable = PageableValidator.validateAndCreate(
-            page,
-            size,
-            "createdAt",
-            Sort.Direction.DESC
-        )
+        val pageable = createdAtDescPageable(page, size)
 
         val query = GetUnreadNotificationsQuery(member.id.value, pageable)
         val notifications = getNotificationsUseCase.getUnreadNotifications(query)
@@ -77,6 +68,15 @@ class NotificationController(
                 message = "읽지 않은 알림 목록을 성공적으로 조회했습니다.",
                 data = notifications.map { NotificationResponse.from(it) }
             )
+        )
+    }
+
+    private fun createdAtDescPageable(page: Int, size: Int): Pageable {
+        return PageableValidator.validateAndCreate(
+            page,
+            size,
+            "createdAt",
+            Sort.Direction.DESC
         )
     }
 

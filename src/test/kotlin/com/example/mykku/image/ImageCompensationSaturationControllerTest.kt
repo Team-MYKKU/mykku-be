@@ -5,8 +5,8 @@ import com.example.mykku.BaseControllerTest
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.exception.DomainErrorCode
 import com.example.mykku.config.ImageCompensationAsyncConfig
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.util.LogCapture

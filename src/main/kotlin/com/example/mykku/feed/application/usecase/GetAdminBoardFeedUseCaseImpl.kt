@@ -17,7 +17,7 @@ import com.example.mykku.feed.application.port.output.FeedTagRepository
 import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.exception.FeedException
-import com.example.mykku.like.application.port.output.LikeFeedPort
+import com.example.mykku.like.application.port.output.LikeFeedRepository
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.vo.MemberPk
 import org.springframework.stereotype.Service
@@ -31,7 +31,7 @@ class GetAdminBoardFeedUseCaseImpl(
     private val feedImageRepository: FeedImageRepository,
     private val feedTagRepository: FeedTagRepository,
     private val memberRepository: MemberRepository,
-    private val likeFeedPort: LikeFeedPort,
+    private val likeFeedRepository: LikeFeedRepository,
     private val adminFeedCommentReader: AdminFeedCommentReader,
     private val pinnedFeedReader: PinnedFeedReader
 ) : GetAdminBoardFeedUseCase {
@@ -55,10 +55,10 @@ class GetAdminBoardFeedUseCaseImpl(
             images = feedImageRepository.findByFeedId(feedId).sortedBy { it.id?.value }
                 .map { AdminFeedImageResult(it.requireId().value, it.url) },
             tags = feedTagRepository.findByFeedId(feedId).map { it.title },
-            author = AdminFeedAuthorResult.of(feed.memberId?.let { memberRepository.findById(MemberPk.of(it)) }),
-            authorPk = feed.memberId,
+            author = AdminFeedAuthorResult.of(feed.memberPk?.let { memberRepository.findById(MemberPk.of(it)) }),
+            authorPk = feed.memberPk,
             createdAt = feed.createdAt,
-            likeCount = likeFeedPort.countByFeedId(feedId.value),
+            likeCount = likeFeedRepository.countByFeedId(feedId.value),
             commentCount = comments.size,
             comments = comments,
             boardPinnedFeed = AdminPinnedFeedResult.of(pinnedFeedReader.read(board))

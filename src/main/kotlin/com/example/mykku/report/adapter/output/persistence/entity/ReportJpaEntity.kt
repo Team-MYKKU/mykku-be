@@ -35,7 +35,7 @@ class ReportJpaEntity(
     val id: Long? = null,
 
     @Column(name = "reporter_id", updatable = false)
-    val reporterId: Long?,
+    val reporterPk: Long?,
 
     @Enumerated(EnumType.STRING)
     @Column(name = "target_type", nullable = false, length = 30)
@@ -45,7 +45,7 @@ class ReportJpaEntity(
     val targetId: Long,
 
     @Column(name = "target_member_id", updatable = false)
-    val targetMemberId: Long? = null,
+    val targetMemberPk: Long? = null,
 
     @Enumerated(EnumType.STRING)
     @Column(name = "reason", nullable = false, length = 30)
@@ -65,10 +65,10 @@ class ReportJpaEntity(
     fun toDomain(): Report {
         return Report.reconstitute(
             id = ReportId.of(requirePersistedId(id, "ReportJpaEntity")),
-            reporterId = reporterId,
+            reporterPk = reporterPk,
             targetType = targetType,
             targetId = targetId,
-            targetMemberId = targetMemberId,
+            targetMemberPk = targetMemberPk,
             reason = reason,
             detail = detail,
             status = status,
@@ -87,10 +87,10 @@ class ReportJpaEntity(
         fun fromDomain(report: Report): ReportJpaEntity {
             return ReportJpaEntity(
                 id = report.id?.value,
-                reporterId = report.reporterId,
+                reporterPk = report.reporterPk,
                 targetType = report.targetType,
                 targetId = report.targetId,
-                targetMemberId = report.targetMemberId,
+                targetMemberPk = report.targetMemberPk,
                 reason = report.reason,
                 detail = report.detail,
                 status = report.status,

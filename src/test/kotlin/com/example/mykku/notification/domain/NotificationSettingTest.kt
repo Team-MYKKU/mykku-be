@@ -20,12 +20,12 @@ class NotificationSettingTest {
         @DisplayName("정상적으로 알림 설정을 생성한다")
         fun `알림 설정 생성 - 정상 케이스`() {
             val setting = NotificationSetting.create(
-                memberId = 1L,
+                memberPk = 1L,
                 notificationType = NotificationType.FEED_LIKE
             )
 
             assertThat(setting.id).isNull()
-            assertThat(setting.memberId).isEqualTo(1L)
+            assertThat(setting.memberPk).isEqualTo(1L)
             assertThat(setting.notificationType).isEqualTo(NotificationType.FEED_LIKE)
         }
 
@@ -33,7 +33,7 @@ class NotificationSettingTest {
         @DisplayName("알림 설정 생성시 기본적으로 활성화 상태이다")
         fun `알림 설정 생성 - 기본 활성화`() {
             val setting = NotificationSetting.create(
-                memberId = 1L,
+                memberPk = 1L,
                 notificationType = NotificationType.FEED_LIKE
             )
 
@@ -44,7 +44,7 @@ class NotificationSettingTest {
         @DisplayName("알림 설정을 비활성화 상태로 생성할 수 있다")
         fun `알림 설정 생성 - 비활성화 상태`() {
             val setting = NotificationSetting.create(
-                memberId = 1L,
+                memberPk = 1L,
                 notificationType = NotificationType.FEED_COMMENT,
                 isEnabled = false
             )
@@ -77,7 +77,7 @@ class NotificationSettingTest {
         @DisplayName("FEED_COMMENT 타입으로 알림 설정을 생성할 수 있다")
         fun `알림 설정 생성 - FEED_COMMENT 타입`() {
             val setting = NotificationSetting.create(
-                memberId = 1L,
+                memberPk = 1L,
                 notificationType = NotificationType.FEED_COMMENT
             )
 
@@ -95,7 +95,7 @@ class NotificationSettingTest {
         @DisplayName("알림 설정을 활성화 상태로 업데이트할 수 있다")
         fun `상태 업데이트 - 활성화`() {
             val setting = NotificationSetting.create(
-                memberId = 1L,
+                memberPk = 1L,
                 notificationType = NotificationType.FEED_LIKE,
                 isEnabled = false
             )
@@ -180,7 +180,7 @@ class NotificationSettingTest {
             val memberId = 3L
             val settings = NotificationSetting.createDefaultSettings(memberId)
 
-            assertThat(settings).allMatch { it.memberId == memberId }
+            assertThat(settings).allMatch { it.memberPk == memberId }
         }
 
         @Test
@@ -197,8 +197,8 @@ class NotificationSettingTest {
             val settings1 = NotificationSetting.createDefaultSettings(1L)
             val settings2 = NotificationSetting.createDefaultSettings(2L)
 
-            assertThat(settings1).allMatch { it.memberId == 1L }
-            assertThat(settings2).allMatch { it.memberId == 2L }
+            assertThat(settings1).allMatch { it.memberPk == 1L }
+            assertThat(settings2).allMatch { it.memberPk == 2L }
             assertThat(settings1.size).isEqualTo(settings2.size)
         }
     }
@@ -214,7 +214,7 @@ class NotificationSettingTest {
 
             val setting = NotificationSetting.reconstitute(
                 id = NotificationSettingId(1L),
-                memberId = 1L,
+                memberPk = 1L,
                 notificationType = NotificationType.FEED_LIKE,
                 isEnabled = true,
                 createdAt = now.minusDays(1),
@@ -222,7 +222,7 @@ class NotificationSettingTest {
             )
 
             assertThat(setting.id?.value).isEqualTo(1L)
-            assertThat(setting.memberId).isEqualTo(1L)
+            assertThat(setting.memberPk).isEqualTo(1L)
             assertThat(setting.notificationType).isEqualTo(NotificationType.FEED_LIKE)
             assertThat(setting.isEnabled).isTrue()
             assertThat(setting.createdAt).isEqualTo(now.minusDays(1))
@@ -236,7 +236,7 @@ class NotificationSettingTest {
 
             val setting = NotificationSetting.reconstitute(
                 id = NotificationSettingId(1L),
-                memberId = 1L,
+                memberPk = 1L,
                 notificationType = NotificationType.FEED_COMMENT,
                 isEnabled = false,
                 createdAt = now,
@@ -252,7 +252,7 @@ class NotificationSettingTest {
             val now = LocalDateTime.now()
             val setting = NotificationSetting.reconstitute(
                 id = NotificationSettingId(1L),
-                memberId = 1L,
+                memberPk = 1L,
                 notificationType = NotificationType.FEED_COMMENT,
                 isEnabled = false,
                 createdAt = now,
@@ -271,7 +271,7 @@ class NotificationSettingTest {
             val now = LocalDateTime.now()
             val setting = NotificationSetting.reconstitute(
                 id = NotificationSettingId(1L),
-                memberId = 1L,
+                memberPk = 1L,
                 notificationType = NotificationType.FEED_LIKE,
                 isEnabled = true,
                 createdAt = now,
@@ -309,7 +309,7 @@ class NotificationSettingTest {
 
     private fun createNotificationSetting(): NotificationSetting {
         return NotificationSetting.create(
-            memberId = 1L,
+            memberPk = 1L,
             notificationType = NotificationType.FEED_LIKE
         )
     }

@@ -37,7 +37,7 @@ class KeywordBlockJpaEntity(
     fun toDomain(): KeywordBlock {
         return KeywordBlock.reconstitute(
             id = KeywordBlockId.of(requirePersistedId(id, "KeywordBlockJpaEntity")),
-            memberId = member.id,
+            memberPk = member.id,
             keyword = keyword,
             createdAt = createdAt,
             updatedAt = updatedAt

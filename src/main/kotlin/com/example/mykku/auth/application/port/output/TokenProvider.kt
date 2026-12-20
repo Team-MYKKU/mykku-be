@@ -4,8 +4,8 @@ import com.example.mykku.auth.application.dto.LoginResult
 import com.example.mykku.member.domain.entity.Member
 
 interface TokenProvider {
-    fun generateAccessToken(memberId: Long, email: String): String
-    fun generateRefreshToken(memberId: Long): String
+    fun generateAccessToken(memberPk: Long, email: String): String
+    fun generateRefreshToken(memberPk: Long): String
     fun validateToken(token: String): Boolean
     fun getMemberIdFromToken(token: String): Long
     fun isAccessToken(token: String): Boolean

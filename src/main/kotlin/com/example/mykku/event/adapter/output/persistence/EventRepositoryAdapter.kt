@@ -9,10 +9,11 @@ import com.example.mykku.event.domain.vo.EventListFilter
 import com.example.mykku.event.domain.vo.EventSortType
 import com.example.mykku.event.domain.vo.EventStatusType
 import com.example.mykku.event.domain.vo.EventType
+import java.time.LocalDateTime
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Repository
-import java.time.LocalDateTime
 
 @Repository
 class EventRepositoryAdapter(
@@ -20,13 +21,12 @@ class EventRepositoryAdapter(
 ) : EventRepository {
 
     override fun save(event: Event): Event {
-        val entity = if (event.id.value == 0L) {
-            EventJpaEntity.fromDomain(event)
-        } else {
-            eventJpaRepository.findById(event.id.value)
-                .map { it.apply { updateFromDomain(event) } }
-                .orElseGet { EventJpaEntity.fromDomain(event) }
+        if (event.id.value == 0L) {
+            return eventJpaRepository.save(EventJpaEntity.fromDomain(event)).toDomain()
         }
+        val entity = eventJpaRepository.findByIdOrNull(event.id.value)
+            ?: throw IllegalStateException("수정할 이벤트 행이 없습니다: ${event.id.value}")
+        entity.updateFromDomain(event)
         return eventJpaRepository.save(entity).toDomain()
     }
 

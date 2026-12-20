@@ -1,6 +1,8 @@
 package com.example.mykku.contest.adapter.output.persistence
 
 import com.example.mykku.common.adapter.persistence.toCountMap
+import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
+import com.example.mykku.contest.adapter.output.persistence.entity.ContestParticipationJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestWinnerJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestJpaRepository
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestParticipationJpaRepository
@@ -43,15 +45,21 @@ class ContestWinnerRepositoryAdapter(
         val participationJpaEntities = contestParticipationJpaRepository.findAllByIdIn(participationIds)
         val participationMap = participationJpaEntities.associateBy { it.id }
 
-        val jpaEntities = winners.map { winner ->
-            val contestJpaEntity = contestMap[winner.contestId.value]
-                ?: throw ContestException.contestNotFound()
-            val participationJpaEntity = participationMap[winner.participationId.value]
-                ?: throw ContestException.participationNotFound()
-            ContestWinnerJpaEntity.fromDomain(winner, contestJpaEntity, participationJpaEntity)
-        }
+        val jpaEntities = winners.map { winner -> toJpaEntity(winner, contestMap, participationMap) }
 
         return contestWinnerJpaRepository.saveAll(jpaEntities).map { it.toDomain() }
+    }
+
+    private fun toJpaEntity(
+        winner: ContestWinner,
+        contestMap: Map<Long?, ContestJpaEntity>,
+        participationMap: Map<Long?, ContestParticipationJpaEntity>
+    ): ContestWinnerJpaEntity {
+        val contestJpaEntity = contestMap[winner.contestId.value]
+            ?: throw ContestException.contestNotFound()
+        val participationJpaEntity = participationMap[winner.participationId.value]
+            ?: throw ContestException.participationNotFound()
+        return ContestWinnerJpaEntity.fromDomain(winner, contestJpaEntity, participationJpaEntity)
     }
 
     override fun findById(id: ContestWinnerId): ContestWinner? {
@@ -65,8 +73,8 @@ class ContestWinnerRepositoryAdapter(
             .map { it.toDomain() }
     }
 
-    override fun findByContestIdAndMemberId(contestId: ContestId, memberId: Long): ContestWinner? {
-        return findSingleWinner(contestId.value, memberId)?.toDomain()
+    override fun findByContestIdAndMemberId(contestId: ContestId, memberPk: Long): ContestWinner? {
+        return findSingleWinner(contestId.value, memberPk)?.toDomain()
     }
 
     override fun findByContestIds(contestIds: List<ContestId>): List<ContestWinner> {
@@ -76,20 +84,27 @@ class ContestWinnerRepositoryAdapter(
             .map { it.toDomain() }
     }
 
-    override fun findByMemberId(memberId: Long, pageable: Pageable): Page<ContestWinner> {
-        return contestWinnerJpaRepository.findByMemberId(memberId, pageable)
+    override fun findByMemberId(memberPk: Long, pageable: Pageable): Page<ContestWinner> {
+        return contestWinnerJpaRepository.findByMemberId(memberPk, pageable)
             .map { it.toDomain() }
     }
 
-    override fun findByMemberId(memberId: Long): List<ContestWinner> {
-        return contestWinnerJpaRepository.findAllByMemberId(memberId)
+    override fun findByMemberId(memberPk: Long): List<ContestWinner> {
+        return contestWinnerJpaRepository.findAllByMemberId(memberPk)
             .map { it.toDomain() }
     }
 
-    override fun findByMemberIdAndContestIds(memberId: Long, contestIds: List<ContestId>): List<ContestWinner> {
+    override fun findByMemberIdAndContestIds(memberPk: Long, contestIds: List<ContestId>): List<ContestWinner> {
         if (contestIds.isEmpty()) return emptyList()
 
-        return contestWinnerJpaRepository.findByMemberIdAndContestIdIn(memberId, contestIds.map { it.value })
+        return contestWinnerJpaRepository.findByMemberIdAndContestIdIn(memberPk, contestIds.map { it.value })
+            .map { it.toDomain() }
+    }
+
+    override fun findByParticipationIds(participationIds: List<ContestParticipationId>): List<ContestWinner> {
+        if (participationIds.isEmpty()) return emptyList()
+
+        return contestWinnerJpaRepository.findByParticipation_IdIn(participationIds.map { it.value })
             .map { it.toDomain() }
     }
 
@@ -99,16 +114,20 @@ class ContestWinnerRepositoryAdapter(
         contestWinnerJpaRepository.deleteAllByParticipation_IdIn(participationIds.map { it.value })
     }
 
+    override fun deleteAllByIds(ids: List<ContestWinnerId>) {
+        contestWinnerJpaRepository.deleteAllById(ids.map { it.value })
+    }
+
     override fun countByContestIds(contestIds: List<ContestId>): Map<Long, Int> {
         if (contestIds.isEmpty()) return emptyMap()
         return contestWinnerJpaRepository.countGroupedByContestIdIn(contestIds.map { it.value }).toCountMap()
     }
 
-    private fun findSingleWinner(contestId: Long, memberId: Long): ContestWinnerJpaEntity? {
+    private fun findSingleWinner(contestId: Long, memberPk: Long): ContestWinnerJpaEntity? {
         try {
-            return contestWinnerJpaRepository.findByContestIdAndMemberId(contestId, memberId)
+            return contestWinnerJpaRepository.findByContestIdAndMemberId(contestId, memberPk)
         } catch (exception: IncorrectResultSizeDataAccessException) {
-            log.warn(DUPLICATE_WINNER_ROWS, contestId, memberId)
+            log.warn(DUPLICATE_WINNER_ROWS, contestId, memberPk)
             throw exception
         }
     }

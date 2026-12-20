@@ -1,7 +1,7 @@
 package com.example.mykku.preference.adapter.output.persistence
 
-import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
 import com.example.mykku.preference.adapter.output.persistence.entity.MemberMoodPreferenceJpaEntity
 import com.example.mykku.preference.adapter.output.persistence.repository.MemberMoodPreferenceJpaRepository
 import com.example.mykku.preference.domain.entity.MemberPreference
@@ -17,11 +17,11 @@ class MoodPreferenceRepositoryAdapter(
     PreferenceCategory.MOOD, jpaRepository, memberJpaRepository
 ) {
 
-    override fun findEntitiesByMemberId(memberId: Long): List<MemberMoodPreferenceJpaEntity> =
-        jpaRepository.findByMemberId(memberId)
+    override fun findEntitiesByMemberId(memberPk: Long): List<MemberMoodPreferenceJpaEntity> =
+        jpaRepository.findByMemberId(memberPk)
 
-    override fun deleteEntitiesByMemberId(memberId: Long) {
-        jpaRepository.deleteByMemberId(memberId)
+    override fun deleteEntitiesByMemberId(memberPk: Long) {
+        jpaRepository.deleteByMemberId(memberPk)
     }
 
     override fun toEntity(

@@ -1,7 +1,7 @@
 package com.example.mykku.contest.application.usecase
 
-import com.example.mykku.common.util.PageableValidator
 import com.example.mykku.contest.application.dto.ContestListResult
+import com.example.mykku.contest.application.dto.GetMyParticipatedContestsQuery
 import com.example.mykku.contest.application.dto.PagedContestsResult
 import com.example.mykku.contest.application.port.input.GetMyParticipatedContestsUseCase
 import com.example.mykku.contest.application.port.output.ContestParticipationRepository
@@ -26,13 +26,12 @@ class GetMyParticipatedContestsUseCaseImpl(
 ) : GetMyParticipatedContestsUseCase {
 
     @Transactional(readOnly = true)
-    override fun execute(memberId: Long, page: Int, size: Int): PagedContestsResult {
-        val pageable = PageableValidator.validateAndCreate(page, size)
-        val contestPage = contestParticipationRepository.findContestsByMemberId(memberId, pageable)
+    override fun execute(query: GetMyParticipatedContestsQuery): PagedContestsResult {
+        val contestPage = contestParticipationRepository.findContestsByMemberId(query.memberPk, query.pageable)
         val contestIds = contestPage.content.map { it.id }
         val tagsByContestId = contestTagRepository.findByContestIds(contestIds)
             .groupBy { it.contestId.value }
-        val winnersByContestId = contestWinnerRepository.findByMemberIdAndContestIds(memberId, contestIds)
+        val winnersByContestId = contestWinnerRepository.findByMemberIdAndContestIds(query.memberPk, contestIds)
             .associateBy { it.contestId.value }
         val now = LocalDateTime.now(clock)
         val contestListResults = contestPage.content.map { contest ->

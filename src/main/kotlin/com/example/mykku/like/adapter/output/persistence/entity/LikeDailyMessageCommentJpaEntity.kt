@@ -33,7 +33,7 @@ class LikeDailyMessageCommentJpaEntity(
     fun toDomain(): LikeDailyMessageCommentEntity {
         return LikeDailyMessageCommentEntity.reconstitute(
             id = requirePersistedId(this.id, "LikeDailyMessageCommentJpaEntity"),
-            memberId = this.member.id,
+            memberPk = this.member.id,
             dailyMessageCommentId = requirePersistedId(this.dailyMessageComment.id, "DailyMessageCommentJpaEntity"),
             createdAt = this.createdAt,
             updatedAt = this.updatedAt

@@ -12,11 +12,11 @@ import org.springframework.stereotype.Repository
 @Repository
 interface KeywordBlockJpaRepository : JpaRepository<KeywordBlockJpaEntity, Long> {
 
-    @Query("SELECT CASE WHEN COUNT(kb) > 0 THEN true ELSE false END FROM KeywordBlockJpaEntity kb WHERE kb.member.id = :memberId AND kb.keyword = :keyword")
+    @Query(
+        "SELECT CASE WHEN COUNT(kb) > 0 THEN true ELSE false END " +
+            "FROM KeywordBlockJpaEntity kb WHERE kb.member.id = :memberId AND kb.keyword = :keyword"
+    )
     fun existsByMemberIdAndKeyword(@Param("memberId") memberId: Long, @Param("keyword") keyword: String): Boolean
-
-    @Query("SELECT kb FROM KeywordBlockJpaEntity kb WHERE kb.member.id = :memberId AND kb.keyword = :keyword")
-    fun findByMemberIdAndKeyword(@Param("memberId") memberId: Long, @Param("keyword") keyword: String): KeywordBlockJpaEntity?
 
     @Query("SELECT kb.keyword FROM KeywordBlockJpaEntity kb WHERE kb.member.id = :memberId")
     fun findKeywordsByMemberId(@Param("memberId") memberId: Long): List<String>

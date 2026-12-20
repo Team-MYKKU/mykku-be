@@ -1,11 +1,12 @@
 package com.example.mykku.util
 
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-class TickingClock(private var next: Instant) : Clock() {
+class TickingClock(private var next: Instant, private val step: Duration = Duration.ofMillis(1)) : Clock() {
     var reads = 0
         private set
 
@@ -15,6 +16,6 @@ class TickingClock(private var next: Instant) : Clock() {
 
     override fun instant(): Instant {
         reads++
-        return next.also { next = it.plusMillis(1) }
+        return next.also { next = it.plus(step) }
     }
 }

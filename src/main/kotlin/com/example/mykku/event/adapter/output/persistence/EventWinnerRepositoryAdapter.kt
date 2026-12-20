@@ -1,6 +1,8 @@
 package com.example.mykku.event.adapter.output.persistence
 
 import com.example.mykku.common.adapter.persistence.toCountMap
+import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
+import com.example.mykku.event.adapter.output.persistence.entity.EventParticipationJpaEntity
 import com.example.mykku.event.adapter.output.persistence.entity.EventWinnerJpaEntity
 import com.example.mykku.event.adapter.output.persistence.repository.EventJpaRepository
 import com.example.mykku.event.adapter.output.persistence.repository.EventParticipationJpaRepository
@@ -30,33 +32,39 @@ class EventWinnerRepositoryAdapter(
             .findAllByIdIn(winners.map { it.participationId.value }.distinct())
             .associateBy { it.id }
 
-        val jpaEntities = winners.map { winner ->
-            val eventJpaEntity = eventMap[winner.eventId.value]
-                ?: throw EventException.eventNotFound()
-            val participationJpaEntity = participationMap[winner.participationId.value]
-                ?: throw EventException.eventParticipationNotFound()
-            EventWinnerJpaEntity.fromDomain(winner, eventJpaEntity, participationJpaEntity)
-        }
+        val jpaEntities = winners.map { winner -> toJpaEntity(winner, eventMap, participationMap) }
 
         return eventWinnerJpaRepository.saveAll(jpaEntities).map { it.toDomain() }
+    }
+
+    private fun toJpaEntity(
+        winner: EventWinner,
+        eventMap: Map<Long?, EventJpaEntity>,
+        participationMap: Map<Long?, EventParticipationJpaEntity>
+    ): EventWinnerJpaEntity {
+        val eventJpaEntity = eventMap[winner.eventId.value]
+            ?: throw EventException.eventNotFound()
+        val participationJpaEntity = participationMap[winner.participationId.value]
+            ?: throw EventException.eventParticipationNotFound()
+        return EventWinnerJpaEntity.fromDomain(winner, eventJpaEntity, participationJpaEntity)
     }
 
     override fun findByEventId(eventId: EventId): List<EventWinner> {
         return eventWinnerJpaRepository.findByEvent_Id(eventId.value).map { it.toDomain() }
     }
 
-    override fun findByEventIdAndMemberId(eventId: EventId, memberId: Long): EventWinner? {
-        return eventWinnerJpaRepository.findByEventIdAndMemberId(eventId.value, memberId)?.toDomain()
+    override fun findByEventIdAndMemberId(eventId: EventId, memberPk: Long): EventWinner? {
+        return eventWinnerJpaRepository.findByEventIdAndMemberId(eventId.value, memberPk)?.toDomain()
     }
 
-    override fun findByMemberId(memberId: Long, pageable: Pageable): Page<EventWinner> {
-        return eventWinnerJpaRepository.findByMemberId(memberId, pageable).map { it.toDomain() }
+    override fun findByMemberId(memberPk: Long, pageable: Pageable): Page<EventWinner> {
+        return eventWinnerJpaRepository.findByMemberId(memberPk, pageable).map { it.toDomain() }
     }
 
-    override fun findByMemberIdAndEventIds(memberId: Long, eventIds: List<EventId>): List<EventWinner> {
+    override fun findByMemberIdAndEventIds(memberPk: Long, eventIds: List<EventId>): List<EventWinner> {
         if (eventIds.isEmpty()) return emptyList()
 
-        return eventWinnerJpaRepository.findByMemberIdAndEventIdIn(memberId, eventIds.map { it.value })
+        return eventWinnerJpaRepository.findByMemberIdAndEventIdIn(memberPk, eventIds.map { it.value })
             .map { it.toDomain() }
     }
 

@@ -4,8 +4,7 @@ import com.example.mykku.block.adapter.output.persistence.entity.MemberBlockJpaE
 import com.example.mykku.block.adapter.output.persistence.repository.MemberBlockJpaRepository
 import com.example.mykku.block.application.port.output.MemberBlockRepository
 import com.example.mykku.block.domain.entity.MemberBlock
-import com.example.mykku.block.domain.vo.MemberBlockId
-import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
+import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Repository
@@ -17,54 +16,34 @@ class MemberBlockRepositoryAdapter(
 ) : MemberBlockRepository {
 
     override fun save(memberBlock: MemberBlock): MemberBlock {
-        val blockerEntity = memberJpaRepository.findById(memberBlock.blockerId)
-            .orElseThrow { IllegalArgumentException("Blocker not found: ${memberBlock.blockerId}") }
+        val blockerEntity = memberJpaRepository.findById(memberBlock.blockerPk)
+            .orElseThrow { IllegalArgumentException("Blocker not found: ${memberBlock.blockerPk}") }
 
-        val blockedEntity = memberJpaRepository.findById(memberBlock.blockedId)
-            .orElseThrow { IllegalArgumentException("Blocked member not found: ${memberBlock.blockedId}") }
+        val blockedEntity = memberJpaRepository.findById(memberBlock.blockedPk)
+            .orElseThrow { IllegalArgumentException("Blocked member not found: ${memberBlock.blockedPk}") }
 
         val entity = MemberBlockJpaEntity.fromDomain(memberBlock, blockerEntity, blockedEntity)
         return memberBlockJpaRepository.save(entity).toDomain()
     }
 
-    override fun findById(id: MemberBlockId): MemberBlock? {
-        return memberBlockJpaRepository.findById(id.value)
-            .map { it.toDomain() }
-            .orElse(null)
+    override fun existsByBlockerIdAndBlockedId(blockerPk: Long, blockedPk: Long): Boolean {
+        return memberBlockJpaRepository.existsByBlockerIdAndBlockedId(blockerPk, blockedPk)
     }
 
-    override fun findByBlockerIdAndBlockedId(blockerId: Long, blockedId: Long): MemberBlock? {
-        return memberBlockJpaRepository.findByBlockerIdAndBlockedId(blockerId, blockedId)?.toDomain()
-    }
-
-    override fun existsByBlockerIdAndBlockedId(blockerId: Long, blockedId: Long): Boolean {
-        return memberBlockJpaRepository.existsByBlockerIdAndBlockedId(blockerId, blockedId)
-    }
-
-    override fun findAllByBlockerId(blockerId: Long, pageable: Pageable): Page<MemberBlock> {
-        return memberBlockJpaRepository.findAllByBlockerId(blockerId, pageable)
+    override fun findAllByBlockerId(blockerPk: Long, pageable: Pageable): Page<MemberBlock> {
+        return memberBlockJpaRepository.findAllByBlockerId(blockerPk, pageable)
             .map { it.toDomain() }
     }
 
-    override fun findBlockedIdsByBlockerId(blockerId: Long): List<Long> {
-        return memberBlockJpaRepository.findBlockedIdsByBlockerId(blockerId)
+    override fun findBlockedIdsByBlockerId(blockerPk: Long): List<Long> {
+        return memberBlockJpaRepository.findBlockedIdsByBlockerId(blockerPk)
     }
 
-    override fun findBlockerIdsByBlockedId(blockedId: Long): List<Long> {
-        return memberBlockJpaRepository.findBlockerIdsByBlockedId(blockedId)
+    override fun findBlockerIdsByBlockedId(blockedPk: Long): List<Long> {
+        return memberBlockJpaRepository.findBlockerIdsByBlockedId(blockedPk)
     }
 
-    override fun countByBlockerId(blockerId: Long): Long {
-        return memberBlockJpaRepository.countByBlockerId(blockerId)
-    }
-
-    override fun delete(memberBlock: MemberBlock) {
-        memberBlock.id?.let { id ->
-            memberBlockJpaRepository.deleteById(id.value)
-        }
-    }
-
-    override fun deleteByBlockerIdAndBlockedId(blockerId: Long, blockedId: Long) {
-        memberBlockJpaRepository.deleteByBlockerIdAndBlockedId(blockerId, blockedId)
+    override fun deleteByBlockerIdAndBlockedId(blockerPk: Long, blockedPk: Long) {
+        memberBlockJpaRepository.deleteByBlockerIdAndBlockedId(blockerPk, blockedPk)
     }
 }

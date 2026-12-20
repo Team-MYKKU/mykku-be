@@ -22,8 +22,8 @@ class RefreshTokenUseCaseImpl(
     override fun refresh(command: RefreshTokenCommand): RefreshTokenResult {
         validateRefreshToken(command.refreshToken)
 
-        val memberId = tokenProvider.getMemberIdFromToken(command.refreshToken)
-        val member = memberAuthPort.findById(memberId)
+        val memberPk = tokenProvider.getMemberIdFromToken(command.refreshToken)
+        val member = memberAuthPort.findById(memberPk)
             ?: throw MemberException.memberNotFound()
 
         val accessToken = tokenProvider.generateAccessToken(member.id.value, member.email)

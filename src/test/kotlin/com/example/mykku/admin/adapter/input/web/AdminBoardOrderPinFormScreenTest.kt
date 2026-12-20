@@ -4,8 +4,8 @@ import com.example.mykku.admin.config.AdminOfficialAccountProperties
 import com.example.mykku.admin.exception.OfficialAccountProblem
 import com.example.mykku.admin.support.OfficialAccountFixture
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
