@@ -51,6 +51,22 @@ class AdminFanNoteListSortControllerTest : BaseControllerTest() {
         assertThat(order(listSorted(sort))).isEqualTo(order(listSorted())).isEqualTo(DEFAULT_ORDER)
     }
 
+    @ParameterizedTest(name = "sort=[{0}]")
+    @ValueSource(
+        strings = [
+            "_", "__", "_.", "._", "._.", "\\Q\\E", "\\Q.\\E", "\\Qtitle\\E", " _", "title_ ", "title. ", "title_\t"
+        ]
+    )
+    fun `경로 조각이 없거나 공백·역슬래시가 든 정렬도 500 대신 sort 없이 부른 목록과 같은 순서로 200이다`(sort: String) {
+        assertThat(order(listSorted(sort))).isEqualTo(DEFAULT_ORDER)
+    }
+
+    @Test
+    fun `경로 조각이나 낙타 표기 단어가 1000개를 넘는 정렬도 500 대신 기본 정렬 200이다`() {
+        assertThat(order(listSorted(List(1001) { "title" }.joinToString(".")))).isEqualTo(DEFAULT_ORDER)
+        assertThat(order(listSorted("title" + "X".repeat(1000)))).isEqualTo(DEFAULT_ORDER)
+    }
+
     @Test
     fun `sort 여러 개 중 하나라도 없는 속성이면 있는 속성 정렬도 버리고 기본 정렬이다`() {
         assertThat(order(listSorted("title", "foo"))).isEqualTo(DEFAULT_ORDER)
