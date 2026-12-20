@@ -11,6 +11,7 @@ import com.example.mykku.role.application.port.input.GetMyRolesUseCase
 import com.example.mykku.role.application.port.input.GetNewRolesUseCase
 import com.example.mykku.role.application.port.input.GetRolesUseCase
 import com.example.mykku.role.application.port.output.MemberRoleRepository
+import com.example.mykku.role.application.port.output.MemberRoleWithRole
 import com.example.mykku.role.application.port.output.RoleHolderPort
 import com.example.mykku.role.application.port.output.RoleRepository
 import com.example.mykku.role.domain.entity.MemberRole
@@ -29,8 +30,8 @@ class RoleService(
     private val roleHolderPort: RoleHolderPort
 ) : GetMyRolesUseCase, ChangeRepresentativeRoleUseCase, AcquireRoleUseCase, GetRolesUseCase, GetNewRolesUseCase {
 
-    override fun getMyRoles(memberId: Long, representativeRoleId: Long?): List<MemberRoleResult> {
-        val memberRolesWithRole = memberRoleRepository.findByMemberIdWithRole(memberId)
+    override fun getMyRoles(memberPk: Long, representativeRoleId: Long?): List<MemberRoleResult> {
+        val memberRolesWithRole = memberRoleRepository.findByMemberIdWithRole(memberPk)
 
         return memberRolesWithRole.map { (memberRole, role) ->
             toMemberRoleResult(memberRole, role, representativeRoleId)
@@ -42,23 +43,20 @@ class RoleService(
     }
 
     @Transactional
-    override fun getNewRoles(memberId: Long, representativeRoleId: Long?): List<MemberRoleResult> {
-        return memberRoleRepository.findUncheckedByMemberIdWithRole(memberId)
-            .filter { memberRoleRepository.markChecked(it.memberRole.id) }
-            .map { toMemberRoleResult(it.memberRole, it.role, representativeRoleId) }
+    override fun getNewRoles(memberPk: Long, representativeRoleId: Long?): List<MemberRoleResult> {
+        val unchecked = memberRoleRepository.findUncheckedByMemberIdWithRole(memberPk)
+        return claimUnchecked(unchecked).map { toMemberRoleResult(it.memberRole, it.role, representativeRoleId) }
     }
 
     @Transactional
     override fun acquireRole(command: AcquireRoleCommand): AcquireRoleResult {
         val role = roleRepository.findById(RoleId.of(command.roleId))
             ?: throw RoleException.roleNotFound()
-        val currentRoleId = roleHolderPort.requireRepresentativeRoleId(command.memberId)
+        val currentRoleId = roleHolderPort.requireRepresentativeRoleId(command.memberPk)
 
-        val representativeRoleId = resolveRepresentativeRoleId(command.memberId, currentRoleId, role)
-        val acquired = memberRoleRepository.saveIfAbsent(command.memberId, role.id)
-
-        val memberRole = memberRoleRepository.findByMemberIdAndRoleId(command.memberId, role.id)
-            ?: throw RoleException.roleNotFound()
+        val representativeRoleId = resolveRepresentativeRoleId(command.memberPk, currentRoleId, role)
+        val acquired = memberRoleRepository.saveIfAbsent(command.memberPk, role.id)
+        val memberRole = reloadUpsertedMemberRole(command.memberPk, role.id)
 
         return AcquireRoleResult(acquired, toMemberRoleResult(memberRole, role, representativeRoleId))
     }
@@ -68,23 +66,29 @@ class RoleService(
         val memberRole = memberRoleRepository.findById(MemberRoleId.of(command.memberRoleId))
             ?: throw RoleException.memberRoleNotFound()
 
-        if (memberRole.memberId != command.memberId) {
+        if (memberRole.memberPk != command.memberPk) {
             throw RoleException.memberRoleUnauthorized()
         }
 
         val role = roleRepository.findById(memberRole.roleId)
             ?: throw RoleException.roleNotFound()
 
-        roleHolderPort.requireMember(command.memberId)
+        roleHolderPort.requireMember(command.memberPk)
 
-        roleHolderPort.assignRepresentativeRole(command.memberId, role.id.value)
+        roleHolderPort.assignRepresentativeRole(command.memberPk, role.id.value)
     }
 
-    private fun resolveRepresentativeRoleId(memberId: Long, currentRoleId: Long?, role: Role): Long? {
+    private fun claimUnchecked(unchecked: List<MemberRoleWithRole>): List<MemberRoleWithRole> =
+        unchecked.filter { memberRoleRepository.markChecked(it.memberRole.id) }
+
+    private fun reloadUpsertedMemberRole(memberPk: Long, roleId: RoleId): MemberRole =
+        memberRoleRepository.findByMemberIdAndRoleId(memberPk, roleId) ?: throw RoleException.roleNotFound()
+
+    private fun resolveRepresentativeRoleId(memberPk: Long, currentRoleId: Long?, role: Role): Long? {
         currentRoleId?.let { return it }
 
-        if (roleHolderPort.assignRepresentativeRoleIfAbsent(memberId, role.id.value)) return role.id.value
-        return roleHolderPort.findRepresentativeRoleId(memberId)
+        if (roleHolderPort.assignRepresentativeRoleIfAbsent(memberPk, role.id.value)) return role.id.value
+        return roleHolderPort.findRepresentativeRoleId(memberPk)
     }
 
     private fun toMemberRoleResult(

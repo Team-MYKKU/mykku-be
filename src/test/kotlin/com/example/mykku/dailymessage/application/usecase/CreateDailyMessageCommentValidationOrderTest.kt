@@ -44,7 +44,7 @@ class CreateDailyMessageCommentValidationOrderTest {
             useCase.execute(
                 CreateDailyMessageCommentCommand(
                     dailyMessageId = 999L,
-                    memberId = 1L,
+                    memberPk = 1L,
                     content = "가".repeat(1001),
                     parentCommentId = 998L
                 )

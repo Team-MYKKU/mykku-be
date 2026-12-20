@@ -3,7 +3,7 @@
 
 로그인한 회원의 알림 타입별 수신 설정을 조회합니다.
 
-* *인증 필요* (<<overview-error-response,공통 에러>> 참고)
+* *인증 필요* (<<overview-common-errors,공통 에러>> 참고)
 * 응답에는 항상 모든 알림 타입(현재 `FEED_LIKE`, `FEED_COMMENT`)이 1건씩 포함됩니다. 설정을 저장한 적이 없는 회원도 빈 배열을 받지 않습니다. 각 타입의 알림이 언제 생성되는지는 <<notification-rules,알림 생성 규칙>>을 참고하세요.
 * 저장된 설정이 없는 타입은 이 조회 시점에 기본값 `isEnabled: true`(수신)로 생성·저장된 뒤 함께 반환됩니다(조회 API지만 설정이 저장될 수 있음).
 * 배열 순서는 보장되지 않습니다. `notificationType` 으로 항목을 매칭해 주세요.
@@ -18,7 +18,7 @@ operation::notification-setting/list/200[snippets='http-request,request-headers,
 
 알림 타입 하나의 수신 여부를 변경합니다.
 
-* *인증 필요* (<<overview-error-response,공통 에러>> 참고)
+* *인증 필요* (<<overview-common-errors,공통 에러>> 참고)
 * 한 번에 한 타입만 변경합니다. 설정은 설정 ID(`id`)가 아니라 `notificationType` 으로 식별하며, 저장된 설정이 없으면 요청한 `isEnabled` 값으로 새로 생성합니다.
 * 같은 값으로 다시 요청해도 정상(200) 응답합니다.
 * `notificationType` 은 대소문자를 구분합니다. 목록에 없는 값(예: `feed_like`)이나 누락·`null` 은 400 `C101` 입니다(`NF102` 는 반환되지 않음).

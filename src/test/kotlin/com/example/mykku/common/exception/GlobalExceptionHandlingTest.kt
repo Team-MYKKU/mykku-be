@@ -239,7 +239,9 @@ class GlobalExceptionHandlingTest : BaseControllerTest() {
         )
         val board = createAndSaveBoard()
 
-        val response = postFeedWithTextParts(member.id, board.id!!, FORM_POST_LIMIT_BYTES / 2 + 1024, FORM_POST_LIMIT_BYTES / 2 + 1024)
+        val response = postFeedWithTextParts(
+            member.id, board.id!!, FORM_POST_LIMIT_BYTES / 2 + 1024, FORM_POST_LIMIT_BYTES / 2 + 1024
+        )
 
         assertThat(response.statusCode()).isEqualTo(413)
         assertThat(JsonPath.from(response.body()).getString("code")).isEqualTo(CommonErrorCode.PAYLOAD_TOO_LARGE.code)

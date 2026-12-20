@@ -5,7 +5,7 @@ import com.example.mykku.notification.adapter.output.event.NotificationEventPubl
 import com.example.mykku.notification.adapter.output.push.FcmPushNotificationAdapter
 import com.example.mykku.notification.adapter.output.push.NoOpPushNotificationAdapter
 import com.example.mykku.notification.application.event.NotificationEventListener
-import com.example.mykku.notification.application.usecase.SendNotificationService
+import com.example.mykku.notification.application.usecase.SendNotificationUseCaseImpl
 import com.example.mykku.util.LogCapture
 import org.springframework.aop.interceptor.SimpleAsyncUncaughtExceptionHandler
 import org.springframework.transaction.support.TransactionSynchronizationUtils
@@ -27,7 +27,7 @@ object CommunityNotificationLogs {
     private val NOTIFICATION_SOURCES = listOf(
         NotificationEventPublisherAdapter::class.java,
         NotificationEventListener::class.java,
-        SendNotificationService::class.java,
+        SendNotificationUseCaseImpl::class.java,
         FcmPushNotificationAdapter::class.java,
         NoOpPushNotificationAdapter::class.java
     )

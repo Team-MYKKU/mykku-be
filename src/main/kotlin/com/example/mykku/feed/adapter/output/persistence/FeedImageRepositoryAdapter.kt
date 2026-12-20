@@ -1,6 +1,10 @@
 package com.example.mykku.feed.adapter.output.persistence
 
+import com.example.mykku.common.adapter.persistence.ChunkedIds
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedImageJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedImageJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
+import com.example.mykku.feed.application.port.output.FeedImageRef
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.domain.entity.FeedImage
 import com.example.mykku.feed.domain.vo.FeedId
@@ -44,13 +48,15 @@ class FeedImageRepositoryAdapter(
         return feedImageJpaRepository.findAllByIdInAndFeed(ids, feed).map { it.toDomain() }
     }
 
+    override fun findRefsByFeedId(feedId: FeedId): List<FeedImageRef> =
+        feedImageJpaRepository.findRefsByFeedId(feedId.value).map { FeedImageRef(it.getId(), it.getUrl()) }
+
     override fun deleteAllByIds(ids: List<Long>) {
         if (ids.isEmpty()) return
         feedImageJpaRepository.deleteAllById(ids)
     }
 
-    override fun deleteAllByFeedId(feedId: FeedId) {
-        val feed = feedJpaRepository.findById(feedId.value).orElse(null) ?: return
-        feedImageJpaRepository.deleteAllByFeed(feed)
+    override fun deleteAllByIdsExactly(ids: List<Long>) {
+        ChunkedIds.deleteExactly(FeedImageJpaEntity::class.java, ids) { feedImageJpaRepository.bulkDeleteByIdIn(it) }
     }
 }

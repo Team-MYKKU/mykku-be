@@ -88,7 +88,8 @@ class AdminMemberViewControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("각 행 첫 칸에 회원 PK(member.id)와 PK 복사 버튼을 보여 준다. 프로필이 미완성인 회원도 PK는 보인다")
     fun `listPage - 회원 PK 표시`() {
-        val official = createAndSaveMember(memberId = "mykku", nickname = "마이꾸", email = "o@example.com", socialId = "s1")
+        val official =
+            createAndSaveMember(memberId = "mykku", nickname = "마이꾸", email = "o@example.com", socialId = "s1")
         val other = createAndSaveMember(memberId = "fan", nickname = "팬", email = "f@example.com", socialId = "s2")
         val incomplete = memberJpaRepository.save(
             MemberJpaEntity(
@@ -104,7 +105,9 @@ class AdminMemberViewControllerTest : BaseControllerTest() {
         val body = getMemberPage().extract().asString()
 
         assertThat(body).contains("<th style=\"width: 10%;\"").contains(">회원 PK</th>")
-        listOf(official to "o@example.com", other to "f@example.com", incomplete to "n@example.com").forEach { (member, email) ->
+        listOf(
+            official to "o@example.com", other to "f@example.com", incomplete to "n@example.com"
+        ).forEach { (member, email) ->
             val firstCell = firstCellOf(rowOf(body, email))
             assertThat(firstCell)
                 .contains("<span class=\"font-monospace member-pk\">${member.id}</span>")

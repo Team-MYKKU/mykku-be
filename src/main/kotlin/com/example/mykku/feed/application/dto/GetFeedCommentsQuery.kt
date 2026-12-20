@@ -4,6 +4,6 @@ import org.springframework.data.domain.Pageable
 
 data class GetFeedCommentsQuery(
     val feedId: Long,
-    val memberId: Long?,
+    val memberPk: Long?,
     val pageable: Pageable
 )

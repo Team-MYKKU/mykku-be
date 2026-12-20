@@ -190,6 +190,20 @@ class EmailAuthControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("회원가입 - 성공 응답의 토큰 만료 시간은 밀리초 숫자다 (READ-19)")
+    fun `signup - 만료 시간은 accessTokenExpiresIn 86400000, refreshTokenExpiresIn 1209600000이다`() {
+        RestAssured.given()
+            .contentType(ContentType.JSON)
+            .body(SignupRequest(email = "expiry@example.com", password = "password123!"))
+            .`when`()
+            .post("/api/v1/email-auth/signup")
+            .then()
+            .statusCode(200)
+            .body("data.accessTokenExpiresIn", equalTo(86400000))
+            .body("data.refreshTokenExpiresIn", equalTo(1209600000))
+    }
+
+    @Test
     @DisplayName("회원가입 - 첫 만남 칭호가 자동 부여된다")
     fun `signup - 첫 만남 칭호가 자동 부여된다`() {
         roleJpaRepository.save(RoleJpaEntity(name = "첫 만남", description = "로그인 하면 무조건 줌"))

@@ -45,7 +45,7 @@ class BlockController(
         @RequestBody request: BlockMemberRequest
     ): ResponseEntity<ApiResponse<MemberBlockResponse>> {
         val command = BlockMemberCommand(
-            blockerId = member.id.value,
+            blockerPk = member.id.value,
             blockedMemberId = request.memberId
         )
         val result = blockMemberUseCase.blockMember(command)
@@ -60,7 +60,7 @@ class BlockController(
         @PathVariable memberId: String
     ): ResponseEntity<ApiResponse<Unit>> {
         val command = UnblockMemberCommand(
-            blockerId = member.id.value,
+            blockerPk = member.id.value,
             blockedMemberId = memberId
         )
         unblockMemberUseCase.unblockMember(command)
@@ -83,7 +83,9 @@ class BlockController(
         val query = GetMemberBlocksQuery(member.id.value, pageable)
         val result = getMemberBlocksUseCase.getMemberBlocks(query)
 
-        return ResponseEntity.ok(ApiResponse(message = "차단한 사용자 목록을 조회했습니다.", data = MemberBlockListResponse.from(result)))
+        return ResponseEntity.ok(
+            ApiResponse(message = "차단한 사용자 목록을 조회했습니다.", data = MemberBlockListResponse.from(result))
+        )
     }
 
     @PostMapping("/keywords")
@@ -92,7 +94,7 @@ class BlockController(
         @RequestBody request: BlockKeywordRequest
     ): ResponseEntity<ApiResponse<KeywordBlockResponse>> {
         val command = BlockKeywordCommand(
-            memberId = member.id.value,
+            memberPk = member.id.value,
             keyword = request.keyword
         )
         val result = blockKeywordUseCase.blockKeyword(command)
@@ -107,7 +109,7 @@ class BlockController(
         @PathVariable keyword: String
     ): ResponseEntity<ApiResponse<Unit>> {
         val command = UnblockKeywordCommand(
-            memberId = member.id.value,
+            memberPk = member.id.value,
             keyword = keyword
         )
         unblockKeywordUseCase.unblockKeyword(command)
@@ -130,6 +132,8 @@ class BlockController(
         val query = GetKeywordBlocksQuery(member.id.value, pageable)
         val result = getKeywordBlocksUseCase.getKeywordBlocks(query)
 
-        return ResponseEntity.ok(ApiResponse(message = "차단한 키워드 목록을 조회했습니다.", data = KeywordBlockListResponse.from(result)))
+        return ResponseEntity.ok(
+            ApiResponse(message = "차단한 키워드 목록을 조회했습니다.", data = KeywordBlockListResponse.from(result))
+        )
     }
 }

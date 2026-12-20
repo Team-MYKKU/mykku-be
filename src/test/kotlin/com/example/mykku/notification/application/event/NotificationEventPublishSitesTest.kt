@@ -69,7 +69,7 @@ class NotificationEventPublishSitesTest {
         const val LISTENER = "$EVENT_PACKAGE/NotificationEventListener.kt"
         const val PORT = "com/example/mykku/notification/application/port/output/NotificationEventPublisher.kt"
         const val ADAPTER = "com/example/mykku/notification/adapter/output/event/NotificationEventPublisherAdapter.kt"
-        const val LIKE_SERVICE = "com/example/mykku/like/application/usecase/LikeFeedService.kt"
+        const val LIKE_SERVICE = "com/example/mykku/like/application/usecase/LikeFeedUseCaseImpl.kt"
         const val COMMENT_USE_CASE = "com/example/mykku/feed/application/usecase/CreateFeedCommentUseCaseImpl.kt"
         const val GUIDE = "좋아요·댓글 알림은 피드 좋아요와 보이는 피드 댓글·답글에서만 발행한다(명세 D1·D2). 다른 쓰기 경로에 " +
             "붙이면 새 타입이나 받는 사람이 생기는 규약 변경이라 따로 정한다. 발행은 플래그를 보는 발행 어댑터로만 한다(D18·D19)"

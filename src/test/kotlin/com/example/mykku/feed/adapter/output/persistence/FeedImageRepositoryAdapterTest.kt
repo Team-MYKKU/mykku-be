@@ -3,6 +3,8 @@ package com.example.mykku.feed.adapter.output.persistence
 import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
+import com.example.mykku.feed.application.port.output.FeedImageRef
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.domain.entity.FeedImage
 import com.example.mykku.feed.domain.vo.FeedId
@@ -149,11 +151,17 @@ class FeedImageRepositoryAdapterTest : BaseRepositoryTest() {
             val feedId1 = FeedId.of(feed.id!!)
             val feedId2 = FeedId.of(feed2.id!!)
             feedImageRepository.saveAll(
-                listOf(FeedImage.create(url = "http://example.com/image1.jpg", width = 800, height = 600, feedId = feedId1)),
+                listOf(
+                    FeedImage.create(url = "http://example.com/image1.jpg", width = 800, height = 600, feedId = feedId1)
+                ),
                 feedId1
             )
             feedImageRepository.saveAll(
-                listOf(FeedImage.create(url = "http://example.com/image2.jpg", width = 1024, height = 768, feedId = feedId2)),
+                listOf(
+                    FeedImage.create(
+                        url = "http://example.com/image2.jpg", width = 1024, height = 768, feedId = feedId2
+                    )
+                ),
                 feedId2
             )
 
@@ -175,7 +183,9 @@ class FeedImageRepositoryAdapterTest : BaseRepositoryTest() {
         fun `여러 피드 이미지 조회 - 일부 존재하지 않는 피드`() {
             val feedId = FeedId.of(feed.id!!)
             feedImageRepository.saveAll(
-                listOf(FeedImage.create(url = "http://example.com/image.jpg", width = 800, height = 600, feedId = feedId)),
+                listOf(
+                    FeedImage.create(url = "http://example.com/image.jpg", width = 800, height = 600, feedId = feedId)
+                ),
                 feedId
             )
 
@@ -268,7 +278,9 @@ class FeedImageRepositoryAdapterTest : BaseRepositoryTest() {
             val savedImages = feedImageRepository.saveAll(
                 listOf(
                     FeedImage.create(url = "http://example.com/image1.jpg", width = 800, height = 600, feedId = feedId),
-                    FeedImage.create(url = "http://example.com/image2.jpg", width = 1024, height = 768, feedId = feedId),
+                    FeedImage.create(
+                        url = "http://example.com/image2.jpg", width = 1024, height = 768, feedId = feedId
+                    ),
                     FeedImage.create(url = "http://example.com/image3.jpg", width = 640, height = 480, feedId = feedId)
                 ),
                 feedId
@@ -304,11 +316,17 @@ class FeedImageRepositoryAdapterTest : BaseRepositoryTest() {
             val feedId1 = FeedId.of(feed.id!!)
             val feedId2 = FeedId.of(feed2.id!!)
             val images1 = feedImageRepository.saveAll(
-                listOf(FeedImage.create(url = "http://example.com/image1.jpg", width = 800, height = 600, feedId = feedId1)),
+                listOf(
+                    FeedImage.create(url = "http://example.com/image1.jpg", width = 800, height = 600, feedId = feedId1)
+                ),
                 feedId1
             )
             val images2 = feedImageRepository.saveAll(
-                listOf(FeedImage.create(url = "http://example.com/image2.jpg", width = 1024, height = 768, feedId = feedId2)),
+                listOf(
+                    FeedImage.create(
+                        url = "http://example.com/image2.jpg", width = 1024, height = 768, feedId = feedId2
+                    )
+                ),
                 feedId2
             )
 
@@ -358,7 +376,9 @@ class FeedImageRepositoryAdapterTest : BaseRepositoryTest() {
             val savedImages = feedImageRepository.saveAll(
                 listOf(
                     FeedImage.create(url = "http://example.com/image1.jpg", width = 800, height = 600, feedId = feedId),
-                    FeedImage.create(url = "http://example.com/image2.jpg", width = 1024, height = 768, feedId = feedId),
+                    FeedImage.create(
+                        url = "http://example.com/image2.jpg", width = 1024, height = 768, feedId = feedId
+                    ),
                     FeedImage.create(url = "http://example.com/image3.jpg", width = 640, height = 480, feedId = feedId)
                 ),
                 feedId
@@ -372,61 +392,49 @@ class FeedImageRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("deleteAllByFeedId 메서드")
-    inner class DeleteAllByFeedId {
+    @DisplayName("findRefsByFeedId·deleteAllByIdsExactly 메서드")
+    inner class FeedImageRefs {
 
         @Test
-        @DisplayName("피드 ID로 모든 이미지를 삭제한다")
-        fun `피드 ID로 이미지 삭제 - 정상 케이스`() {
-            val feedId = FeedId.of(feed.id!!)
-            feedImageRepository.saveAll(
-                listOf(
-                    FeedImage.create(url = "http://example.com/image1.jpg", width = 800, height = 600, feedId = feedId),
-                    FeedImage.create(url = "http://example.com/image2.jpg", width = 1024, height = 768, feedId = feedId)
-                ),
-                feedId
-            )
-
-            feedImageRepository.deleteAllByFeedId(feedId)
-
-            val foundImages = feedImageRepository.findByFeedId(feedId)
-            assertThat(foundImages).isEmpty()
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 피드 ID로 삭제해도 예외가 발생하지 않는다")
-        fun `피드 ID로 이미지 삭제 - 존재하지 않는 피드`() {
-            val nonExistentFeedId = FeedId.of(99999L)
-
-            feedImageRepository.deleteAllByFeedId(nonExistentFeedId)
-        }
-
-        @Test
-        @DisplayName("다른 피드의 이미지는 삭제되지 않는다")
-        fun `피드 ID로 이미지 삭제 - 다른 피드 이미지 유지`() {
-            val feed2 = feedJpaRepository.save(
-                FeedJpaEntity(
-                    title = "테스트 피드 2",
-                    content = "테스트 내용 2",
-                    board = board,
-                    member = member
-                )
-            )
+        @DisplayName("피드의 이미지 id와 url을 이미지 id 순으로 읽고 다른 피드 이미지는 읽지 않는다")
+        fun `이미지 id·url 조회 - 이미지 id 순`() {
             val feedId1 = FeedId.of(feed.id!!)
-            val feedId2 = FeedId.of(feed2.id!!)
-            feedImageRepository.saveAll(
-                listOf(FeedImage.create(url = "http://example.com/image1.jpg", width = 800, height = 600, feedId = feedId1)),
-                feedId1
-            )
-            feedImageRepository.saveAll(
-                listOf(FeedImage.create(url = "http://example.com/image2.jpg", width = 1024, height = 768, feedId = feedId2)),
-                feedId2
-            )
+            val feedId2 = FeedId.of(saveOtherFeed().id!!)
+            val first = saveImage(feedId1, "http://example.com/first.jpg")
+            saveImage(feedId2, "http://example.com/other.jpg")
+            val second = saveImage(feedId1, "http://example.com/second.jpg")
 
-            feedImageRepository.deleteAllByFeedId(feedId1)
+            val refs = feedImageRepository.findRefsByFeedId(feedId1)
+
+            assertThat(refs).containsExactly(
+                FeedImageRef(first.id!!.value, first.url),
+                FeedImageRef(second.id!!.value, second.url)
+            )
+        }
+
+        @Test
+        @DisplayName("읽은 이미지 id로 지우고 다른 피드 이미지는 남기며, 빈 목록이면 아무것도 지우지 않는다")
+        fun `이미지 id로 삭제 - 다른 피드 이미지 유지`() {
+            val feedId1 = FeedId.of(feed.id!!)
+            val feedId2 = FeedId.of(saveOtherFeed().id!!)
+            saveImage(feedId1, "http://example.com/image1.jpg")
+            saveImage(feedId2, "http://example.com/image2.jpg")
+
+            val refs = feedImageRepository.findRefsByFeedId(feedId1)
+            feedImageRepository.deleteAllByIdsExactly(refs.map { it.id })
+            feedImageRepository.deleteAllByIdsExactly(emptyList())
 
             assertThat(feedImageRepository.findByFeedId(feedId1)).isEmpty()
             assertThat(feedImageRepository.findByFeedId(feedId2)).hasSize(1)
+        }
+
+        private fun saveOtherFeed(): FeedJpaEntity = feedJpaRepository.save(
+            FeedJpaEntity(title = "테스트 피드 2", content = "테스트 내용 2", board = board, member = member)
+        )
+
+        private fun saveImage(feedId: FeedId, url: String): FeedImage {
+            val image = FeedImage.create(url = url, width = 800, height = 600, feedId = feedId)
+            return feedImageRepository.saveAll(listOf(image), feedId).single()
         }
     }
 }

@@ -1,7 +1,7 @@
 package com.example.mykku
 
 import com.example.mykku.util.DatabaseCleaner
-import com.example.mykku.auth.adapter.output.persistence.JwtTokenProviderAdapter
+import com.example.mykku.auth.adapter.output.token.JwtTokenProviderAdapter
 import com.example.mykku.auth.application.port.input.LogoutUseCase
 import com.example.mykku.auth.application.port.input.MobileLoginUseCase
 import com.example.mykku.auth.application.port.input.RefreshTokenUseCase
@@ -67,7 +67,7 @@ import com.example.mykku.like.application.port.input.LikeBoardUseCase
 import com.example.mykku.like.application.port.input.LikeDailyMessageCommentUseCase
 import com.example.mykku.like.application.port.input.LikeFeedCommentUseCase
 import com.example.mykku.like.application.port.input.LikeFeedUseCase
-import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
+import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.application.port.input.ChangeMemberIdUseCase
 import com.example.mykku.member.application.port.input.ChangePasswordUseCase

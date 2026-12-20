@@ -10,9 +10,9 @@ import com.example.mykku.contest.domain.entity.ContestParticipation
 import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.domain.vo.ContestParticipationId
 import com.example.mykku.contest.exception.ContestException
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.feed.exception.FeedException
-import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
+import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
 import com.example.mykku.member.exception.MemberException
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -29,7 +29,7 @@ class ContestParticipationRepositoryAdapter(
     override fun save(participation: ContestParticipation): ContestParticipation {
         val contestJpaEntity = contestJpaRepository.findById(participation.contestId.value)
             .orElseThrow { ContestException.contestNotFound() }
-        val memberJpaEntity = memberJpaRepository.findById(participation.memberId!!)
+        val memberJpaEntity = memberJpaRepository.findById(participation.memberPk!!)
             .orElseThrow { MemberException.memberNotFound() }
         val feedJpaEntity = feedJpaRepository.findById(participation.feedId)
             .orElseThrow { FeedException.feedNotFound() }
@@ -66,25 +66,21 @@ class ContestParticipationRepositoryAdapter(
             .map { it.toDomain() }
     }
 
-    override fun findContestsByMemberId(memberId: Long, pageable: Pageable): Page<Contest> {
-        return contestParticipationJpaRepository.findContestsByMemberId(memberId, pageable)
+    override fun findContestsByMemberId(memberPk: Long, pageable: Pageable): Page<Contest> {
+        return contestParticipationJpaRepository.findContestsByMemberId(memberPk, pageable)
             .map { it.toDomain() }
     }
 
-    override fun existsByMemberIdAndContestIdAndFeedId(memberId: Long, contestId: ContestId, feedId: Long): Boolean {
+    override fun existsByMemberIdAndContestIdAndFeedId(memberPk: Long, contestId: ContestId, feedId: Long): Boolean {
         return contestParticipationJpaRepository.existsByMember_IdAndContest_IdAndFeed_Id(
-            memberId,
+            memberPk,
             contestId.value,
             feedId
         )
     }
 
-    override fun deleteAll(participations: List<ContestParticipation>) {
-        if (participations.isEmpty()) return
-
-        val ids = participations.map { it.id.value }
-        val jpaEntities = contestParticipationJpaRepository.findAllByIdIn(ids)
-        contestParticipationJpaRepository.deleteAll(jpaEntities)
+    override fun deleteAllByIds(ids: List<ContestParticipationId>) {
+        contestParticipationJpaRepository.deleteAllById(ids.map { it.value })
     }
 
     override fun countByContestIds(contestIds: List<ContestId>): Map<Long, Int> {

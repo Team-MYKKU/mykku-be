@@ -220,10 +220,14 @@ class AdminWinnerAnnouncementUpsertCurrentBehaviorTest : BaseControllerTest() {
     }
 
     private fun countOf(target: Target, id: Long): Int =
-        jdbcTemplate.queryForObject("SELECT COUNT(*) FROM ${target.table} WHERE ${target.fk} = ?", Int::class.java, id)!!
+        jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM ${target.table} WHERE ${target.fk} = ?", Int::class.java, id
+        )!!
 
     private fun storedTitle(target: Target, id: Long): String =
-        jdbcTemplate.queryForObject("SELECT title FROM ${target.table} WHERE ${target.fk} = ?", String::class.java, id)!!
+        jdbcTemplate.queryForObject(
+            "SELECT title FROM ${target.table} WHERE ${target.fk} = ?", String::class.java, id
+        )!!
 
     private companion object {
         const val RACERS = 2

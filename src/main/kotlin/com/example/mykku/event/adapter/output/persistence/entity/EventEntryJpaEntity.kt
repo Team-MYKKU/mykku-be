@@ -30,7 +30,7 @@ class EventEntryJpaEntity(
         return EventEntry.reconstitute(
             id = EventEntryId.of(requirePersistedId(id, "EventEntryJpaEntity")),
             eventId = EventId.of(eventId),
-            memberId = memberId
+            memberPk = memberId
         )
     }
 
@@ -39,7 +39,7 @@ class EventEntryJpaEntity(
             return EventEntryJpaEntity(
                 id = if (entry.id.value == 0L) null else entry.id.value,
                 eventId = entry.eventId.value,
-                memberId = entry.memberId
+                memberId = entry.memberPk
             )
         }
     }

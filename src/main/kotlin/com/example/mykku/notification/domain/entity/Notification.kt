@@ -11,8 +11,8 @@ import java.time.LocalDateTime
 class Notification private constructor(
     val id: NotificationId?,
     val type: NotificationType,
-    val senderId: Long?,
-    val receiverId: Long,
+    val senderPk: Long?,
+    val receiverPk: Long,
     val content: String,
     private var _isRead: Boolean,
     val relatedResourceId: Long?,
@@ -34,8 +34,8 @@ class Notification private constructor(
 
         fun create(
             type: NotificationType,
-            senderId: Long?,
-            receiverId: Long,
+            senderPk: Long?,
+            receiverPk: Long,
             content: String,
             relatedResourceId: Long? = null,
             relatedResourceType: String? = null
@@ -46,8 +46,8 @@ class Notification private constructor(
             return Notification(
                 id = null,
                 type = type,
-                senderId = senderId,
-                receiverId = receiverId,
+                senderPk = senderPk,
+                receiverPk = receiverPk,
                 content = content,
                 _isRead = false,
                 relatedResourceId = relatedResourceId,
@@ -65,8 +65,8 @@ class Notification private constructor(
         fun reconstitute(
             id: NotificationId,
             type: NotificationType,
-            senderId: Long?,
-            receiverId: Long,
+            senderPk: Long?,
+            receiverPk: Long,
             content: String,
             isRead: Boolean,
             relatedResourceId: Long?,
@@ -77,8 +77,8 @@ class Notification private constructor(
             return Notification(
                 id = id,
                 type = type,
-                senderId = senderId,
-                receiverId = receiverId,
+                senderPk = senderPk,
+                receiverPk = receiverPk,
                 content = content,
                 _isRead = isRead,
                 relatedResourceId = relatedResourceId,

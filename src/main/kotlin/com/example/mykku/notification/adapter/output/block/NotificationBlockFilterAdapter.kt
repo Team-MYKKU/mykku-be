@@ -9,6 +9,6 @@ class NotificationBlockFilterAdapter(
     private val blockFilterUseCase: BlockFilterUseCase
 ) : NotificationBlockFilterPort {
 
-    override fun getHiddenMemberIds(memberId: Long): Set<Long> =
-        blockFilterUseCase.getHiddenMemberIds(memberId)
+    override fun getHiddenMemberIds(memberPk: Long): Set<Long> =
+        blockFilterUseCase.getHiddenMemberIds(memberPk)
 }

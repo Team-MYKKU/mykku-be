@@ -137,7 +137,7 @@ class CommunityNotificationPropertiesTest {
         assertThat(context.getBean(CommunityNotificationProperties::class.java).enabled).isTrue()
         val adapter = context.getBean(NotificationEventPublisherAdapter::class.java)
         listOf(ALLOWED_ID, OUTSIDER_ID).forEach { adapter.publish(FeedLikedEvent(FEED_ID, it, SENDER_ID, "덕후")) }
-        val published = context.getBean(RecordingListener::class.java).events.map { it.feedAuthorId }
+        val published = context.getBean(RecordingListener::class.java).events.map { it.feedAuthorPk }
         assertThat(published).containsExactly(*receivers.toTypedArray())
     }
 

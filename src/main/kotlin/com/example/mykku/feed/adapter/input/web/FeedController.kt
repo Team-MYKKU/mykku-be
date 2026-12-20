@@ -3,12 +3,6 @@ package com.example.mykku.feed.adapter.input.web
 import com.example.mykku.common.web.toUploadFiles
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.common.dto.ApiResponse
-import com.example.mykku.feed.adapter.input.web.dto.CreateFeedRequest
-import com.example.mykku.feed.adapter.input.web.dto.CreateFeedRequestDto
-import com.example.mykku.feed.adapter.input.web.dto.CreateFeedResponse
-import com.example.mykku.feed.adapter.input.web.dto.FeedDetailResponse
-import com.example.mykku.feed.adapter.input.web.dto.UpdateFeedRequest
-import com.example.mykku.feed.adapter.input.web.dto.UpdateFeedRequestDto
 import com.example.mykku.feed.application.dto.CreateFeedCommand
 import com.example.mykku.feed.application.dto.DeleteFeedCommand
 import com.example.mykku.feed.application.dto.GetFeedDetailQuery
@@ -17,7 +11,6 @@ import com.example.mykku.feed.application.port.input.CreateFeedUseCase
 import com.example.mykku.feed.application.port.input.DeleteFeedUseCase
 import com.example.mykku.feed.application.port.input.GetFeedDetailUseCase
 import com.example.mykku.feed.application.port.input.UpdateFeedUseCase
-import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.member.domain.entity.Member
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
@@ -45,18 +38,7 @@ class FeedController(
         @RequestPart("images", required = false) images: List<MultipartFile>?,
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<CreateFeedResponse>> {
-        val request = buildCreateFeedRequest(requestDto, images)
-        validateImageCount(request.images.size)
-
-        val command = CreateFeedCommand(
-            title = request.title,
-            content = request.content,
-            boardId = request.boardId,
-            images = request.images.toUploadFiles(),
-            tags = request.tags
-        )
-
-        val result = createFeedUseCase.execute(command, member)
+        val result = createFeedUseCase.execute(createFeedCommand(requestDto, images), member)
 
         return ResponseEntity.ok(
             ApiResponse(
@@ -66,32 +48,20 @@ class FeedController(
         )
     }
 
-    private fun buildCreateFeedRequest(
-        requestDto: CreateFeedRequestDto,
-        images: List<MultipartFile>?
-    ): CreateFeedRequest {
-        val imageList = images ?: emptyList()
-        return CreateFeedRequest(
-            title = requestDto.title,
-            content = requestDto.content,
-            boardId = requestDto.boardId,
-            images = imageList,
-            tags = requestDto.tags
-        )
-    }
-
-    private fun validateImageCount(imageCount: Int) {
-        if (imageCount > CreateFeedRequest.MAX_IMAGE_COUNT) {
-            throw FeedException.feedImageLimitExceeded()
-        }
-    }
+    private fun createFeedCommand(requestDto: CreateFeedRequestDto, images: List<MultipartFile>?) = CreateFeedCommand(
+        title = requestDto.title,
+        content = requestDto.content,
+        boardId = requestDto.boardId,
+        images = images.orEmpty().toUploadFiles(),
+        tags = requestDto.tags
+    )
 
     @GetMapping("/{feedId}")
     fun getFeedDetail(
         @PathVariable feedId: Long,
         @CurrentMember(required = false) member: Member?
     ): ResponseEntity<ApiResponse<FeedDetailResponse>> {
-        val query = GetFeedDetailQuery(feedId = feedId, memberId = member?.id?.value)
+        val query = GetFeedDetailQuery(feedId = feedId, memberPk = member?.id?.value)
         val result = getFeedDetailUseCase.execute(query)
 
         return ResponseEntity.ok(
@@ -127,14 +97,7 @@ class FeedController(
     ): ResponseEntity<ApiResponse<FeedDetailResponse>> {
         val request = UpdateFeedRequest.from(requestDto, images)
 
-        val command = UpdateFeedCommand(
-            feedId = feedId,
-            title = request.title,
-            content = request.content,
-            tags = request.tags,
-            deleteImageIds = request.deleteImageIds,
-            newImages = request.newImages.toUploadFiles()
-        )
+        val command = updateFeedCommand(feedId, request)
 
         val result = updateFeedUseCase.execute(command, member)
 
@@ -145,4 +108,13 @@ class FeedController(
             )
         )
     }
+
+    private fun updateFeedCommand(feedId: Long, request: UpdateFeedRequest) = UpdateFeedCommand(
+        feedId = feedId,
+        title = request.title,
+        content = request.content,
+        tags = request.tags,
+        deleteImageIds = request.deleteImageIds,
+        newImages = request.newImages.toUploadFiles()
+    )
 }

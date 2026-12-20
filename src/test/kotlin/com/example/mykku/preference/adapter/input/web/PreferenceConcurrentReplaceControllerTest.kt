@@ -211,8 +211,8 @@ class PreferenceConcurrentReplaceControllerTest : BaseControllerTest() {
         private val delegate: PreferenceRepository<T>,
         private val gate: DeleteGate
     ) : PreferenceRepository<T> by delegate {
-        override fun deleteByMemberId(memberId: Long) {
-            delegate.deleteByMemberId(memberId)
+        override fun deleteByMemberId(memberPk: Long) {
+            delegate.deleteByMemberId(memberPk)
             gate.hold()
         }
     }

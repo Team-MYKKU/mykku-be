@@ -1,0 +1,1 @@
+{"message":"신고가 접수되었습니다","data":{"id":1,"reporterMemberId":"bytereporter","targetType":"FEED","targetTypeDescription":"게시글","targetId":1,"targetMemberId":null,"reason":"ABUSE","reasonDescription":"욕설 및 비방","detail":null,"status":"PENDING","statusDescription":"접수","processedAt":null,"createdAt":"<LDT>"}}

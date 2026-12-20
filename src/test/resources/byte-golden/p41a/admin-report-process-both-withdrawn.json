@@ -1,0 +1,1 @@
+{"message":"신고 처리 완료","data":{"id":1,"reporterMemberId":null,"targetType":"FEED","targetTypeDescription":"게시글","targetId":10,"targetMemberId":null,"reason":"SPAM","reasonDescription":"반복 게시물, 광고 및 무분별한 홍보","detail":"광고 도배입니다","status":"RESOLVED","statusDescription":"처리 완료","processedAt":"2026-12-18T09:30:00.987654321","createdAt":"2001-03-01T10:00:00.123456"}}

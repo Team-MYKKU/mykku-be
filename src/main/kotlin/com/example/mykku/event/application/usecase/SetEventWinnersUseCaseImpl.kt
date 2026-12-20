@@ -89,14 +89,14 @@ class SetEventWinnersUseCaseImpl(
         val selectedPkSet = selectedPks.toSet()
         val participations = eventParticipationRepository.findAllByEventId(eventId)
         val winnerParticipationIds = eventWinnerRepository.findByEventId(eventId).map { it.participationId }.toSet()
-        val participationsByMember = participations.filter { it.memberId != null }.associateBy { it.memberId!! }
+        val participationsByMember = participations.filter { it.memberPk != null }.associateBy { it.memberPk!! }
         val selectedParticipations = selectedPks.mapNotNull { participationsByMember[it] }
         return WinnerChangePlan(
             removedParticipations = participationsByMember.filterKeys { it !in selectedPkSet }.values.toList(),
             membersWithoutParticipation = selectedPks.filter { it !in participationsByMember },
             participationsWithoutWinner = selectedParticipations.filter { it.id !in winnerParticipationIds },
             keptCount = selectedParticipations.count { it.id in winnerParticipationIds },
-            withdrawnKeptCount = participations.count { it.memberId == null && it.id in winnerParticipationIds }
+            withdrawnKeptCount = participations.count { it.memberPk == null && it.id in winnerParticipationIds }
         )
     }
 
@@ -113,9 +113,9 @@ class SetEventWinnersUseCaseImpl(
         eventRepository.save(event)
     }
 
-    private fun createParticipation(event: Event, memberId: Long): EventParticipation {
-        memberRepository.findById(MemberPk.of(memberId)) ?: throw MemberException.memberNotFound()
-        return eventParticipationRepository.save(EventParticipation.create(eventId = event.id, memberId = memberId))
+    private fun createParticipation(event: Event, memberPk: Long): EventParticipation {
+        memberRepository.findById(MemberPk.of(memberPk)) ?: throw MemberException.memberNotFound()
+        return eventParticipationRepository.save(EventParticipation.create(eventId = event.id, memberPk = memberPk))
     }
 
     private fun buildResult(

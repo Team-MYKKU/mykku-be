@@ -22,7 +22,7 @@ class AdminDeleteDailyMessageCommentUseCaseImpl(
             "admin delete daily message comment id={}, dailyMessageId={}, memberId={}",
             commentId,
             comment.dailyMessageId.value,
-            comment.memberId
+            comment.memberPk
         )
         CommentSubtree.levelsDeepestFirst(comment.id.value) { parentIds ->
             dailyMessageCommentRepository.findByParentCommentIds(parentIds).map { it.id.value }

@@ -6,14 +6,14 @@ import com.example.mykku.board.exception.BoardException
 import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.DocumentFixtureTime
 import com.example.mykku.docs.RestDocumentationResponse
-import com.example.mykku.feed.adapter.input.web.dto.AuthorResponse
-import com.example.mykku.feed.adapter.input.web.dto.CommentPreviewResponse
-import com.example.mykku.feed.adapter.input.web.dto.FeedImageResponse
-import com.example.mykku.feed.adapter.input.web.dto.FeedResponse
-import com.example.mykku.feed.adapter.input.web.dto.PagedFeedsResponse
-import com.example.mykku.feed.adapter.input.web.dto.PopularFeedResponse
-import com.example.mykku.feed.adapter.input.web.dto.PopularFeedsResponse
-import com.example.mykku.feed.adapter.input.web.dto.TagResponse
+import com.example.mykku.feed.adapter.input.web.AuthorResponse
+import com.example.mykku.feed.adapter.input.web.CommentPreviewResponse
+import com.example.mykku.feed.adapter.input.web.FeedImageResponse
+import com.example.mykku.feed.adapter.input.web.FeedResponse
+import com.example.mykku.feed.adapter.input.web.PagedFeedsResponse
+import com.example.mykku.feed.adapter.input.web.PopularFeedResponse
+import com.example.mykku.feed.adapter.input.web.PopularFeedsResponse
+import com.example.mykku.feed.adapter.input.web.TagResponse
 import com.example.mykku.feed.application.dto.AuthorResult
 import com.example.mykku.feed.application.dto.CommentPreviewResult
 import com.example.mykku.feed.application.dto.FeedImageResult
@@ -54,7 +54,7 @@ class BoardDocumentTest : BaseDocumentTest() {
                 BoardResult(id = 2L, title = "정보게시판", logo = "https://example.com/logo2.png")
             )
 
-            `when`(listBoardsUseCase.listBoards()).thenReturn(boardResults)
+            `when`(listBoardsUseCase.execute()).thenReturn(boardResults)
 
             val documentFilter = document("board/list", 200)
                 .request(request().applyConfig(apiConfig))

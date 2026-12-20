@@ -41,7 +41,9 @@ class BlockControllerTest : BaseControllerTest() {
     @DisplayName("사용자 차단 - 정상 케이스")
     fun `blockMember - 정상적으로 사용자를 차단한다`() {
         val blocker = createAndSaveMember(memberId = "blocker", socialId = "blocker1")
-        val blocked = createAndSaveMember(memberId = "blocked", nickname = "차단대상", email = "blocked@example.com", socialId = "blocked1")
+        val blocked = createAndSaveMember(
+            memberId = "blocked", nickname = "차단대상", email = "blocked@example.com", socialId = "blocked1"
+        )
         val authHeader = getBearerToken(blocker.id)
         val request = BlockMemberRequest(memberId = "blocked")
 
@@ -114,8 +116,12 @@ class BlockControllerTest : BaseControllerTest() {
     @DisplayName("차단 사용자 목록 조회 - 정상 케이스")
     fun `getMemberBlocks - 차단한 사용자 목록을 조회한다`() {
         val blocker = createAndSaveMember(memberId = "blocker", socialId = "blocker1")
-        val blocked1 = createAndSaveMember(memberId = "blocked1", nickname = "유저1", email = "blocked1@example.com", socialId = "blocked1")
-        val blocked2 = createAndSaveMember(memberId = "blocked2", nickname = "유저2", email = "blocked2@example.com", socialId = "blocked2")
+        val blocked1 = createAndSaveMember(
+            memberId = "blocked1", nickname = "유저1", email = "blocked1@example.com", socialId = "blocked1"
+        )
+        val blocked2 = createAndSaveMember(
+            memberId = "blocked2", nickname = "유저2", email = "blocked2@example.com", socialId = "blocked2"
+        )
         createMemberBlock(blocker = blocker, blocked = blocked1)
         createMemberBlock(blocker = blocker, blocked = blocked2)
         val authHeader = getBearerToken(blocker.id)
