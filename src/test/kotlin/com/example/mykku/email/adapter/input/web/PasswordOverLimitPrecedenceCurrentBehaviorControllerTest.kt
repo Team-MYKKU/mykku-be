@@ -22,7 +22,7 @@ import org.redisson.api.RedissonClient
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.security.crypto.password.PasswordEncoder
 
-@DisplayName("현재 동작 - 72자를 넘는 비밀번호도 가입 EM301·재설정 EM101·EM102·EM201 검사가 먼저 실패하면 500이 아니라 그 에러다 (BUG-16)")
+@DisplayName("현재 동작 - 72바이트를 넘는 비밀번호도 가입 EM301·재설정 EM101·EM102·EM201 검사가 먼저 실패하면 400 C101이 아니라 그 에러다 (BUG-16)")
 class PasswordOverLimitPrecedenceCurrentBehaviorControllerTest : BaseControllerTest() {
 
     @Autowired

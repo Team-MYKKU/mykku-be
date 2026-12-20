@@ -7,6 +7,8 @@ import com.example.mykku.auth.application.dto.CredentialChange
 import com.example.mykku.auth.application.dto.LoginResult
 import com.example.mykku.auth.application.port.output.SessionObservationPort
 import com.example.mykku.auth.application.port.output.TokenProvider
+import com.example.mykku.common.domain.PasswordPolicy
+import com.example.mykku.common.exception.CommonException
 import com.example.mykku.common.redis.RedisCallBudget
 import com.example.mykku.email.domain.VerificationPurpose
 import com.example.mykku.email.domain.VerificationPurpose.PASSWORD_RESET
@@ -133,6 +135,7 @@ class EmailAuthService(
     }
 
     private fun createEmailMember(email: String, password: String): Member {
+        if (PasswordPolicy.exceedsMaxBytes(password)) throw CommonException.invalidInput()
         val member = Member.createEmailMember(
             email = email,
             password = passwordEncoder.encode(password)!!
@@ -183,15 +186,31 @@ class EmailAuthService(
             reset.codeMismatched = true
             throw EmailAuthException.invalidVerificationCode()
         }
-        redisVerificationCodeManager.deleteVerificationCode(reset.email, PASSWORD_RESET.name)
-        reset.codeConsumed = true
+        if (PasswordPolicy.exceedsMaxBytes(reset.newPassword)) rejectTooLongPasswordKeepingCode(reset)
+        consumeResetCode(reset)
         changeResetPassword(reset)
     }
 
+    private fun rejectTooLongPasswordKeepingCode(reset: PasswordReset) {
+        val member = try {
+            findResetMember(reset.email)
+        } catch (exception: Exception) {
+            consumeResetCode(reset)
+            throw exception
+        }
+        if (member != null) throw CommonException.invalidInput()
+    }
+
+    private fun consumeResetCode(reset: PasswordReset) {
+        redisVerificationCodeManager.deleteVerificationCode(reset.email, PASSWORD_RESET.name)
+        reset.codeConsumed = true
+    }
+
+    private fun findResetMember(email: String): Member? =
+        memberRepository.findByEmail(email)?.takeUnless { it.hasPlaceholderEmail }
+
     private fun changeResetPassword(reset: PasswordReset) {
-        val member = memberRepository.findByEmail(reset.email)
-            ?.takeUnless { it.hasPlaceholderEmail }
-            ?: throw EmailAuthException.invalidEmailOrPassword()
+        val member = findResetMember(reset.email) ?: throw EmailAuthException.invalidEmailOrPassword()
 
         val encodedPassword = passwordEncoder.encode(reset.newPassword)!!
         member.changePassword(encodedPassword)

@@ -65,7 +65,8 @@ class GrayZoneSnapshotTest : ContractSnapshotTest(), GrayZoneSession {
 
         private fun passwordOverLimit(): GrayZoneCase = case(
             "bug-16-password-over-72-bytes", "BUG-16",
-            "72바이트를 넘는 비밀번호(지금 500 C402, 재설정은 코드를 먼저 폐기해 같은 코드 재시도는 400 EM101)",
+            "72바이트를 넘는 비밀번호(400 C101, 재설정은 코드를 남겨 같은 코드 재시도도 400 C101. " +
+                "수정 전에는 500 C402이고 재설정 코드를 먼저 폐기해 재시도는 400 EM101)",
             listOf(
                 GrayZoneStep(SnapshotRules.masks(jwt("/data/accessToken"), jwt("/data/refreshToken"))) {
                     verifiedSignup("snap-b16-72@example.com", PASSWORD_72)
