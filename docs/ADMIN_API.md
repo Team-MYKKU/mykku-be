@@ -149,7 +149,7 @@
   - `제목은 필수입니다`, `시작일은 필수입니다`, `종료일은 필수입니다`, `제작일은 필수입니다`, `썸네일 이미지는 필수입니다`(콘테스트·이벤트 생성), `로고는 필수입니다`(게시판 생성)
   - 여러 개가 빠지면 메시지를 `, `로 잇는다. 순서는 정해지지 않는다.
   - 날짜 형식이 틀리면 `message`는 Spring 형변환 실패 문장(`Failed to convert value of type ...`)이다. 이때는 다른 필수 값이 빠져도 이 문장 하나다.
-- 당첨 공지 저장(`PUT /admin/api/v1/contests/{contestId}/winner-announcement`, `PUT /admin/api/v1/events/{eventId}/winner-announcement`)의 `announcedAt`이나 데일리 메시지 생성·수정의 `date`를 빼거나 `null`로 보내면 400 C101 `발표일은 필수입니다`·`날짜는 필수입니다`다. 형식이 틀리면 400 C101 `입력값이 올바르지 않습니다`다.
+- 당첨 공지 저장(`PUT /admin/api/v1/contests/{contestId}/winner-announcement`, `PUT /admin/api/v1/events/{eventId}/winner-announcement`)의 `announcedAt`이나 데일리 메시지 생성·수정의 `date`를 빼거나 `null`로 보내면 400 C101 `발표일은 필수입니다`·`날짜는 필수입니다`다. 형식이 틀리면 400 C101 `입력값이 올바르지 않습니다`다. 빈 배열(`[]`)과 빈 문자열·공백만 있는 문자열(`""`·`" "`)도 형식 오류다.
 - TEXT 칸(콘테스트·이벤트 `description`, 덕질노트 `content`, 당첨 공지 `content`)은 끝의 공백 문자(스페이스·탭·줄바꿈·CR·VT·FF)를 뺀 UTF-8이 65,535바이트를 넘으면 400 C101이다.
   - `message`는 `설명은 UTF-8 65535바이트 이하여야 합니다`(콘테스트·이벤트), `내용은 UTF-8 65535바이트 이하여야 합니다`(덕질노트), `본문은 UTF-8 65535바이트 이하여야 합니다`(당첨 공지)다.
   - 넘는 부분이 끝 공백 문자뿐이면 200이고 DB가 65,535바이트로 잘라 저장한다.

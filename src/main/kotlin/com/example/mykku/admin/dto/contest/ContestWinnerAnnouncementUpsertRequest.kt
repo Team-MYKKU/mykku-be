@@ -1,10 +1,12 @@
 package com.example.mykku.admin.dto.contest
 
+import com.example.mykku.common.web.NonEmptyLocalDateDeserializer
 import com.example.mykku.contest.application.dto.UpsertContestWinnerAnnouncementCommand
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 import org.springframework.format.annotation.DateTimeFormat
+import tools.jackson.databind.annotation.JsonDeserialize
 import java.time.LocalDate
 
 data class ContestWinnerAnnouncementUpsertRequest(
@@ -17,6 +19,7 @@ data class ContestWinnerAnnouncementUpsertRequest(
 
     @field:NotNull(message = "발표일은 필수입니다")
     @DateTimeFormat(pattern = "yyyy-MM-dd")
+    @JsonDeserialize(using = NonEmptyLocalDateDeserializer::class)
     val announcedAt: LocalDate?
 ) {
     fun toCommand(contestId: Long): UpsertContestWinnerAnnouncementCommand {
