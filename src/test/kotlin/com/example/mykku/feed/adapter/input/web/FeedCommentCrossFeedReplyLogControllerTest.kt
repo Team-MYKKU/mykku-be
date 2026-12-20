@@ -10,10 +10,13 @@ import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.repository.FeedCommentJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.feed.application.usecase.CreateFeedCommentUseCaseImpl
+import com.example.mykku.feed.exception.FeedErrorCode.FEED_COMMENT_CONTENT_TOO_LONG
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.util.ErrorResponseBytes
 import com.example.mykku.util.LogCapture
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
+import io.restassured.response.Response
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -65,7 +68,9 @@ class FeedCommentCrossFeedReplyLogControllerTest : BaseControllerTest() {
     fun `교차 부모라도 FD105면 로그를 남기지 않는다`() {
         val parent = saveComment(otherFeed, null)
 
-        val events = capturingCommentLogs { assertThat(postComment(parent.id, TOO_LONG_CONTENT)).isEqualTo(400) }
+        val events = capturingCommentLogs {
+            ErrorResponseBytes.assertExact(commentResponse(parent.id, TOO_LONG_CONTENT), FEED_COMMENT_CONTENT_TOO_LONG)
+        }
 
         assertThat(events).isEmpty()
         assertThat(feedCommentJpaRepository.findAll().map { it.id }).containsExactly(parent.id)
@@ -112,14 +117,15 @@ class FeedCommentCrossFeedReplyLogControllerTest : BaseControllerTest() {
             FeedCommentJpaEntity(content = "기존 댓글", feed = feed, member = author, parentComment = parent)
         )
 
-    private fun postComment(parentId: Long?, content: String = "새 댓글"): Int =
+    private fun postComment(parentId: Long?): Int = commentResponse(parentId, "새 댓글").statusCode
+
+    private fun commentResponse(parentId: Long?, content: String): Response =
         RestAssured.given()
             .headers(createAuthHeaders(author.id))
             .contentType(ContentType.JSON)
             .body(mapOf("content" to content, "parentCommentId" to parentId))
             .`when`()
             .post("/api/v1/feeds/{feedId}/comments", pathFeed.id)
-            .statusCode
 
     private fun putComment(commentId: Long): Int =
         RestAssured.given()

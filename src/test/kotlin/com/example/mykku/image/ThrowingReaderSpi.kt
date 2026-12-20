@@ -72,5 +72,6 @@ class ThrowingReaderSpi(
         val RUNTIME_MAGIC: ByteArray = "MYKKU-RT-ERR".toByteArray(Charsets.US_ASCII)
         val ERROR_MAGIC: ByteArray = "MYKKU-ERROR!".toByteArray(Charsets.US_ASCII)
         val PROBE_MAGIC: ByteArray = "MYKKU-PROBE!".toByteArray(Charsets.US_ASCII)
+        val NESTED_ERROR_MAGIC: ByteArray = "MYKKU-NESTED".toByteArray(Charsets.US_ASCII)
     }
 }

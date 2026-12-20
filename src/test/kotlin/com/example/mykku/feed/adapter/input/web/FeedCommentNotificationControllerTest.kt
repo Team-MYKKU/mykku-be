@@ -140,7 +140,7 @@ class FeedCommentNotificationControllerTest : CommunityNotificationControllerTes
     }
 
     @Test
-    fun `다른 피드의 댓글을 부모로 준 답글은 부모 피드에 저장되지만 경로 피드와 부모 피드 작성자 모두에게 알림을 만들지 않고 WARN 한 줄을 남긴다`() {
+    fun `다른 피드의 댓글을 부모로 준 답글은 경로 피드와 부모 피드 작성자 모두에게 알림을 만들지 않고 WARN 한 줄을 남긴다`() {
         val parentFeed = saveFeed(other, "부모 피드")
         val parent = saveComment(parentFeed, other)
 

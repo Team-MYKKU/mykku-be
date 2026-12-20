@@ -34,7 +34,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-@DisplayName("page×size가 Int 최대값을 넘는 목록 요청은 400 C103 - 토큰 검사(401)만 먼저이고 대상·검색어 검사보다 앞서며 바로 아래 page는 그대로다 (BUG-11)")
+@DisplayName("page×size가 Int 최대값을 넘는 목록 요청은 400 C103 - 토큰·필수 파라미터·형식 검사 뒤, 대상·검색어 검사 앞이고 바로 아래 page는 그대로다 (BUG-11)")
 class PageOffsetOverflowControllerTest : BaseControllerTest() {
 
     @Autowired

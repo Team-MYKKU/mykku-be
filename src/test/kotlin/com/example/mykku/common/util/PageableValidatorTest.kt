@@ -98,10 +98,11 @@ class PageableValidatorTest {
 
     @ParameterizedTest(name = "page={0}, size={1}")
     @CsvSource("2147484,1001", "2147483647,0")
-    fun `page×size가 넘어도 size가 범위 밖이면 INVALID_PAGE_SIZE가 먼저다`(page: Int, size: Int) {
-        val exception = assertThrows<CommonException> { PageableValidator.validateAndCreate(page, size) }
+    fun `page×size가 넘어도 size가 범위 밖이면 두 오버로드 모두 INVALID_PAGE_SIZE가 먼저다`(page: Int, size: Int) {
+        val unsorted = assertThrows<CommonException> { PageableValidator.validateAndCreate(page, size) }
+        val sorted = assertThrows<CommonException> { PageableValidator.validateAndCreate(page, size, "createdAt") }
 
-        assertThat(exception.errorCode).isEqualTo(CommonErrorCode.INVALID_PAGE_SIZE)
+        assertThat(listOf(unsorted, sorted).map { it.errorCode }).containsOnly(CommonErrorCode.INVALID_PAGE_SIZE)
     }
 
     @Test

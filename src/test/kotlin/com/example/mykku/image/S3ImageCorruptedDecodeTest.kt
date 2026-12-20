@@ -81,6 +81,15 @@ class S3ImageCorruptedDecodeTest {
     }
 
     @Test
+    fun `원인 사슬 깊은 곳에 Error가 있어도 서버 쪽 실패라 원인을 담은 500 IM401이다`() {
+        val error = uploadFailure("n.png", ThrowingReaderSpi.NESTED_ERROR_MAGIC)
+
+        assertThat(error.errorCode).isEqualTo(ImageErrorCode.IMAGE_SIZE_EXTRACTION_FAILED)
+        assertThat(error.cause).isInstanceOf(IIOException::class.java)
+        assertThat(error.cause?.cause?.cause).isInstanceOf(OutOfMemoryError::class.java)
+    }
+
+    @Test
     fun `리더 판별 중 난 IOException이 아닌 예외는 그 밖의 예외라 원인을 담은 500 IM401이다`() {
         val error = uploadFailure("p.png", ThrowingReaderSpi.PROBE_MAGIC)
 
@@ -164,6 +173,9 @@ class S3ImageCorruptedDecodeTest {
                 String(ThrowingReaderSpi.RUNTIME_MAGIC, Charsets.US_ASCII) to { IllegalStateException("리더 내부 오류") },
                 String(ThrowingReaderSpi.ERROR_MAGIC, Charsets.US_ASCII) to {
                     IIOException("Caught exception during read: ", OutOfMemoryError("테스트 힙 부족"))
+                },
+                String(ThrowingReaderSpi.NESTED_ERROR_MAGIC, Charsets.US_ASCII) to {
+                    IllegalStateException("리더 내부 오류", OutOfMemoryError("테스트 힙 부족"))
                 }
             ),
             mapOf(String(ThrowingReaderSpi.PROBE_MAGIC, Charsets.US_ASCII) to { IllegalStateException("판별 오류") })

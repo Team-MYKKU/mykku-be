@@ -13,7 +13,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-@DisplayName("실경로 스냅샷: 지금 500·버그 동작 gray-zone")
+@DisplayName("실경로 스냅샷: 500·버그 동작 gray-zone (승인된 B PR이 바꾼 동작 포함)")
 class GrayZoneSnapshotTest : ContractSnapshotTest(), GrayZoneSession {
 
     override val fixtures = emptyList<String>()

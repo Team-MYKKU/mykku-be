@@ -124,9 +124,11 @@ class CreateFeedCommentActivityPublishTest {
     @DisplayName("답글을 작성해도 COMMENT_CREATE 이벤트를 발행하고 readOne 결과를 그대로 돌려준다")
     fun `execute - 답글도 COMMENT_CREATE 이벤트를 발행하고 readOne 결과를 돌려준다`() {
         val expected = stubCreation()
+        stubParent(feedId = FEED_ID)
 
         val result = useCase.execute(command(parentCommentId = PARENT_COMMENT_ID), member())
 
+        assertThat(captureSavedComment().parentCommentId).isEqualTo(FeedCommentId.of(PARENT_COMMENT_ID))
         verify(activityEventPublisher).publish(ActivityEvent(MEMBER_PK, ActivityType.COMMENT_CREATE))
         assertThat(result).isSameAs(expected)
     }
