@@ -1,4 +1,4 @@
-base 74038fc23a36aa9285063a17ebe20cea1ab07ce8
+base cfce7669d12dccae302750c2fc59ce1b400ada9a
 0fb35278cdaa94f77b1062032e6b16b1f25385cede3580351f0eadb1bdce7b3e  docs/snippets/auth/logout/200/request-fields.adoc
 ffb9e76d9fb250f8f31b2dd22d0dbc8c71323d3dff6b69f718bb5705ee090bc5  docs/snippets/auth/logout/200/request-headers.adoc
 28b332f02c34c04b5f4b0625f09e6b4d3e914bf655461e57afa927a9d311977b  docs/snippets/auth/logout/200/response-fields.adoc
@@ -1427,7 +1427,7 @@ b532ac564c5a49b008ca2a8bf95ee4abf4ae8460a1c5ee1a86071aa2414a4576  wire/snippets/
 de6b4d127347addd12a4c643cb829a88fda8d0781fdb79a4ebb3628d31334fd2  wire/snippets/member/contests/empty/http-request.adoc
 07f046e53a05cc65c53f77e66a183f927c803fb6eec675b9192f89f8cf9ddf41  wire/snippets/member/contests/empty/http-response.adoc
 279491969af82fad5d97c2d8d3dcf16a6c18b54d3f48d8a27041ee7a449d1b1e  wire/snippets/member/events/200/http-request.adoc
-f58befba1eb7dad15585cb42db63127c37eb8d3e80e1e293d9083e03881b5594  wire/snippets/member/events/200/http-response.adoc
+51e3377d4e2a33979e087052492e19c8045084c7b3b7d9535b4001976a786679  wire/snippets/member/events/200/http-response.adoc
 279491969af82fad5d97c2d8d3dcf16a6c18b54d3f48d8a27041ee7a449d1b1e  wire/snippets/member/events/empty/http-request.adoc
 f23f95a310a4a90e387bf33a81c44853c2a8bbe5cb575d46e0db02db68b51aa4  wire/snippets/member/events/empty/http-response.adoc
 cbaacfd47ad4e4e695c38c82b136583d15a76c140278f013f7e19334eb4ca1e2  wire/snippets/member/feeds/200/http-request.adoc

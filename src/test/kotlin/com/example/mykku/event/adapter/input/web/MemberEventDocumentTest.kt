@@ -38,6 +38,24 @@ class MemberEventDocumentTest : BaseDocumentTest() {
         fun `성공`() {
             val eventList = listOf(
                 MyParticipatedEventResult(
+                    id = 2L,
+                    title = "두 번째 이벤트",
+                    startedAt = LocalDateTime.of(2026, 11, 1, 0, 0, 0),
+                    expiredAt = LocalDateTime.of(2026, 11, 30, 23, 59, 59),
+                    status = EventStatusType.ACTIVE,
+                    thumbnailUrl = "https://example.com/thumbnail2.jpg",
+                    winnerStatus = EventWinnerStatus.PENDING
+                ),
+                MyParticipatedEventResult(
+                    id = 3L,
+                    title = "세 번째 이벤트",
+                    startedAt = LocalDateTime.of(2026, 3, 1, 0, 0, 0),
+                    expiredAt = LocalDateTime.of(2026, 3, 31, 23, 59, 59),
+                    status = EventStatusType.WINNER_SELECTED,
+                    thumbnailUrl = "https://example.com/thumbnail3.jpg",
+                    winnerStatus = EventWinnerStatus.LOST
+                ),
+                MyParticipatedEventResult(
                     id = 1L,
                     title = "첫 번째 이벤트",
                     startedAt = LocalDateTime.of(2025, 1, 1, 0, 0, 0),
@@ -45,15 +63,6 @@ class MemberEventDocumentTest : BaseDocumentTest() {
                     status = EventStatusType.WINNER_SELECTED,
                     thumbnailUrl = "https://example.com/thumbnail1.jpg",
                     winnerStatus = EventWinnerStatus.WON
-                ),
-                MyParticipatedEventResult(
-                    id = 2L,
-                    title = "두 번째 이벤트",
-                    startedAt = LocalDateTime.of(2030, 1, 1, 0, 0, 0),
-                    expiredAt = LocalDateTime.of(2030, 11, 30, 23, 59, 59),
-                    status = EventStatusType.ACTIVE,
-                    thumbnailUrl = "https://example.com/thumbnail2.jpg",
-                    winnerStatus = EventWinnerStatus.PENDING
                 )
             )
 
@@ -61,7 +70,7 @@ class MemberEventDocumentTest : BaseDocumentTest() {
                 content = eventList,
                 page = 0,
                 size = 20,
-                totalElements = 2,
+                totalElements = 3,
                 totalPages = 1,
                 isLast = true
             )
@@ -77,8 +86,11 @@ class MemberEventDocumentTest : BaseDocumentTest() {
                             fieldWithPath("data").type(JsonFieldType.OBJECT).description("응답 데이터"),
                             fieldWithPath("data.content[]").type(JsonFieldType.ARRAY)
                                 .description(
-                                    "이벤트 목록 (지금은 관리자가 당첨자로 지정할 때만 참여 기록이 생김, " +
-                                        "참여 기록 생성 시각 최신순)"
+                                    "이벤트 목록. 출석·응모·당첨자 지정 기록 중 하나라도 있는 이벤트를 한 번씩 담음 " +
+                                        "(구글폼은 제출 기록이 없어 당첨자로 지정될 때만 들어감, " +
+                                        "예전에 앱 밖에서 직접 넣은 참여 기록이 남은 회원은 그 이벤트도 들어감). " +
+                                        "참여 시각(마지막 출석 시각·응모 시각·당첨자로 지정된 시각 중 가장 늦은 시각, " +
+                                        "계속 당첨자면 처음 지정된 시각) 최신순, 같으면 이벤트 ID 오름차순"
                                 ),
                             fieldWithPath("data.content[].id").type(JsonFieldType.NUMBER).description("이벤트 ID"),
                             fieldWithPath("data.content[].title").type(JsonFieldType.STRING).description("이벤트 제목"),
@@ -96,9 +108,7 @@ class MemberEventDocumentTest : BaseDocumentTest() {
                                         "EXPIRED: 현재 시각이 expiredAt 이후(같은 시각 포함)이고 아직 당첨자 미선정, " +
                                         "WINNER_SELECTED: 당첨자 선정 완료). " +
                                         "이 API에서는 WINNER_SELECTING, ALL은 반환되지 않음. " +
-                                        "지금 API로 만들어지는 참여 기록(관리자의 당첨자 지정)은 항상 WINNER_SELECTED이며, " +
-                                        "ACTIVE·EXPIRED는 당첨자 지정을 거치지 않은 참여 기록(이벤트가 아직 WINNER_SELECTED가 아님)의 " +
-                                        "값으로, 예전에 앱 밖에서 직접 넣은 참여 기록이 남은 회원에게 나올 수 있음"
+                                        "진행 중인 이벤트에 출석·응모했으면 ACTIVE, 마감 뒤 당첨자를 정하기 전이면 EXPIRED"
                                 ),
                             fieldWithPath("data.content[].thumbnailUrl").type(JsonFieldType.STRING)
                                 .description("이벤트 썸네일 이미지 URL (항상 존재)"),
@@ -109,14 +119,13 @@ class MemberEventDocumentTest : BaseDocumentTest() {
                                         "PENDING: 아직 당첨자가 선정되지 않음). " +
                                         "본인 당첨 기록이 있으면 status와 관계없이 WON, 없으면 status가 WINNER_SELECTED일 때 " +
                                         "LOST, 그 밖이면 PENDING. 당첨자 발표 공지글 게시 여부와는 무관. " +
-                                        "지금 API로 만들어지는 참여 기록은 항상 WON이며, 당첨자를 다시 지정할 때 빠지면 " +
-                                        "LOST로 바뀌지 않고 항목이 목록에서 사라짐. " +
-                                        "LOST·PENDING은 당첨 기록 없이 참여 기록만 있을 때의 값으로, " +
-                                        "예전에 앱 밖에서 직접 넣은 참여 기록이 남은 회원에게 나올 수 있음"
+                                        "당첨자를 다시 지정할 때 빠진 회원은 그 이벤트에 출석·응모 기록이 있으면 LOST로 남고, " +
+                                        "당첨자 지정으로만 들어온 항목은 목록에서 사라짐"
                                 ),
                             fieldWithPath("data.page").type(JsonFieldType.NUMBER).description("현재 페이지 번호"),
                             fieldWithPath("data.size").type(JsonFieldType.NUMBER).description("페이지 크기"),
-                            fieldWithPath("data.totalElements").type(JsonFieldType.NUMBER).description("전체 요소 수"),
+                            fieldWithPath("data.totalElements").type(JsonFieldType.NUMBER)
+                                .description("전체 이벤트 수 (출석·응모·당첨 기록 수가 아니라 이벤트 수)"),
                             fieldWithPath("data.totalPages").type(JsonFieldType.NUMBER).description("전체 페이지 수"),
                             fieldWithPath("data.isLast").type(JsonFieldType.BOOLEAN).description("마지막 페이지 여부")
                         )

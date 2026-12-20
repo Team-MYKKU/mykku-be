@@ -4,7 +4,7 @@ import com.example.mykku.event.application.dto.GetMyParticipatedEventsQuery
 import com.example.mykku.event.application.dto.MyParticipatedEventResult
 import com.example.mykku.event.application.dto.PagedMyParticipatedEventsResult
 import com.example.mykku.event.application.port.input.GetMyParticipatedEventsUseCase
-import com.example.mykku.event.application.port.output.EventParticipationRepository
+import com.example.mykku.event.application.port.output.EventRepository
 import com.example.mykku.event.application.port.output.EventWinnerRepository
 import com.example.mykku.event.domain.entity.Event
 import com.example.mykku.event.domain.vo.EventId
@@ -22,7 +22,7 @@ import java.time.LocalDateTime
 @Service
 class GetMyParticipatedEventsUseCaseImpl(
     private val clock: Clock,
-    private val eventParticipationRepository: EventParticipationRepository,
+    private val eventRepository: EventRepository,
     private val eventWinnerRepository: EventWinnerRepository,
     private val memberRepository: MemberRepository
 ) : GetMyParticipatedEventsUseCase {
@@ -31,7 +31,7 @@ class GetMyParticipatedEventsUseCaseImpl(
     override fun execute(query: GetMyParticipatedEventsQuery): PagedMyParticipatedEventsResult {
         memberRepository.findById(MemberPk.of(query.memberPk)) ?: throw MemberException.memberNotFound()
 
-        val eventPage = eventParticipationRepository.findEventsByMemberId(query.memberPk, query.pageable)
+        val eventPage = eventRepository.findParticipatedByMemberPk(query.memberPk, query.pageable)
 
         val eventIds = eventPage.content.map { it.id }
         val wonEventIds = findWonEventIds(query.memberPk, eventIds)

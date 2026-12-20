@@ -77,10 +77,10 @@ class MemberEventControllerTest : BaseControllerTest() {
 
     @Test
     @DisplayName(
-        "내가 참여한 이벤트 목록 조회 - 현재 동작(지금 API 쓰기 경로로는 생기지 않는 상태): " +
+        "내가 참여한 이벤트 목록 조회 - 현재 동작(당첨 행 없는 참여 행을 직접 넣은 상태): " +
             "당첨 기록 없이 참여 기록만 있는 WINNER_SELECTED 이벤트는 LOST"
     )
-    fun `getMyParticipatedEvents - 현재 동작 - 지금 API 쓰기 경로로는 생기지 않는 상태 - 당첨 기록 없는 참여 기록은 LOST다`() {
+    fun `getMyParticipatedEvents - 현재 동작 - 당첨 행 없는 참여 행을 직접 넣은 상태 - 당첨 기록 없는 참여 기록은 LOST다`() {
         val member = createAndSaveMember()
         val authHeader = getBearerToken(member.id)
 
@@ -108,10 +108,10 @@ class MemberEventControllerTest : BaseControllerTest() {
 
     @Test
     @DisplayName(
-        "내가 참여한 이벤트 목록 조회 - 현재 동작(지금 API 쓰기 경로로는 생기지 않는 상태): " +
+        "내가 참여한 이벤트 목록 조회 - 현재 동작(당첨 행 없는 참여 행을 직접 넣은 상태): " +
             "마감 전 ACTIVE 이벤트의 참여 기록은 PENDING"
     )
-    fun `getMyParticipatedEvents - 현재 동작 - 지금 API 쓰기 경로로는 생기지 않는 상태 - 마감 전 이벤트의 참여 기록은 PENDING이다`() {
+    fun `getMyParticipatedEvents - 현재 동작 - 당첨 행 없는 참여 행을 직접 넣은 상태 - 마감 전 이벤트의 참여 기록은 PENDING이다`() {
         val member = createAndSaveMember()
         val authHeader = getBearerToken(member.id)
 
@@ -283,8 +283,8 @@ class MemberEventControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("내가 참여한 이벤트 목록 조회 - 현재 동작(지금 API 쓰기 경로로는 생기지 않는 상태): WINNER_SELECTED 이벤트에서 다른 회원만 당첨되면 LOST")
-    fun `getMyParticipatedEvents - 현재 동작 - 지금 API 쓰기 경로로는 생기지 않는 상태 - WINNER_SELECTED 이벤트에서 다른 회원만 당첨되면 내 항목은 LOST다`() {
+    @DisplayName("내가 참여한 이벤트 목록 조회 - 현재 동작(당첨 행 없는 참여 행을 직접 넣은 상태): WINNER_SELECTED 이벤트에서 다른 회원만 당첨되면 LOST")
+    fun `getMyParticipatedEvents - 현재 동작 - 당첨 행 없는 참여 행을 직접 넣은 상태 - WINNER_SELECTED 이벤트에서 다른 회원만 당첨되면 내 항목은 LOST다`() {
         val member = createAndSaveMember()
         val other = createOtherMember()
         val event = saveEndedEvent(title = "다른 회원 당첨 이벤트", status = EventStatusType.WINNER_SELECTED)
@@ -301,8 +301,8 @@ class MemberEventControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("내가 참여한 이벤트 목록 조회 - 현재 동작(지금 API 쓰기 경로로는 생기지 않는 상태): 저장된 status가 WINNER_SELECTED가 아니면 PENDING")
-    fun `getMyParticipatedEvents - 현재 동작 - 지금 API 쓰기 경로로는 생기지 않는 상태 - WINNER_SELECTED가 아닌 이벤트는 다른 회원이 당첨돼도 PENDING`() {
+    @DisplayName("내가 참여한 이벤트 목록 조회 - 현재 동작(당첨 행 없는 참여 행을 직접 넣은 상태): 저장된 status가 WINNER_SELECTED가 아니면 PENDING")
+    fun `getMyParticipatedEvents - 현재 동작 - 당첨 행 없는 참여 행을 직접 넣은 상태 - WINNER_SELECTED가 아닌 이벤트는 다른 회원이 당첨돼도 PENDING`() {
         val member = createAndSaveMember()
         val other = createOtherMember()
         val event = saveEndedEvent(title = "상태 미반영 당첨 이벤트", status = EventStatusType.ACTIVE)

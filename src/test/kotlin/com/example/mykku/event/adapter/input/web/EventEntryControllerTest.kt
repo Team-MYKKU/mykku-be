@@ -13,7 +13,7 @@ import com.example.mykku.member.exception.MemberErrorCode
 import io.restassured.RestAssured
 import io.restassured.response.ValidatableResponse
 import org.assertj.core.api.Assertions.assertThat
-import org.hamcrest.Matchers.empty
+import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -156,7 +156,7 @@ class EventEntryControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("응모만 한 이벤트는 내가 참여한 이벤트 목록에 나오지 않고, 상세의 당첨 여부도 그대로 false다(D19)")
+    @DisplayName("응모만 한 이벤트도 내가 참여한 이벤트 목록에 ACTIVE·PENDING으로 한 건 나오고, 상세의 당첨 여부는 그대로 false다")
     fun `응모와 기존 이벤트 API`() {
         val member = entrant()
         val event = saveEvent()
@@ -164,7 +164,10 @@ class EventEntryControllerTest : BaseControllerTest() {
 
         RestAssured.given().headers(createAuthHeaders(member.id))
             .`when`().get("/api/v1/members/me/events")
-            .then().statusCode(200).body("data.totalElements", equalTo(0)).body("data.content", empty<Any>())
+            .then().statusCode(200).body("data.totalElements", equalTo(1))
+            .body("data.content.id", contains(event.id!!.toInt()))
+            .body("data.content.status", contains("ACTIVE"))
+            .body("data.content.winnerStatus", contains("PENDING"))
         RestAssured.given().headers(createAuthHeaders(member.id))
             .`when`().get("/api/v1/events/{eventId}", event.id)
             .then().statusCode(200).body("data.isWinner", equalTo(false))

@@ -17,7 +17,6 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.data.domain.PageRequest
 import java.time.LocalDateTime
 
 @DisplayName("EventParticipationRepositoryAdapter 통합 테스트")
@@ -72,79 +71,6 @@ class EventParticipationRepositoryAdapterTest : BaseRepositoryTest() {
         }
     }
 
-    @Nested
-    @DisplayName("findEventsByMemberId 메서드")
-    inner class FindEventsByMemberId {
-
-        @Test
-        @DisplayName("회원이 참여한 이벤트 목록을 조회한다")
-        fun `회원 참여 이벤트 조회 - 정상 케이스`() {
-            saveParticipation(savedEvent, savedMember)
-            val pageable = PageRequest.of(0, 10)
-
-            val page = eventParticipationRepository.findEventsByMemberId(savedMember.id, pageable)
-
-            assertThat(page.content).hasSize(1)
-            assertThat(page.content[0].id.value).isEqualTo(savedEvent.id)
-        }
-
-        @Test
-        @DisplayName("여러 이벤트에 참여한 회원의 이벤트 목록을 조회한다")
-        fun `회원 참여 이벤트 조회 - 여러 이벤트`() {
-            val event2 = eventJpaRepository.save(createEventJpaEntity())
-            val event3 = eventJpaRepository.save(createEventJpaEntity())
-            saveParticipation(savedEvent, savedMember)
-            saveParticipation(event2, savedMember)
-            saveParticipation(event3, savedMember)
-            val pageable = PageRequest.of(0, 10)
-
-            val page = eventParticipationRepository.findEventsByMemberId(savedMember.id, pageable)
-
-            assertThat(page.content).hasSize(3)
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 회원 ID로 조회하면 빈 페이지를 반환한다 (회원 확인 MB001은 UseCase가 한다)")
-        fun `회원 참여 이벤트 조회 - 존재하지 않는 회원`() {
-            val pageable = PageRequest.of(0, 10)
-
-            val page = eventParticipationRepository.findEventsByMemberId(999999L, pageable)
-
-            assertThat(page.content).isEmpty()
-            assertThat(page.totalElements).isZero()
-        }
-
-        @Test
-        @DisplayName("참여한 이벤트가 없으면 빈 페이지를 반환한다")
-        fun `회원 참여 이벤트 조회 - 참여 이벤트 없음`() {
-            val pageable = PageRequest.of(0, 10)
-
-            val page = eventParticipationRepository.findEventsByMemberId(savedMember.id, pageable)
-
-            assertThat(page.content).isEmpty()
-        }
-
-        @Test
-        @DisplayName("다른 회원의 참여는 회원 참여 이벤트 목록과 totalElements에 들어가지 않는다")
-        fun `회원 참여 이벤트 조회 - 다른 회원의 참여는 제외한다`() {
-            val otherMember = createAndSaveMember(
-                memberId = "otherMember1",
-                email = "other@example.com",
-                socialId = "67890"
-            )
-            val myEvent = eventJpaRepository.save(createEventJpaEntity())
-            val othersEvent = eventJpaRepository.save(createEventJpaEntity())
-            listOf(savedEvent, myEvent).forEach { saveParticipation(it, savedMember) }
-            listOf(savedEvent, othersEvent).forEach { saveParticipation(it, otherMember) }
-            flushAndClear()
-
-            val page = eventParticipationRepository.findEventsByMemberId(savedMember.id, PageRequest.of(0, 10))
-
-            assertThat(page.content.map { it.id.value }).containsExactlyInAnyOrder(savedEvent.id!!, myEvent.id!!)
-            assertThat(page.totalElements).isEqualTo(2)
-        }
-    }
-
     private fun createEventJpaEntity(): EventJpaEntity {
         return EventJpaEntity(
             title = "테스트 이벤트",
@@ -161,13 +87,5 @@ class EventParticipationRepositoryAdapterTest : BaseRepositoryTest() {
             eventId = eventId,
             memberPk = memberId
         )
-    }
-
-    private fun saveParticipation(event: EventJpaEntity, member: MemberJpaEntity) {
-        val participation = createEventParticipation(
-            eventId = EventId(event.id!!),
-            memberId = member.id
-        )
-        eventParticipationRepository.save(participation)
     }
 }

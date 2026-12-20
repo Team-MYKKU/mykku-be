@@ -50,14 +50,16 @@ class EventEntryWinnerFlowTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("응모자 일부를 기존 당첨자 API로 정하면 당첨자만 내 참여 목록에 WON으로 나오고 낙첨 응모자는 나오지 않는다")
+    @DisplayName("응모자 일부를 기존 당첨자 API로 정하면 당첨자는 내 참여 목록에 WON으로, 뽑히지 않은 응모자는 LOST로 나온다")
     fun `당첨자와 낙첨 응모자의 내 참여 목록`() {
         putWinners("winnera", "winnerb").statusCode(200)
 
         myParticipations(winnerA).body("data.content.id", contains(event.id!!.toInt()))
             .body("data.content.winnerStatus", contains("WON"))
         myParticipations(winnerB).body("data.content.winnerStatus", contains("WON"))
-        myParticipations(loserC).body("data.totalElements", equalTo(0)).body("data.content", empty<Any>())
+        myParticipations(loserC).body("data.totalElements", equalTo(1))
+            .body("data.content.id", contains(event.id!!.toInt()))
+            .body("data.content.winnerStatus", contains("LOST"))
         assertThat(entrants()).containsExactlyInAnyOrder(winnerA.id, winnerB.id, loserC.id)
     }
 
@@ -75,14 +77,15 @@ class EventEntryWinnerFlowTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("당첨자를 다시 고르면 빠진 당첨자의 참여·당첨만 지워지고 응모 행은 그대로 남는다(D17)")
+    @DisplayName("당첨자를 다시 고르면 빠진 당첨자의 참여·당첨만 지워지고 응모 행은 그대로 남아, 빠진 당첨자는 내 참여 목록에 LOST로 남는다(D17)")
     fun `당첨자 다시 고르기`() {
         putWinners("winnera", "winnerb").statusCode(200)
 
         putWinners("winnera").statusCode(200).body("data.removedCount", equalTo(1))
 
         winners().body("data.winners.memberId", contains("winnera"))
-        myParticipations(winnerB).body("data.totalElements", equalTo(0))
+        myParticipations(winnerB).body("data.totalElements", equalTo(1))
+            .body("data.content.winnerStatus", contains("LOST"))
         assertThat(entrants()).containsExactlyInAnyOrder(winnerA.id, winnerB.id, loserC.id)
     }
 
