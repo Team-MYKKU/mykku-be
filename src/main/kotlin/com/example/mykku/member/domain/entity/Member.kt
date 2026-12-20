@@ -1,5 +1,6 @@
 package com.example.mykku.member.domain.entity
 
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.time.DomainClock
 import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.member.domain.vo.SocialProvider
@@ -42,6 +43,8 @@ class Member private constructor(
 
     val hasPlaceholderEmail: Boolean
         get() = socialId != null && provider?.placeholderEmail(socialId) == email
+
+    fun viewerScope(): ViewerScope = ViewerScope.of(isTester)
 
     fun requireProfileCompleted() {
         if (!isProfileComplete) {

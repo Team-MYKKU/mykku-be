@@ -1,6 +1,7 @@
 package com.example.mykku.event.adapter.output.persistence
 
 import com.example.mykku.common.adapter.persistence.toCountMap
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
 import com.example.mykku.event.adapter.output.persistence.entity.EventParticipationJpaEntity
 import com.example.mykku.event.adapter.output.persistence.entity.EventWinnerJpaEntity
@@ -57,8 +58,13 @@ class EventWinnerRepositoryAdapter(
         return eventWinnerJpaRepository.findByEventIdAndMemberId(eventId.value, memberPk)?.toDomain()
     }
 
-    override fun findByMemberId(memberPk: Long, pageable: Pageable): Page<EventWinner> {
-        return eventWinnerJpaRepository.findByMemberId(memberPk, pageable).map { it.toDomain() }
+    override fun findByMemberIdAndEventVisibilityIn(
+        memberPk: Long,
+        visibilities: Set<ContentVisibility>,
+        pageable: Pageable
+    ): Page<EventWinner> {
+        return eventWinnerJpaRepository.findByMemberIdAndEventVisibilityIn(memberPk, visibilities, pageable)
+            .map { it.toDomain() }
     }
 
     override fun findByMemberIdAndEventIds(memberPk: Long, eventIds: List<EventId>): List<EventWinner> {

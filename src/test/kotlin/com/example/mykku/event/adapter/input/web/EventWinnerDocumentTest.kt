@@ -1,6 +1,7 @@
 package com.example.mykku.event.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.RestDocumentationResponse
 import com.example.mykku.event.application.dto.EventWinnerAnnouncementResult
@@ -68,7 +69,7 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                 )
             )
 
-            `when`(getEventWinnersUseCase.execute(GetEventWinnersQuery(eventId))).thenReturn(result)
+            `when`(getEventWinnersUseCase.execute(GetEventWinnersQuery(eventId, GENERAL))).thenReturn(result)
 
             val documentFilter = document("event-winner/list", 200)
                 .request(request().applyConfig(apiConfig))
@@ -125,7 +126,7 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                 winners = emptyList()
             )
 
-            `when`(getEventWinnersUseCase.execute(GetEventWinnersQuery(eventId))).thenReturn(result)
+            `when`(getEventWinnersUseCase.execute(GetEventWinnersQuery(eventId, GENERAL))).thenReturn(result)
 
             val documentFilter = document("event-winner/list", "empty")
                 .request(request().applyConfig(apiConfig))
@@ -153,7 +154,7 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
         fun `이벤트 없음`() {
             val eventId = 999L
 
-            `when`(getEventWinnersUseCase.execute(GetEventWinnersQuery(eventId)))
+            `when`(getEventWinnersUseCase.execute(GetEventWinnersQuery(eventId, GENERAL)))
                 .thenThrow(EventException(EventErrorCode.EVENT_NOT_FOUND))
 
             val documentFilter = document("event-winner/list", "EVENT_NOT_FOUND")
@@ -191,7 +192,7 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                 announcedAt = LocalDate.of(2025, 10, 10)
             )
 
-            `when`(getEventWinnerAnnouncementUseCase.execute(GetEventWinnerAnnouncementQuery(eventId)))
+            `when`(getEventWinnerAnnouncementUseCase.execute(GetEventWinnerAnnouncementQuery(eventId, GENERAL)))
                 .thenReturn(result)
 
             val documentFilter = document("event-winner/announcement", 200)
@@ -227,7 +228,7 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
         fun `이벤트 없음`() {
             val eventId = 999L
 
-            `when`(getEventWinnerAnnouncementUseCase.execute(GetEventWinnerAnnouncementQuery(eventId)))
+            `when`(getEventWinnerAnnouncementUseCase.execute(GetEventWinnerAnnouncementQuery(eventId, GENERAL)))
                 .thenThrow(EventException(EventErrorCode.EVENT_NOT_FOUND))
 
             val documentFilter = document("event-winner/announcement", "EVENT_NOT_FOUND")
@@ -247,7 +248,7 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
         fun `공지 없음`() {
             val eventId = 999L
 
-            `when`(getEventWinnerAnnouncementUseCase.execute(GetEventWinnerAnnouncementQuery(eventId)))
+            `when`(getEventWinnerAnnouncementUseCase.execute(GetEventWinnerAnnouncementQuery(eventId, GENERAL)))
                 .thenThrow(EventException(EventErrorCode.WINNER_ANNOUNCEMENT_NOT_FOUND))
 
             val documentFilter = document("event-winner/announcement", "WINNER_ANNOUNCEMENT_NOT_FOUND")
@@ -441,5 +442,9 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                 .andDo(documentFilter)
                 .andExpect(status().`is`(200))
         }
+    }
+
+    private companion object {
+        val GENERAL = ViewerScope.GENERAL
     }
 }

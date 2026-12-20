@@ -1,5 +1,7 @@
 package com.example.mykku.event.domain
 
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.event.domain.entity.Event
 import com.example.mykku.event.domain.vo.EventContent
 import com.example.mykku.event.domain.vo.EventId
@@ -9,8 +11,6 @@ import com.example.mykku.event.domain.vo.EventType
 import com.example.mykku.event.exception.EventErrorCode
 import com.example.mykku.event.exception.EventException
 import com.example.mykku.event.policy.EventLimits
-import java.time.LocalDate
-import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatCode
 import org.junit.jupiter.api.DisplayName
@@ -21,6 +21,8 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.ValueSource
+import java.time.LocalDate
+import java.time.LocalDateTime
 
 @DisplayName("Event 도메인 엔티티 테스트")
 class EventTest {
@@ -43,7 +45,8 @@ class EventTest {
                 expiredAt = expiredAt,
                 thumbnailUrl = "https://example.com/thumbnail.jpg",
                 type = EventType.GENERAL,
-                googleFormUrl = null
+                googleFormUrl = null,
+                visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(event.id.value).isEqualTo(0L)
@@ -72,7 +75,8 @@ class EventTest {
                 expiredAt = LocalDateTime.now().plusDays(7),
                 thumbnailUrl = "https://example.com/thumbnail.jpg",
                 type = EventType.GENERAL,
-                googleFormUrl = null
+                googleFormUrl = null,
+                visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(event.description).isNull()
@@ -570,6 +574,50 @@ class EventTest {
     }
 
     @Nested
+    @DisplayName("공개 상태와 보는 범위")
+    inner class Visibility {
+
+        @ParameterizedTest(name = "{displayName} [{0}]")
+        @EnumSource(ContentVisibility::class)
+        @DisplayName("생성 팩토리는 받은 공개 상태를 그대로 둔다")
+        fun `생성 공개 상태`(visibility: ContentVisibility) {
+            assertThat(createWith(visibility).visibility).isEqualTo(visibility)
+        }
+
+        @Test
+        @DisplayName("복원할 때 공개 상태를 주지 않으면 공개다(운영 호출은 JPA 매핑 한 곳이 늘 준다)")
+        fun `복원 기본값은 공개`() {
+            val event = eventBetween("2026-12-01T00:00", "2026-12-07T00:00")
+
+            assertThat(event.visibility).isEqualTo(ContentVisibility.PUBLIC)
+        }
+
+        @ParameterizedTest(name = "{0}이 {1} 이벤트를 보면 통과={2}")
+        @CsvSource(
+            "GENERAL, PRIVATE, false", "GENERAL, TESTER_ONLY, false", "GENERAL, PUBLIC, true",
+            "TESTER, PRIVATE, false", "TESTER, TESTER_ONLY, true", "TESTER, PUBLIC, true",
+            "ADMIN, PRIVATE, true", "ADMIN, TESTER_ONLY, true", "ADMIN, PUBLIC, true"
+        )
+        @DisplayName("보는 범위 밖 이벤트는 없는 이벤트와 같은 EV001이다")
+        fun `requireVisibleTo 표`(scope: ViewerScope, visibility: ContentVisibility, visible: Boolean) {
+            val event = createWith(visibility)
+
+            if (visible) {
+                assertThatCode { event.requireVisibleTo(scope) }.doesNotThrowAnyException()
+                return
+            }
+            val exception = assertThrows<EventException> { event.requireVisibleTo(scope) }
+            assertThat(exception.errorCode).isEqualTo(EventErrorCode.EVENT_NOT_FOUND)
+        }
+
+        private fun createWith(visibility: ContentVisibility): Event = Event.create(
+            title = "공개 상태 이벤트", subTitle = null, description = null, startedAt = STARTED_AT, expiredAt = EXPIRED_AT,
+            thumbnailUrl = "https://example.com/thumbnail.jpg", type = EventType.GENERAL, googleFormUrl = null,
+            visibility = visibility
+        )
+    }
+
+    @Nested
     @DisplayName("유형 일치 검사")
     inner class RequireType {
 
@@ -687,7 +735,8 @@ class EventTest {
             expiredAt = EXPIRED_AT,
             thumbnailUrl = "https://example.com/thumbnail.jpg",
             type = type,
-            googleFormUrl = googleFormUrl
+            googleFormUrl = googleFormUrl,
+            visibility = ContentVisibility.PUBLIC
         )
     }
 
@@ -717,7 +766,8 @@ class EventTest {
             expiredAt = LocalDateTime.now().plusDays(7),
             thumbnailUrl = "https://example.com/thumbnail.jpg",
             type = EventType.GENERAL,
-            googleFormUrl = null
+            googleFormUrl = null,
+            visibility = ContentVisibility.PUBLIC
         )
     }
 
@@ -730,7 +780,8 @@ class EventTest {
             expiredAt = expiredAt,
             thumbnailUrl = "https://example.com/thumbnail.jpg",
             type = EventType.GENERAL,
-            googleFormUrl = null
+            googleFormUrl = null,
+            visibility = ContentVisibility.PUBLIC
         )
     }
 

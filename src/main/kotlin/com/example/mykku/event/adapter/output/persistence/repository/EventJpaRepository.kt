@@ -1,5 +1,6 @@
 package com.example.mykku.event.adapter.output.persistence.repository
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
 import com.example.mykku.event.domain.vo.EventStatusType
 import org.springframework.data.domain.Page
@@ -10,6 +11,8 @@ import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 import org.springframework.stereotype.Repository
 import java.time.LocalDateTime
+
+private const val VISIBLE_EVENT = "e.visibility IN (:visibilities)"
 
 private const val PARTICIPATED_EVENTS = """
     FROM event e
@@ -24,6 +27,7 @@ private const val PARTICIPATED_EVENTS = """
         ) records
         GROUP BY records.event_id
     ) participated ON participated.event_id = e.id
+    WHERE $VISIBLE_EVENT
 """
 
 private const val COUNT_PARTICIPATED_EVENTS = """
@@ -34,6 +38,8 @@ private const val COUNT_PARTICIPATED_EVENTS = """
         UNION
         SELECT event_id FROM event_attendance WHERE member_id = :memberId
     ) participated
+    JOIN event e ON e.id = participated.event_id
+    WHERE $VISIBLE_EVENT
 """
 
 @Repository
@@ -49,6 +55,29 @@ interface EventJpaRepository : JpaRepository<EventJpaEntity, Long> {
 
     fun findAllByOrderByCreatedAtDesc(pageable: Pageable): Page<EventJpaEntity>
 
+    fun findByVisibilityInOrderByCreatedAtDesc(
+        visibilities: Collection<ContentVisibility>,
+        pageable: Pageable
+    ): Page<EventJpaEntity>
+
+    fun findByExpiredAtAfterAndVisibilityInOrderByCreatedAtDesc(
+        dateTime: LocalDateTime,
+        visibilities: Collection<ContentVisibility>,
+        pageable: Pageable
+    ): Page<EventJpaEntity>
+
+    fun findByExpiredAtAfterAndVisibilityInOrderByCreatedAtAsc(
+        dateTime: LocalDateTime,
+        visibilities: Collection<ContentVisibility>,
+        pageable: Pageable
+    ): Page<EventJpaEntity>
+
+    fun findByExpiredAtLessThanEqualAndVisibilityInOrderByCreatedAtDesc(
+        dateTime: LocalDateTime,
+        visibilities: Collection<ContentVisibility>,
+        pageable: Pageable
+    ): Page<EventJpaEntity>
+
     fun findByStatusOrderByCreatedAtDesc(status: EventStatusType, pageable: Pageable): Page<EventJpaEntity>
 
     fun findByExpiredAtLessThanEqualAndStatusNotOrderByCreatedAtDesc(
@@ -56,6 +85,17 @@ interface EventJpaRepository : JpaRepository<EventJpaEntity, Long> {
         status: EventStatusType,
         pageable: Pageable
     ): Page<EventJpaEntity>
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(
+        value = "UPDATE event SET visibility = :visibility, updated_at = :now WHERE id = :id",
+        nativeQuery = true
+    )
+    fun updateVisibility(
+        @Param("id") id: Long,
+        @Param("visibility") visibility: String,
+        @Param("now") now: LocalDateTime
+    ): Int
 
     @Modifying(flushAutomatically = true)
     @Query("DELETE FROM EventJpaEntity e WHERE e.id = :id")
@@ -69,5 +109,9 @@ interface EventJpaRepository : JpaRepository<EventJpaEntity, Long> {
         countQuery = COUNT_PARTICIPATED_EVENTS,
         nativeQuery = true
     )
-    fun findParticipatedByMemberPk(@Param("memberId") memberPk: Long, pageable: Pageable): Page<EventJpaEntity>
+    fun findParticipatedByMemberPk(
+        @Param("memberId") memberPk: Long,
+        @Param("visibilities") visibilities: Collection<String>,
+        pageable: Pageable
+    ): Page<EventJpaEntity>
 }

@@ -1,6 +1,7 @@
 package com.example.mykku.event.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
 import com.example.mykku.event.adapter.output.persistence.repository.EventJpaRepository
 import com.example.mykku.event.application.port.output.EventRepository
@@ -117,7 +118,7 @@ class EventParticipatedRepositoryAdapterTest : BaseRepositoryTest() {
 
     private fun find(memberPk: Long, pageable: PageRequest): Page<Event> {
         flushAndClear()
-        return eventRepository.findParticipatedByMemberPk(memberPk, pageable)
+        return eventRepository.findParticipatedByMemberPk(memberPk, ViewerScope.GENERAL.visibilities, pageable)
     }
 
     private fun idsOf(page: Page<Event>): List<Long> =

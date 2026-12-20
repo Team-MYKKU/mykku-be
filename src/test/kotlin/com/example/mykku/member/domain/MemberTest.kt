@@ -1,11 +1,11 @@
 package com.example.mykku.member.domain
 
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.member.exception.MemberException
 import com.example.mykku.member.policy.MemberLimits
-import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import java.time.LocalDateTime
 
 @DisplayName("Member 도메인 엔티티 테스트")
 class MemberTest {
@@ -455,6 +456,8 @@ class MemberTest {
             )
 
             assertThat(tester.isTester).isTrue()
+            assertThat(tester.viewerScope()).isEqualTo(ViewerScope.TESTER)
+            assertThat(createMemberWith("general1", "닉네임").viewerScope()).isEqualTo(ViewerScope.GENERAL)
         }
     }
 

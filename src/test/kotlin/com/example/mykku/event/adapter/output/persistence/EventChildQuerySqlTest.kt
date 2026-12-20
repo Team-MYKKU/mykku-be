@@ -5,6 +5,7 @@ import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.event.adapter.output.persistence.entity.EventImageJpaEntity
 import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
 import com.example.mykku.event.adapter.output.persistence.entity.EventParticipationJpaEntity
@@ -119,7 +120,7 @@ class EventChildQuerySqlTest : BaseRepositoryTest() {
     )
     fun `event findParticipatedByMemberPk`() {
         val sql = captureSql {
-            assertThat(eventRepository.findParticipatedByMemberPk(m1.id!!, PAGE).totalElements).isEqualTo(2)
+            assertThat(eventRepository.findParticipatedByMemberPk(m1.id!!, VISIBLE, PAGE).totalElements).isEqualTo(2)
         }
 
         assertThat(sql).containsExactly(SELECT_MY_EVENTS, COUNT_MY_EVENTS)
@@ -231,7 +232,8 @@ class EventChildQuerySqlTest : BaseRepositoryTest() {
 
     private fun ids() = listOf(EventId(e1.id!!), EventId(e2.id!!))
 
-    private fun firstEventOf(memberPk: Long) = GetMyParticipatedEventsQuery(memberPk, PageRequest.of(0, 1))
+    private fun firstEventOf(memberPk: Long) =
+        GetMyParticipatedEventsQuery(memberPk, PageRequest.of(0, 1), ViewerScope.GENERAL)
 
     private fun countRows(table: String): Int =
         jdbcTemplate.queryForObject("SELECT COUNT(*) FROM $table", Int::class.java)!!
@@ -265,6 +267,7 @@ class EventChildQuerySqlTest : BaseRepositoryTest() {
         val WS = Regex("\\s+")
         val PRIMARY_TABLE = Regex("^(?:select .*? from|update|delete from) (\\w+)")
         val PAGE: PageRequest = PageRequest.of(0, 1)
+        val VISIBLE = ViewerScope.GENERAL.visibilities
         val ANNOUNCED_AT: LocalDate = LocalDate.of(2026, 1, 1)
         const val SELECT_IMAGE = "select eije1_0.id,eije1_0.created_at,eije1_0.event_id,eije1_0.order_index," +
             "eije1_0.updated_at,eije1_0.url from event_image eije1_0"
@@ -278,12 +281,14 @@ class EventChildQuerySqlTest : BaseRepositoryTest() {
             "SELECT event_id, created_at FROM event_participation WHERE member_id = ? UNION ALL " +
             "SELECT event_id, created_at FROM event_entry WHERE member_id = ? UNION ALL " +
             "SELECT event_id, created_at FROM event_attendance WHERE member_id = ? " +
-            ") records GROUP BY records.event_id ) participated ON participated.event_id = e.id"
+            ") records GROUP BY records.event_id ) participated ON participated.event_id = e.id " +
+            "WHERE e.visibility IN (?)"
         const val SELECT_MY_EVENTS =
             "SELECT e.* $PARTICIPATED_EVENTS ORDER BY participated.participated_at DESC, e.id ASC limit ?"
         const val COUNT_MY_EVENTS = "SELECT COUNT(*) FROM ( " +
             "SELECT event_id FROM event_participation WHERE member_id = ? UNION " +
             "SELECT event_id FROM event_entry WHERE member_id = ? UNION " +
-            "SELECT event_id FROM event_attendance WHERE member_id = ? ) participated"
+            "SELECT event_id FROM event_attendance WHERE member_id = ? ) participated " +
+            "JOIN event e ON e.id = participated.event_id WHERE e.visibility IN (?)"
     }
 }

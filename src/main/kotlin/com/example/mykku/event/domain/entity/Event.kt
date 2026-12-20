@@ -1,5 +1,7 @@
 package com.example.mykku.event.domain.entity
 
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.time.DomainClock
 import com.example.mykku.event.domain.vo.AttendancePeriod
 import com.example.mykku.event.domain.vo.EventContent
@@ -24,7 +26,8 @@ class Event private constructor(
     googleFormUrl: String?,
     private var _status: EventStatusType,
     val createdAt: LocalDateTime,
-    updatedAt: LocalDateTime = createdAt
+    updatedAt: LocalDateTime = createdAt,
+    val visibility: ContentVisibility
 ) {
     var title: String = title
         private set
@@ -102,6 +105,10 @@ class Event private constructor(
         if (!isInProgress(now)) throw EventException.eventNotActive()
     }
 
+    fun requireVisibleTo(scope: ViewerScope) {
+        if (!scope.canSee(visibility)) throw EventException.eventNotFound()
+    }
+
     fun requireType(expected: EventType) {
         if (type != expected) throw EventException.eventTypeMismatch()
     }
@@ -136,7 +143,8 @@ class Event private constructor(
             expiredAt: LocalDateTime,
             thumbnailUrl: String,
             type: EventType,
-            googleFormUrl: String?
+            googleFormUrl: String?,
+            visibility: ContentVisibility
         ): Event {
             validateTypeSetting(type, googleFormUrl)
             return Event(
@@ -150,7 +158,8 @@ class Event private constructor(
                 thumbnailUrl = thumbnailUrl,
                 googleFormUrl = googleFormUrl,
                 _status = EventStatusType.ACTIVE,
-                createdAt = DomainClock.now()
+                createdAt = DomainClock.now(),
+                visibility = visibility
             )
         }
 
@@ -166,7 +175,8 @@ class Event private constructor(
             googleFormUrl: String?,
             status: EventStatusType,
             createdAt: LocalDateTime,
-            updatedAt: LocalDateTime
+            updatedAt: LocalDateTime,
+            visibility: ContentVisibility = ContentVisibility.PUBLIC
         ): Event {
             return Event(
                 id = id,
@@ -180,7 +190,8 @@ class Event private constructor(
                 googleFormUrl = googleFormUrl,
                 _status = status,
                 createdAt = createdAt,
-                updatedAt = updatedAt
+                updatedAt = updatedAt,
+                visibility = visibility
             )
         }
     }

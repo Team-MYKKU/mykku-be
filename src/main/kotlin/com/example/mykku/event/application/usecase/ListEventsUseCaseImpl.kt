@@ -23,7 +23,7 @@ class ListEventsUseCaseImpl(
         val pageable = PageableValidator.validateAndCreate(query.page, query.size)
         val now = LocalDateTime.now(clock)
 
-        val eventPage = eventRepository.findWithPagination(query.filter, query.sortType, pageable, now)
+        val eventPage = eventRepository.findWithPagination(query.filter, query.sortType, pageable, now, query.scope)
         val eventListResults = eventPage.content.map { toEventListResult(it, now) }
         return PagedEventsResult.of(eventPage, eventListResults)
     }
@@ -37,7 +37,8 @@ class ListEventsUseCaseImpl(
             startedAt = event.startedAt,
             expiredAt = event.expiredAt,
             status = event.resolveStatus(now),
-            thumbnailUrl = event.thumbnailUrl
+            thumbnailUrl = event.thumbnailUrl,
+            visibility = event.visibility
         )
     }
 }

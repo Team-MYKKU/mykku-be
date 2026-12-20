@@ -40,7 +40,8 @@ class GetEventForEditUseCaseImpl(
             thumbnailUrl = event.thumbnailUrl,
             imageUrls = imageUrls,
             type = event.type,
-            googleFormUrl = event.googleFormUrl
+            googleFormUrl = event.googleFormUrl,
+            visibility = event.visibility
         )
     }
 }

@@ -1,5 +1,7 @@
 package com.example.mykku.event.application.dto
 
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.event.domain.vo.EventContent
 import com.example.mykku.event.domain.vo.EventListFilter
 import com.example.mykku.event.domain.vo.EventSortType
@@ -17,7 +19,8 @@ data class CreateEventCommand(
     val thumbnailUrl: String,
     val images: List<EventImageCommand>,
     val type: EventType,
-    val googleFormUrl: String?
+    val googleFormUrl: String?,
+    val visibility: ContentVisibility
 )
 
 data class EventImageCommand(
@@ -29,7 +32,8 @@ data class EventListQuery(
     val filter: EventListFilter,
     val sortType: EventSortType,
     val page: Int,
-    val size: Int
+    val size: Int,
+    val scope: ViewerScope
 )
 
 data class SetEventWinnersCommand(
@@ -40,17 +44,20 @@ data class SetEventWinnersCommand(
 
 data class GetMyEventWinnerStatusQuery(
     val eventId: Long,
-    val memberPk: Long
+    val memberPk: Long,
+    val scope: ViewerScope
 )
 
 data class GetMyParticipatedEventsQuery(
     val memberPk: Long,
-    val pageable: Pageable
+    val pageable: Pageable,
+    val scope: ViewerScope
 )
 
 data class GetMyAwardEventsQuery(
     val memberPk: Long,
-    val pageable: Pageable
+    val pageable: Pageable,
+    val scope: ViewerScope
 )
 
 data class UpsertEventWinnerAnnouncementCommand(
@@ -66,7 +73,8 @@ data class AttendEventCommand(
 
 data class GetMyEventStatusQuery(
     val eventId: Long,
-    val memberPk: Long
+    val memberPk: Long,
+    val scope: ViewerScope
 )
 
 data class GetEventGoogleFormQuery(
@@ -97,7 +105,8 @@ data class UpdateEventCommand(
 
 data class GetEventQuery(
     val eventId: Long,
-    val memberPk: Long
+    val memberPk: Long,
+    val scope: ViewerScope
 )
 
 data class GetEventForEditQuery(
@@ -113,7 +122,8 @@ data class GetEventTypesByIdsQuery(
 )
 
 data class GetEventWinnersQuery(
-    val eventId: Long
+    val eventId: Long,
+    val scope: ViewerScope
 )
 
 data class GetEventWinnerSelectionQuery(
@@ -121,9 +131,15 @@ data class GetEventWinnerSelectionQuery(
 )
 
 data class GetEventWinnerAnnouncementQuery(
-    val eventId: Long
+    val eventId: Long,
+    val scope: ViewerScope
 )
 
 data class DeleteEventCommand(
     val eventId: Long
+)
+
+data class ChangeEventVisibilityCommand(
+    val eventId: Long,
+    val visibility: ContentVisibility
 )

@@ -35,7 +35,8 @@ class EventController(
             filter = status.listFilter,
             sortType = sortType,
             page = page,
-            size = size
+            size = size,
+            scope = member.viewerScope()
         )
         val result = listEventsUseCase.execute(query)
         return ResponseEntity.ok(
@@ -51,7 +52,7 @@ class EventController(
         @PathVariable eventId: Long,
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<EventDetailResponse>> {
-        val result = getEventUseCase.execute(GetEventQuery(eventId, member.id.value))
+        val result = getEventUseCase.execute(GetEventQuery(eventId, member.id.value, member.viewerScope()))
         return ResponseEntity.ok(
             ApiResponse(
                 message = "이벤트 상세 정보를 성공적으로 조회했습니다.",

@@ -1,6 +1,7 @@
 package com.example.mykku.event.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.RestDocumentationResponse
 import com.example.mykku.event.application.dto.EventDetailResult
@@ -10,7 +11,6 @@ import com.example.mykku.event.application.dto.PagedEventsResult
 import com.example.mykku.event.domain.vo.EventStatusType
 import com.example.mykku.event.exception.EventErrorCode
 import com.example.mykku.event.exception.EventException
-import java.time.LocalDateTime
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -23,6 +23,7 @@ import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import java.time.LocalDateTime
 
 class EventDocumentTest : BaseDocumentTest() {
 
@@ -63,7 +64,8 @@ class EventDocumentTest : BaseDocumentTest() {
                     startedAt = LocalDateTime.of(2025, 1, 1, 0, 0, 0),
                     expiredAt = LocalDateTime.of(2025, 12, 31, 23, 59, 59),
                     status = EventStatusType.ACTIVE,
-                    thumbnailUrl = "https://example.com/thumbnail1.jpg"
+                    thumbnailUrl = "https://example.com/thumbnail1.jpg",
+                    visibility = ContentVisibility.PUBLIC
                 ),
                 EventListResult(
                     id = 2L,
@@ -73,7 +75,8 @@ class EventDocumentTest : BaseDocumentTest() {
                     startedAt = LocalDateTime.of(2025, 1, 1, 0, 0, 0),
                     expiredAt = LocalDateTime.of(2025, 11, 30, 23, 59, 59),
                     status = EventStatusType.ACTIVE,
-                    thumbnailUrl = "https://example.com/thumbnail2.jpg"
+                    thumbnailUrl = "https://example.com/thumbnail2.jpg",
+                    visibility = ContentVisibility.PUBLIC
                 )
             )
 

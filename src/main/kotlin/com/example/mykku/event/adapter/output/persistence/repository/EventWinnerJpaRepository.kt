@@ -1,6 +1,7 @@
 package com.example.mykku.event.adapter.output.persistence.repository
 
 import com.example.mykku.common.adapter.persistence.IdCountRow
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.event.adapter.output.persistence.entity.EventWinnerJpaEntity
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -26,11 +27,13 @@ interface EventWinnerJpaRepository : JpaRepository<EventWinnerJpaEntity, Long> {
     @Query(
         "SELECT w FROM EventWinnerJpaEntity w " +
             "JOIN w.participation p " +
-            "WHERE p.memberId = :memberId " +
+            "JOIN w.event e " +
+            "WHERE p.memberId = :memberId AND e.visibility IN :visibilities " +
             "ORDER BY w.createdAt DESC"
     )
-    fun findByMemberId(
+    fun findByMemberIdAndEventVisibilityIn(
         @Param("memberId") memberId: Long,
+        @Param("visibilities") visibilities: Collection<ContentVisibility>,
         pageable: Pageable
     ): Page<EventWinnerJpaEntity>
 

@@ -1,6 +1,8 @@
 package com.example.mykku.event.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.event.adapter.output.persistence.repository.EventJpaRepository
 import com.example.mykku.event.application.port.output.EventRepository
 import com.example.mykku.event.domain.entity.Event
@@ -62,7 +64,8 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
                 expiredAt = LocalDateTime.now().plusDays(7),
                 thumbnailUrl = "https://example.com/thumbnail.jpg",
                 type = EventType.GENERAL,
-                googleFormUrl = null
+                googleFormUrl = null,
+                visibility = ContentVisibility.PUBLIC
             )
 
             val savedEvent = eventRepository.save(event)
@@ -149,7 +152,8 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
                     filter = EventListFilter.ACTIVE,
                     sortType = EventSortType.LATEST,
                     pageable = pageable,
-                    currentTime = now
+                    currentTime = now,
+                    scope = ViewerScope.GENERAL
                 )
 
                 assertThat(page.content.map { it.id }).containsExactlyInAnyOrder(event1.id, event2.id)
@@ -172,7 +176,8 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
                     filter = EventListFilter.ACTIVE,
                     sortType = EventSortType.OLDEST,
                     pageable = pageable,
-                    currentTime = now
+                    currentTime = now,
+                    scope = ViewerScope.GENERAL
                 )
 
                 assertThat(page.content.map { it.id }).containsExactlyInAnyOrder(event1.id, event2.id)
@@ -195,7 +200,8 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
                     filter = EventListFilter.ACTIVE,
                     sortType = EventSortType.POPULAR,
                     pageable = pageable,
-                    currentTime = now
+                    currentTime = now,
+                    scope = ViewerScope.GENERAL
                 )
 
                 assertThat(page.content.map { it.id }).containsExactlyInAnyOrder(event1.id, event2.id)
@@ -219,7 +225,8 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
                     filter = EventListFilter.EXPIRED,
                     sortType = EventSortType.LATEST,
                     pageable = pageable,
-                    currentTime = now
+                    currentTime = now,
+                    scope = ViewerScope.GENERAL
                 )
 
                 assertThat(page.content.map { it.id }).containsExactly(expiredEvent.id)
@@ -243,7 +250,8 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
                     filter = EventListFilter.ALL,
                     sortType = EventSortType.LATEST,
                     pageable = pageable,
-                    currentTime = now
+                    currentTime = now,
+                    scope = ViewerScope.GENERAL
                 )
 
                 assertThat(page.content.map { it.id }).containsExactlyInAnyOrder(activeEvent.id, expiredEvent.id)
@@ -267,7 +275,8 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
                     filter = EventListFilter.WINNER_SELECTED,
                     sortType = EventSortType.LATEST,
                     pageable = PageRequest.of(0, 10),
-                    currentTime = now
+                    currentTime = now,
+                    scope = ViewerScope.ADMIN
                 )
 
                 assertThat(page.content.map { it.id }).containsExactly(selected.id)
@@ -287,7 +296,8 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
                     filter = EventListFilter.PENDING_SELECTION,
                     sortType = EventSortType.LATEST,
                     pageable = PageRequest.of(0, 10),
-                    currentTime = now
+                    currentTime = now,
+                    scope = ViewerScope.ADMIN
                 )
 
                 assertThat(page.content.map { it.id }).containsExactly(pending.id)
@@ -311,7 +321,8 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
                     filter = EventListFilter.ALL,
                     sortType = EventSortType.LATEST,
                     pageable = pageable,
-                    currentTime = now
+                    currentTime = now,
+                    scope = ViewerScope.GENERAL
                 )
 
                 assertThat(page.content).hasSize(3)
@@ -341,7 +352,8 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
                     filter = EventListFilter.ALL,
                     sortType = EventSortType.LATEST,
                     pageable = pageable,
-                    currentTime = currentTime
+                    currentTime = currentTime,
+                    scope = ViewerScope.GENERAL
                 )
             }
         }
@@ -489,7 +501,8 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
             expiredAt = LocalDateTime.now().plusDays(7),
             thumbnailUrl = "https://example.com/thumbnail.jpg",
             type = EventType.GENERAL,
-            googleFormUrl = null
+            googleFormUrl = null,
+            visibility = ContentVisibility.PUBLIC
         )
     }
 
@@ -502,7 +515,8 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
             expiredAt = expiredAt,
             thumbnailUrl = "https://example.com/thumbnail.jpg",
             type = EventType.GENERAL,
-            googleFormUrl = null
+            googleFormUrl = null,
+            visibility = ContentVisibility.PUBLIC
         )
     }
 
@@ -515,7 +529,8 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
             expiredAt = LocalDateTime.of(2026, 12, 7, 23, 59, 59),
             thumbnailUrl = THUMBNAIL_URL,
             type = type,
-            googleFormUrl = googleFormUrl
+            googleFormUrl = googleFormUrl,
+            visibility = ContentVisibility.PUBLIC
         )
     }
 

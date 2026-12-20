@@ -29,9 +29,10 @@ class GetMyParticipatedEventsUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun execute(query: GetMyParticipatedEventsQuery): PagedMyParticipatedEventsResult {
+        val visibilities = query.scope.requireViewer().visibilities
         memberRepository.findById(MemberPk.of(query.memberPk)) ?: throw MemberException.memberNotFound()
 
-        val eventPage = eventRepository.findParticipatedByMemberPk(query.memberPk, query.pageable)
+        val eventPage = eventRepository.findParticipatedByMemberPk(query.memberPk, visibilities, query.pageable)
 
         val eventIds = eventPage.content.map { it.id }
         val wonEventIds = findWonEventIds(query.memberPk, eventIds)

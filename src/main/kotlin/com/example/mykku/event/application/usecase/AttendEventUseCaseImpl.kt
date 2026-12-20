@@ -1,5 +1,6 @@
 package com.example.mykku.event.application.usecase
 
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.util.KstTime
 import com.example.mykku.event.application.dto.AttendEventCommand
 import com.example.mykku.event.application.dto.AttendanceStatusResult
@@ -30,7 +31,7 @@ class AttendEventUseCaseImpl(
     @Transactional
     override fun execute(command: AttendEventCommand, member: Member): MyEventStatusResult {
         val now = KstTime.now(clock)
-        val event = findAttendableEvent(command.eventId, now)
+        val event = findAttendableEvent(command.eventId, member.viewerScope(), now)
         member.requireProfileCompleted()
         attendToday(event, member.id.value, now.toLocalDate())
         val attendedDates = eventAttendanceRepository.findDatesIn(event.id, member.id.value, event.attendancePeriod())
@@ -38,8 +39,9 @@ class AttendEventUseCaseImpl(
         return MyEventStatusResult.of(event, now, attendance = attendance, entry = null)
     }
 
-    private fun findAttendableEvent(eventId: Long, now: LocalDateTime): Event {
+    private fun findAttendableEvent(eventId: Long, scope: ViewerScope, now: LocalDateTime): Event {
         val event = eventRepository.findById(EventId.of(eventId)) ?: throw EventException.eventNotFound()
+        event.requireVisibleTo(scope)
         event.requireType(EventType.ATTENDANCE)
         event.requireInProgress(now)
         return event
