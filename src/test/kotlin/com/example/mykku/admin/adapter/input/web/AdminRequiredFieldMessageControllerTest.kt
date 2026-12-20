@@ -109,12 +109,14 @@ class AdminRequiredFieldMessageControllerTest : BaseControllerTest() {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("malformedJsonDateCases")
-    fun `JSON 요청의 날짜 형식이 틀리면 지금처럼 JSON 해석 실패의 400 C101 기본 문구다`(case: JsonDateCase) {
+    fun `JSON 날짜 형식이 틀리면 빈 배열·빈 문자열이어도 지금처럼 400 C101 기본 문구이고 저장하지 않는다`(case: JsonDateCase) {
         val id = saveJsonTarget(case.form)
+        val before = rows(case.form.table)
 
         val response = json(case.form.method, case.form.path.replace("{id}", id.toString()), case.body)
 
         assertBody(response, 400, invalidInput(CommonErrorCode.INVALID_INPUT.message))
+        assertThat(rows(case.form.table)).isEqualTo(before)
     }
 
     private fun multipart(method: String, path: String, parts: Collection<MultiPartSpecification>): Response {
@@ -252,6 +254,14 @@ class AdminRequiredFieldMessageControllerTest : BaseControllerTest() {
             "logo" to "로고는 필수입니다"
         )
         private val DATE_FIELDS = setOf("startedAt", "expiredAt", "productionDate")
+        private val MALFORMED_DATES = mapOf(
+            "형식 오류" to "\"2026/02/01\"",
+            "빈 배열" to "[]",
+            "빈 문자열" to "\"\"",
+            "공백 문자열" to "\" \"",
+            "탭 문자열" to "\"\\t\"",
+            "NUL 문자열" to "\"\\u0000\""
+        )
 
         private fun periodParts(): Map<String, MultiPartSpecification> = mapOf(
             "title" to text("title", "검증 제목"),
@@ -298,8 +308,10 @@ class AdminRequiredFieldMessageControllerTest : BaseControllerTest() {
         }
 
         @JvmStatic
-        fun malformedJsonDateCases(): List<JsonDateCase> = JsonForm.entries.map { form ->
-            JsonDateCase("${form.name} - ${form.dateField} 형식 오류", form, form.body("\"2026/02/01\""))
+        fun malformedJsonDateCases(): List<JsonDateCase> = JsonForm.entries.flatMap { form ->
+            MALFORMED_DATES.map { (label, json) ->
+                JsonDateCase("${form.name} - ${form.dateField} $label", form, form.body(json))
+            }
         }
     }
 }
