@@ -84,6 +84,15 @@ class AdminNoticeApiValidationTest : BaseControllerTest() {
             assertThat(stored.content).isEqualTo(content)
         }
 
+        @ParameterizedTest(name = "{displayName} [{0}]")
+        @MethodSource("com.example.mykku.admin.adapter.input.web.AdminNoticeApiValidationTest#createOutOfRangeStatuses")
+        @DisplayName("현재 동작 - 상수 범위 밖 숫자 status 2(숫자·문자열)로 작성하면 400 C101 기본 문구이고 공지가 생기지 않는다")
+        fun `범위 밖 숫자 status로 작성`(body: String) {
+            assertInvalid(post(body), CommonErrorCode.INVALID_INPUT.message)
+
+            assertThat(noticeJpaRepository.count()).isZero()
+        }
+
         @Test
         @DisplayName("Jackson이 문자열로 바꿀 수 있는 값(제목에 숫자 1)은 막지 않고 문자열 \"1\"로 저장한다(문서 그대로)")
         fun `숫자 제목은 문자열로 받는다`() {
@@ -149,6 +158,17 @@ class AdminNoticeApiValidationTest : BaseControllerTest() {
 
             assertThat(response.statusCode).isEqualTo(200)
             assertThat(noticeJpaRepository.findById(id).orElseThrow().status).isEqualTo(NoticeStatus.PUBLISHED)
+        }
+
+        @ParameterizedTest(name = "{displayName} [{0}]")
+        @MethodSource("com.example.mykku.admin.adapter.input.web.AdminNoticeApiValidationTest#changeOutOfRangeStatuses")
+        @DisplayName("현재 동작 - 상수 범위 밖 숫자 status 2(숫자·문자열)는 400 C101 기본 문구이고 공지는 그대로다")
+        fun `범위 밖 숫자 status는 거부한다`(body: String) {
+            val id = saveNotice()
+
+            assertInvalid(patch(id, body), CommonErrorCode.INVALID_INPUT.message)
+
+            assertThat(noticeJpaRepository.findById(id).orElseThrow().status).isEqualTo(NoticeStatus.DRAFT)
         }
     }
 
@@ -224,6 +244,18 @@ class AdminNoticeApiValidationTest : BaseControllerTest() {
             case("모르는 상태", """{"status":"HIDDEN"}""", CommonErrorCode.INVALID_INPUT.message),
             case("소문자 상태", """{"status":"published"}""", CommonErrorCode.INVALID_INPUT.message),
             case("빈 요청 본문", "", CommonErrorCode.INVALID_INPUT.message)
+        )
+
+        @JvmStatic
+        fun createOutOfRangeStatuses(): List<Arguments> = listOf(
+            case("숫자 2", jsonOf(CREATE, "status" to 2)),
+            case("문자열 \"2\"", jsonOf(CREATE, "status" to "2"))
+        )
+
+        @JvmStatic
+        fun changeOutOfRangeStatuses(): List<Arguments> = listOf(
+            case("숫자 2", """{"status":2}"""),
+            case("문자열 \"2\"", """{"status":"2"}""")
         )
 
         private fun textFieldErrors(defaults: List<Pair<String, Any?>>): List<Arguments> = listOf(

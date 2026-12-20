@@ -69,6 +69,7 @@ class TieOrderSnapshotTest : ContractSnapshotTest() {
         private val SORT_TYPES = listOf("LATEST", "OLDEST", "POPULAR")
         private const val NO_SORT_KEY = "101~105(정렬 키 없음)"
         private const val RANKS = "winner_rank 101=1 102~104=2 105=3"
+        private const val PREVIEW = "수상 101=T0 102~104=T1 105=T2, 최대 3개"
         private const val POPULAR_ROWS = "좋아요 101=1 102~104=2 105=3, 작성 시각 101=D-3 102~104=D-2 105=D-1"
         private const val COMMENTS = "/api/v1/feeds/101/comments"
         private val FEEDS = fixture("feeds")
@@ -124,10 +125,18 @@ class TieOrderSnapshotTest : ContractSnapshotTest() {
             TieCase("my-events", fixture("my-events"), listOf(
                 TieSection("/api/v1/members/me/events", "/data/content/*/id", VIEWER),
                 TieSection("/api/v1/events/my-awards", "/data/content/*/eventId", VIEWER)
-            )),
+            ))
+        ) + myAwardCases()
+
+        private fun myAwardCases(): List<TieCase> = listOf(
             TieCase("my-award-feeds", fixture("my-award-feeds"), listOf(
                 TieSection("/api/v1/contests/my-awards/feeds", "/data/feeds/*/id", VIEWER),
                 TieSection("/api/v1/contests/my-awards", "/data/content/*/contestId", VIEWER)
+            )),
+            TieCase("my-awards-preview", fixture("my-award-feeds"), listOf(
+                TieSection(
+                    "/api/v1/contests/my-awards/preview", "/data/*/contestId", VIEWER, paged = false, rows = PREVIEW
+                )
             ))
         )
 
