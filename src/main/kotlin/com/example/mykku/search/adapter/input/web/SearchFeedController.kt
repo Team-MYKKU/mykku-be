@@ -3,8 +3,8 @@ package com.example.mykku.search.adapter.input.web
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.common.util.PageableValidator
-import com.example.mykku.feed.adapter.input.web.dto.FeedSearchResponse
-import com.example.mykku.feed.adapter.input.web.dto.PagedFeedSearchResponse
+import com.example.mykku.feed.adapter.input.web.FeedSearchResponse
+import com.example.mykku.feed.adapter.input.web.PagedFeedSearchResponse
 import com.example.mykku.feed.application.dto.SearchBoardFeedsQuery
 import com.example.mykku.feed.application.dto.SearchFeedsQuery
 import com.example.mykku.feed.application.port.input.SearchBoardFeedsUseCase
@@ -29,7 +29,7 @@ class SearchFeedController(
         @RequestParam keyword: String,
         @CurrentMember(required = false) member: Member?
     ): ResponseEntity<ApiResponse<FeedSearchResponse>> {
-        val query = SearchFeedsQuery(keyword = keyword, memberId = member?.id?.value)
+        val query = SearchFeedsQuery(keyword = keyword, memberPk = member?.id?.value)
         val result = searchFeedsUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(
@@ -51,7 +51,7 @@ class SearchFeedController(
         val query = SearchBoardFeedsQuery(
             keyword = keyword,
             boardId = boardId,
-            memberId = member?.id?.value,
+            memberPk = member?.id?.value,
             pageable = pageable
         )
         val result = searchBoardFeedsUseCase.execute(query)

@@ -10,8 +10,8 @@ import org.springframework.stereotype.Repository
 
 @Repository
 interface ReportJpaRepository : JpaRepository<ReportJpaEntity, Long> {
-    fun existsByReporterIdAndTargetTypeAndTargetId(
-        reporterId: Long,
+    fun existsByReporterPkAndTargetTypeAndTargetId(
+        reporterPk: Long,
         targetType: ReportTargetType,
         targetId: Long
     ): Boolean
@@ -25,5 +25,5 @@ interface ReportJpaRepository : JpaRepository<ReportJpaEntity, Long> {
         targetId: Long
     ): List<ReportJpaEntity>
 
-    fun countByTargetMemberId(targetMemberId: Long): Long
+    fun countByTargetMemberPk(targetMemberPk: Long): Long
 }

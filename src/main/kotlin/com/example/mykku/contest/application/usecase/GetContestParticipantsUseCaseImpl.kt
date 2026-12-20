@@ -20,10 +20,11 @@ import com.example.mykku.contest.exception.ContestException
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.vo.FeedId
-import com.example.mykku.like.application.port.output.LikeFeedPort
+import com.example.mykku.like.application.port.output.LikeFeedRepository
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.MemberPk
+import org.slf4j.LoggerFactory
 import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -40,7 +41,7 @@ class GetContestParticipantsUseCaseImpl(
     private val feedRepository: FeedRepository,
     private val feedImageRepository: FeedImageRepository,
     private val memberRepository: MemberRepository,
-    private val likeFeedPort: LikeFeedPort
+    private val likeFeedRepository: LikeFeedRepository
 ) : GetContestParticipantsUseCase {
 
     @Transactional(readOnly = true)
@@ -62,14 +63,14 @@ class GetContestParticipantsUseCaseImpl(
 
     private fun loadDetails(participations: List<ContestParticipation>): ParticipationDetails {
         val feedIds = participations.map { it.feedId }.distinct()
-        val memberPks = participations.mapNotNull { it.memberId }.distinct().map { MemberPk.of(it) }
+        val memberPks = participations.mapNotNull { it.memberPk }.distinct().map { MemberPk.of(it) }
         return ParticipationDetails(
             feedTitles = feedRepository.findAllByIds(feedIds.map { FeedId.of(it) })
                 .associate { it.requireId().value to it.title },
             imageUrls = feedImageRepository.findThumbnailUrlsByFeedIds(feedIds.map { FeedId.of(it) })
                 .mapKeys { it.key.value },
             members = memberRepository.findByIds(memberPks).associateBy { it.id.value },
-            likeCounts = likeFeedPort.countByTargetIdIn(feedIds)
+            likeCounts = likeFeedRepository.countByTargetIdIn(feedIds)
         )
     }
 
@@ -93,14 +94,14 @@ class GetContestParticipantsUseCaseImpl(
     ): List<CurrentContestWinnerResult> {
         val participationsById = participations.associateBy { it.id.value }
         return winners.map { winner ->
-            val participation = participationsById[winner.participationId.value]
+            val participation = participationsById[winner.participationId.value] ?: missingParticipation(winner)
             CurrentContestWinnerResult(
                 participationId = winner.participationId.value,
                 winnerRank = winner.winnerRank,
                 awardTitle = winner.awardTitle,
                 description = winner.description,
-                feedTitle = participation?.let { details.feedTitles[it.feedId] } ?: "",
-                authorMemberId = participation?.memberId?.let { details.members[it]?.memberId }
+                feedTitle = participation?.let { details.feedTitles[it.feedId] ?: missingFeedTitle(it) } ?: "",
+                authorMemberId = participation?.memberPk?.let { details.members[it]?.memberId }
             )
         }
     }
@@ -110,11 +111,11 @@ class GetContestParticipantsUseCaseImpl(
         contest: Contest,
         details: ParticipationDetails
     ): ContestParticipantResult {
-        val author = participation.memberId?.let { details.members[it] }
+        val author = participation.memberPk?.let { details.members[it] }
         return ContestParticipantResult(
             participationId = participation.id.value,
             feedId = participation.feedId,
-            feedTitle = details.feedTitles[participation.feedId] ?: "",
+            feedTitle = details.feedTitles[participation.feedId] ?: missingFeedTitle(participation),
             imageUrl = details.imageUrls[participation.feedId],
             authorMemberId = author?.memberId,
             authorNickname = author?.nickname,
@@ -125,8 +126,23 @@ class GetContestParticipantsUseCaseImpl(
         )
     }
 
+    private fun missingParticipation(winner: ContestWinner): ContestParticipation? {
+        log.warn(MISSING_PARTICIPATION, winner.id.value, winner.participationId.value)
+        return null
+    }
+
+    private fun missingFeedTitle(participation: ContestParticipation): String {
+        log.warn(MISSING_FEED, participation.id.value, participation.feedId)
+        return ""
+    }
+
     companion object {
+        private val log = LoggerFactory.getLogger(GetContestParticipantsUseCaseImpl::class.java)
         private val PARTICIPATION_SORT = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))
+        private const val MISSING_PARTICIPATION = "어드민 참여자 화면에서 현재 수상자의 참여 기록을 찾지 못해 " +
+            "feedTitle을 빈 문자열, authorMemberId를 null로 냅니다: winnerId={}, participationId={}"
+        private const val MISSING_FEED =
+            "어드민 참여자 화면에서 참여 기록의 피드를 찾지 못해 feedTitle을 빈 문자열로 냅니다: participationId={}, feedId={}"
     }
 }
 

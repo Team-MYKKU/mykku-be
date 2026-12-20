@@ -28,7 +28,8 @@ class JacksonEnumTraits(private val mapper: ObjectMapper) {
 
     private fun ids(enumClass: Class<*>): String? {
         val context = mapper._deserializationContext()
-        val ids = EnumResolver.constructFor(context.config, context.introspectClassAnnotations(enumClass)).enumIds.toSet()
+        val ids =
+            EnumResolver.constructFor(context.config, context.introspectClassAnnotations(enumClass)).enumIds.toSet()
         val names = enumClass.enumConstants.map { (it as Enum<*>).name }.toSet()
         return if (ids == names) null else "jackson-enum-ids=${AttributeValues.value(ids)}"
     }

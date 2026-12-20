@@ -1,6 +1,7 @@
 package com.example.mykku.board.adapter.output.persistence
 
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
+import com.example.mykku.board.adapter.output.persistence.repository.BoardJpaRepository
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId

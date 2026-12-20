@@ -62,7 +62,7 @@ class CreateFeedUseCaseImpl(
             title = command.title,
             content = command.content,
             boardId = command.boardId,
-            memberId = member.id.value
+            memberPk = member.id.value
         )
         val savedFeed = feedRepository.save(feed, command.boardId, member.id.value)
 
@@ -106,7 +106,7 @@ class CreateFeedUseCaseImpl(
         if (!command.recordContestParticipation || feedTags.isEmpty()) return
 
         feedContestParticipationPort.recordParticipation(
-            memberId = member.id.value,
+            memberPk = member.id.value,
             feedId = feed.requireId().value,
             feedTagTitles = feedTags.map { it.title }
         )

@@ -3,7 +3,7 @@ package com.example.mykku.role.adapter.input.web
 import ch.qos.logback.classic.Level
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.achievement.adapter.output.persistence.repository.MemberActivityCountJpaRepository
-import com.example.mykku.achievement.application.usecase.AwardTitlesService
+import com.example.mykku.achievement.application.usecase.AwardTitlesUseCaseImpl
 import com.example.mykku.achievement.domain.TitleThreshold
 import com.example.mykku.achievement.domain.vo.ActivityType
 import com.example.mykku.fannote.adapter.output.persistence.entity.FanNoteJpaEntity
@@ -127,7 +127,7 @@ class RoleAutoAwardScenarioControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("현재 동작: 시드가 하나도 없으면 열람마다 WARN 한 줄을 남기고 건너뛰며 집계만 오르고 /me/new는 비어 있다")
     fun missingSeedIsSkippedWithWarn() {
-        val warnings = LogCapture(AwardTitlesService::class.java).use { logs ->
+        val warnings = LogCapture(AwardTitlesUseCaseImpl::class.java).use { logs ->
             view(1)
             logs.messages(Level.WARN)
         }
@@ -144,7 +144,7 @@ class RoleAutoAwardScenarioControllerTest : BaseControllerTest() {
     fun missingFirstSeedStillAwardsSecondTitle() {
         val second = seed(TitleThreshold.FANNOTE_FIFTEENTH)
 
-        val warnings = LogCapture(AwardTitlesService::class.java).use { logs ->
+        val warnings = LogCapture(AwardTitlesUseCaseImpl::class.java).use { logs ->
             view(15)
             logs.messages(Level.WARN)
         }
@@ -160,7 +160,7 @@ class RoleAutoAwardScenarioControllerTest : BaseControllerTest() {
     fun collationEqualRoleNameIsAwarded() {
         val variant = roleJpaRepository.save(RoleJpaEntity(name = FULL_WIDTH_SPACE_FIRST_TITLE, description = "변형 이름"))
 
-        val warnings = LogCapture(AwardTitlesService::class.java).use { logs ->
+        val warnings = LogCapture(AwardTitlesUseCaseImpl::class.java).use { logs ->
             view(1)
             logs.messages(Level.WARN)
         }

@@ -50,7 +50,7 @@ class NotificationSettingJpaEntity(
     fun toDomain(): NotificationSetting {
         return NotificationSetting.reconstitute(
             id = NotificationSettingId.of(requirePersistedId(id, "NotificationSettingJpaEntity")),
-            memberId = member.id,
+            memberPk = member.id,
             notificationType = notificationType,
             isEnabled = isEnabled,
             createdAt = createdAt,

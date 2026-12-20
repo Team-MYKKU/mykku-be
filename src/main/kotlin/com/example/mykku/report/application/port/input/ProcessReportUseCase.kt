@@ -4,5 +4,5 @@ import com.example.mykku.report.application.dto.ProcessReportCommand
 import com.example.mykku.report.application.dto.ReportResult
 
 interface ProcessReportUseCase {
-    fun processReport(command: ProcessReportCommand): ReportResult
+    fun execute(command: ProcessReportCommand): ReportResult
 }

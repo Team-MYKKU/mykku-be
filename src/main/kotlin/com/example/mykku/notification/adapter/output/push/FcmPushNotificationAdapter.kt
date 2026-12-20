@@ -21,9 +21,9 @@ open class FcmPushNotificationAdapter(
 
     @Async("applicationTaskExecutor")
     override fun send(message: PushMessage) {
-        val tokens = fcmTokenRepository.findAllByMemberId(message.receiverId)
+        val tokens = fcmTokenRepository.findAllByMemberId(message.receiverPk)
         if (tokens.isEmpty()) {
-            log.info(NO_TOKENS, message.receiverId)
+            log.info(NO_TOKENS, message.receiverPk)
             return
         }
         tokens.chunked(MAX_TOKENS_PER_MULTICAST).forEach { sendChunk(message, it) }
@@ -32,10 +32,10 @@ open class FcmPushNotificationAdapter(
     private fun sendChunk(message: PushMessage, chunk: List<FcmToken>) {
         try {
             val response = firebaseMessaging.sendEachForMulticast(multicast(message, chunk))
-            log.info(SENT, response.successCount, chunk.size, message.receiverId)
-            response.responses.forEachIndexed { index, result -> logFailure(message.receiverId, chunk[index], result) }
+            log.info(SENT, response.successCount, chunk.size, message.receiverPk)
+            response.responses.forEachIndexed { index, result -> logFailure(message.receiverPk, chunk[index], result) }
         } catch (exception: Exception) {
-            log.error(CHUNK_FAILED, message.receiverId, exception)
+            log.error(CHUNK_FAILED, message.receiverPk, exception)
         }
     }
 
@@ -46,14 +46,14 @@ open class FcmPushNotificationAdapter(
             .putAllData(message.data)
             .build()
 
-    private fun logFailure(receiverId: Long, token: FcmToken, result: SendResponse) {
+    private fun logFailure(receiverPk: Long, token: FcmToken, result: SendResponse) {
         if (result.isSuccessful) return
         val code = result.exception?.messagingErrorCode
         when (code) {
             MessagingErrorCode.UNAVAILABLE, MessagingErrorCode.INTERNAL, MessagingErrorCode.QUOTA_EXCEEDED ->
-                log.warn(TRANSIENT_FAILURE, receiverId, token.deviceId, token.id?.value, code)
+                log.warn(TRANSIENT_FAILURE, receiverPk, token.deviceId, token.id?.value, code)
             MessagingErrorCode.UNREGISTERED, MessagingErrorCode.SENDER_ID_MISMATCH ->
-                log.warn(UNUSABLE_TOKEN, receiverId, token.deviceId, token.id?.value, code)
+                log.warn(UNUSABLE_TOKEN, receiverPk, token.deviceId, token.id?.value, code)
             else -> log.error(DEVICE_FAILED, token.deviceId, token.id?.value, code, result.exception?.message)
         }
     }

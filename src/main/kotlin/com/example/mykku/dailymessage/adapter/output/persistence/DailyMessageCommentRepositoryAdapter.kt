@@ -7,7 +7,7 @@ import com.example.mykku.dailymessage.application.port.output.DailyMessageCommen
 import com.example.mykku.dailymessage.domain.entity.DailyMessageComment
 import com.example.mykku.dailymessage.domain.vo.DailyMessageCommentId
 import com.example.mykku.dailymessage.domain.vo.DailyMessageId
-import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
+import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.repository.findByIdOrNull
@@ -26,11 +26,11 @@ class DailyMessageCommentRepositoryAdapter(
     }
 
     private fun insert(comment: DailyMessageComment): DailyMessageComment {
-        val memberId = checkNotNull(comment.memberId) { "작성자 없는 덕담 댓글은 새로 저장할 수 없습니다" }
+        val memberPk = checkNotNull(comment.memberPk) { "작성자 없는 덕담 댓글은 새로 저장할 수 없습니다" }
         val jpaEntity = DailyMessageCommentJpaEntity.fromDomain(
             comment = comment,
             dailyMessageJpaEntity = dailyMessageJpaRepository.getReferenceById(comment.dailyMessageId.value),
-            memberEntity = memberJpaRepository.getReferenceById(memberId),
+            memberEntity = memberJpaRepository.getReferenceById(memberPk),
             parentCommentEntity = comment.parentCommentId?.let {
                 dailyMessageCommentJpaRepository.getReferenceById(it.value)
             }
@@ -62,14 +62,14 @@ class DailyMessageCommentRepositoryAdapter(
 
     override fun findByDailyMessageIdAndParentCommentIsNull(
         dailyMessageId: DailyMessageId,
-        excludedMemberIds: Set<Long>,
+        excludedMemberPks: Set<Long>,
         pageable: Pageable
     ): Page<DailyMessageComment> {
         val id = dailyMessageId.value
-        val page = if (excludedMemberIds.isEmpty()) {
+        val page = if (excludedMemberPks.isEmpty()) {
             dailyMessageCommentJpaRepository.findByDailyMessageIdAndParentCommentIsNull(id, pageable)
         } else {
-            dailyMessageCommentJpaRepository.findTopLevelExcludingMembers(id, excludedMemberIds, pageable)
+            dailyMessageCommentJpaRepository.findTopLevelExcludingMembers(id, excludedMemberPks, pageable)
         }
         return page.map { it.toDomain() }
     }

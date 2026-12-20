@@ -6,15 +6,15 @@ import com.example.mykku.event.domain.vo.EventId
 class EventEntry private constructor(
     val id: EventEntryId,
     val eventId: EventId,
-    val memberId: Long?
+    val memberPk: Long?
 ) {
     companion object {
-        fun create(eventId: EventId, memberId: Long): EventEntry {
-            return EventEntry(EventEntryId(0L), eventId, memberId)
+        fun create(eventId: EventId, memberPk: Long): EventEntry {
+            return EventEntry(EventEntryId(0L), eventId, memberPk)
         }
 
-        fun reconstitute(id: EventEntryId, eventId: EventId, memberId: Long?): EventEntry {
-            return EventEntry(id, eventId, memberId)
+        fun reconstitute(id: EventEntryId, eventId: EventId, memberPk: Long?): EventEntry {
+            return EventEntry(id, eventId, memberPk)
         }
     }
 }

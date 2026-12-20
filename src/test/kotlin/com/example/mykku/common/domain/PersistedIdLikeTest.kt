@@ -15,10 +15,10 @@ class PersistedIdLikeTest {
     @DisplayName("저장 전(create) 피드·피드 댓글·게시판·데일리 메시지 댓글 좋아요의 requireId()는 IllegalStateException을 던진다")
     fun `requireId - 저장 전 좋아요는 IllegalStateException`() {
         listOf(
-            { LikeFeedEntity.create(memberId = 1L, feedId = 2L).requireId() },
-            { LikeFeedCommentEntity.create(memberId = 1L, feedCommentId = 2L).requireId() },
-            { LikeBoardEntity.create(memberId = 1L, boardId = 2L).requireId() },
-            { LikeDailyMessageCommentEntity.create(memberId = 1L, dailyMessageCommentId = 2L).requireId() }
+            { LikeFeedEntity.create(memberPk = 1L, feedId = 2L).requireId() },
+            { LikeFeedCommentEntity.create(memberPk = 1L, feedCommentId = 2L).requireId() },
+            { LikeBoardEntity.create(memberPk = 1L, boardId = 2L).requireId() },
+            { LikeDailyMessageCommentEntity.create(memberPk = 1L, dailyMessageCommentId = 2L).requireId() }
         ).forEach { read ->
             assertThatThrownBy { read() }.isExactlyInstanceOf(IllegalStateException::class.java)
         }

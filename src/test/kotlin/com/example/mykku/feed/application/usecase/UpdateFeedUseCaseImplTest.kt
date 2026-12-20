@@ -18,7 +18,7 @@ import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
-import com.example.mykku.like.application.port.output.LikeFeedPort
+import com.example.mykku.like.application.port.output.LikeFeedRepository
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.role.application.usecase.RepresentativeRoleReader
@@ -67,7 +67,7 @@ class UpdateFeedUseCaseImplTest {
     private lateinit var imageUploadService: ImageUploadService
 
     @Mock
-    private lateinit var likeFeedPort: LikeFeedPort
+    private lateinit var likeFeedRepository: LikeFeedRepository
 
     @Mock
     private lateinit var feedBlockFilterPort: FeedBlockFilterPort
@@ -77,7 +77,7 @@ class UpdateFeedUseCaseImplTest {
 
     private val useCase: UpdateFeedUseCaseImpl by lazy {
         val assembler = FeedDetailAssembler(
-            boardRepository, representativeRoleReader, feedContestTagPort, likeFeedPort, feedCommentRepository,
+            boardRepository, representativeRoleReader, feedContestTagPort, likeFeedRepository, feedCommentRepository,
             feedBlockFilterPort
         )
         UpdateFeedUseCaseImpl(
@@ -149,7 +149,7 @@ class UpdateFeedUseCaseImplTest {
         likeCount = 0,
         commentCount = 0,
         boardId = BOARD_ID,
-        memberId = OWNER_PK,
+        memberPk = OWNER_PK,
         createdAt = NOW,
         updatedAt = NOW
     )

@@ -2,6 +2,8 @@ package com.example.mykku.feed.adapter.output.persistence
 
 import com.example.mykku.common.adapter.persistence.ChunkedIds
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedImageJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedImageJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.feed.application.port.output.FeedImageRef
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.domain.entity.FeedImage

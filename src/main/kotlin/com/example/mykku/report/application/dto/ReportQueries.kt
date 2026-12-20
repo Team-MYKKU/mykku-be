@@ -7,3 +7,7 @@ data class ListReportsQuery(
     val status: ReportStatus?,
     val pageable: Pageable
 )
+
+data class GetReportDetailQuery(
+    val reportId: Long
+)

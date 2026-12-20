@@ -1,5 +1,6 @@
 package com.example.mykku.contest.application.usecase
 
+import com.example.mykku.contest.application.dto.DeleteContestCommand
 import com.example.mykku.contest.application.port.input.DeleteContestUseCase
 import com.example.mykku.contest.application.port.output.ContestImageRepository
 import com.example.mykku.contest.application.port.output.ContestParticipationRepository
@@ -23,8 +24,8 @@ class DeleteContestUseCaseImpl(
 ) : DeleteContestUseCase {
 
     @Transactional
-    override fun execute(contestId: Long) {
-        val contest = contestRepository.findById(ContestId.of(contestId))
+    override fun execute(command: DeleteContestCommand) {
+        val contest = contestRepository.findById(ContestId.of(command.contestId))
             ?: throw ContestException.contestNotFound()
         val imageUrls = listOf(contest.thumbnailUrl) +
             contestImageRepository.findByContestIds(listOf(contest.id)).map { it.url }

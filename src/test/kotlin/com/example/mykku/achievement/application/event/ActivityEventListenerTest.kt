@@ -55,7 +55,7 @@ class ActivityEventListenerTest {
     @DisplayName("현재 동작: 리스너는 활동을 title-award- 실행기 스레드에 넘기고 그 처리가 끝나기 전에 돌아온다")
     fun handsActivityToTitleAwardThreadWithoutWaiting() {
         contextRunner.run { context ->
-            val handledWhenReturned = whileBlocked(FIRST.memberId) {
+            val handledWhenReturned = whileBlocked(FIRST.memberPk) {
                 listener(context).handleActivityEvent(FIRST)
                 awards.handled.toList()
             }
@@ -71,7 +71,7 @@ class ActivityEventListenerTest {
     @DisplayName("현재 동작: 칭호 처리 중 예외가 나면 리스너 로거에 ERROR 한 줄(memberId·activityType·예외)만 남기고 다음 활동은 계속 처리한다")
     fun logsFailureAndKeepsProcessingNextActivity() {
         contextRunner.run { context ->
-            awards.failOn(FIRST.memberId)
+            awards.failOn(FIRST.memberPk)
 
             val errors = LogCapture(ActivityEventListener::class.java).use { logs ->
                 listOf(FIRST, SECOND).forEach { listener(context).handleActivityEvent(it) }
@@ -92,7 +92,7 @@ class ActivityEventListenerTest {
     )
     fun errorDuringAwardIsLoggedAndSameThreadKeepsProcessing() {
         contextRunner.run { context ->
-            awards.errorOn(FIRST.memberId)
+            awards.errorOn(FIRST.memberPk)
 
             val errors = RootErrorLog().use { logs ->
                 listOf(FIRST, SECOND).forEach { listener(context).handleActivityEvent(it) }
@@ -148,7 +148,7 @@ class ActivityEventListenerTest {
             assertThat(accepted.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)).isTrue()
             ExecutorDrain.await(titleAwardExecutor(context), TIMEOUT)
             assertThat(errors).singleElement().asString().startsWith(SATURATED_PREFIX)
-            assertThat(awards.handled.map { it.event.memberId }).hasSize(QUEUED + 1).doesNotContain(DISCARDED.memberId)
+            assertThat(awards.handled.map { it.event.memberPk }).hasSize(QUEUED + 1).doesNotContain(DISCARDED.memberPk)
         }
     }
 
@@ -163,7 +163,7 @@ class ActivityEventListenerTest {
             assertThat(accepted.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)).isTrue()
             ExecutorDrain.await(titleAwardExecutor(context), TIMEOUT)
             assertThat(errors).containsExactly("$SATURATED_PREFIX, memberId=502, activityType=FANNOTE_VIEW")
-            assertThat(awards.handled.map { it.event.memberId }).doesNotContain(DISCARDED.memberId)
+            assertThat(awards.handled.map { it.event.memberPk }).doesNotContain(DISCARDED.memberPk)
         }
     }
 
@@ -194,7 +194,7 @@ class ActivityEventListenerTest {
         contextRunner.withBean(TITLE_AWARD_EXECUTOR, ExecutorService::class.java, Supplier { override }, NOT_DEFAULT)
 
     private fun <T> whileSaturated(listener: ActivityEventListener, action: () -> T): T =
-        whileBlocked(BLOCKER.memberId) {
+        whileBlocked(BLOCKER.memberPk) {
             listener.handleActivityEvent(BLOCKER)
             repeat(QUEUED) { listener.handleActivityEvent(ActivityEvent(it + 1L, ActivityType.LIKE_PRESS)) }
             action()
@@ -234,26 +234,26 @@ class ActivityEventListenerTest {
         @Volatile
         private var expected = CountDownLatch(0)
 
-        fun blockWhile(memberId: Long, release: CountDownLatch) {
-            blocked[memberId] = release
+        fun blockWhile(memberPk: Long, release: CountDownLatch) {
+            blocked[memberPk] = release
         }
 
-        fun failOn(memberId: Long) {
-            failing.add(memberId)
+        fun failOn(memberPk: Long) {
+            failing.add(memberPk)
         }
 
-        fun errorOn(memberId: Long) {
-            erroring.add(memberId)
+        fun errorOn(memberPk: Long) {
+            erroring.add(memberPk)
         }
 
         fun expect(count: Int): CountDownLatch = CountDownLatch(count).also { expected = it }
 
-        override fun handleActivity(memberId: Long, activityType: ActivityType) {
-            blocked[memberId]?.let { release -> runCatching { release.await(BLOCK_SECONDS, TimeUnit.SECONDS) } }
-            if (memberId in failing) throw InjectedAwardFailure()
-            if (memberId in erroring) throw InjectedAwardError()
+        override fun handleActivity(memberPk: Long, activityType: ActivityType) {
+            blocked[memberPk]?.let { release -> runCatching { release.await(BLOCK_SECONDS, TimeUnit.SECONDS) } }
+            if (memberPk in failing) throw InjectedAwardFailure()
+            if (memberPk in erroring) throw InjectedAwardError()
             val mdc = MDC.getCopyOfContextMap().orEmpty()
-            handled.add(Handled(ActivityEvent(memberId, activityType), Thread.currentThread().name, mdc))
+            handled.add(Handled(ActivityEvent(memberPk, activityType), Thread.currentThread().name, mdc))
             expected.countDown()
         }
     }
