@@ -3,9 +3,6 @@ package com.example.mykku.feed.adapter.input.web
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.common.util.PageableValidator
-import com.example.mykku.feed.adapter.input.web.dto.PagedFeedsResponse
-import com.example.mykku.feed.adapter.input.web.dto.PinnedFeedsResponse
-import com.example.mykku.feed.adapter.input.web.dto.PopularFeedsResponse
 import com.example.mykku.feed.application.dto.GetPinnedFeedsQuery
 import com.example.mykku.feed.application.dto.GetPopularFeedsQuery
 import com.example.mykku.feed.application.dto.ListFeedsQuery
@@ -37,7 +34,7 @@ class BoardFeedController(
         val pageable = PageableValidator.validateAndCreate(page, size)
         val query = ListFeedsQuery(
             boardId = boardId,
-            memberId = member?.id?.value,
+            memberPk = member?.id?.value,
             pageable = pageable
         )
         val result = listFeedsUseCase.execute(query)
@@ -54,7 +51,7 @@ class BoardFeedController(
         @PathVariable boardId: Long,
         @CurrentMember(required = false) member: Member?
     ): ResponseEntity<ApiResponse<PopularFeedsResponse>> {
-        val query = GetPopularFeedsQuery(boardId = boardId, memberId = member?.id?.value)
+        val query = GetPopularFeedsQuery(boardId = boardId, memberPk = member?.id?.value)
         val result = getPopularFeedsUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(
@@ -69,7 +66,7 @@ class BoardFeedController(
         @PathVariable boardId: Long,
         @CurrentMember(required = false) member: Member?
     ): ResponseEntity<ApiResponse<PinnedFeedsResponse>> {
-        val query = GetPinnedFeedsQuery(boardId = boardId, memberId = member?.id?.value)
+        val query = GetPinnedFeedsQuery(boardId = boardId, memberPk = member?.id?.value)
         val result = getPinnedFeedsUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(

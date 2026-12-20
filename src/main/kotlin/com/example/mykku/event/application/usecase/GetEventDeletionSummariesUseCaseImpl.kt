@@ -1,6 +1,7 @@
 package com.example.mykku.event.application.usecase
 
 import com.example.mykku.event.application.dto.EventDeletionSummaryResult
+import com.example.mykku.event.application.dto.GetEventDeletionSummariesQuery
 import com.example.mykku.event.application.port.input.GetEventDeletionSummariesUseCase
 import com.example.mykku.event.application.port.output.EventAttendanceRepository
 import com.example.mykku.event.application.port.output.EventEntryRepository
@@ -19,13 +20,13 @@ class GetEventDeletionSummariesUseCaseImpl(
 ) : GetEventDeletionSummariesUseCase {
 
     @Transactional(readOnly = true)
-    override fun execute(eventIds: List<Long>): Map<Long, EventDeletionSummaryResult> {
-        val ids = eventIds.map { EventId.of(it) }
+    override fun execute(query: GetEventDeletionSummariesQuery): Map<Long, EventDeletionSummaryResult> {
+        val ids = query.eventIds.map { EventId.of(it) }
         val participationCounts = eventParticipationRepository.countByEventIds(ids)
         val winnerCounts = eventWinnerRepository.countByEventIds(ids)
         val attendanceCounts = eventAttendanceRepository.countByEventIds(ids)
         val entryCounts = eventEntryRepository.countByEventIds(ids)
-        return eventIds.associateWith {
+        return query.eventIds.associateWith {
             EventDeletionSummaryResult(
                 participationCount = participationCounts[it] ?: 0,
                 winnerCount = winnerCounts[it] ?: 0,

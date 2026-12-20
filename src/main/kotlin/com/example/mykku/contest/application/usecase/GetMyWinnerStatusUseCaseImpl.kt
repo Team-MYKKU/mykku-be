@@ -28,7 +28,7 @@ class GetMyWinnerStatusUseCaseImpl(
             throw ContestException.winnerNotAnnounced()
         }
 
-        val myWinner = contestWinnerRepository.findByContestIdAndMemberId(contestId, query.memberId)
+        val myWinner = contestWinnerRepository.findByContestIdAndMemberId(contestId, query.memberPk)
             ?: return notWinnerResult()
 
         return winnerResult(myWinner)

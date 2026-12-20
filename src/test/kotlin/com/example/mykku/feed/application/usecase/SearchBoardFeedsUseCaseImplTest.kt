@@ -73,7 +73,7 @@ class SearchBoardFeedsUseCaseImplTest {
     }
 
     @Test
-    @DisplayName("비로그인이면 viewerId가 null인 조건으로 검색한다")
+    @DisplayName("비로그인이면 viewerPk가 null인 조건으로 검색한다")
     fun `게시판 검색 - 비로그인`() {
         val pageable = PageRequest.of(0, 20)
         val condition = FeedSearchCondition(SearchKeyword.of("ive"), null)
@@ -158,7 +158,7 @@ class SearchBoardFeedsUseCaseImplTest {
             likeCount = 0,
             commentCount = 0,
             boardId = 2L,
-            memberId = null,
+            memberPk = null,
             createdAt = base,
             updatedAt = base
         )

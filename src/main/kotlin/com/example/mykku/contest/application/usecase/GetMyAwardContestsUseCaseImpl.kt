@@ -30,7 +30,7 @@ class GetMyAwardContestsUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun execute(query: GetMyAwardsQuery): PagedMyAwardsResult {
-        val winnerPage = contestWinnerRepository.findByMemberId(query.memberId, query.pageable)
+        val winnerPage = contestWinnerRepository.findByMemberId(query.memberPk, query.pageable)
 
         val contestsMap = resolveContests(winnerPage.content)
 

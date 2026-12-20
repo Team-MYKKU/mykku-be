@@ -1,6 +1,7 @@
 package com.example.mykku.event.application.usecase
 
 import com.example.mykku.event.application.dto.EventEditResult
+import com.example.mykku.event.application.dto.GetEventForEditQuery
 import com.example.mykku.event.application.port.input.GetEventForEditUseCase
 import com.example.mykku.event.application.port.output.EventImageRepository
 import com.example.mykku.event.application.port.output.EventRepository
@@ -20,8 +21,8 @@ class GetEventForEditUseCaseImpl(
 ) : GetEventForEditUseCase {
 
     @Transactional(readOnly = true)
-    override fun execute(eventId: Long): EventEditResult {
-        val event = eventRepository.findById(EventId.of(eventId))
+    override fun execute(query: GetEventForEditQuery): EventEditResult {
+        val event = eventRepository.findById(EventId.of(query.eventId))
             ?: throw EventException.eventNotFound()
         val images = eventImageRepository.findByEventIds(listOf(event.id)).sortedBy { it.orderIndex }
         return toEditResult(event, images.map { it.url })

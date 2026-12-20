@@ -7,7 +7,7 @@ import java.time.LocalDateTime
 
 class MemberRole private constructor(
     val id: MemberRoleId,
-    val memberId: Long,
+    val memberPk: Long,
     val roleId: RoleId,
     val checkedAt: LocalDateTime?,
     val createdAt: LocalDateTime,
@@ -15,13 +15,13 @@ class MemberRole private constructor(
 ) {
     companion object {
         fun create(
-            memberId: Long,
+            memberPk: Long,
             roleId: RoleId
         ): MemberRole {
             val now = DomainClock.now()
             return MemberRole(
                 id = MemberRoleId(0),
-                memberId = memberId,
+                memberPk = memberPk,
                 roleId = roleId,
                 checkedAt = null,
                 createdAt = now,
@@ -31,11 +31,11 @@ class MemberRole private constructor(
 
         fun reconstitute(
             id: MemberRoleId,
-            memberId: Long,
+            memberPk: Long,
             roleId: RoleId,
             checkedAt: LocalDateTime?,
             createdAt: LocalDateTime,
             updatedAt: LocalDateTime
-        ): MemberRole = MemberRole(id, memberId, roleId, checkedAt, createdAt, updatedAt)
+        ): MemberRole = MemberRole(id, memberPk, roleId, checkedAt, createdAt, updatedAt)
     }
 }

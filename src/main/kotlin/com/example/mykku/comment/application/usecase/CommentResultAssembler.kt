@@ -17,7 +17,7 @@ class CommentResultAssembler(
         likes: CommentLikeStats
     ): List<CommentResult> {
         val allSnapshots = comments + repliesByParentId.values.flatten()
-        val authors = commentAuthorResolver.resolve(allSnapshots.mapNotNull { it.memberId })
+        val authors = commentAuthorResolver.resolve(allSnapshots.mapNotNull { it.memberPk })
         return comments.map { toCommentResult(it, repliesByParentId[it.id].orEmpty(), likes, authors) }
     }
 
@@ -31,7 +31,7 @@ class CommentResultAssembler(
         return CommentResult(
             id = comment.id,
             content = comment.content,
-            author = authorOf(comment.memberId, authors),
+            author = authorOf(comment.memberPk, authors),
             likeCount = likes.likeCountOf(comment.id),
             isLiked = likes.isLiked(comment.id),
             replies = replyResults,
@@ -48,13 +48,13 @@ class CommentResultAssembler(
     ): ReplyResult = ReplyResult(
         id = reply.id,
         content = reply.content,
-        author = authorOf(reply.memberId, authors),
+        author = authorOf(reply.memberPk, authors),
         likeCount = likes.likeCountOf(reply.id),
         isLiked = likes.isLiked(reply.id),
         createdAt = reply.createdAt,
         updatedAt = reply.updatedAt
     )
 
-    private fun authorOf(memberId: Long?, authors: Map<Long, CommentAuthorResult>): CommentAuthorResult =
-        memberId?.let { authors[it] } ?: CommentAuthorResult.withdrawn()
+    private fun authorOf(memberPk: Long?, authors: Map<Long, CommentAuthorResult>): CommentAuthorResult =
+        memberPk?.let { authors[it] } ?: CommentAuthorResult.withdrawn()
 }

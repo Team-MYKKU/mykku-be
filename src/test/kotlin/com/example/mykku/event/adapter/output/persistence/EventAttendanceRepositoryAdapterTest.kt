@@ -177,7 +177,7 @@ class EventAttendanceRepositoryAdapterTest : BaseRepositoryTest() {
 
             val rows = eventAttendanceJpaRepository.findAll()
             assertThat(rows).hasSize(2).allSatisfy { assertThat(it.memberId).isNull() }
-            assertThat(rows.map { it.toDomain().memberId }).containsOnlyNulls()
+            assertThat(rows.map { it.toDomain().memberPk }).containsOnlyNulls()
             assertThat(rows.map { it.attendanceDate }).containsOnly(DECEMBER_1)
             assertThat(eventAttendanceRepository.countByEventIds(listOf(eventId(event)))).containsEntry(event.id!!, 2)
         }
@@ -233,7 +233,7 @@ class EventAttendanceRepositoryAdapterTest : BaseRepositoryTest() {
     private fun assertSameAttendance(reloaded: EventAttendance, saved: EventAttendance) {
         assertThat(reloaded.id).isEqualTo(saved.id)
         assertThat(reloaded.eventId).isEqualTo(saved.eventId).isEqualTo(eventId(event))
-        assertThat(reloaded.memberId).isEqualTo(saved.memberId).isEqualTo(member.id)
+        assertThat(reloaded.memberPk).isEqualTo(saved.memberPk).isEqualTo(member.id)
         assertThat(reloaded.attendanceDate).isEqualTo(saved.attendanceDate).isEqualTo(DECEMBER_1)
     }
 

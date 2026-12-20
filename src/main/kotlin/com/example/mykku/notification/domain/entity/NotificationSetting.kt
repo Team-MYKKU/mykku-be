@@ -8,7 +8,7 @@ import java.time.LocalDateTime
 
 class NotificationSetting private constructor(
     val id: NotificationSettingId?,
-    val memberId: Long,
+    val memberPk: Long,
     val notificationType: NotificationType,
     private var _isEnabled: Boolean,
     val createdAt: LocalDateTime,
@@ -23,14 +23,14 @@ class NotificationSetting private constructor(
 
     companion object {
         fun create(
-            memberId: Long,
+            memberPk: Long,
             notificationType: NotificationType,
             isEnabled: Boolean = true
         ): NotificationSetting {
             val now = DomainClock.now()
             return NotificationSetting(
                 id = null,
-                memberId = memberId,
+                memberPk = memberPk,
                 notificationType = notificationType,
                 _isEnabled = isEnabled,
                 createdAt = now,
@@ -40,7 +40,7 @@ class NotificationSetting private constructor(
 
         fun reconstitute(
             id: NotificationSettingId,
-            memberId: Long,
+            memberPk: Long,
             notificationType: NotificationType,
             isEnabled: Boolean,
             createdAt: LocalDateTime,
@@ -48,7 +48,7 @@ class NotificationSetting private constructor(
         ): NotificationSetting {
             return NotificationSetting(
                 id = id,
-                memberId = memberId,
+                memberPk = memberPk,
                 notificationType = notificationType,
                 _isEnabled = isEnabled,
                 createdAt = createdAt,
@@ -56,9 +56,9 @@ class NotificationSetting private constructor(
             )
         }
 
-        fun createDefaultSettings(memberId: Long): List<NotificationSetting> {
+        fun createDefaultSettings(memberPk: Long): List<NotificationSetting> {
             return NotificationType.entries.map { type ->
-                create(memberId, type, true)
+                create(memberPk, type, true)
             }
         }
     }

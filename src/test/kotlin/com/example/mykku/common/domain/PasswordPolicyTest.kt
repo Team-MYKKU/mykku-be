@@ -2,7 +2,7 @@ package com.example.mykku.common.domain
 
 import com.example.mykku.email.dto.ResetPasswordRequest
 import com.example.mykku.email.dto.SignupRequest
-import com.example.mykku.member.adapter.input.web.dto.ChangePasswordRequest
+import com.example.mykku.member.adapter.input.web.ChangePasswordRequest
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size

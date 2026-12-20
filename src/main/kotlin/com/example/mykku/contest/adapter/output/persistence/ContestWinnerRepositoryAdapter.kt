@@ -73,8 +73,8 @@ class ContestWinnerRepositoryAdapter(
             .map { it.toDomain() }
     }
 
-    override fun findByContestIdAndMemberId(contestId: ContestId, memberId: Long): ContestWinner? {
-        return findSingleWinner(contestId.value, memberId)?.toDomain()
+    override fun findByContestIdAndMemberId(contestId: ContestId, memberPk: Long): ContestWinner? {
+        return findSingleWinner(contestId.value, memberPk)?.toDomain()
     }
 
     override fun findByContestIds(contestIds: List<ContestId>): List<ContestWinner> {
@@ -84,20 +84,20 @@ class ContestWinnerRepositoryAdapter(
             .map { it.toDomain() }
     }
 
-    override fun findByMemberId(memberId: Long, pageable: Pageable): Page<ContestWinner> {
-        return contestWinnerJpaRepository.findByMemberId(memberId, pageable)
+    override fun findByMemberId(memberPk: Long, pageable: Pageable): Page<ContestWinner> {
+        return contestWinnerJpaRepository.findByMemberId(memberPk, pageable)
             .map { it.toDomain() }
     }
 
-    override fun findByMemberId(memberId: Long): List<ContestWinner> {
-        return contestWinnerJpaRepository.findAllByMemberId(memberId)
+    override fun findByMemberId(memberPk: Long): List<ContestWinner> {
+        return contestWinnerJpaRepository.findAllByMemberId(memberPk)
             .map { it.toDomain() }
     }
 
-    override fun findByMemberIdAndContestIds(memberId: Long, contestIds: List<ContestId>): List<ContestWinner> {
+    override fun findByMemberIdAndContestIds(memberPk: Long, contestIds: List<ContestId>): List<ContestWinner> {
         if (contestIds.isEmpty()) return emptyList()
 
-        return contestWinnerJpaRepository.findByMemberIdAndContestIdIn(memberId, contestIds.map { it.value })
+        return contestWinnerJpaRepository.findByMemberIdAndContestIdIn(memberPk, contestIds.map { it.value })
             .map { it.toDomain() }
     }
 
@@ -123,11 +123,11 @@ class ContestWinnerRepositoryAdapter(
         return contestWinnerJpaRepository.countGroupedByContestIdIn(contestIds.map { it.value }).toCountMap()
     }
 
-    private fun findSingleWinner(contestId: Long, memberId: Long): ContestWinnerJpaEntity? {
+    private fun findSingleWinner(contestId: Long, memberPk: Long): ContestWinnerJpaEntity? {
         try {
-            return contestWinnerJpaRepository.findByContestIdAndMemberId(contestId, memberId)
+            return contestWinnerJpaRepository.findByContestIdAndMemberId(contestId, memberPk)
         } catch (exception: IncorrectResultSizeDataAccessException) {
-            log.warn(DUPLICATE_WINNER_ROWS, contestId, memberId)
+            log.warn(DUPLICATE_WINNER_ROWS, contestId, memberPk)
             throw exception
         }
     }

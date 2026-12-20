@@ -65,7 +65,7 @@ class FeedCommentJpaEntity(
         likeCount = likeCount,
         feedId = requirePersistedId(feed.id, "FeedJpaEntity"),
         parentCommentId = parentComment?.id,
-        memberId = member?.id,
+        memberPk = member?.id,
         createdAt = createdAt,
         updatedAt = updatedAt
     )

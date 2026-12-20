@@ -1,6 +1,7 @@
 package com.example.mykku.event.application.usecase
 
 import com.example.mykku.event.application.dto.EventDeletionSummaryResult
+import com.example.mykku.event.application.dto.GetEventDeletionSummariesQuery
 import com.example.mykku.event.application.port.output.EventAttendanceRepository
 import com.example.mykku.event.application.port.output.EventEntryRepository
 import com.example.mykku.event.application.port.output.EventParticipationRepository
@@ -43,7 +44,7 @@ class GetEventDeletionSummariesUseCaseImplTest {
         whenever(eventAttendanceRepository.countByEventIds(ids)).thenReturn(mapOf(1L to 5, 2L to 7))
         whenever(eventEntryRepository.countByEventIds(ids)).thenReturn(mapOf(2L to 4, 3L to 9))
 
-        val summaries = useCase.execute(listOf(1L, 2L, 3L))
+        val summaries = useCase.execute(GetEventDeletionSummariesQuery(listOf(1L, 2L, 3L)))
 
         assertThat(summaries).containsExactlyEntriesOf(
             mapOf(1L to summary(3, 2, 5, 0), 2L to summary(0, 0, 7, 4), 3L to summary(0, 0, 0, 9))

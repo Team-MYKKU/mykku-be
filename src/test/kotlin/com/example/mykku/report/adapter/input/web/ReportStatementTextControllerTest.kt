@@ -2,8 +2,8 @@ package com.example.mykku.report.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.common.domain.requirePersistedId
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.report.domain.vo.ReportReason
 import com.example.mykku.report.domain.vo.ReportTargetType

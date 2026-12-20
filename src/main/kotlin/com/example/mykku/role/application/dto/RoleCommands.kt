@@ -1,7 +1,7 @@
 package com.example.mykku.role.application.dto
 
 data class ChangeRepresentativeRoleCommand(
-    val memberId: Long,
+    val memberPk: Long,
     val memberRoleId: Long
 )
 
@@ -17,6 +17,6 @@ data class UpdateRoleCommand(
 )
 
 data class AcquireRoleCommand(
-    val memberId: Long,
+    val memberPk: Long,
     val roleId: Long
 )

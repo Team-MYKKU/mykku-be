@@ -32,8 +32,8 @@ class ReportResultMemberLookupTest {
     private val reportTargetResolver = mock<ReportTargetResolver>()
     private val memberRepository = mock<MemberRepository>()
     private val resolver = ReportResultAssembler(memberRepository)
-    private val createService = CreateReportService(reportRepository, reportTargetResolver, resolver)
-    private val processService = ProcessReportService(reportRepository, resolver)
+    private val createService = CreateReportUseCaseImpl(reportRepository, reportTargetResolver, resolver)
+    private val processService = ProcessReportUseCaseImpl(reportRepository, resolver)
 
     @Test
     @DisplayName("생성: 피신고자가 있으면 신고자·피신고자를 findByIds 한 번으로 읽고 결과에 닉네임도 채운다")

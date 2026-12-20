@@ -1,7 +1,7 @@
 package com.example.mykku.notification.application.dto
 
 data class PushMessage(
-    val receiverId: Long,
+    val receiverPk: Long,
     val title: String,
     val body: String,
     val data: Map<String, String>
@@ -9,7 +9,7 @@ data class PushMessage(
     companion object {
         fun from(command: CreateNotificationCommand): PushMessage =
             PushMessage(
-                receiverId = command.receiverId,
+                receiverPk = command.receiverPk,
                 title = command.type.description,
                 body = command.pushBody ?: command.content,
                 data = mapOf(
