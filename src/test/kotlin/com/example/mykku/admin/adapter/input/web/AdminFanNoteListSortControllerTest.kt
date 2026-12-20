@@ -12,7 +12,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.MethodSource
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
@@ -29,16 +29,15 @@ class AdminFanNoteListSortControllerTest : BaseControllerTest() {
     private lateinit var jdbcTemplate: JdbcTemplate
 
     private lateinit var adminSessionId: String
-    private lateinit var names: Map<Long, String>
+    private val names = mutableMapOf<Long, String>()
 
     @BeforeEach
     fun setUp() {
         adminSessionId = getAdminSessionId()
-        names = mapOf(
-            save("나", LocalDate.of(2026, 2, 1), LocalDateTime.of(2025, 1, 2, 9, 0)) to "A",
-            save("다", LocalDate.of(2026, 3, 1), LocalDateTime.of(2025, 3, 4, 9, 0)) to "B",
-            save("가", LocalDate.of(2026, 1, 1), LocalDateTime.of(2025, 2, 3, 9, 0)) to "C"
-        )
+        names.clear()
+        save("A", "나", LocalDate.of(2026, 2, 1), LocalDateTime.of(2025, 1, 2, 9, 0))
+        save("B", "다", LocalDate.of(2026, 3, 1), LocalDateTime.of(2025, 3, 4, 9, 0))
+        save("C", "가", LocalDate.of(2026, 1, 1), LocalDateTime.of(2025, 2, 3, 9, 0))
     }
 
     @ParameterizedTest(name = "sort={0}")
@@ -58,16 +57,39 @@ class AdminFanNoteListSortControllerTest : BaseControllerTest() {
         assertThat(order(listSorted("foo", "title,desc"))).isEqualTo(DEFAULT_ORDER)
     }
 
+    @Test
+    fun `기본 정렬로 바꿀 때도 요청한 page와 size는 그대로 쓴다`() {
+        assertThat(order(listSorted(mapOf("page" to 1, "size" to 1), "foo"))).containsExactly("C")
+        assertThat(order(listSorted(mapOf("page" to 2, "size" to 1), "foo", "title"))).containsExactly("A")
+        assertThat(order(listSorted(mapOf("page" to 0, "size" to 2), "createdAt.year"))).containsExactly("B", "C")
+    }
+
+    @Test
+    fun `page·size는 지금처럼 Spring Data가 맞춰 해석해 음수 page는 첫 페이지이고 C103·C104를 내지 않는다`() {
+        assertThat(order(listSorted(mapOf("page" to -1, "size" to 1)))).containsExactly("B")
+        assertThat(order(listSorted(mapOf("page" to 0, "size" to 0)))).isNotEmpty()
+    }
+
     @ParameterizedTest(name = "sort={0} -> {1}")
-    @MethodSource("appliedSorts")
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "title|CAB", "Title|CAB", "title.|CAB", "title_|CAB", "title..|CAB", "title,desc|BAC", "title,DESC|BAC",
+            "title,asc,ignorecase|CAB", "title,createdAt,desc|BAC", "title,,desc|BAC", "createdAt,asc|ACB",
+            "productionDate,desc|BAC", "productionDate,asc,ignorecase|CAB", "id,desc|CBA", "Id|ABC", "desc|BCA",
+            ",desc|BCA"
+        ]
+    )
     fun `엔티티 속성 정렬은 지금처럼 요청한 순서로 200이다`(sort: String, expected: String) {
         assertThat(order(listSorted(sort)).joinToString("")).isEqualTo(expected)
     }
 
     @Test
-    fun `sort 여러 개가 모두 있는 속성이면 지금처럼 차례로 적용한다`() {
-        assertThat(order(listSorted("productionDate,desc", "id"))).containsExactly("B", "A", "C")
-        assertThat(order(listSorted("id,desc", "title"))).containsExactly("C", "B", "A")
+    fun `sort 여러 개가 모두 있는 속성이면 지금처럼 앞의 키가 같은 행을 뒤의 키로 가른다`() {
+        save("D", "라", LocalDate.of(2026, 2, 1), LocalDateTime.of(2025, 4, 5, 9, 0))
+
+        assertThat(order(listSorted("productionDate,desc", "title")).joinToString("")).isEqualTo("BADC")
+        assertThat(order(listSorted("productionDate,desc", "title,desc")).joinToString("")).isEqualTo("BDAC")
     }
 
     @Test
@@ -76,14 +98,16 @@ class AdminFanNoteListSortControllerTest : BaseControllerTest() {
         assertThat(page(OVERFLOW_PAGE - 1).statusCode).isEqualTo(200)
     }
 
-    private fun save(title: String, productionDate: LocalDate, createdAt: LocalDateTime): Long {
+    private fun save(name: String, title: String, productionDate: LocalDate, createdAt: LocalDateTime) {
         val id = fanNoteJpaRepository.save(FanNoteJpaEntity(title = title, productionDate = productionDate)).id!!
         jdbcTemplate.update("UPDATE fan_note SET created_at = ? WHERE id = ?", createdAt, id)
-        return id
+        names[id] = name
     }
 
-    private fun listSorted(vararg sorts: String): Response {
-        var spec = RestAssured.given().sessionId(adminSessionId)
+    private fun listSorted(vararg sorts: String): Response = listSorted(emptyMap(), *sorts)
+
+    private fun listSorted(params: Map<String, Int>, vararg sorts: String): Response {
+        var spec = RestAssured.given().sessionId(adminSessionId).queryParams(params)
         sorts.forEach { spec = spec.queryParam("sort", it) }
         return spec.`when`().get(PATH)
     }
@@ -105,26 +129,5 @@ class AdminFanNoteListSortControllerTest : BaseControllerTest() {
         private const val OVERFLOW_SIZE = 2000
         private val DEFAULT_ORDER = listOf("B", "C", "A")
         private val EDIT_LINK = Regex("href=\"/admin/fannote/(\\d+)/edit\"")
-
-        @JvmStatic
-        fun appliedSorts(): List<Array<String>> = listOf(
-            arrayOf("title", "CAB"),
-            arrayOf("Title", "CAB"),
-            arrayOf("title.", "CAB"),
-            arrayOf("title_", "CAB"),
-            arrayOf("title..", "CAB"),
-            arrayOf("title,desc", "BAC"),
-            arrayOf("title,DESC", "BAC"),
-            arrayOf("title,asc,ignorecase", "CAB"),
-            arrayOf("title,createdAt,desc", "BAC"),
-            arrayOf("title,,desc", "BAC"),
-            arrayOf("createdAt,asc", "ACB"),
-            arrayOf("productionDate,desc", "BAC"),
-            arrayOf("productionDate,asc,ignorecase", "CAB"),
-            arrayOf("id,desc", "CBA"),
-            arrayOf("Id", "ABC"),
-            arrayOf("desc", "BCA"),
-            arrayOf(",desc", "BCA")
-        )
     }
 }

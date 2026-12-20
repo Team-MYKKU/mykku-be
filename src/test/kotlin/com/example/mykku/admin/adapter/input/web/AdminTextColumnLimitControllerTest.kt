@@ -9,6 +9,8 @@ import com.example.mykku.contest.domain.vo.ContestStatusType
 import com.example.mykku.contest.exception.ContestErrorCode
 import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
 import com.example.mykku.event.adapter.output.persistence.repository.EventJpaRepository
+import com.example.mykku.event.domain.vo.EventStatusType
+import com.example.mykku.event.domain.vo.EventType
 import com.example.mykku.event.exception.EventErrorCode
 import com.example.mykku.fannote.adapter.output.persistence.entity.FanNoteJpaEntity
 import com.example.mykku.fannote.adapter.output.persistence.repository.FanNoteJpaRepository
@@ -20,7 +22,6 @@ import com.example.mykku.util.MultipartParts.text
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import io.restassured.response.Response
-import io.restassured.specification.MultiPartSpecification
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -29,7 +30,6 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
-import java.nio.charset.StandardCharsets.UTF_8
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -64,12 +64,12 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
         val id = prepare(target)
         val before = stored(target, id)
 
-        NON_BLANK_EXCESS.forEach { text ->
+        NON_BLANK_EXCESS.forEach { (label, text) ->
             val response = send(target, id, text)
 
-            assertThat(response.statusCode).isEqualTo(400)
-            assertThat(body(response)).isEqualTo("""{"code":"C101","message":"${target.message}"}""")
-            assertThat(stored(target, id)).isEqualTo(before)
+            assertThat(response.statusCode).`as`(label).isEqualTo(400)
+            ErrorResponseBytes.assertExact(response, CommonErrorCode.INVALID_INPUT, target.message)
+            assertThat(stored(target, id)).`as`(label).isEqualTo(before)
         }
     }
 
@@ -120,13 +120,36 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
         ErrorResponseBytes.assertExact(response, expected)
     }
 
+    @Test
+    fun `수상자를 고른 콘테스트·이벤트의 기간을 바꾸면 길이를 넘어도 지금처럼 도메인의 잠금 에러가 먼저다`() {
+        val contest = saveContest(ContestStatusType.WINNER_SELECTED, FUTURE).id
+        val event = saveEvent(EventStatusType.WINNER_SELECTED).id
+
+        val contestResponse = send(Target.CONTEST_UPDATE, contest, OVER_LIMIT_TEXT)
+        val eventResponse = send(Target.EVENT_UPDATE, event, OVER_LIMIT_TEXT)
+
+        ErrorResponseBytes.assertExact(contestResponse, ContestErrorCode.PERIOD_OR_TAGS_LOCKED_AFTER_WINNER_SELECTED)
+        ErrorResponseBytes.assertExact(eventResponse, EventErrorCode.PERIOD_LOCKED_AFTER_WINNER_SELECTED)
+        assertThat(stored(Target.CONTEST_UPDATE, contest)).isEqualTo(ORIGINAL)
+        assertThat(stored(Target.EVENT_UPDATE, event)).isEqualTo(ORIGINAL)
+    }
+
+    @Test
+    fun `구글폼 이벤트를 링크 없이 고치면 길이를 넘어도 지금처럼 도메인의 유형 설정 에러(EV109)가 먼저다`() {
+        val event = saveEvent(EventStatusType.ACTIVE, EventType.GOOGLE_FORM).id
+
+        val response = send(Target.EVENT_UPDATE, event, OVER_LIMIT_TEXT)
+
+        ErrorResponseBytes.assertExact(response, EventErrorCode.INVALID_EVENT_TYPE_SETTING)
+        assertThat(stored(Target.EVENT_UPDATE, event)).isEqualTo(ORIGINAL)
+    }
+
     @ParameterizedTest(name = "{0}")
     @EnumSource(value = Target::class, names = ["CONTEST_CREATE", "EVENT_CREATE", "FAN_NOTE_CREATE"])
     fun `제목이 비었으면 길이를 넘어도 지금처럼 제목 메시지 하나만 낸다`(target: Target) {
         val response = sendMultipart(target, null, OVER_LIMIT_TEXT, mapOf("title" to ""))
 
-        assertThat(response.statusCode).isEqualTo(400)
-        assertThat(body(response)).isEqualTo("""{"code":"C101","message":"제목은 필수입니다"}""")
+        ErrorResponseBytes.assertExact(response, CommonErrorCode.INVALID_INPUT, "제목은 필수입니다")
     }
 
     @ParameterizedTest(name = "{0}")
@@ -140,23 +163,43 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
     }
 
     @Test
-    fun `생성 실패 때 올린 이미지는 지금처럼 모두 보상 삭제한다`() {
+    fun `생성 실패 때 올린 이미지는 지금처럼 한 번에 모두 보상 삭제한다`() {
         val response = send(Target.CONTEST_CREATE, null, OVER_LIMIT_TEXT)
 
         assertThat(response.statusCode).isEqualTo(400)
-        assertThat(awaitDeletedImageUrls()).containsExactlyInAnyOrderElementsOf(testImageUploadService.uploadedUrls)
         assertThat(testImageUploadService.uploadedUrls).isNotEmpty()
+        assertThat(testImageUploadService.deleteAllCalls.map { it.urls })
+            .containsExactly(testImageUploadService.uploadedUrls)
+    }
+
+    @Test
+    fun `수정 실패 때 새로 올린 썸네일은 지금처럼 지우고 저장된 값은 그대로다`() {
+        val id = saveContest(ContestStatusType.ACTIVE, FUTURE).id
+
+        val response = sendMultipart(Target.CONTEST_UPDATE, id, OVER_LIMIT_TEXT, emptyMap(), listOf("thumbnailImage"))
+
+        assertThat(response.statusCode).isEqualTo(400)
+        assertThat(testImageUploadService.uploadedUrls).hasSize(1)
+        assertThat(testImageUploadService.deletedUrls).containsExactlyElementsOf(testImageUploadService.uploadedUrls)
+        assertThat(stored(Target.CONTEST_UPDATE, id)).isEqualTo(ORIGINAL)
     }
 
     private fun prepare(target: Target): Long? = when (target) {
         Target.CONTEST_UPDATE -> saveContest(ContestStatusType.ACTIVE, FUTURE).id
-        Target.EVENT_UPDATE -> saveEvent().id
+        Target.EVENT_UPDATE, Target.EVENT_ANNOUNCEMENT -> saveEvent().id
         Target.FAN_NOTE_UPDATE -> fanNoteJpaRepository.save(
             FanNoteJpaEntity(title = "노트", content = ORIGINAL, productionDate = DATE)
         ).id
         Target.CONTEST_ANNOUNCEMENT -> saveContest(ContestStatusType.WINNER_SELECTED, PAST).id
-        Target.EVENT_ANNOUNCEMENT -> saveEvent().id
+        Target.CONTEST_ANNOUNCEMENT_UPDATE -> announced(Target.CONTEST_ANNOUNCEMENT)
+        Target.EVENT_ANNOUNCEMENT_UPDATE -> announced(Target.EVENT_ANNOUNCEMENT)
         else -> null
+    }
+
+    private fun announced(target: Target): Long {
+        val id = prepare(target)!!
+        assertThat(send(target, id, ORIGINAL).statusCode).isEqualTo(200)
+        return id
     }
 
     private fun send(target: Target, id: Long?, text: String): Response =
@@ -170,11 +213,17 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
             .request(target.method, target.pathFor(id))
     }
 
-    private fun sendMultipart(target: Target, id: Long?, text: String, overrides: Map<String, String>): Response {
+    private fun sendMultipart(
+        target: Target,
+        id: Long?,
+        text: String,
+        overrides: Map<String, String>,
+        files: List<String> = target.files
+    ): Response {
         val texts = target.texts + overrides + (target.field to text)
         var spec = RestAssured.given().sessionId(adminSessionId).contentType("multipart/form-data")
         texts.forEach { (name, value) -> spec = spec.multiPart(text(name, value)) }
-        target.files.forEach { spec = spec.multiPart(image(it)) }
+        files.forEach { spec = spec.multiPart(image(it)) }
         return spec.request(target.method, target.pathFor(id))
     }
 
@@ -193,14 +242,16 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
             )
         )
 
-    private fun saveEvent(): EventJpaEntity = eventJpaRepository.save(
+    private fun saveEvent(
+        status: EventStatusType = EventStatusType.ACTIVE,
+        type: EventType = EventType.GENERAL
+    ): EventJpaEntity = eventJpaRepository.save(
         EventJpaEntity(
             title = "길이 이벤트", description = ORIGINAL, startedAt = PAST.minusDays(30), expiredAt = PAST,
-            thumbnailUrl = THUMBNAIL_URL
+            status = status, thumbnailUrl = THUMBNAIL_URL, type = type,
+            googleFormUrl = GOOGLE_FORM_URL.takeIf { type == EventType.GOOGLE_FORM }
         )
     )
-
-    private fun body(response: Response): String = String(response.asByteArray(), UTF_8)
 
     enum class Target(
         val method: String,
@@ -230,11 +281,19 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
             notFound = FanNoteErrorCode.FAN_NOTE_NOT_FOUND
         ),
         CONTEST_ANNOUNCEMENT(
-            "PUT", "$CONTESTS/{id}/winner-announcement", "contest_winner_announcement", "content", BODY_MESSAGE,
+            "PUT", CONTEST_ANNOUNCEMENT_PATH, "contest_winner_announcement", "content", BODY_MESSAGE,
+            notFound = ContestErrorCode.CONTEST_NOT_FOUND
+        ),
+        CONTEST_ANNOUNCEMENT_UPDATE(
+            "PUT", CONTEST_ANNOUNCEMENT_PATH, "contest_winner_announcement", "content", BODY_MESSAGE,
             notFound = ContestErrorCode.CONTEST_NOT_FOUND
         ),
         EVENT_ANNOUNCEMENT(
-            "PUT", "$EVENTS/{id}/winner-announcement", "event_winner_announcement", "content", BODY_MESSAGE,
+            "PUT", EVENT_ANNOUNCEMENT_PATH, "event_winner_announcement", "content", BODY_MESSAGE,
+            notFound = EventErrorCode.EVENT_NOT_FOUND
+        ),
+        EVENT_ANNOUNCEMENT_UPDATE(
+            "PUT", EVENT_ANNOUNCEMENT_PATH, "event_winner_announcement", "content", BODY_MESSAGE,
             notFound = EventErrorCode.EVENT_NOT_FOUND
         );
 
@@ -247,25 +306,25 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
         private const val CONTESTS = "/admin/api/v1/contests"
         private const val EVENTS = "/admin/api/v1/events"
         private const val FAN_NOTES = "/admin/api/v1/fannotes"
+        private const val CONTEST_ANNOUNCEMENT_PATH = "$CONTESTS/{id}/winner-announcement"
+        private const val EVENT_ANNOUNCEMENT_PATH = "$EVENTS/{id}/winner-announcement"
         private const val MAX_BYTES = 65_535
         private const val MISSING_ID = 999_999L
         private const val ORIGINAL = "원래 값"
         private const val THUMBNAIL_URL = "https://test-bucket.s3.amazonaws.com/images/thumbnail.jpg"
+        private const val GOOGLE_FORM_URL = "https://forms.gle/pb5TextLimit"
         private const val DESCRIPTION_MESSAGE = "설명은 UTF-8 65535바이트 이하여야 합니다"
         private const val CONTENT_MESSAGE = "내용은 UTF-8 65535바이트 이하여야 합니다"
         private const val BODY_MESSAGE = "본문은 UTF-8 65535바이트 이하여야 합니다"
         private const val TRAILING_BLANKS = " \t\n\r\u000B\u000C "
-        private const val NO_BREAK_SPACE = "\u00A0"
-        private const val IDEOGRAPHIC_SPACE = "\u3000"
-        private const val NUL = "\u0000"
         private val LIMIT_TEXT = "가".repeat(MAX_BYTES / 3)
         private val OVER_LIMIT_TEXT = LIMIT_TEXT + "나"
-        private val NON_BLANK_EXCESS = listOf(
-            "a".repeat(MAX_BYTES) + "b",
-            LIMIT_TEXT + NO_BREAK_SPACE,
-            LIMIT_TEXT + IDEOGRAPHIC_SPACE,
-            LIMIT_TEXT + NUL,
-            "a".repeat(MAX_BYTES - 1) + " b"
+        private val NON_BLANK_EXCESS = mapOf(
+            "ASCII 1바이트 초과" to "a".repeat(MAX_BYTES) + "b",
+            "NBSP" to LIMIT_TEXT + "\u00A0",
+            "U+3000" to LIMIT_TEXT + "\u3000",
+            "NUL" to LIMIT_TEXT + "\u0000",
+            "넘는 부분의 공백 뒤 문자" to "a".repeat(MAX_BYTES - 1) + " b"
         )
         private val DATE: LocalDate = LocalDate.of(2026, 1, 1)
         private val PAST: LocalDateTime = LocalDateTime.of(2026, 1, 31, 23, 59, 59)

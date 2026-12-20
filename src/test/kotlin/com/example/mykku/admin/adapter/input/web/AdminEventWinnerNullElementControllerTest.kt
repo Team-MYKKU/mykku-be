@@ -37,7 +37,7 @@ class AdminEventWinnerNullElementControllerTest : BaseControllerTest() {
     fun setUp() {
         adminSessionId = getAdminSessionId()
         createAndSaveMember(memberId = "memberA", email = "a@example.com", socialId = "a1")
-        eventId = saveEvent(LocalDateTime.now().minusDays(1)).id!!
+        eventId = saveEvent(PAST).id!!
     }
 
     @Test
@@ -70,12 +70,16 @@ class AdminEventWinnerNullElementControllerTest : BaseControllerTest() {
     }
 
     @Test
-    fun `없는 이벤트와 아직 끝나지 않은 이벤트는 null 원소가 있어도 지금처럼 404 EV001과 400 EV103이 먼저다`() {
-        val running = saveEvent(LocalDateTime.now().plusDays(1)).id!!
-        val withNull = """["memberA",null]"""
+    fun `없는 이벤트와 아직 끝나지 않은 이벤트는 null 원소가 있어도 지금처럼 404 EV001과 400 EV103이 EV401보다 먼저다`() {
+        val running = saveEvent(FUTURE).id!!
 
-        ErrorResponseBytes.assertExact(putWinners(MISSING_EVENT_ID, "[null]", false), EventErrorCode.EVENT_NOT_FOUND)
-        ErrorResponseBytes.assertExact(putWinners(running, withNull, false), EventErrorCode.EVENT_NOT_EXPIRED)
+        listOf("[null]", """["memberA",null]""").forEach { memberIds ->
+            listOf(false, true).forEach { dryRun ->
+                val missing = putWinners(MISSING_EVENT_ID, memberIds, dryRun)
+                ErrorResponseBytes.assertExact(missing, EventErrorCode.EVENT_NOT_FOUND)
+                ErrorResponseBytes.assertExact(putWinners(running, memberIds, dryRun), EventErrorCode.EVENT_NOT_EXPIRED)
+            }
+        }
     }
 
     @Test
@@ -90,14 +94,13 @@ class AdminEventWinnerNullElementControllerTest : BaseControllerTest() {
 
         val response = putWinners(eventId, memberIds, dryRun = true)
 
-        assertThat(response.statusCode).isEqualTo(400)
-        assertThat(body(response)).isEqualTo("""{"code":"C101","message":"$SIZE_MESSAGE"}""")
+        ErrorResponseBytes.assertExact(response, CommonErrorCode.INVALID_INPUT, SIZE_MESSAGE)
     }
 
     private fun saveEvent(expiredAt: LocalDateTime): EventJpaEntity = eventJpaRepository.save(
         EventJpaEntity(
             title = "당첨 이벤트",
-            startedAt = LocalDateTime.now().minusDays(30),
+            startedAt = PAST.minusDays(30),
             expiredAt = expiredAt,
             status = EventStatusType.ACTIVE,
             thumbnailUrl = "https://example.com/thumbnail.jpg"
@@ -126,5 +129,7 @@ class AdminEventWinnerNullElementControllerTest : BaseControllerTest() {
     private companion object {
         const val MISSING_EVENT_ID = 999_999L
         const val SIZE_MESSAGE = "당첨자는 한 번에 최대 1000명까지 지정할 수 있습니다"
+        val PAST: LocalDateTime = LocalDateTime.of(2026, 1, 31, 23, 59, 59)
+        val FUTURE: LocalDateTime = LocalDateTime.of(2099, 1, 31, 23, 59, 59)
     }
 }

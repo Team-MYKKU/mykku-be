@@ -56,13 +56,12 @@ class TextColumnPolicyTest {
     }
 
     @Test
-    fun `상한을 넘으면 라벨을 넣은 길이 메시지의 C101 예외를 던지고 넘지 않으면 던지지 않는다`() {
+    fun `상한을 넘으면 C101 예외를 던지고 넘지 않으면 던지지 않는다`() {
         val exception = assertThrows<TextTooLongException> {
             TextColumnPolicy.requireWithinMaxBytes("a".repeat(MAX + 1), "설명")
         }
 
         assertThat(exception.errorCode).isEqualTo(CommonErrorCode.INVALID_INPUT)
-        assertThat(exception.responseMessage).isEqualTo("설명은 UTF-8 65535바이트 이하여야 합니다")
         assertDoesNotThrow { TextColumnPolicy.requireWithinMaxBytes("a".repeat(MAX) + " ", "설명") }
         assertDoesNotThrow { TextColumnPolicy.requireWithinMaxBytes(null, "설명") }
     }

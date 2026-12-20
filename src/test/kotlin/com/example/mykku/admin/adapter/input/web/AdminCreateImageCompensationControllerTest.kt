@@ -11,6 +11,7 @@ import com.example.mykku.event.application.dto.CreateEventCommand
 import com.example.mykku.event.application.port.input.CreateEventUseCase
 import com.example.mykku.fannote.application.dto.CreateFanNoteCommand
 import com.example.mykku.fannote.application.port.input.CreateFanNoteUseCase
+import com.example.mykku.util.ErrorResponseBytes
 import io.restassured.RestAssured
 import io.restassured.builder.MultiPartSpecBuilder
 import io.restassured.response.Response
@@ -88,7 +89,7 @@ class AdminCreateImageCompensationControllerTest : BaseControllerTest() {
     fun `이벤트 생성 UseCase 실패 응답`() {
         val response = postAdmin(EVENTS, EVENT_PARTS + ("description" to TOO_LONG_TEXT), EVENT_FILES)
 
-        assertTextTooLongBody(response, DESCRIPTION_TOO_LONG)
+        ErrorResponseBytes.assertExact(response, CommonErrorCode.INVALID_INPUT, DESCRIPTION_TOO_LONG)
         assertThat(testImageUploadService.uploadedUrls).hasSize(EVENT_FILES.size)
         assertThat(countRows("event") + countRows("event_image")).isZero()
     }
@@ -98,7 +99,7 @@ class AdminCreateImageCompensationControllerTest : BaseControllerTest() {
     fun `공모전 생성 UseCase 실패 응답`() {
         val response = postAdmin(CONTESTS, CONTEST_PARTS + ("description" to TOO_LONG_TEXT), CONTEST_FILES)
 
-        assertTextTooLongBody(response, DESCRIPTION_TOO_LONG)
+        ErrorResponseBytes.assertExact(response, CommonErrorCode.INVALID_INPUT, DESCRIPTION_TOO_LONG)
         assertThat(testImageUploadService.uploadedUrls).hasSize(CONTEST_FILES.size)
         assertThat(countRows("contest") + countRows("contest_image") + countRows("contest_tag")).isZero()
     }
@@ -108,7 +109,7 @@ class AdminCreateImageCompensationControllerTest : BaseControllerTest() {
     fun `덕질노트 생성 UseCase 실패 응답`() {
         val response = postAdmin(FAN_NOTES, FAN_NOTE_PARTS + ("content" to TOO_LONG_TEXT), FAN_NOTE_FILES)
 
-        assertTextTooLongBody(response, CONTENT_TOO_LONG)
+        ErrorResponseBytes.assertExact(response, CommonErrorCode.INVALID_INPUT, CONTENT_TOO_LONG)
         assertThat(testImageUploadService.uploadedUrls).hasSize(FAN_NOTE_FILES.size)
         assertThat(countRows("fan_note") + countRows("fan_note_page")).isZero()
     }
@@ -260,13 +261,6 @@ class AdminCreateImageCompensationControllerTest : BaseControllerTest() {
     private fun assertErrorBody(response: Response, errorCode: CommonErrorCode) {
         val expected = """{"code":"${errorCode.code}","message":"${errorCode.message}"}"""
         assertThat(response.statusCode).isEqualTo(errorCode.status.value())
-        assertThat(response.header(HttpHeaders.CONTENT_TYPE)).isEqualTo(MediaType.APPLICATION_JSON_VALUE)
-        assertThat(String(response.asByteArray(), Charsets.UTF_8)).isEqualTo(expected)
-    }
-
-    private fun assertTextTooLongBody(response: Response, message: String) {
-        val expected = """{"code":"${CommonErrorCode.INVALID_INPUT.code}","message":"$message"}"""
-        assertThat(response.statusCode).isEqualTo(400)
         assertThat(response.header(HttpHeaders.CONTENT_TYPE)).isEqualTo(MediaType.APPLICATION_JSON_VALUE)
         assertThat(String(response.asByteArray(), Charsets.UTF_8)).isEqualTo(expected)
     }

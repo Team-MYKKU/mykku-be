@@ -62,12 +62,12 @@ class AdminRequiredFieldMessageControllerTest : BaseControllerTest() {
         case: MissingPartCase
     ) {
         val path = case.form.pathFor(saveTarget(case.form))
-        val before = rowCount(case.form.table)
+        val before = rows(case.form.table)
 
         val response = multipart(case.form.method, path, case.parts())
 
         assertBody(response, 400, invalidInput(case.message))
-        assertThat(rowCount(case.form.table)).isEqualTo(before)
+        assertThat(rows(case.form.table)).isEqualTo(before)
         assertThat(testImageUploadService.uploadedUrls).isEmpty()
     }
 
@@ -99,12 +99,12 @@ class AdminRequiredFieldMessageControllerTest : BaseControllerTest() {
     @MethodSource("missingJsonDateCases")
     fun `JSON 요청의 날짜를 빼거나 null로 보내면 400 C101 필드 메시지이고 저장하지 않는다`(case: JsonDateCase) {
         val id = saveJsonTarget(case.form)
-        val before = rowCount(case.form.table)
+        val before = rows(case.form.table)
 
         val response = json(case.form.method, case.form.path.replace("{id}", id.toString()), case.body)
 
         assertBody(response, 400, invalidInput(case.form.message))
-        assertThat(rowCount(case.form.table)).isEqualTo(before)
+        assertThat(rows(case.form.table)).isEqualTo(before)
     }
 
     @ParameterizedTest(name = "{0}")
@@ -140,8 +140,8 @@ class AdminRequiredFieldMessageControllerTest : BaseControllerTest() {
             "Failed to convert from type [java.lang.String] to type [@org.springframework.format.annotation." +
             "DateTimeFormat @jakarta.validation.constraints.NotNull java.time.$type] for value [2026/01/01]"
 
-    private fun rowCount(table: String): Int =
-        jdbcTemplate.queryForObject("SELECT COUNT(*) FROM $table", Int::class.java)!!
+    private fun rows(table: String): List<Map<String, Any?>> =
+        jdbcTemplate.queryForList("SELECT * FROM $table ORDER BY id")
 
     private fun saveTarget(form: MultipartForm): Long? = if (!form.update) null else when (form.table) {
         "contest" -> saveContest(ContestStatusType.ACTIVE, FUTURE).id
