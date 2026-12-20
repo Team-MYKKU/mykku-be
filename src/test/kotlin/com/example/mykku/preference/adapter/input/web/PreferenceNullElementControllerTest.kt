@@ -16,6 +16,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.MethodSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
@@ -78,6 +79,35 @@ class PreferenceNullElementControllerTest : BaseControllerTest() {
 
         ErrorResponseBytes.assertExact(response, CommonErrorCode.INTERNAL_SERVER_ERROR)
         assertThat(readValues(kind)).containsExactly(kind.second)
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0} · {1}]")
+    @MethodSource("kindsAndNullElementBodies")
+    @DisplayName("유효한 토큰으로 [null]이나 [A, null]을 보내면 정의되지 않은 값과 같은 400 C101 바이트이고 조회 결과는 저장값 그대로다(BUG-35)")
+    fun `유효한 토큰의 null 원소 저장 요청은 C101이고 조회 결과가 그대로다`(
+        kind: PreferenceKind,
+        body: NullElementBody
+    ) {
+        saveExisting(kind)
+
+        val response = post(kind, getBearerToken(member.id), body.of(kind))
+
+        ErrorResponseBytes.assertExact(response, CommonErrorCode.INVALID_INPUT)
+        assertThat(readValues(kind)).containsExactly(kind.second)
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(PreferenceKind::class)
+    @DisplayName("저장된 값이나 중복 값과 null 원소를 함께 보내도 409 C302보다 먼저 400 C101이고 저장값은 그대로다(BUG-35)")
+    fun `null 원소는 저장된 값·중복 값의 409보다 먼저 C101이다`(kind: PreferenceKind) {
+        saveExisting(kind)
+        val withStored = """{"${kind.bodyField}":["${kind.second}",null]}"""
+        val withDuplicate = """{"${kind.bodyField}":["${kind.first}","${kind.first}",null]}"""
+
+        listOf(withStored, withDuplicate).forEach { body ->
+            ErrorResponseBytes.assertExact(post(kind, getBearerToken(member.id), body), CommonErrorCode.INVALID_INPUT)
+        }
+        assertThat(storedValues(kind)).containsExactly(kind.second)
     }
 
     private fun saveExisting(kind: PreferenceKind) {
