@@ -78,7 +78,8 @@ class GrayZoneSnapshotTest : ContractSnapshotTest(), GrayZoneSession {
         )
 
         private fun feedTagsNullElement(): GrayZoneCase = case(
-            "bug-19-feed-tags-null-element", "BUG-19", "피드 tags 배열의 null 원소(지금 500 C402)",
+            "bug-19-feed-tags-null-element", "BUG-19",
+            "피드 tags 배열의 null 원소(400 C101. 수정 전에는 500 C402)",
             listOf(
                 GrayZoneStep { createFeed(feed("널 태그", listOf("덕질", null))) },
                 GrayZoneStep { updateFeed(mapOf("tags" to listOf("덕질", null))) }

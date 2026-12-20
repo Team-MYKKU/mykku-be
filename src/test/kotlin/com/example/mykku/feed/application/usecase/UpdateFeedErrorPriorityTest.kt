@@ -4,6 +4,7 @@ import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.board.exception.BoardErrorCode
 import com.example.mykku.common.exception.BaseException
+import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.exception.DomainErrorCode
 import com.example.mykku.common.web.toUploadFile
 import com.example.mykku.feed.application.dto.UpdateFeedCommand
@@ -45,7 +46,8 @@ import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
 @DisplayName(
-    "피드 수정 에러 우선순위 현재 동작 - FD001→FD201→FD102→FD101→FD103→업로드(IM1xx)→FD108→FD104→FD106/107→저장→BO001 " +
+    "피드 수정 에러 우선순위 현재 동작 - FD001→FD201→FD102→FD101→FD103→업로드(IM1xx)→FD108→C101(태그 null 원소)→FD104→" +
+        "FD106/107→저장→BO001 " +
         "(두 오류를 함께 넣어 앞 코드가 나오고 뒤 단계 포트를 부르지 않음을 고정, READ-22 기준)"
 )
 class UpdateFeedErrorPriorityTest {
@@ -203,6 +205,19 @@ class UpdateFeedErrorPriorityTest {
     }
 
     @Test
+    @DisplayName("C101 - 태그에 null 원소가 있으면 8개여도 FD104가 아니라 C101이고, 기존 태그 삭제를 먼저 부른 뒤 저장하지 않는다 (BUG-19)")
+    fun `태그 null 원소의 C101이 FD104보다 먼저다`() {
+        stubFeed()
+        stubExistingImages(0)
+
+        assertCode(command(tags = withNullElement(EIGHT_TAGS)), OWNER_PK, CommonErrorCode.INVALID_INPUT)
+
+        inOrder(feedTagRepository) { verify(feedTagRepository).deleteAllByFeedId(FeedId.of(FEED_ID)) }
+        verifyNoMoreInteractions(feedTagRepository)
+        verifyNoMoreInteractions(feedRepository)
+    }
+
+    @Test
     @DisplayName("FD106/FD107 - 태그 이름이 틀리면 피드를 저장하지 않는다")
     fun `FD106·FD107이 저장보다 먼저다`() {
         stubFeed()
@@ -259,6 +274,9 @@ class UpdateFeedErrorPriorityTest {
         deleteImageIds: List<Long> = emptyList(),
         newImages: List<UploadFile> = emptyList()
     ) = UpdateFeedCommand(FEED_ID, null, content, tags, deleteImageIds, newImages)
+
+    @Suppress("UNCHECKED_CAST")
+    private fun withNullElement(tags: List<String>): List<String> = (tags + null) as List<String>
 
     private fun images(count: Int): List<UploadFile> =
         (1..count).map { MockMultipartFile("images", "new$it.png", "image/png", "img".toByteArray()).toUploadFile() }
