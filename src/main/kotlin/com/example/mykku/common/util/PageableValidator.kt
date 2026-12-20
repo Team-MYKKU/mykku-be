@@ -16,6 +16,7 @@ object PageableValidator {
     ): Pageable {
         validatePageNumber(page)
         val validatedSize = validateAndGetPageSize(size)
+        validateOffset(page, validatedSize)
         
         return PageRequest.of(page, validatedSize, sort)
     }
@@ -28,12 +29,19 @@ object PageableValidator {
     ): Pageable {
         validatePageNumber(page)
         val validatedSize = validateAndGetPageSize(size)
+        validateOffset(page, validatedSize)
         
         return PageRequest.of(page, validatedSize, Sort.by(direction, sortProperty))
     }
     
     private fun validatePageNumber(page: Int) {
         if (page < 0) {
+            throw CommonException.invalidPageNumber()
+        }
+    }
+    
+    private fun validateOffset(page: Int, size: Int) {
+        if (page.toLong() * size > Int.MAX_VALUE) {
             throw CommonException.invalidPageNumber()
         }
     }

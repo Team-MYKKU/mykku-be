@@ -9,6 +9,8 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
@@ -19,7 +21,7 @@ import org.springframework.data.domain.PageRequest
 import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
-@DisplayName("ID 목록 피드 페이지 조회 단위 테스트 (ARCH-08)")
+@DisplayName("ID 목록 피드 페이지 조회 단위 테스트 (ARCH-08·BUG-45)")
 class GetFeedsByIdsUseCaseImplTest {
 
     @Mock
@@ -60,16 +62,19 @@ class GetFeedsByIdsUseCaseImplTest {
         assertThat(listOf(result.hasNext, result.hasPrevious)).containsExactly(false, true)
     }
 
-    @Test
-    @DisplayName("시작 위치는 Int 곱이라 넘치면 음수가 되어 subList가 실패한다")
-    fun `Int 곱 넘침`() {
+    @ParameterizedTest(name = "page={0}, size={1}")
+    @CsvSource("2147483647,20", "2147484,1000", "16777216,256", "2147483,1000", "2147483647,1")
+    @DisplayName("시작·끝 위치를 Long 오프셋으로 계산해 page×size나 (page+1)×size가 Int 최대값을 넘어도 빈 목록·hasNext=false다 (BUG-45)")
+    fun `Long 오프셋`(page: Int, size: Int) {
         whenever(feedRepository.findAllByIds(IDS)).thenReturn(listOf(feed(1, 1)))
+        whenever(feedResultAssembler.assemble(emptyList(), VIEWER_ID)).thenReturn(emptyList())
 
-        val query = GetFeedsByIdsQuery(IDS, VIEWER_ID, PageRequest.of(Int.MAX_VALUE, 20))
+        val result = useCase.execute(GetFeedsByIdsQuery(IDS, VIEWER_ID, PageRequest.of(page, size)))
 
-        val thrown = runCatching { useCase.execute(query) }
-
-        assertThat(thrown.exceptionOrNull()).isInstanceOf(IndexOutOfBoundsException::class.java)
+        assertThat(result.feeds).isEmpty()
+        assertThat(listOf(result.currentPage, result.totalPages, result.size)).containsExactly(page, 1, size)
+        assertThat(result.totalElements).isEqualTo(1)
+        assertThat(listOf(result.hasNext, result.hasPrevious)).containsExactly(false, true)
     }
 
     private fun feed(id: Long, hour: Long): Feed =

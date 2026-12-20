@@ -1,5 +1,7 @@
 package com.example.mykku.feed.domain.vo
 
+import com.example.mykku.common.exception.CommonErrorCode
+import com.example.mykku.common.exception.CommonException
 import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.feed.policy.FeedLimits
@@ -38,4 +40,19 @@ class FeedTagTitlesTest {
 
         assertThat(titles.values).containsExactly("a".repeat(21), "ㅋㅋ")
     }
+
+    @Test
+    @DisplayName("역직렬화로 들어온 null 원소가 있으면 정규화와 개수 검사(FD104) 전에 400 C101이다 (BUG-19)")
+    fun `null 원소는 개수 검사보다 먼저 C101`() {
+        val eight = (1..FeedLimits.TAG_MAX_COUNT + 1).map { "태그$it" }
+
+        listOf(listOf("a", null), listOf(null), eight + null).forEach { raw ->
+            val exception = assertThrows<CommonException> { FeedTagTitles.of(asNonNullElements(raw)) }
+
+            assertThat(exception.errorCode).isEqualTo(CommonErrorCode.INVALID_INPUT)
+        }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun asNonNullElements(raw: List<String?>): List<String> = raw as List<String>
 }

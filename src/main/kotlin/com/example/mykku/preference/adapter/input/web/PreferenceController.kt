@@ -2,6 +2,7 @@ package com.example.mykku.preference.adapter.input.web
 
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.common.dto.ApiResponse
+import com.example.mykku.common.util.requireNoNullElements
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.preference.application.dto.UpdatePreferenceCommand
 import com.example.mykku.preference.application.port.input.GetPreferenceUseCase
@@ -30,7 +31,7 @@ class PreferenceController(
         val command = UpdatePreferenceCommand(
             category = PreferenceCategory.GENRE,
             memberPk = member.id.value,
-            types = request.genreTypes
+            types = request.genreTypes.requireNoNullElements()
         )
         updatePreferenceUseCase.updatePreferences(command)
         return ResponseEntity.ok(
@@ -49,7 +50,7 @@ class PreferenceController(
         val command = UpdatePreferenceCommand(
             category = PreferenceCategory.GOODS,
             memberPk = member.id.value,
-            types = request.goodsTypes
+            types = request.goodsTypes.requireNoNullElements()
         )
         updatePreferenceUseCase.updatePreferences(command)
         return ResponseEntity.ok(
@@ -68,7 +69,7 @@ class PreferenceController(
         val command = UpdatePreferenceCommand(
             category = PreferenceCategory.MOOD,
             memberPk = member.id.value,
-            types = request.moodTypes
+            types = request.moodTypes.requireNoNullElements()
         )
         updatePreferenceUseCase.updatePreferences(command)
         return ResponseEntity.ok(

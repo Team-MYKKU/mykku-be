@@ -114,17 +114,19 @@ class S3ImageContentTypeDecisionTest {
     }
 
     @Test
-    fun `손상 이미지의 500 IM401은 메시지가 그대로이고 원인 예외를 담아 ERROR 로그에 Caused by가 남는다`() {
+    fun `손상 이미지는 원인 예외를 담은 400 IM104이고 리더가 없는 내용은 원인 없는 IM104다 (BUG-24)`() {
         val error = uploadFailure("b.png", ImageFixtures.truncatedPng())
         val unreadable = uploadFailure("c.png", "not-an-image".toByteArray())
-        val logged = LogCapture(ImageExceptionHandler::class.java).use { logs ->
+        val warned = LogCapture(ImageExceptionHandler::class.java).use { logs ->
             ImageExceptionHandler().handleImageException(error)
-            logs.events(Level.ERROR).single().throwableProxy
+            assertThat(logs.events(Level.ERROR)).isEmpty()
+            logs.events(Level.WARN).single().formattedMessage
         }
 
-        assertThat(error.errorCode).isEqualTo(ImageErrorCode.IMAGE_SIZE_EXTRACTION_FAILED)
-        assertThat(error.message).isEqualTo(ImageErrorCode.IMAGE_SIZE_EXTRACTION_FAILED.message)
-        assertThat(logged.cause.className).isEqualTo(IIOException::class.java.name)
+        assertThat(error.errorCode).isEqualTo(ImageErrorCode.IMAGE_UNREADABLE)
+        assertThat(error.message).isEqualTo(ImageErrorCode.IMAGE_UNREADABLE.message)
+        assertThat(error.cause).isInstanceOf(IIOException::class.java)
+        assertThat(warned).isEqualTo("ImageException[IM104]: ${ImageErrorCode.IMAGE_UNREADABLE.message}")
         assertThat(unreadable.errorCode).isEqualTo(ImageErrorCode.IMAGE_UNREADABLE)
         assertThat(unreadable.cause).isNull()
     }

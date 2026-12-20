@@ -7,6 +7,9 @@ class CommonException(
 ) : BaseDomainException(errorCode, additionalMessage, cause) {
 
     companion object {
+        fun invalidInput(reason: String): CommonException =
+            CommonException(CommonErrorCode.INVALID_INPUT, additionalMessage = reason)
+
         fun invalidPageNumber(): CommonException =
             CommonException(CommonErrorCode.INVALID_PAGE_NUMBER)
 

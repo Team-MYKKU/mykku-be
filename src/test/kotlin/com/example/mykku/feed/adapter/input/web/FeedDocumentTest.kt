@@ -70,7 +70,7 @@ class FeedDocumentTest : BaseDocumentTest() {
                         ),
                     fieldWithPath("tags").type(JsonFieldType.ARRAY)
                         .description(
-                            "태그 목록 (최대 7개, 생략하면 태그 없이 작성, null은 C101). " +
+                            "태그 목록 (최대 7개, 생략하면 태그 없이 작성, null이거나 원소에 null이 있으면 C101). " +
                                 "각 태그는 1자 이상 20자 이하이며 한글(완성형), 영문, 숫자만 사용 가능. " +
                                 "공백, '#', 특수문자, 이모지, 자음/모음 단독(예: 'ㅋㅋ')은 사용할 수 없음 " +
                                 "(20자 초과 시 TAG_TITLE_TOO_LONG, 형식 위반 시 TAG_INVALID_FORMAT). " +
@@ -674,7 +674,8 @@ class FeedDocumentTest : BaseDocumentTest() {
                     fieldWithPath("tags").type(JsonFieldType.ARRAY)
                         .description(
                             "태그 목록 (최대 7개). 보내면 기존 태그 전체를 이 목록으로 교체하고 빈 배열이면 모든 태그 삭제, " +
-                                "null 또는 생략 시 기존 태그 유지. 각 태그는 1자 이상 20자 이하이며 한글(완성형), 영문, 숫자만 사용 가능 " +
+                                "null 또는 생략 시 기존 태그 유지, 원소에 null이 있으면 C101. 각 태그는 1자 이상 20자 이하이며 " +
+                                "한글(완성형), 영문, 숫자만 사용 가능 " +
                                 "(공백, '#', 특수문자, 이모지, 자음/모음 단독 불가. 위반 시 TAG_TITLE_TOO_LONG / TAG_INVALID_FORMAT). " +
                                 "서버에서 앞뒤 공백 제거, 빈 문자열 제외, 중복 제거 후 저장"
                         ).optional(),

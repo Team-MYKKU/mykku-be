@@ -1,6 +1,7 @@
 package com.example.mykku.email.adapter.input.web
 
 import ch.qos.logback.classic.Level
+import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.redis.LimitRedisClient
 import com.example.mykku.common.redis.RedisCallBudget
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.login
@@ -63,6 +64,19 @@ class VerificationAttemptLimitEnforcementTest : EmailAuthLimitControllerTestSupp
         assertThat(storedCode(email, endpoint.purpose)).isNull()
         assertBody(submit(endpoint, code), 400, errorBody(VERIFICATION_CODE_EXPIRED))
         assertThat(recordingEmailSender.sentCodes).hasSize(1)
+    }
+
+    @Test
+    fun `72바이트를 넘는 재설정의 C101은 코드를 남기지만 시도 1회로 세어 5번 뒤에는 맞는 코드도 EM101이고 실패 수는 늘지 않는다`() {
+        saveMember()
+        val code = sentCode(email, PASSWORD_RESET)
+
+        repeat(5) { assertBody(record(resetPassword(email, code, OVER_MAX_BYTES)), 400, INVALID_INPUT_BODY) }
+
+        assertThat(storedCode(email, PASSWORD_RESET)).isEqualTo(code)
+        assertThat(limitKeys().filter { it.contains(":failure:") }).isEmpty()
+        assertBody(record(resetPassword(email, code, NEW_PASSWORD)), 400, errorBody(VERIFICATION_CODE_EXPIRED))
+        assertThat(storedCode(email, PASSWORD_RESET)).isNull()
     }
 
     @Test
@@ -277,5 +291,8 @@ class VerificationAttemptLimitEnforcementTest : EmailAuthLimitControllerTestSupp
         const val TIMEOUT_SECONDS = 30L
         val ATTACKER = mapOf("X-Forwarded-For" to "203.0.113.66")
         val VICTIM = mapOf("X-Forwarded-For" to "198.51.100.7")
+        val OVER_MAX_BYTES = "Aa1!" + "a".repeat(69)
+        val INVALID_INPUT_BODY =
+            """{"code":"${CommonErrorCode.INVALID_INPUT.code}","message":"${CommonErrorCode.INVALID_INPUT.message}"}"""
     }
 }

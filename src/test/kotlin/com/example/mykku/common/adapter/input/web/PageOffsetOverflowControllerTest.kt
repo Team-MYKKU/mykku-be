@@ -19,24 +19,23 @@ import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.util.ErrorResponseBytes
 import io.restassured.RestAssured
 import io.restassured.response.Response
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
-import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.MethodSource
 import org.springframework.beans.factory.annotation.Autowired
-import java.nio.charset.StandardCharsets.UTF_8
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-@DisplayName("현재 동작 - page×size가 Int 최대값을 넘는 목록 요청: DB 페이징 목록은 500 C402, 앞선 검사가 먼저, 내 수상 피드는 Int 래핑 (BUG-11)")
-class PageOffsetOverflowCurrentBehaviorControllerTest : BaseControllerTest() {
+@DisplayName("page×size가 Int 최대값을 넘는 목록 요청은 400 C103 - 토큰·필수 파라미터·형식 검사 뒤, 대상·검색어 검사 앞이고 바로 아래 page는 그대로다 (BUG-11)")
+class PageOffsetOverflowControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var feedJpaRepository: FeedJpaRepository
@@ -68,31 +67,27 @@ class PageOffsetOverflowCurrentBehaviorControllerTest : BaseControllerTest() {
 
     @ParameterizedTest(name = "{0}")
     @EnumSource(PagedList::class)
-    fun `현재 동작 - DB에서 페이지를 자르는 목록은 page×size가 Int 최대값을 넘으면 500 C402이고 바로 아래 page는 200이다`(
+    fun `DB에서 페이지를 자르는 목록은 page×size가 Int 최대값을 넘으면 400 C103이고 바로 아래 page는 200이다`(
         list: PagedList
     ) {
-        assertServerError(request(list, FIRST_OVERFLOW_PAGE, OVERFLOW_SIZE))
+        assertInvalidPageNumber(request(list, FIRST_OVERFLOW_PAGE, OVERFLOW_SIZE))
 
         assertThat(request(list, LARGEST_SAFE_PAGE, OVERFLOW_SIZE).statusCode).isEqualTo(200)
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("precheckFailures")
-    fun `현재 동작 - 대상 존재·검색어 검사가 실패하면 page×size가 Int 최대값을 넘어도 그 검사의 에러가 먼저다`(
+    fun `page×size 검사가 대상 존재·검색어 검사보다 먼저라 넘치면 400 C103이고 바로 아래 page는 그 검사의 에러다`(
         case: PrecheckCase
     ) {
-        val response = RestAssured.given()
-            .queryParams(case.query)
-            .queryParam("page", FIRST_OVERFLOW_PAGE)
-            .queryParam("size", OVERFLOW_SIZE)
-            .get(case.path, *case.target.idIn(fixture))
+        assertInvalidPageNumber(precheckRequest(case, FIRST_OVERFLOW_PAGE))
 
-        assertError(response, case.error)
+        assertError(precheckRequest(case, LARGEST_SAFE_PAGE), case.error)
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("authRequiredPaths")
-    fun `현재 동작 - 인증 필수 목록은 토큰이 없으면 page×size가 Int 최대값을 넘어도 401 AU201이 먼저다`(path: String) {
+    fun `인증 필수 목록은 토큰이 없으면 page×size가 Int 최대값을 넘어도 401 AU201이 먼저다`(path: String) {
         val response = RestAssured.given()
             .queryParam("page", FIRST_OVERFLOW_PAGE)
             .queryParam("size", OVERFLOW_SIZE)
@@ -101,32 +96,13 @@ class PageOffsetOverflowCurrentBehaviorControllerTest : BaseControllerTest() {
         assertError(response, AuthErrorCode.UNAUTHORIZED)
     }
 
-    @Test
-    fun `현재 동작 - 수상 이력이 있으면 내 수상 피드는 page×size가 Int 곱셈에서 음수로 넘어가는 page=8388608&size=256에 500 C402다`() {
-        val winner = saveAwardWinner()
-
-        assertServerError(myAwardFeeds(winner, NEGATIVE_WRAP_PAGE, WRAP_SIZE))
-    }
-
-    @Test
-    fun `현재 동작 - 수상 이력이 있어도 page×size가 Int 곱셈에서 피드 수 이상 양수로 넘어가는 page=4294968&size=1000은 200 빈 목록이다`() {
-        val winner = saveAwardWinner()
-
-        myAwardFeeds(winner, POSITIVE_WRAP_PAGE, OVERFLOW_SIZE).then()
-            .statusCode(200)
-            .body("data.feeds.size()", equalTo(0))
-            .body("data.totalElements", equalTo(1))
-            .body("data.currentPage", equalTo(POSITIVE_WRAP_PAGE))
-    }
-
     @ParameterizedTest(name = "page={0}, size={1}")
-    @CsvSource("2147484,1000", "8388608,256", "16777216,256")
-    fun `현재 동작 - 수상 이력이 없으면 내 수상 피드는 page×size가 Int 최대값을 넘어도 200 빈 목록이다`(page: Int, size: Int) {
-        myAwardFeeds(fixture.member, page, size).then()
-            .statusCode(200)
-            .body("data.feeds.size()", equalTo(0))
-            .body("data.totalElements", equalTo(0))
-            .body("data.currentPage", equalTo(page))
+    @CsvSource("2147484,1000", "8388608,256", "4294968,1000", "16777216,256")
+    fun `수상 이력이 있어도 없어도 내 수상 피드는 page×size가 Int 최대값을 넘으면 400 C103이다`(page: Int, size: Int) {
+        val winner = saveAwardWinner()
+
+        assertInvalidPageNumber(myAwardFeeds(winner, page, size))
+        assertInvalidPageNumber(myAwardFeeds(fixture.member, page, size))
     }
 
     private fun request(list: PagedList, page: Int, size: Int): Response {
@@ -147,12 +123,15 @@ class PageOffsetOverflowCurrentBehaviorControllerTest : BaseControllerTest() {
             .queryParam("size", size)
             .get(MY_AWARD_FEEDS)
 
-    private fun assertServerError(response: Response) {
-        val error = CommonErrorCode.INTERNAL_SERVER_ERROR
-        assertThat(response.statusCode).isEqualTo(error.status.value())
-        assertThat(response.contentType).isEqualTo("application/json")
-        assertThat(String(response.asByteArray(), UTF_8))
-            .isEqualTo("""{"code":"${error.code}","message":"${error.message}"}""")
+    private fun precheckRequest(case: PrecheckCase, page: Int): Response =
+        RestAssured.given()
+            .queryParams(case.query)
+            .queryParam("page", page)
+            .queryParam("size", OVERFLOW_SIZE)
+            .get(case.path, *case.target.idIn(fixture))
+
+    private fun assertInvalidPageNumber(response: Response) {
+        ErrorResponseBytes.assertExact(response, CommonErrorCode.INVALID_PAGE_NUMBER)
     }
 
     private fun assertError(response: Response, error: DomainErrorCode) {
@@ -248,9 +227,6 @@ class PageOffsetOverflowCurrentBehaviorControllerTest : BaseControllerTest() {
         private const val FIRST_OVERFLOW_PAGE = 2_147_484
         private const val LARGEST_SAFE_PAGE = 2_147_483
         private const val OVERFLOW_SIZE = 1000
-        private const val NEGATIVE_WRAP_PAGE = 8_388_608
-        private const val POSITIVE_WRAP_PAGE = 4_294_968
-        private const val WRAP_SIZE = 256
         private const val MISSING_ID = 999_999L
         private const val MY_AWARD_FEEDS = "/api/v1/contests/my-awards/feeds"
         private val DAILY_MESSAGE_DATE: LocalDate = LocalDate.of(2025, 12, 31)

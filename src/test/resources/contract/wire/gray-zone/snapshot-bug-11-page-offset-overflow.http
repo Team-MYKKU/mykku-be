@@ -1,4 +1,4 @@
-# BUG-11 · 승인된 B PR만 바꿈 · page×size가 Int 최대값을 넘는 목록 요청(지금 500 C402, 바로 아래 page는 200)
+# BUG-11 · 승인된 B PR만 바꿈 · page×size가 Int 최대값을 넘는 목록 요청(400 C103, 바로 아래 page는 200. 수정 전에는 500 C402)
 ### GET /api/v1/fan-notes?page=2147483&size=1000 [익명]
 HTTP 200
 Content-Type: application/json
@@ -37,13 +37,13 @@ X-Request-ID: <REQ-ID:8hex>
 }
 
 ### GET /api/v1/fan-notes?page=2147484&size=1000 [익명]
-HTTP 500
+HTTP 400
 Content-Type: application/json
 X-Request-ID: <REQ-ID:8hex>
 
 {
-  "code" : "C402",
-  "message" : "서버 오류가 발생했습니다. 관리자에게 문의해주세요"
+  "code" : "C103",
+  "message" : "페이지 번호는 0 이상이어야 합니다"
 }
 
 ### GET /api/v1/feeds/1/comments?page=2147483&size=1000 [익명]
@@ -64,13 +64,13 @@ X-Request-ID: <REQ-ID:8hex>
 }
 
 ### GET /api/v1/feeds/1/comments?page=2147484&size=1000 [익명]
-HTTP 500
+HTTP 400
 Content-Type: application/json
 X-Request-ID: <REQ-ID:8hex>
 
 {
-  "code" : "C402",
-  "message" : "서버 오류가 발생했습니다. 관리자에게 문의해주세요"
+  "code" : "C103",
+  "message" : "페이지 번호는 0 이상이어야 합니다"
 }
 
 ### GET /api/v1/boards/1/feeds?page=2147483&size=1000 [익명]
@@ -92,13 +92,13 @@ X-Request-ID: <REQ-ID:8hex>
 }
 
 ### GET /api/v1/boards/1/feeds?page=2147484&size=1000 [익명]
-HTTP 500
+HTTP 400
 Content-Type: application/json
 X-Request-ID: <REQ-ID:8hex>
 
 {
-  "code" : "C402",
-  "message" : "서버 오류가 발생했습니다. 관리자에게 문의해주세요"
+  "code" : "C103",
+  "message" : "페이지 번호는 0 이상이어야 합니다"
 }
 
 ### GET /api/v1/search/feeds/boards/1?keyword=스냅샷&page=2147483&size=1000 [익명]
@@ -120,11 +120,11 @@ X-Request-ID: <REQ-ID:8hex>
 }
 
 ### GET /api/v1/search/feeds/boards/1?keyword=스냅샷&page=2147484&size=1000 [익명]
-HTTP 500
+HTTP 400
 Content-Type: application/json
 X-Request-ID: <REQ-ID:8hex>
 
 {
-  "code" : "C402",
-  "message" : "서버 오류가 발생했습니다. 관리자에게 문의해주세요"
+  "code" : "C103",
+  "message" : "페이지 번호는 0 이상이어야 합니다"
 }

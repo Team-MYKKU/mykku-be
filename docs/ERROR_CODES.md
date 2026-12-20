@@ -82,7 +82,7 @@
 |------|------|-----------|--------|
 | C101 | INVALID_INPUT | 400 | 입력값이 올바르지 않습니다 (입력값 검증 실패 시에는 필드별 검증 메시지를 ", "로 이어 붙인 값으로 바뀝니다) |
 | C102 | INVALID_SORT_DIRECTION | 400 | 잘못된 정렬 방향입니다. 'asc' 또는 'desc'를 사용해주세요 (현재 반환되지 않음) |
-| C103 | INVALID_PAGE_NUMBER | 400 | 페이지 번호는 0 이상이어야 합니다 |
+| C103 | INVALID_PAGE_NUMBER | 400 | 페이지 번호는 0 이상이어야 합니다 (page × size가 2,147,483,647을 넘을 때도 이 코드·메시지입니다) |
 | C104 | INVALID_PAGE_SIZE | 400 | 페이지 크기는 1 이상 1000 이하여야 합니다 |
 | C105 | MISSING_REQUEST_PARAMETER | 400 | 필수 요청 값이 누락되었습니다 |
 | C106 | INVALID_PARAMETER_TYPE | 400 | 요청 값의 형식이 올바르지 않습니다 |

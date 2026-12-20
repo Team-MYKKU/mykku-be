@@ -19,14 +19,17 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest
 import software.amazon.awssdk.services.s3.model.S3Error
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
+import java.io.IOException
 import java.net.URI
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
+import javax.imageio.IIOException
 import javax.imageio.ImageIO
 import javax.imageio.ImageReader
+import javax.imageio.stream.ImageInputStream
 import javax.imageio.stream.MemoryCacheImageInputStream
 
 @Service
@@ -49,6 +52,7 @@ class S3ImageUploadService(
         private const val DELETE_OBJECTS_MAX_KEYS = 1_000
         private val FORMAT_CONTENT_TYPES = mapOf("png" to "image/png", "jpeg" to "image/jpeg", "gif" to "image/gif")
         private val NON_RASTER_MARKERS = listOf("svg", "xml")
+        private const val NO_IMAGE_STREAM = "Can't create an ImageInputStream!"
         private const val OCTET_STREAM = "application/octet-stream"
         private val KEPT_NON_IMAGE_TYPES = setOf(OCTET_STREAM, "binary/octet-stream", "multipart/form-data")
         private val PRINTABLE_ASCII = 0x20..0x7E
@@ -156,13 +160,38 @@ class S3ImageUploadService(
     }
 
     private fun extractImageDimensions(imageBytes: ByteArray): Pair<Int, Int> {
-        val bufferedImage: BufferedImage? = try {
-            ImageIO.read(ByteArrayInputStream(imageBytes))
+        val stream = openImageStream(imageBytes)
+        val bufferedImage = decodeOrNull(stream) ?: throw unreadableAfterClosing(stream)
+        return Pair(bufferedImage.width, bufferedImage.height)
+    }
+
+    private fun openImageStream(imageBytes: ByteArray): ImageInputStream {
+        val stream = try {
+            ImageIO.createImageInputStream(ByteArrayInputStream(imageBytes))
         } catch (e: Exception) {
             throw ImageException.imageSizeExtractionFailed(e)
         }
-        bufferedImage ?: throw ImageException.imageUnreadable()
-        return Pair(bufferedImage.width, bufferedImage.height)
+        return stream ?: throw ImageException.imageSizeExtractionFailed(IIOException(NO_IMAGE_STREAM))
+    }
+
+    private fun decodeOrNull(stream: ImageInputStream): BufferedImage? = try {
+        ImageIO.read(stream)
+    } catch (e: IOException) {
+        throw if (causedByError(e)) ImageException.imageSizeExtractionFailed(e) else ImageException.imageUnreadable(e)
+    } catch (e: Exception) {
+        throw ImageException.imageSizeExtractionFailed(e)
+    }
+
+    private fun causedByError(exception: IOException): Boolean =
+        generateSequence<Throwable>(exception) { it.cause }.any { it is Error }
+
+    private fun unreadableAfterClosing(stream: ImageInputStream): ImageException {
+        try {
+            stream.close()
+        } catch (e: Exception) {
+            return ImageException.imageSizeExtractionFailed(e)
+        }
+        return ImageException.imageUnreadable()
     }
 
     private fun firstReaderFormatName(imageBytes: ByteArray): String? = try {

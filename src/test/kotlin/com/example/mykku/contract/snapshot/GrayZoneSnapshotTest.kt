@@ -13,7 +13,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 
-@DisplayName("실경로 스냅샷: 지금 500·버그 동작 gray-zone")
+@DisplayName("실경로 스냅샷: 500·버그 동작 gray-zone (승인된 B PR이 바꾼 동작 포함)")
 class GrayZoneSnapshotTest : ContractSnapshotTest(), GrayZoneSession {
 
     override val fixtures = emptyList<String>()
@@ -56,7 +56,7 @@ class GrayZoneSnapshotTest : ContractSnapshotTest(), GrayZoneSession {
 
         private fun pageOffsetOverflow(): GrayZoneCase = case(
             "bug-11-page-offset-overflow", "BUG-11",
-            "page×size가 Int 최대값을 넘는 목록 요청(지금 500 C402, 바로 아래 page는 200)",
+            "page×size가 Int 최대값을 넘는 목록 요청(400 C103, 바로 아래 page는 200. 수정 전에는 500 C402)",
             overflowSteps("/api/v1/fan-notes", emptyMap(), SnapshotRules.PAGE) +
                 overflowSteps("/api/v1/feeds/1/comments", emptyMap()) +
                 overflowSteps("/api/v1/boards/1/feeds", emptyMap()) +
@@ -65,7 +65,8 @@ class GrayZoneSnapshotTest : ContractSnapshotTest(), GrayZoneSession {
 
         private fun passwordOverLimit(): GrayZoneCase = case(
             "bug-16-password-over-72-bytes", "BUG-16",
-            "72바이트를 넘는 비밀번호(지금 500 C402, 재설정은 코드를 먼저 폐기해 같은 코드 재시도는 400 EM101)",
+            "72바이트를 넘는 비밀번호(400 C101, 재설정은 코드를 남겨 같은 코드 재시도도 400 C101. " +
+                "수정 전에는 500 C402이고 재설정 코드를 먼저 폐기해 재시도는 400 EM101)",
             listOf(
                 GrayZoneStep(SnapshotRules.masks(jwt("/data/accessToken"), jwt("/data/refreshToken"))) {
                     verifiedSignup("snap-b16-72@example.com", PASSWORD_72)
@@ -78,7 +79,8 @@ class GrayZoneSnapshotTest : ContractSnapshotTest(), GrayZoneSession {
         )
 
         private fun feedTagsNullElement(): GrayZoneCase = case(
-            "bug-19-feed-tags-null-element", "BUG-19", "피드 tags 배열의 null 원소(지금 500 C402)",
+            "bug-19-feed-tags-null-element", "BUG-19",
+            "피드 tags 배열의 null 원소(400 C101. 수정 전에는 500 C402)",
             listOf(
                 GrayZoneStep { createFeed(feed("널 태그", listOf("덕질", null))) },
                 GrayZoneStep { updateFeed(mapOf("tags" to listOf("덕질", null))) }
@@ -86,7 +88,8 @@ class GrayZoneSnapshotTest : ContractSnapshotTest(), GrayZoneSession {
         )
 
         private fun notificationIdNotPositive(): GrayZoneCase = case(
-            "bug-33-notification-id-not-positive", "BUG-33", "0 이하 알림 ID(지금 500 C402)",
+            "bug-33-notification-id-not-positive", "BUG-33",
+            "0 이하 알림 ID(없는 알림 ID와 같은 404 NF001. 수정 전에는 500 C402)",
             listOf(
                 GrayZoneStep { send("PATCH", "/api/v1/notifications/0/read", GOOGLE) },
                 GrayZoneStep { send("DELETE", "/api/v1/notifications/-1", GOOGLE) }
@@ -116,7 +119,8 @@ class GrayZoneSnapshotTest : ContractSnapshotTest(), GrayZoneSession {
         )
 
         private fun preferenceNullElement(): GrayZoneCase = case(
-            "bug-35-preference-null-element", "BUG-35", "취향 배열의 null 원소(지금 500 C402)",
+            "bug-35-preference-null-element", "BUG-35",
+            "취향 배열의 null 원소(정의되지 않은 값과 같은 400 C101. 수정 전에는 500 C402)",
             PREFERENCES.map { (kind, field, value) ->
                 GrayZoneStep {
                     send("POST", "/api/v1/preferences/$kind", EMAIL_CALLER, mapOf(field to listOf(value, null)))
@@ -135,7 +139,8 @@ class GrayZoneSnapshotTest : ContractSnapshotTest(), GrayZoneSession {
 
         private fun awardFeedsPageOverflow(): GrayZoneCase = case(
             "bug-45-award-feeds-page-overflow", "BUG-45",
-            "수상 이력이 있는 회원의 내 수상 피드에 큰 page(지금 500 C402, Int 래핑된 첫 페이지, 빈 목록에 hasNext=true)",
+            "수상 이력이 있는 회원의 내 수상 피드에 큰 page(page×size가 Int 최대값을 넘으면 400 C103, 바로 아래 page는 " +
+                "빈 목록에 hasNext=false. 수정 전에는 500 C402·Int 래핑된 첫 페이지·빈 목록에 hasNext=true)",
             listOf(
                 FIRST_OVERFLOW_PAGE to OVERFLOW_PAGE_SIZE,
                 WRAPPED_TO_ZERO_PAGE to WRAPPED_TO_ZERO_SIZE,

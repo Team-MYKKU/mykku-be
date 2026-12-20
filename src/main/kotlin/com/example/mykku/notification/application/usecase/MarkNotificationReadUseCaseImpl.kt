@@ -16,6 +16,8 @@ class MarkNotificationReadUseCaseImpl(
 ) : MarkNotificationReadUseCase {
 
     override fun markAsRead(command: MarkAsReadCommand) {
+        if (command.notificationId <= 0) throw NotificationException.notificationNotFound()
+
         val notification = notificationRepository.findById(NotificationId.of(command.notificationId))
             ?: throw NotificationException.notificationNotFound()
 

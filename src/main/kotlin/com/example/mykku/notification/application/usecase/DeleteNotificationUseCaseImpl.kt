@@ -15,6 +15,8 @@ class DeleteNotificationUseCaseImpl(
 ) : DeleteNotificationUseCase {
 
     override fun deleteNotification(command: DeleteNotificationCommand) {
+        if (command.notificationId <= 0) throw NotificationException.notificationNotFound()
+
         val notification = notificationRepository.findById(NotificationId.of(command.notificationId))
             ?: throw NotificationException.notificationNotFound()
 

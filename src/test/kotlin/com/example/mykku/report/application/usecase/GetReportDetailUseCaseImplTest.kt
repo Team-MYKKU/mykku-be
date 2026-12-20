@@ -19,11 +19,13 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.Mockito.mockingDetails
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -44,6 +46,16 @@ class GetReportDetailUseCaseImplTest {
         val exception = assertThrows<ReportException> { service.execute(GetReportDetailQuery(1L)) }
 
         assertThat(exception.errorCode).isEqualTo(ReportErrorCode.REPORT_NOT_FOUND)
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = [0L, -1L])
+    @DisplayName("0 이하 id는 신고를 조회하지 않고 RP001이다 (BUG-33)")
+    fun `0 이하 id`(reportId: Long) {
+        val exception = assertThrows<ReportException> { service.execute(GetReportDetailQuery(reportId)) }
+
+        assertThat(exception.errorCode).isEqualTo(ReportErrorCode.REPORT_NOT_FOUND)
+        verifyNoInteractions(reportRepository, reportResultAssembler, reportTargetDetailLoader)
     }
 
     @Test

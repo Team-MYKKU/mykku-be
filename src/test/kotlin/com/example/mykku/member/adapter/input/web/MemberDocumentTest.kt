@@ -108,7 +108,7 @@ class MemberDocumentTest : BaseDocumentTest() {
                         "새 비밀번호 (${PasswordPolicy.MIN_LENGTH}자 이상, 영문·숫자·특수문자를 각각 1개 이상 포함. " +
                             "사용 가능한 문자는 영문 대소문자, 숫자, 특수문자 $SPECIAL_CHARACTERS 뿐이며 " +
                             "그 외 문자(공백, 하이픈, 마침표, 한글 등)가 하나라도 있으면 400 C101). " +
-                            "길이 상한 검증은 없으며 72자를 넘으면 400이 아닌 500 C402가 반환됨"
+                            "72바이트(73자 이상)를 넘으면 400 C101 기본 메시지 (현재 비밀번호 불일치 MB103이 먼저)"
                     )
             ),
             headerDescriptors = AUTH_HEADER_DESCRIPTOR

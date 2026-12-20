@@ -290,7 +290,7 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                     .description(
                         "비밀번호 (최소 ${PasswordPolicy.MIN_LENGTH}자, 영문·숫자·특수문자를 각각 1자 이상 포함. " +
                             "특수문자는 $SPECIAL_CHARACTERS 만 허용되며 공백 등 그 외 문자는 사용 불가). " +
-                            "길이 상한 검증은 없으며 72자를 넘으면 400이 아닌 500 C402가 반환됨 " +
+                            "72바이트(73자 이상)를 넘으면 400 C101 기본 메시지이고 가입되지 않음 " +
                             "(같은 이메일로 가입된 회원이 있으면 길이와 관계없이 EM301이 먼저)"
                     )
             )
@@ -451,7 +451,7 @@ class EmailAuthDocumentTest : BaseDocumentTest() {
                     .description(
                         "새로운 비밀번호 (최소 ${PasswordPolicy.MIN_LENGTH}자, 영문·숫자·특수문자를 각각 1자 이상 포함. " +
                             "특수문자는 $SPECIAL_CHARACTERS 만 허용되며 공백 등 그 외 문자는 사용 불가). " +
-                            "길이 상한 검증은 없으며 72자를 넘으면 400이 아닌 500 C402가 반환되고 이때도 코드는 폐기됨 " +
+                            "72바이트(73자 이상)를 넘으면 400 C101 기본 메시지이고 코드는 폐기되지 않음 " +
                             "(코드 없음 EM101·코드 불일치 EM102·미가입 이메일 EM201이 길이보다 먼저)"
                     )
             )
