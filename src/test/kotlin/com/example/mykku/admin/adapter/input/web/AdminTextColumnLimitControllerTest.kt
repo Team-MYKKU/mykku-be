@@ -62,14 +62,13 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
     @EnumSource(Target::class)
     fun `끝 공백이 아닌 문자로 65535바이트를 넘으면 400 C101 길이 메시지이고 저장된 값이 그대로다`(target: Target) {
         val id = prepare(target)
-        val before = stored(target, id)
 
         NON_BLANK_EXCESS.forEach { (label, text) ->
             val response = send(target, id, text)
 
             assertThat(response.statusCode).`as`(label).isEqualTo(400)
             ErrorResponseBytes.assertExact(response, CommonErrorCode.INVALID_INPUT, target.message)
-            assertThat(stored(target, id)).`as`(label).isEqualTo(before)
+            assertUnchanged(target, id, label)
         }
     }
 
@@ -79,7 +78,7 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
         val id = prepare(target)
 
         assertThat(send(target, id, LIMIT_TEXT).statusCode).isEqualTo(200)
-        assertThat(stored(target, id)).isEqualTo(LIMIT_TEXT)
+        assertStored(target, id, LIMIT_TEXT)
     }
 
     @ParameterizedTest(name = "{0}")
@@ -88,7 +87,7 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
         val id = prepare(target)
 
         assertThat(send(target, id, LIMIT_TEXT + TRAILING_BLANKS).statusCode).isEqualTo(200)
-        assertThat(stored(target, id)).isEqualTo(LIMIT_TEXT)
+        assertStored(target, id, LIMIT_TEXT)
     }
 
     @ParameterizedTest(name = "{0}")
@@ -97,14 +96,14 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
         val id = prepare(target)
 
         assertThat(send(target, id, "\n".repeat(MAX_BYTES + 1)).statusCode).isEqualTo(200)
-        assertThat(stored(target, id)).isNull()
+        assertStored(target, id, null)
     }
 
     @ParameterizedTest(name = "{0}")
     @EnumSource(value = Target::class, names = ["CONTEST_CREATE", "EVENT_CREATE", "FAN_NOTE_CREATE"])
     fun `생성에서 공백 문자만으로 된 긴 값은 지금처럼 200이고 65535바이트로 잘려 저장된다`(target: Target) {
         assertThat(send(target, null, " \n".repeat(MAX_BYTES)).statusCode).isEqualTo(200)
-        assertThat(stored(target, null)).isEqualTo(" \n".repeat(MAX_BYTES).take(MAX_BYTES))
+        assertStored(target, null, " \n".repeat(MAX_BYTES).take(MAX_BYTES))
     }
 
     @ParameterizedTest(name = "{0}")
@@ -118,6 +117,7 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
         val expected = if (target.table == "contest") ContestErrorCode.INVALID_CONTEST_PERIOD
         else EventErrorCode.INVALID_EVENT_PERIOD
         ErrorResponseBytes.assertExact(response, expected)
+        assertUnchanged(target, id)
     }
 
     @Test
@@ -130,8 +130,8 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
 
         ErrorResponseBytes.assertExact(contestResponse, ContestErrorCode.PERIOD_OR_TAGS_LOCKED_AFTER_WINNER_SELECTED)
         ErrorResponseBytes.assertExact(eventResponse, EventErrorCode.PERIOD_LOCKED_AFTER_WINNER_SELECTED)
-        assertThat(stored(Target.CONTEST_UPDATE, contest)).isEqualTo(ORIGINAL)
-        assertThat(stored(Target.EVENT_UPDATE, event)).isEqualTo(ORIGINAL)
+        assertUnchanged(Target.CONTEST_UPDATE, contest)
+        assertUnchanged(Target.EVENT_UPDATE, event)
     }
 
     @Test
@@ -141,7 +141,7 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
         val response = send(Target.EVENT_UPDATE, event, OVER_LIMIT_TEXT)
 
         ErrorResponseBytes.assertExact(response, EventErrorCode.INVALID_EVENT_TYPE_SETTING)
-        assertThat(stored(Target.EVENT_UPDATE, event)).isEqualTo(ORIGINAL)
+        assertUnchanged(Target.EVENT_UPDATE, event)
     }
 
     @ParameterizedTest(name = "{0}")
@@ -150,6 +150,7 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
         val response = sendMultipart(target, null, OVER_LIMIT_TEXT, mapOf("title" to ""))
 
         ErrorResponseBytes.assertExact(response, CommonErrorCode.INVALID_INPUT, "제목은 필수입니다")
+        assertUnchanged(target, null)
     }
 
     @ParameterizedTest(name = "{0}")
@@ -160,6 +161,7 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
     )
     fun `없는 대상을 고치면 길이를 넘어도 지금처럼 404가 먼저다`(target: Target) {
         ErrorResponseBytes.assertExact(send(target, MISSING_ID, OVER_LIMIT_TEXT), target.notFound!!)
+        assertThat(storedRows(target, null)).isEmpty()
     }
 
     @Test
@@ -167,6 +169,7 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
         val response = send(Target.CONTEST_CREATE, null, OVER_LIMIT_TEXT)
 
         assertThat(response.statusCode).isEqualTo(400)
+        assertUnchanged(Target.CONTEST_CREATE, null)
         assertThat(testImageUploadService.uploadedUrls).isNotEmpty()
         assertThat(testImageUploadService.deleteAllCalls.map { it.urls })
             .containsExactly(testImageUploadService.uploadedUrls)
@@ -181,7 +184,7 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
         assertThat(response.statusCode).isEqualTo(400)
         assertThat(testImageUploadService.uploadedUrls).hasSize(1)
         assertThat(testImageUploadService.deletedUrls).containsExactlyElementsOf(testImageUploadService.uploadedUrls)
-        assertThat(stored(Target.CONTEST_UPDATE, id)).isEqualTo(ORIGINAL)
+        assertUnchanged(Target.CONTEST_UPDATE, id)
     }
 
     private fun prepare(target: Target): Long? = when (target) {
@@ -227,11 +230,24 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
         return spec.request(target.method, target.pathFor(id))
     }
 
-    private fun stored(target: Target, id: Long?): String? {
+    private fun storedRows(target: Target, id: Long?): List<String?> {
         val column = "SELECT ${target.field} FROM ${target.table}"
-        val rows = if (id == null || target.json) jdbcTemplate.queryForList(column, String::class.java)
+        return if (id == null || target.json) jdbcTemplate.queryForList(column, String::class.java)
         else jdbcTemplate.queryForList("$column WHERE id = ?", String::class.java, id)
-        return rows.singleOrNull()
+    }
+
+    private fun assertStored(target: Target, id: Long?, expected: String?, label: String = target.name) {
+        val rows = storedRows(target, id)
+        assertThat(rows).`as`(label).hasSize(1)
+        assertThat(rows.single()).`as`(label).isEqualTo(expected)
+    }
+
+    private fun assertUnchanged(target: Target, id: Long?, label: String = target.name) {
+        if (target.createsRow) {
+            assertThat(storedRows(target, id)).`as`(label).isEmpty()
+            return
+        }
+        assertStored(target, id, ORIGINAL, label)
     }
 
     private fun saveContest(status: ContestStatusType, expiredAt: LocalDateTime): ContestJpaEntity =
@@ -298,6 +314,12 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
         );
 
         val json: Boolean get() = table.endsWith("announcement")
+
+        val createsRow: Boolean
+            get() = when (this) {
+                CONTEST_CREATE, EVENT_CREATE, FAN_NOTE_CREATE, CONTEST_ANNOUNCEMENT, EVENT_ANNOUNCEMENT -> true
+                else -> false
+            }
 
         fun pathFor(id: Long?): String = path.replace("{id}", id.toString())
     }
