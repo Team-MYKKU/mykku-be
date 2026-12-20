@@ -4,13 +4,13 @@ import com.example.mykku.BaseControllerTest
 import com.example.mykku.block.adapter.output.persistence.entity.MemberBlockJpaEntity
 import com.example.mykku.block.adapter.output.persistence.repository.MemberBlockJpaRepository
 import com.example.mykku.common.exception.CommonErrorCode
-import com.example.mykku.feed.adapter.output.persistence.FeedCommentJpaRepository
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedCommentJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.feed.exception.FeedErrorCode
-import com.example.mykku.like.adapter.output.persistence.LikeFeedCommentJpaRepository
 import com.example.mykku.like.adapter.output.persistence.entity.LikeFeedCommentJpaEntity
+import com.example.mykku.like.adapter.output.persistence.repository.LikeFeedCommentJpaRepository
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import io.restassured.RestAssured
 import io.restassured.response.ValidatableResponse

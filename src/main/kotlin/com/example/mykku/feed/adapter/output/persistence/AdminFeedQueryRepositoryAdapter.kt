@@ -1,5 +1,6 @@
 package com.example.mykku.feed.adapter.output.persistence
 
+import com.example.mykku.feed.adapter.output.persistence.repository.AdminFeedQueryJpaRepository
 import com.example.mykku.feed.application.dto.AdminBoardFeedCountResult
 import com.example.mykku.feed.application.dto.AdminFeedListItem
 import com.example.mykku.feed.application.port.output.AdminFeedQueryRepository

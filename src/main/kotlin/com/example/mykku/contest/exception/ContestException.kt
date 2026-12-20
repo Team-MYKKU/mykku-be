@@ -11,7 +11,8 @@ class ContestException(
     companion object {
         fun contestNotFound(): ContestException = ContestException(ContestErrorCode.CONTEST_NOT_FOUND)
 
-        fun contestImageLimitExceeded(): ContestException = ContestException(ContestErrorCode.CONTEST_IMAGE_LIMIT_EXCEEDED)
+        fun contestImageLimitExceeded(): ContestException =
+            ContestException(ContestErrorCode.CONTEST_IMAGE_LIMIT_EXCEEDED)
 
         fun contestTagLimitExceeded(): ContestException = ContestException(ContestErrorCode.CONTEST_TAG_LIMIT_EXCEEDED)
 
@@ -27,7 +28,8 @@ class ContestException(
 
         fun participationNotFound(): ContestException = ContestException(ContestErrorCode.PARTICIPATION_NOT_FOUND)
 
-        fun participationNotBelongToContest(): ContestException = ContestException(ContestErrorCode.PARTICIPATION_NOT_BELONG_TO_CONTEST)
+        fun participationNotBelongToContest(): ContestException =
+            ContestException(ContestErrorCode.PARTICIPATION_NOT_BELONG_TO_CONTEST)
 
         fun notWinnerOwner(): ContestException = ContestException(ContestErrorCode.NOT_WINNER_OWNER)
 
@@ -49,6 +51,7 @@ class ContestException(
 
         fun duplicateWinnerMember(): ContestException = ContestException(ContestErrorCode.DUPLICATE_WINNER_MEMBER)
 
-        fun winnerAnnouncementNotFound(): ContestException = ContestException(ContestErrorCode.WINNER_ANNOUNCEMENT_NOT_FOUND)
+        fun winnerAnnouncementNotFound(): ContestException =
+            ContestException(ContestErrorCode.WINNER_ANNOUNCEMENT_NOT_FOUND)
     }
 }

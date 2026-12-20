@@ -60,10 +60,8 @@ dependencies {
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.boot:spring-boot-webmvc-test")
-    testImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
     testImplementation("org.mockito.kotlin:mockito-kotlin:6.4.0")
     testImplementation("io.rest-assured:rest-assured:5.5.0")
-    testImplementation("io.rest-assured:spring-mock-mvc:5.5.0")
     testImplementation("org.springframework.restdocs:spring-restdocs-mockmvc") {
         exclude(group = "jakarta.servlet", module = "jakarta.servlet-api")
     }

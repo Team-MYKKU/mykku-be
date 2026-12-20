@@ -1,6 +1,7 @@
 package com.example.mykku.contest.application.usecase
 
 import com.example.mykku.contest.application.dto.ContestWinnerDetailResult
+import com.example.mykku.contest.application.dto.GetContestWinnerDetailQuery
 import com.example.mykku.contest.application.dto.WinnerDetailResult
 import com.example.mykku.contest.application.port.input.GetContestWinnerDetailUseCase
 import com.example.mykku.contest.application.port.output.ContestParticipationRepository
@@ -18,6 +19,7 @@ import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.MemberPk
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -32,8 +34,8 @@ class GetContestWinnerDetailUseCaseImpl(
 ) : GetContestWinnerDetailUseCase {
 
     @Transactional(readOnly = true)
-    override fun execute(contestId: Long): ContestWinnerDetailResult {
-        val contest = contestRepository.findById(ContestId.of(contestId))
+    override fun execute(query: GetContestWinnerDetailQuery): ContestWinnerDetailResult {
+        val contest = contestRepository.findById(ContestId.of(query.contestId))
             ?: throw ContestException.contestNotFound()
 
         val winners = contestWinnerRepository.findByContestId(contest.id)
@@ -60,15 +62,15 @@ class GetContestWinnerDetailUseCaseImpl(
     }
 
     private fun resolveMembers(participations: Collection<ContestParticipation>): Map<Long, Member> =
-        memberRepository.findByIds(participations.mapNotNull { it.memberId }.map { MemberPk.of(it) })
+        memberRepository.findByIds(participations.mapNotNull { it.memberPk }.map { MemberPk.of(it) })
             .associateBy { it.id.value }
 
     private fun toWinnerDetail(winner: ContestWinner, context: WinnerContext): WinnerDetailResult? {
         val participation = context.participationsMap[winner.participationId.value]
             ?: return null
-        val feed = context.feedsMap[participation.feedId]
+        val feed = context.feedsMap[participation.feedId] ?: missingFeed(winner, participation)
         val feedImageUrl = feed?.id?.let { context.thumbnailUrls[it] }
-        val member = participation.memberId?.let { context.membersMap[it] }
+        val member = participation.memberPk?.let { context.membersMap[it] }
 
         return WinnerDetailResult(
             winnerId = winner.id.value,
@@ -84,6 +86,11 @@ class GetContestWinnerDetailUseCaseImpl(
         )
     }
 
+    private fun missingFeed(winner: ContestWinner, participation: ContestParticipation): Feed? {
+        log.warn(MISSING_FEED, winner.id.value, participation.feedId)
+        return null
+    }
+
     private data class WinnerContext(
         val participationsMap: Map<Long, ContestParticipation>,
         val feedsMap: Map<Long, Feed>,
@@ -91,4 +98,10 @@ class GetContestWinnerDetailUseCaseImpl(
         val membersMap: Map<Long, Member>,
         val contestThumbnailUrl: String
     )
+
+    companion object {
+        private val log = LoggerFactory.getLogger(GetContestWinnerDetailUseCaseImpl::class.java)
+        private const val MISSING_FEED =
+            "수상작 상세에서 피드를 찾지 못해 feedTitle을 빈 문자열로 냅니다: winnerId={}, feedId={}"
+    }
 }

@@ -5,6 +5,6 @@ import org.springframework.data.domain.Pageable
 data class SearchBoardFeedsQuery(
     val keyword: String,
     val boardId: Long,
-    val memberId: Long?,
+    val memberPk: Long?,
     val pageable: Pageable
 )

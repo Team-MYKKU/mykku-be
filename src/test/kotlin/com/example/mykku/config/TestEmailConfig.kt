@@ -17,10 +17,8 @@ class TestEmailConfig {
         val mailSender = Mockito.mock(JavaMailSender::class.java)
         val mimeMessage = Mockito.mock(MimeMessage::class.java)
 
-        // Stub createMimeMessage to return a mock
         Mockito.`when`(mailSender.createMimeMessage()).thenReturn(mimeMessage)
 
-        // Stub the send methods to do nothing
         Mockito.doNothing().`when`(mailSender).send(Mockito.any(SimpleMailMessage::class.java))
         Mockito.doNothing().`when`(mailSender).send(Mockito.any(MimeMessage::class.java))
 

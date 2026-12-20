@@ -24,8 +24,17 @@ class UpdateEventUseCaseImpl(
     override fun execute(command: UpdateEventCommand) {
         val event = eventRepository.findById(EventId.of(command.eventId))
             ?: throw EventException.eventNotFound()
+        val replacement = planImageReplacement(event, command)
+        val previousThumbnailUrl = event.thumbnailUrl
+        event.update(command.content, command.thumbnailUrl)
+        eventRepository.save(event)
+        replaceImages(event, replacement.orderedUrls)
+        logReplacedImages(event, previousThumbnailUrl, replacement.removedUrls)
+    }
+
+    private fun planImageReplacement(event: Event, command: UpdateEventCommand): OrderedImageReplacement {
         val existingUrls = eventImageRepository.findByEventIds(listOf(event.id)).map { it.url }
-        val replacement = OrderedImageReplacement.of(
+        return OrderedImageReplacement.of(
             existingUrls = existingUrls,
             keepUrls = command.keepImageUrls,
             newUrls = command.newImageUrls,
@@ -33,11 +42,6 @@ class UpdateEventUseCaseImpl(
             invalidKeepUrls = { EventException.invalidKeepImageUrls() },
             limitExceeded = { EventException.eventImageLimitExceeded() }
         )
-        val previousThumbnailUrl = event.thumbnailUrl
-        event.update(command.content, command.thumbnailUrl)
-        eventRepository.save(event)
-        replaceImages(event, replacement.orderedUrls)
-        logReplacedImages(event, previousThumbnailUrl, replacement.removedUrls)
     }
 
     private fun replaceImages(event: Event, urls: List<String>) {

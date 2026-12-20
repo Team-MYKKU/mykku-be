@@ -358,7 +358,7 @@ class GetMyEventStatusUseCaseImplTest {
         private const val YEAR = "2026"
         private const val SIX_DAYS = "12-01 12-02 12-03 12-04 12-05 12-06"
         private const val FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSc_example/viewform"
-        private val QUERY = GetMyEventStatusQuery(eventId = EVENT_ID, memberId = MEMBER_PK)
+        private val QUERY = GetMyEventStatusQuery(eventId = EVENT_ID, memberPk = MEMBER_PK)
         private val KST_OFFSET: ZoneOffset = ZoneOffset.ofHours(9)
         private val PERIOD_START_DATE: LocalDate = LocalDate.parse("2026-11-25")
         private val PERIOD_END_DATE: LocalDate = LocalDate.parse("2026-12-01")

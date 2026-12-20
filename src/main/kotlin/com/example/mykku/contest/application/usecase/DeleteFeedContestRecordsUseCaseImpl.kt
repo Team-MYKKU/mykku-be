@@ -1,8 +1,11 @@
 package com.example.mykku.contest.application.usecase
 
+import com.example.mykku.contest.application.dto.DeleteFeedContestRecordsCommand
 import com.example.mykku.contest.application.port.input.DeleteFeedContestRecordsUseCase
 import com.example.mykku.contest.application.port.output.ContestParticipationRepository
 import com.example.mykku.contest.application.port.output.ContestWinnerRepository
+import com.example.mykku.contest.domain.vo.ContestParticipationId
+import com.example.mykku.contest.domain.vo.ContestWinnerId
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -13,9 +16,8 @@ class DeleteFeedContestRecordsUseCaseImpl(
 ) : DeleteFeedContestRecordsUseCase {
 
     @Transactional
-    override fun execute(feedId: Long) {
-        val participations = contestParticipationRepository.findByFeedId(feedId)
-        contestWinnerRepository.deleteAllByParticipationIds(participations.map { it.id })
-        contestParticipationRepository.deleteAll(participations)
+    override fun execute(command: DeleteFeedContestRecordsCommand) {
+        contestWinnerRepository.deleteAllByIds(command.winnerIds.map { ContestWinnerId.of(it) })
+        contestParticipationRepository.deleteAllByIds(command.participationIds.map { ContestParticipationId.of(it) })
     }
 }

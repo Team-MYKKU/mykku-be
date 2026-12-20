@@ -68,7 +68,7 @@ class RoleController(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<Unit>> {
         val command = ChangeRepresentativeRoleCommand(
-            memberId = member.id.value,
+            memberPk = member.id.value,
             memberRoleId = memberRoleId
         )
         changeRepresentativeRoleUseCase.changeRepresentativeRole(command)

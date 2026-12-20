@@ -7,21 +7,21 @@ import java.time.LocalDate
 class EventAttendance private constructor(
     val id: EventAttendanceId,
     val eventId: EventId,
-    val memberId: Long?,
+    val memberPk: Long?,
     val attendanceDate: LocalDate
 ) {
     companion object {
-        fun create(eventId: EventId, memberId: Long, attendanceDate: LocalDate): EventAttendance {
-            return EventAttendance(EventAttendanceId(0L), eventId, memberId, attendanceDate)
+        fun create(eventId: EventId, memberPk: Long, attendanceDate: LocalDate): EventAttendance {
+            return EventAttendance(EventAttendanceId(0L), eventId, memberPk, attendanceDate)
         }
 
         fun reconstitute(
             id: EventAttendanceId,
             eventId: EventId,
-            memberId: Long?,
+            memberPk: Long?,
             attendanceDate: LocalDate
         ): EventAttendance {
-            return EventAttendance(id, eventId, memberId, attendanceDate)
+            return EventAttendance(id, eventId, memberPk, attendanceDate)
         }
     }
 }

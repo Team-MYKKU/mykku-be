@@ -8,8 +8,8 @@ import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.application.port.output.FeedTagRepository
 import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.image.ImageCleanupPort
-import com.example.mykku.like.application.port.output.LikeFeedCommentPort
-import com.example.mykku.like.application.port.output.LikeFeedPort
+import com.example.mykku.like.application.port.output.LikeFeedCommentRepository
+import com.example.mykku.like.application.port.output.LikeFeedRepository
 import java.time.LocalDateTime
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -27,8 +27,8 @@ class FeedCascadeDeleterPinTest {
         mock<FeedImageRepository>(),
         mock<FeedTagRepository>(),
         mock<FeedCommentRepository>(),
-        mock<LikeFeedPort>(),
-        mock<LikeFeedCommentPort>(),
+        mock<LikeFeedRepository>(),
+        mock<LikeFeedCommentRepository>(),
         mock<FeedContestParticipationPort>(),
         mock<ImageCleanupPort>()
     )

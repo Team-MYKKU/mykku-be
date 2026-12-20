@@ -16,10 +16,11 @@ import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.entity.FeedComment
 import com.example.mykku.feed.domain.entity.FeedImage
 import com.example.mykku.feed.domain.entity.FeedTag
-import com.example.mykku.like.application.port.output.LikeFeedPort
+import com.example.mykku.like.application.port.output.LikeFeedRepository
 import com.example.mykku.member.application.usecase.MemberRoleReader
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.role.application.dto.RoleResult
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 
 @Component
@@ -30,38 +31,38 @@ class FeedResultAssembler(
     private val boardRepository: BoardRepository,
     private val memberRoleReader: MemberRoleReader,
     private val feedContestTagPort: FeedContestTagPort,
-    private val likeFeedPort: LikeFeedPort,
+    private val likeFeedRepository: LikeFeedRepository,
     private val feedBlockFilterPort: FeedBlockFilterPort
 ) {
 
-    fun assemble(feeds: List<Feed>, viewerId: Long?): List<FeedResult> =
-        assembleHiding(feeds, viewerId) { feedBlockFilterPort.getHiddenMemberIds(viewerId) }
+    fun assemble(feeds: List<Feed>, viewerPk: Long?): List<FeedResult> =
+        assembleHiding(feeds, viewerPk) { feedBlockFilterPort.getHiddenMemberIds(viewerPk) }
 
-    fun assemble(feeds: List<Feed>, viewerId: Long?, hiddenMemberIds: Set<Long>): List<FeedResult> =
-        assembleHiding(feeds, viewerId) { hiddenMemberIds }
+    fun assemble(feeds: List<Feed>, viewerPk: Long?, hiddenMemberPks: Set<Long>): List<FeedResult> =
+        assembleHiding(feeds, viewerPk) { hiddenMemberPks }
 
     private fun assembleHiding(
         feeds: List<Feed>,
-        viewerId: Long?,
-        hiddenMemberIdsOf: () -> Set<Long>
+        viewerPk: Long?,
+        hiddenMemberPksOf: () -> Set<Long>
     ): List<FeedResult> {
         if (feeds.isEmpty()) return emptyList()
 
-        val context = loadContext(feeds, viewerId, hiddenMemberIdsOf)
+        val context = loadContext(feeds, viewerPk, hiddenMemberPksOf)
         return feeds.map { buildFeedResult(it, context) }
     }
 
     private fun loadContext(
         feeds: List<Feed>,
-        viewerId: Long?,
-        hiddenMemberIdsOf: () -> Set<Long>
+        viewerPk: Long?,
+        hiddenMemberPksOf: () -> Set<Long>
     ): FeedAssemblyContext {
         val feedIds = feeds.map { it.requireId() }
         val feedIdValues = feedIds.map { it.value }
         val tagsByFeedId = feedTagRepository.findByFeedIds(feedIds).groupBy { it.feedId.value }
-        val hiddenMemberIds = hiddenMemberIdsOf()
-        val firstComments = feedCommentRepository.findFirstCommentsByFeedIds(feedIds, hiddenMemberIds)
-        val authors = memberRoleReader.findMembers(feeds.mapNotNull { it.memberId })
+        val hiddenMemberPks = hiddenMemberPksOf()
+        val firstComments = feedCommentRepository.findFirstCommentsByFeedIds(feedIds, hiddenMemberPks)
+        val authors = memberRoleReader.findMembers(feeds.mapNotNull { it.memberPk })
 
         return FeedAssemblyContext(
             imagesByFeedId = feedImageRepository.findByFeedIds(feedIds).groupBy { it.feedId.value },
@@ -71,10 +72,10 @@ class FeedResultAssembler(
             rolesById = memberRoleReader.findRoles(authors.values),
             boardTitlesById = loadBoardTitles(feeds.map { it.boardId }),
             firstCommentByFeedId = firstComments,
-            commentAuthorsById = memberRoleReader.findMembers(firstComments.values.mapNotNull { it.memberId }),
-            likeCountByFeedId = likeFeedPort.countByTargetIdIn(feedIdValues),
-            commentCountByFeedId = feedCommentRepository.countByFeedIdIn(feedIds, hiddenMemberIds),
-            likedFeedIds = loadLikedFeedIds(viewerId, feedIdValues)
+            commentAuthorsById = memberRoleReader.findMembers(firstComments.values.mapNotNull { it.memberPk }),
+            likeCountByFeedId = likeFeedRepository.countByTargetIdIn(feedIdValues),
+            commentCountByFeedId = feedCommentRepository.countByFeedIdIn(feedIds, hiddenMemberPks),
+            likedFeedIds = loadLikedFeedIds(viewerPk, feedIdValues)
         )
     }
 
@@ -86,7 +87,7 @@ class FeedResultAssembler(
         return FeedResult(
             id = feedId,
             author = buildAuthorResult(feed, context),
-            board = context.boardTitlesById[feed.boardId] ?: "",
+            board = context.boardTitlesById[feed.boardId] ?: missingBoardTitle(feedId, feed.boardId),
             createdAt = feed.createdAt,
             title = feed.title,
             content = feed.content,
@@ -101,7 +102,7 @@ class FeedResultAssembler(
 
     private fun buildCommentPreview(feedId: Long, context: FeedAssemblyContext): CommentPreviewResult {
         val firstComment = context.firstCommentByFeedId[feedId]
-        val author = firstComment?.memberId?.let { context.commentAuthorsById[it] }
+        val author = firstComment?.memberPk?.let { context.commentAuthorsById[it] }
         return CommentPreviewResult(
             profileImage = author?.profileImage,
             content = firstComment?.content ?: ""
@@ -109,7 +110,7 @@ class FeedResultAssembler(
     }
 
     private fun buildAuthorResult(feed: Feed, context: FeedAssemblyContext): AuthorResult? {
-        val member = feed.memberId?.let { context.authorsById[it] } ?: return null
+        val member = feed.memberPk?.let { context.authorsById[it] } ?: return null
         return AuthorResult(
             memberId = member.memberId,
             nickname = member.nickname,
@@ -130,9 +131,14 @@ class FeedResultAssembler(
         return feedContestTagPort.findContestTagTitles(titles)
     }
 
-    private fun loadLikedFeedIds(viewerId: Long?, feedIds: List<Long>): Set<Long> {
-        if (viewerId == null) return emptySet()
-        return likeFeedPort.findLikedIds(viewerId, feedIds)
+    private fun loadLikedFeedIds(viewerPk: Long?, feedIds: List<Long>): Set<Long> {
+        if (viewerPk == null) return emptySet()
+        return likeFeedRepository.findLikedIds(viewerPk, feedIds)
+    }
+
+    private fun missingBoardTitle(feedId: Long, boardId: Long): String {
+        log.warn(MISSING_BOARD, feedId, boardId)
+        return ""
     }
 
     private data class FeedAssemblyContext(
@@ -148,4 +154,9 @@ class FeedResultAssembler(
         val commentCountByFeedId: Map<Long, Int>,
         val likedFeedIds: Set<Long>
     )
+
+    companion object {
+        private val log = LoggerFactory.getLogger(FeedResultAssembler::class.java)
+        private const val MISSING_BOARD = "피드 목록에서 게시판을 찾지 못해 board를 빈 문자열로 냅니다: feedId={}, boardId={}"
+    }
 }

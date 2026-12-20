@@ -1,5 +1,6 @@
 package com.example.mykku.event.application.usecase
 
+import com.example.mykku.event.application.dto.GetEventWinnerSelectionQuery
 import com.example.mykku.event.application.port.output.EventEntryRepository
 import com.example.mykku.event.application.port.output.EventParticipationRepository
 import com.example.mykku.event.application.port.output.EventRepository
@@ -60,7 +61,7 @@ class GetEventWinnerSelectionUseCaseImplTest {
         givenEvent(EventType.ENTRY)
         whenever(eventEntryRepository.countByEventIds(listOf(EventId(EVENT_ID)))).thenReturn(mapOf(EVENT_ID to 5))
 
-        val result = useCase.execute(EVENT_ID)
+        val result = useCase.execute(GetEventWinnerSelectionQuery(EVENT_ID))
 
         assertThat(result.type).isEqualTo(EventType.ENTRY)
         assertThat(result.entrantCount).isEqualTo(5)
@@ -74,7 +75,7 @@ class GetEventWinnerSelectionUseCaseImplTest {
         givenEvent(EventType.ENTRY)
         whenever(eventEntryRepository.countByEventIds(listOf(EventId(EVENT_ID)))).thenReturn(emptyMap())
 
-        assertThat(useCase.execute(EVENT_ID).entrantCount).isZero()
+        assertThat(useCase.execute(GetEventWinnerSelectionQuery(EVENT_ID)).entrantCount).isZero()
     }
 
     @ParameterizedTest(name = "{displayName} [{0}]")
@@ -83,7 +84,7 @@ class GetEventWinnerSelectionUseCaseImplTest {
     fun `응모 이벤트가 아님`(type: EventType) {
         givenEvent(type)
 
-        val result = useCase.execute(EVENT_ID)
+        val result = useCase.execute(GetEventWinnerSelectionQuery(EVENT_ID))
 
         assertThat(result.type).isEqualTo(type)
         assertThat(result.entrantCount).isZero()
@@ -96,7 +97,7 @@ class GetEventWinnerSelectionUseCaseImplTest {
         givenEvent(EventType.ENTRY)
         clock = MutableClock.fixedAt(EXPIRED_AT)
 
-        val result = useCase.execute(EVENT_ID)
+        val result = useCase.execute(GetEventWinnerSelectionQuery(EVENT_ID))
 
         assertThat(result.winnerSelectable).isTrue()
         assertThat(result.status).isEqualTo(EventStatusType.EXPIRED)
@@ -108,7 +109,7 @@ class GetEventWinnerSelectionUseCaseImplTest {
         givenEvent(EventType.ENTRY)
         clock = MutableClock.fixedAt(EXPIRED_AT.minusNanos(1))
 
-        val result = useCase.execute(EVENT_ID)
+        val result = useCase.execute(GetEventWinnerSelectionQuery(EVENT_ID))
 
         assertThat(result.winnerSelectable).isFalse()
         assertThat(result.status).isEqualTo(EventStatusType.ACTIVE)

@@ -3,6 +3,8 @@ package com.example.mykku.contest.adapter.input.web
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.common.util.PageableValidator
+import com.example.mykku.contest.application.dto.GetContestWinnerAnnouncementQuery
+import com.example.mykku.contest.application.dto.GetContestWinnerDetailQuery
 import com.example.mykku.contest.application.dto.GetMyAwardFeedsQuery
 import com.example.mykku.contest.application.dto.GetMyAwardsPreviewQuery
 import com.example.mykku.contest.application.dto.GetMyAwardsQuery
@@ -15,7 +17,7 @@ import com.example.mykku.contest.application.port.input.GetMyAwardFeedsUseCase
 import com.example.mykku.contest.application.port.input.GetMyAwardsPreviewUseCase
 import com.example.mykku.contest.application.port.input.GetMyWinnerStatusUseCase
 import com.example.mykku.contest.application.port.input.UpdateAcceptanceSpeechUseCase
-import com.example.mykku.feed.adapter.input.web.dto.PagedFeedsResponse
+import com.example.mykku.feed.adapter.input.web.PagedFeedsResponse
 import com.example.mykku.member.domain.entity.Member
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
@@ -55,7 +57,7 @@ class ContestWinnerController(
     fun getContestWinnerDetail(
         @PathVariable contestId: Long
     ): ResponseEntity<ApiResponse<ContestWinnerDetailResponse>> {
-        val result = getContestWinnerDetailUseCase.execute(contestId)
+        val result = getContestWinnerDetailUseCase.execute(GetContestWinnerDetailQuery(contestId))
         return ResponseEntity.ok(
             ApiResponse(
                 message = "수상작 상세 정보를 성공적으로 조회했습니다.",
@@ -68,7 +70,7 @@ class ContestWinnerController(
     fun getContestWinnerAnnouncement(
         @PathVariable contestId: Long
     ): ResponseEntity<ApiResponse<ContestWinnerAnnouncementResponse>> {
-        val result = getContestWinnerAnnouncementUseCase.execute(contestId)
+        val result = getContestWinnerAnnouncementUseCase.execute(GetContestWinnerAnnouncementQuery(contestId))
         return ResponseEntity.ok(
             ApiResponse(
                 message = "수상자 발표 공지를 성공적으로 조회했습니다.",
@@ -84,7 +86,7 @@ class ContestWinnerController(
     ): ResponseEntity<ApiResponse<MyWinnerStatusResponse>> {
         val query = GetMyWinnerStatusQuery(
             contestId = contestId,
-            memberId = member.id.value
+            memberPk = member.id.value
         )
         val result = getMyWinnerStatusUseCase.execute(query)
         return ResponseEntity.ok(
@@ -102,7 +104,7 @@ class ContestWinnerController(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<PagedMyAwardsResponse>> {
         val pageable = PageableValidator.validateAndCreate(page, size)
-        val query = GetMyAwardsQuery(memberId = member.id.value, pageable = pageable)
+        val query = GetMyAwardsQuery(memberPk = member.id.value, pageable = pageable)
         val result = getMyAwardContestsUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(
@@ -119,7 +121,7 @@ class ContestWinnerController(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<PagedFeedsResponse>> {
         val pageable = PageableValidator.validateAndCreate(page, size)
-        val query = GetMyAwardFeedsQuery(memberId = member.id.value, pageable = pageable)
+        val query = GetMyAwardFeedsQuery(memberPk = member.id.value, pageable = pageable)
         val result = getMyAwardFeedsUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(
@@ -133,7 +135,7 @@ class ContestWinnerController(
     fun getMyAwardsPreview(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<List<MyAwardPreviewResponse>>> {
-        val query = GetMyAwardsPreviewQuery(memberId = member.id.value)
+        val query = GetMyAwardsPreviewQuery(memberPk = member.id.value)
         val result = getMyAwardsPreviewUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(

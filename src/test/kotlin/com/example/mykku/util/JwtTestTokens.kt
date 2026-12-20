@@ -1,6 +1,6 @@
 package com.example.mykku.util
 
-import com.example.mykku.auth.adapter.output.persistence.JwtTokenProviderAdapter
+import com.example.mykku.auth.adapter.output.token.JwtTokenProviderAdapter
 import com.example.mykku.auth.application.port.output.TokenProvider
 import com.example.mykku.auth.config.JwtProperties
 import tools.jackson.module.kotlin.jacksonObjectMapper

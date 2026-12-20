@@ -252,7 +252,7 @@ class AttendEventUseCaseImplTest {
 
             val saved = argumentCaptor<EventAttendance>().apply { verify(eventAttendanceRepository).save(capture()) }
             assertThat(saved.firstValue.eventId).isEqualTo(EventId(EVENT_ID))
-            assertThat(saved.firstValue.memberId).isEqualTo(MEMBER_PK)
+            assertThat(saved.firstValue.memberPk).isEqualTo(MEMBER_PK)
             assertThat(saved.firstValue.attendanceDate).isEqualTo(TODAY)
             verify(eventAttendanceRepository)
                 .findDates(EventId(EVENT_ID), MEMBER_PK, PERIOD_START_DATE, PERIOD_END_DATE)

@@ -28,7 +28,7 @@ class NotificationEventPublisherAdapter(
     override fun publish(event: CommunityNotificationEvent) {
         if (!properties.enabled) return
         if (allowlistBindingFailure != null) return
-        if (!ReceiverAllowlist.parse(properties.receiverAllowlist).permits(event.feedAuthorId)) return
+        if (!ReceiverAllowlist.parse(properties.receiverAllowlist).permits(event.feedAuthorPk)) return
         applicationEventPublisher.publishEvent(event)
     }
 

@@ -7,7 +7,6 @@ import com.example.mykku.contest.adapter.output.persistence.entity.ContestTagJpa
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestJpaRepository
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestTagJpaRepository
 import com.example.mykku.contest.domain.vo.ContestStatusType
-import com.example.mykku.feed.adapter.input.web.dto.CreateFeedRequestDto
 import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.util.Jackson2Mappers

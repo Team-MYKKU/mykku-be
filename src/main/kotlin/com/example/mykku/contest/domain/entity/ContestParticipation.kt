@@ -9,24 +9,24 @@ class ContestParticipation private constructor(
     val id: ContestParticipationId,
     val contestId: ContestId,
     val feedId: Long,
-    val memberId: Long?,
+    val memberPk: Long?,
     val createdAt: LocalDateTime,
     val updatedAt: LocalDateTime
 ) {
-    fun isOwnedBy(memberId: Long): Boolean = this.memberId == memberId
+    fun isOwnedBy(memberPk: Long): Boolean = this.memberPk == memberPk
 
     companion object {
         fun create(
             contestId: ContestId,
             feedId: Long,
-            memberId: Long
+            memberPk: Long
         ): ContestParticipation {
             val now = DomainClock.now()
             return ContestParticipation(
                 id = ContestParticipationId(0),
                 contestId = contestId,
                 feedId = feedId,
-                memberId = memberId,
+                memberPk = memberPk,
                 createdAt = now,
                 updatedAt = now
             )
@@ -36,7 +36,7 @@ class ContestParticipation private constructor(
             id: ContestParticipationId,
             contestId: ContestId,
             feedId: Long,
-            memberId: Long?,
+            memberPk: Long?,
             createdAt: LocalDateTime,
             updatedAt: LocalDateTime
         ): ContestParticipation {
@@ -44,7 +44,7 @@ class ContestParticipation private constructor(
                 id = id,
                 contestId = contestId,
                 feedId = feedId,
-                memberId = memberId,
+                memberPk = memberPk,
                 createdAt = createdAt,
                 updatedAt = updatedAt
             )

@@ -52,7 +52,7 @@ class DailyMessageTest {
         @Test
         @DisplayName("컨텐츠가 42자를 초과하면 예외가 발생한다")
         fun `일상 메시지 생성 - 컨텐츠 길이 초과시 예외`() {
-            val longContent = "a".repeat(DailyMessageLimits.CONTENT_MAX_LENGTH + 1)
+            val longContent = "a".repeat(43)
 
             val exception = assertThrows<DailyMessageException> {
                 DailyMessage.create(
@@ -68,7 +68,7 @@ class DailyMessageTest {
         @Test
         @DisplayName("컨텐츠가 정확히 42자일 때는 생성된다")
         fun `일상 메시지 생성 - 컨텐츠 길이 경계값`() {
-            val exactContent = "a".repeat(DailyMessageLimits.CONTENT_MAX_LENGTH)
+            val exactContent = "a".repeat(42)
 
             val dailyMessage = DailyMessage.create(
                 title = "테스트 제목",
@@ -76,7 +76,7 @@ class DailyMessageTest {
                 date = LocalDate.now()
             )
 
-            assertThat(dailyMessage.content.length).isEqualTo(DailyMessageLimits.CONTENT_MAX_LENGTH)
+            assertThat(dailyMessage.content.length).isEqualTo(42)
         }
 
         @Test
@@ -163,7 +163,7 @@ class DailyMessageTest {
         @DisplayName("수정할 내용이 42자를 초과하면 예외가 발생한다")
         fun `일상 메시지 수정 - 컨텐츠 길이 초과시 예외`() {
             val dailyMessage = createDailyMessage()
-            val longContent = "a".repeat(DailyMessageLimits.CONTENT_MAX_LENGTH + 1)
+            val longContent = "a".repeat(43)
 
             val exception = assertThrows<DailyMessageException> {
                 dailyMessage.update(
@@ -180,7 +180,7 @@ class DailyMessageTest {
         @DisplayName("수정할 내용이 정확히 42자일 때는 수정된다")
         fun `일상 메시지 수정 - 컨텐츠 길이 경계값`() {
             val dailyMessage = createDailyMessage()
-            val exactContent = "a".repeat(DailyMessageLimits.CONTENT_MAX_LENGTH)
+            val exactContent = "a".repeat(42)
 
             val updatedMessage = dailyMessage.update(
                 title = "새로운 제목",
@@ -188,7 +188,25 @@ class DailyMessageTest {
                 date = LocalDate.now()
             )
 
-            assertThat(updatedMessage.content.length).isEqualTo(DailyMessageLimits.CONTENT_MAX_LENGTH)
+            assertThat(updatedMessage.content.length).isEqualTo(42)
+        }
+    }
+
+    @Nested
+    @DisplayName("내용 길이 단위")
+    inner class ContentLengthUnit {
+
+        @Test
+        @DisplayName("길이는 UTF-16 코드 유닛으로 세어 이모지 21개(42자)는 생성·수정되고 한 글자를 더한 43자는 DM101이다")
+        fun `덕담 내용 길이 - UTF-16 코드 유닛으로 센다`() {
+            val maxContent = EMOJI.repeat(21)
+            val tooLongContent = maxContent + "a"
+
+            assertThat(listOf(maxContent.length, tooLongContent.length)).containsExactly(42, 43)
+            assertThat(createDailyMessage(maxContent).content).isEqualTo(maxContent)
+            assertThat(updateWithContent(createDailyMessage(), maxContent).content).isEqualTo(maxContent)
+            assertContentTooLong { createDailyMessage(tooLongContent) }
+            assertContentTooLong { updateWithContent(createDailyMessage(), tooLongContent) }
         }
     }
 
@@ -237,22 +255,25 @@ class DailyMessageTest {
         }
     }
 
-    @Nested
-    @DisplayName("CONTENT_MAX_LENGTH 상수")
-    inner class ContentMaxLength {
-
-        @Test
-        @DisplayName("CONTENT_MAX_LENGTH는 42이다")
-        fun `상수값 검증`() {
-            assertThat(DailyMessageLimits.CONTENT_MAX_LENGTH).isEqualTo(42)
-        }
-    }
-
-    private fun createDailyMessage(): DailyMessage {
+    private fun createDailyMessage(content: String = "테스트 내용"): DailyMessage {
         return DailyMessage.create(
             title = "테스트 제목",
-            content = "테스트 내용",
+            content = content,
             date = LocalDate.of(2025, 1, 26)
         )
+    }
+
+    private fun updateWithContent(dailyMessage: DailyMessage, content: String): DailyMessage {
+        return dailyMessage.update(title = "새로운 제목", content = content, date = LocalDate.of(2025, 2, 1))
+    }
+
+    private fun assertContentTooLong(action: () -> Unit) {
+        val exception = assertThrows<DailyMessageException>(action)
+
+        assertThat(exception.errorCode).isEqualTo(DailyMessageErrorCode.DAILY_MESSAGE_CONTENT_TOO_LONG)
+    }
+
+    private companion object {
+        const val EMOJI = "\uD83D\uDE00"
     }
 }

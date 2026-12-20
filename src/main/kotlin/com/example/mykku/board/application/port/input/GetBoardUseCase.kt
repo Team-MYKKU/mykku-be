@@ -1,8 +1,8 @@
 package com.example.mykku.board.application.port.input
 
 import com.example.mykku.board.application.dto.BoardResult
-import com.example.mykku.board.domain.vo.BoardId
+import com.example.mykku.board.application.dto.GetBoardQuery
 
 interface GetBoardUseCase {
-    fun getBoard(boardId: BoardId): BoardResult
+    fun execute(query: GetBoardQuery): BoardResult
 }

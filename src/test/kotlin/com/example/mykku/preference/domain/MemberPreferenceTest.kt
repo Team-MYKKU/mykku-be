@@ -34,7 +34,7 @@ class MemberPreferenceTest {
     })
 
     private fun <T : Enum<T>> fields(preference: MemberPreference<T>) =
-        Triple(preference.id, preference.memberId, preference.type)
+        Triple(preference.id, preference.memberPk, preference.type)
 
     interface TypesCheck {
         fun <T : Enum<T>> run(types: List<T>)

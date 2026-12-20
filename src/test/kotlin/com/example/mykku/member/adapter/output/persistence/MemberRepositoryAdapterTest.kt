@@ -141,12 +141,25 @@ class MemberRepositoryAdapterTest : BaseRepositoryTest() {
             flushAndClear()
             val loaded = memberRepository.findById(savedMember.id)!!
 
-            loaded.assignRole(role.id!! + MISSING_ROLE_OFFSET)
-            memberRepository.save(loaded)
+            memberRepository.save(withRoleId(loaded, role.id!! + MISSING_ROLE_OFFSET))
             flushAndClear()
 
             assertThat(memberRepository.findById(savedMember.id)!!.roleId).isEqualTo(role.id)
         }
+
+        private fun withRoleId(member: Member, roleId: Long): Member = Member.reconstitute(
+            id = member.id.value,
+            memberId = member.memberId,
+            nickname = member.nickname,
+            roleId = roleId,
+            profileImage = member.profileImage,
+            provider = member.provider,
+            socialId = member.socialId,
+            email = member.email,
+            password = member.password,
+            emailVerified = member.emailVerified,
+            createdAt = member.createdAt
+        )
 
         private fun saveSocialMember(): Member {
             val member = Member.createSocialMember(

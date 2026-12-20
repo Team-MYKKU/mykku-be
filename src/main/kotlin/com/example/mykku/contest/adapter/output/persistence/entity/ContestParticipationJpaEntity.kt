@@ -41,7 +41,7 @@ class ContestParticipationJpaEntity(
             id = ContestParticipationId.of(requirePersistedId(id, "ContestParticipationJpaEntity")),
             contestId = ContestId.of(requirePersistedId(contest.id, "ContestJpaEntity")),
             feedId = requirePersistedId(feed.id, "FeedJpaEntity"),
-            memberId = member?.id,
+            memberPk = member?.id,
             createdAt = createdAt,
             updatedAt = updatedAt
         )

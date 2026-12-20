@@ -39,7 +39,7 @@ class GetAdminFeedEditFormUseCaseImpl(
             tags = feedTagRepository.findByFeedId(feedId).map { it.title },
             images = feedImageRepository.findByFeedId(feedId).sortedBy { it.id?.value }
                 .map { AdminFeedImageResult(it.requireId().value, it.url) },
-            authorPk = feed.memberId
+            authorPk = feed.memberPk
         )
     }
 }

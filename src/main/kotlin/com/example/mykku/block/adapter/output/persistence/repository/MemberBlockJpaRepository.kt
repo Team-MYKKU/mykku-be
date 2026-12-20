@@ -12,7 +12,10 @@ import org.springframework.stereotype.Repository
 @Repository
 interface MemberBlockJpaRepository : JpaRepository<MemberBlockJpaEntity, Long> {
 
-    @Query("SELECT CASE WHEN COUNT(mb) > 0 THEN true ELSE false END FROM MemberBlockJpaEntity mb WHERE mb.blocker.id = :blockerId AND mb.blocked.id = :blockedId")
+    @Query(
+        "SELECT CASE WHEN COUNT(mb) > 0 THEN true ELSE false END " +
+            "FROM MemberBlockJpaEntity mb WHERE mb.blocker.id = :blockerId AND mb.blocked.id = :blockedId"
+    )
     fun existsByBlockerIdAndBlockedId(@Param("blockerId") blockerId: Long, @Param("blockedId") blockedId: Long): Boolean
 
     @Query("SELECT mb.blocked.id FROM MemberBlockJpaEntity mb WHERE mb.blocker.id = :blockerId")

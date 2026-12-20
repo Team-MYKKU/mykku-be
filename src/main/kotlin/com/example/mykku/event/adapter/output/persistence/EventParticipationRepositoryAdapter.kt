@@ -27,8 +27,8 @@ class EventParticipationRepositoryAdapter(
         return eventParticipationJpaRepository.save(entity).toDomain()
     }
 
-    override fun findEventsByMemberId(memberId: Long, pageable: Pageable): Page<Event> {
-        return eventParticipationJpaRepository.findEventsByMemberId(memberId, pageable)
+    override fun findEventsByMemberId(memberPk: Long, pageable: Pageable): Page<Event> {
+        return eventParticipationJpaRepository.findEventsByMemberId(memberPk, pageable)
             .map { it.toDomain() }
     }
 

@@ -47,10 +47,6 @@ class RoleRepositoryAdapter(
         return jpaRepository.findAll().map { it.toDomain() }
     }
 
-    override fun existsByName(name: String): Boolean {
-        return jpaRepository.existsByName(name)
-    }
-
     override fun delete(role: Role) {
         jpaRepository.findByIdOrNull(role.id.value)?.let {
             jpaRepository.delete(it)

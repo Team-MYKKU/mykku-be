@@ -2,11 +2,6 @@ package com.example.mykku.member.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.common.exception.CommonErrorCode
-import com.example.mykku.member.adapter.input.web.dto.ChangeMemberIdRequest
-import com.example.mykku.member.adapter.input.web.dto.ChangePasswordRequest
-import com.example.mykku.member.adapter.input.web.dto.CheckMemberIdRequest
-import com.example.mykku.member.adapter.input.web.dto.SetupProfileRequest
-import com.example.mykku.member.adapter.input.web.dto.UpdateProfileRequest
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberErrorCode

@@ -10,6 +10,5 @@ interface RoleRepository {
     fun findByName(name: String): Role?
     fun findByNames(names: Collection<String>): List<Role>
     fun findAll(): List<Role>
-    fun existsByName(name: String): Boolean
     fun delete(role: Role)
 }

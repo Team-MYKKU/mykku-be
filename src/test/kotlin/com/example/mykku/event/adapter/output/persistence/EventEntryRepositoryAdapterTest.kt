@@ -71,7 +71,7 @@ class EventEntryRepositoryAdapterTest : BaseRepositoryTest() {
             assertThat(stored.memberId).isEqualTo(member.id)
             assertThat(stored.toDomain().id).isEqualTo(saved.id)
             assertThat(stored.toDomain().eventId).isEqualTo(saved.eventId).isEqualTo(eventId(event))
-            assertThat(stored.toDomain().memberId).isEqualTo(saved.memberId).isEqualTo(member.id)
+            assertThat(stored.toDomain().memberPk).isEqualTo(saved.memberPk).isEqualTo(member.id)
         }
 
         @Test
@@ -152,7 +152,7 @@ class EventEntryRepositoryAdapterTest : BaseRepositoryTest() {
 
             val rows = eventEntryJpaRepository.findAll()
             assertThat(rows).hasSize(2).allSatisfy { assertThat(it.memberId).isNull() }
-            assertThat(rows.map { it.toDomain().memberId }).containsOnlyNulls()
+            assertThat(rows.map { it.toDomain().memberPk }).containsOnlyNulls()
             assertThat(eventEntryRepository.countByEventIds(listOf(eventId(event)))).containsEntry(event.id!!, 2)
             assertThat(eventEntryRepository.existsByEventIdAndMemberId(eventId(event), member.id)).isFalse()
         }

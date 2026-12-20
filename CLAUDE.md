@@ -62,6 +62,11 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
 - 출력 포트를 빼고 도메인 간 application import에 순환을 만들지 않는다
 - application은 adapter와 Spring web(`MultipartFile`·`ResponseEntity` 등)을, domain은 application·adapter·Spring·JPA를 import하지 않는다. 업로드 파일은 `image.dto.UploadFile`로 받는다
 - 위 규칙은 `common/architecture/ImportRulesTest`가 검사한다. 공유 리더를 늘리려면 테스트의 허용 목록도 함께 고친다
+- 위임 어댑터는 두 곳 중 하나에 둔다. 포트 이름은 `*Port`, 구현은 `*Adapter`다
+  - 쓰는 쪽 `adapter/output/<상대 도메인>/` (예: `feed/adapter/output/block/FeedBlockFilterAdapter`, `auth/adapter/output/member/MemberAuthAdapter`)
+  - 상대 도메인의 `adapter/input/<쓰는 도메인>/` (예: `contest/adapter/input/feed/FeedContestAdapter`, `member/adapter/input/role/RoleHolderAdapter`)
+- 포트 파라미터 이름을 바꾸면 다른 도메인에 있는 구현(위임 어댑터·테스트 대역)의 override 파라미터 이름도 같은 커밋에서 맞춘다
+- 공유 리더에 넘기는 전략 포트(`CommentTreeSource`)의 구현(`FeedCommentTreeSource`·`DailyMessageCommentTreeSource`)은 같은 도메인 리더가 구체 타입으로 주입하므로 `application/usecase/`에 둔다. adapter로 옮기면 application이 adapter를 import하게 된다
 
 ---
 
@@ -70,6 +75,7 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
 ### 1. Adapter Layer (Input/Web)
 
 - **위치**: `[domain]/adapter/input/web/`
+  - Request·Response DTO도 컨트롤러와 같은 패키지에 둔다. `web/dto` 같은 하위 패키지는 만들지 않는다
 - **역할**: HTTP 요청/응답 처리, API 엔드포인트 정의
 - **의존성 규칙**: UseCase 인터페이스(Port/Input)에만 의존
 - **금지사항**:
@@ -89,6 +95,7 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
       - 아래 '골든 변경'·'기능 PR' 규칙(승인된 규약 변경만 갱신 모드)을 따른다
     - 응답에 나가는 enum은 쓰지 않는 상수(예: `ContestStatusType.ALL`·`WINNER_SELECTING`)도 지우지 않는다
     - 별도 web enum 미러는 두지 않는다. API 값과 도메인 값을 다르게 가져가야 할 때만 web enum을 만들고 Command·Query로 바꿀 때 exhaustive `when`으로 대응시킨다
+- **본인 리소스 경로**: 로그인한 회원 본인의 목록·상태를 돌려주는 새 API는 `/api/v1/members/me/<리소스>` 아래에 두고, 컨트롤러는 그 리소스 도메인의 `adapter/input/web/`에 둔다(예: `contest/adapter/input/web/MemberContestController` → `/api/v1/members/me/contests`). 기존 경로는 바꾸지 않고, 별칭·새 버전 경로는 D9 결정 전에는 더하지 않는다.
 - **관리자 전용 DTO 위치**: 어드민 화면·API만 쓰는 Request·Response DTO는 `admin/dto/<도메인>/`에 둔다
   - 예: `admin/dto/contest/SetContestWinnersRequest.kt`, `admin/dto/event/CreateEventResponse.kt`
   - 앱과 어드민이 함께 쓰는 DTO(예: 당첨 공지 응답, 이미지 응답)는 도메인 `adapter/input/web/`에 둔다
@@ -121,6 +128,9 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
 #### Port (Input) - UseCase 인터페이스
 - **위치**: `[domain]/application/port/input/`
 - **역할**: UseCase 인터페이스 정의
+- **새 포트는 `execute(Command)`·`execute(Query)`로 만든다**: 쓰기는 Command, 읽기는 Query 하나를 받는다. 원시 파라미터(`contestId: Long`)를 받지 않는다
+  - 원시 파라미터를 받는 기존 포트는 그대로 둔다. 콘테스트 6개·이벤트 8개 포트(삭제·삭제 확인 건수·수정 화면·상세·발표 공지·수상자·당첨자 선정·유형 조회)는 Query·Command로 바꿨고, 콘테스트 피드 연결 포트 2개(`GetContestTagTitlesUseCase`·`GetFeedContestRecordsUseCase`)와 Command·Query에 `Member`를 함께 받는 이벤트 포트 3개는 그대로다
+  - Command·Query는 검증 없는 data class로 둔다. 검증(`PageableValidator`, 도메인 생성 검사, 조회 실패 예외)은 지금 위치(컨트롤러·UseCase)와 순서 그대로 두고 생성자 `require`로 옮기지 않는다. 0 이하 id나 틀린 페이지 값의 응답과 에러 우선순위가 바뀐다
 - **예시**:
   ```kotlin
   interface CreateFeedUseCase {
@@ -131,6 +141,10 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
 #### Port (Output) - Repository 인터페이스
 - **위치**: `[domain]/application/port/output/`
 - **역할**: 데이터 접근 인터페이스 정의 (도메인 엔티티 기준)
+- **이름**:
+  - 영속 포트는 `*Repository`, 구현은 `*RepositoryAdapter`다 (예: `FeedRepository`, `LikeFeedRepository`)
+  - 다른 도메인 기능(D20)·외부 시스템(OAuth·FCM)·관측을 쓰는 포트는 `*Port`, 구현은 `*Adapter`다 (예: `FeedBlockFilterPort`, `PushNotificationPort`, `SessionObservationPort`)
+  - 역할 이름으로 정착한 포트(`TokenProvider`, `CommentTreeSource`, `ActivityEventPublisher`·`NotificationEventPublisher`)는 그대로 둔다
 - **예시**:
   ```kotlin
   interface FeedRepository {
@@ -144,6 +158,11 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
 - **위치**: `[domain]/application/usecase/`
 - **역할**: 비즈니스 로직 구현
 - **의존성 규칙**: Repository Port(Output)에만 의존
+- **이름**:
+  - 입력 포트 하나를 구현하면 `<포트 이름>Impl`이다 (예: `CreateFeedUseCaseImpl`, `BlockFilterUseCaseImpl`)
+  - **묶음 구현 허용**: 같은 도메인의 입력 포트 여러 개를 한 클래스가 구현해도 된다. 이름은 `<도메인>Service`·`<도메인>ManagementService`로 두고 쪼개지 않는다 (예: `RoleService`, `RoleManagementService`, `PreferenceService`). 클래스 기본 `@Transactional` 속성과 메서드별 덮어쓰기는 지금 그대로 둔다
+  - 포트를 구현하지 않는 같은 도메인의 협력 객체는 역할 이름으로 짓는다 (예: `FeedResultAssembler`, `CommentResultReader`, `SocialMemberLoginService`)
+  - 클래스 이름이 빈 이름·로거 이름이다. 이름을 바꿀 때는 `@Qualifier`·빈 이름 문자열·로그 설정·테스트가 읽는 소스 경로 문자열(예: `NotificationEventPublishSitesTest`)에 옛 이름이 없는지 확인한다
 - **예시**:
   ```kotlin
   @Service
@@ -153,7 +172,7 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
       private val memberRepository: MemberRepository
   ) : CreateFeedUseCase {
       override fun execute(command: CreateFeedCommand): CreateFeedResult {
-          val member = memberRepository.findById(command.memberId)
+          val member = memberRepository.findById(MemberPk.of(command.memberPk))
               ?: throw FeedException.memberNotFound()
           val feed = Feed.create(command, member)
           val savedFeed = feedRepository.save(feed)
@@ -185,7 +204,7 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
       val id: FeedId,
       val title: String,
       val content: String,
-      val authorId: MemberId,
+      val memberPk: Long,
       val createdAt: LocalDateTime
   ) {
       companion object {
@@ -194,7 +213,7 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
                   id = FeedId(0),
                   title = command.title,
                   content = command.content,
-                  authorId = author.id,
+                  memberPk = author.id.value,
                   createdAt = LocalDateTime.now()
               )
           }
@@ -208,10 +227,18 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
 - **예시**:
   ```kotlin
   @JvmInline
-  value class FeedId(val value: Long)
+  value class FeedId(val value: Long) {
+      companion object {
+          fun of(value: Long): FeedId = FeedId(value)
+      }
+  }
 
   @JvmInline
-  value class MemberId(val value: String)
+  value class MemberPk(val value: Long) {
+      companion object {
+          fun of(value: Long): MemberPk = MemberPk(value)
+      }
+  }
   ```
 
 #### 영속 객체 ID 규칙
@@ -241,14 +268,15 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
       val id: Long = 0,
       val title: String,
       val content: String,
-      val authorId: String,
+      @Column(name = "member_id")
+      val memberId: Long,
       val createdAt: LocalDateTime
   ) : BaseJpaEntity() {
       fun toDomain(): Feed = Feed(
           id = FeedId(id),
           title = title,
           content = content,
-          authorId = MemberId(authorId),
+          memberPk = memberId,
           createdAt = createdAt
       )
 
@@ -257,7 +285,7 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
               id = feed.id.value,
               title = feed.title,
               content = feed.content,
-              authorId = feed.authorId.value,
+              memberId = feed.memberPk,
               createdAt = feed.createdAt
           )
       }
@@ -266,6 +294,7 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
 
 #### Repository Adapter
 - **위치**: `[domain]/adapter/output/persistence/`
+- **이름**: `*RepositoryAdapter` (영속 포트 `*Repository`의 구현)
 - **역할**: Repository Port 구현, JPA Entity ↔ Domain Entity 변환
 - **예시**:
   ```kotlin
@@ -285,14 +314,20 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
   ```
 
 #### JPA Repository
-- **위치**: `[domain]/adapter/output/persistence/`
+- **위치**: `[domain]/adapter/output/persistence/repository/`
 - **역할**: Spring Data JPA 인터페이스
 - **예시**:
   ```kotlin
   interface FeedJpaRepository : JpaRepository<FeedJpaEntity, Long> {
-      fun findByAuthorId(authorId: String): List<FeedJpaEntity>
+      fun findByMemberId(memberId: Long): List<FeedJpaEntity>
   }
   ```
+
+#### 영속이 아닌 출력 어댑터
+- **위치**: `[domain]/adapter/output/<대상>/`, 이름은 `*Adapter`
+  - 대상은 다른 도메인(`block`·`member`), 외부 시스템(`oauth`·`push`·`token`), `observation`, `event`다
+  - 예: `auth/adapter/output/token/JwtTokenProviderAdapter`, `notification/adapter/output/push/FcmPushNotificationAdapter`
+- `adapter/output/persistence/`에는 JPA를 쓰는 어댑터만 둔다
 
 ---
 
@@ -339,9 +374,29 @@ class GetFanNoteDetailUseCaseImpl(
 - `@Enumerated(EnumType.STRING)`으로 저장하는 enum의 상수를 지우거나 이름을 바꾸는 PR은 그 값이 남은 행을 정리하는 데이터 마이그레이션을 함께 둔다
   - 모르는 값이 한 행만 있어도 그 행을 읽는 조회 전체가 500 C402가 된다 (BUG-40: `notification_setting`의 옛 알림 타입, `report.reason`의 `OFF_TOPIC`)
   - 배포 전에 운영 DB에서 그 컬럼의 값별 `GROUP BY` 개수를 읽기 전용으로 확인해 PR 본문에 적는다
-  - 0건이라 마이그레이션 없이 그 결과만 적어도 되는 것은 실행 중인 어떤 코드도 그 값을 쓸 수 없을 때뿐이다. 지금 도는 버전이 그 값을 쓸 수 있으면 확인한 뒤에도 행이 생긴다 (예: `ManageNotificationSettingService.getOrCreateSettings`는 설정을 읽을 때 빠진 `NotificationType` 값을 모두 넣는다. 확인 때 0건이어도 배포 전에 옛 버전이 그 값을 넣으면 새 버전은 그 회원의 설정을 읽지 못한다)
+  - 0건이라 마이그레이션 없이 그 결과만 적어도 되는 것은 실행 중인 어떤 코드도 그 값을 쓸 수 없을 때뿐이다. 지금 도는 버전이 그 값을 쓸 수 있으면 확인한 뒤에도 행이 생긴다 (예: `ManageNotificationSettingUseCaseImpl.getOrCreateSettings`는 설정을 읽을 때 빠진 `NotificationType` 값을 모두 넣는다. 확인 때 0건이어도 배포 전에 옛 버전이 그 값을 넣으면 새 버전은 그 회원의 설정을 읽지 못한다)
   - 실행 중인 코드가 그 값을 쓸 수 있으면 0건이어도 멱등 마이그레이션(그 값의 행을 지우거나 바꾸는 `DELETE`·`UPDATE … WHERE`)을 두고, 그 값을 쓰는 옛 버전이 모두 멈춘 뒤에 돌게 한다. 옛 버전과 새 버전이 함께 도는 배포면 옛 버전이 멈춘 뒤 같은 멱등 SQL을 다음 버전 번호의 마이그레이션으로 한 번 더 둔다 (Flyway 버전 마이그레이션은 한 번만 돈다)
   - 정리하면 그 행이 있는 회원의 응답이 바뀌므로 승인된 규약 변경으로 진행한다 (이미 상수를 지워 남은 행은 500 → 200, 새로 지우거나 이름을 바꾸는 값은 그 값이 응답에서 빠지거나 바뀐다)
+
+### `member.provider` ENUM 컬럼 (MAINT-62)
+- DB ENUM 컬럼은 `member.provider`(V1·V4) 하나뿐이다. 다른 `@Enumerated(STRING)` 컬럼은 모두 VARCHAR라 허용 값 목록을 바꿀 필요가 없다. 다만 새 상수 이름이 배포된 컬럼 길이 안에 드는지 확인하고, 넘으면 같은 PR에 컬럼을 넓히는 마이그레이션을 둔다 (예: `DAILY_MESSAGE_COMMENT`가 `report.target_type` 20자를 넘어 V32로 넓혔다). `SocialProvider`는 다르다
+- `SocialProvider`에 상수를 더하는 PR은 같은 PR에 `ALTER TABLE member MODIFY COLUMN provider ENUM(<기존 값 순서 그대로>, <새 값>) NULL` 마이그레이션을 둔다. 빠뜨리면 그 provider의 첫 가입 INSERT가 strict 모드에서 1265(Data truncated)로 실패한다
+  - 새 값은 목록 끝에만 붙인다. 기존 값의 순서를 바꾸거나 중간에 끼우면 ENUM 내부 번호가 바뀌어 테이블을 다시 쓰고, `idx_member_provider_social_id`(V38)도 다시 만든다
+  - NULL 허용을 유지하고 DEFAULT·CHECK를 더하지 않는다. 문자셋·콜레이션은 지금 컬럼 그대로 둔다
+  - 상수 이름을 바꾸거나 지우는 것은 위 'Enum 컬럼 상수 삭제' 규칙과 승인된 규약 변경을 따른다 (응답의 provider 값이 바뀐다)
+  - 이름 바꾸기는 세 단계로 한다. ① ENUM에 새 이름을 끝에 더해 두 이름을 모두 허용한다 ② 옛 이름을 쓰는 코드가 모두 멈춘 뒤 `UPDATE … SET provider = <새 이름> WHERE provider = <옛 이름>`으로 행을 옮긴다 ③ 옛 이름이 0건임을 확인하고 ENUM에서 뺀다. 먼저 ENUM을 좁히면 옛 이름 행 때문에 ALTER가 실패하고, 새 이름을 더하기 전에는 UPDATE가 거부된다
+- `SocialProviderPersistenceTest`가 컬럼의 ENUM 값 목록이 `SocialProvider.entries` 이름·순서와 같은지, 모든 상수와 NULL이 저장·조회되는지 검사한다. 상수만 더하고 마이그레이션을 빠뜨리면 이 테스트가 실패한다
+
+### 마이그레이션 작성 규칙 (OPS-22)
+- 이미 적용된 `V*__*.sql` 파일은 고치지 않는다. 바꿀 것은 다음 번호의 새 파일로 둔다. 번호는 머지 직전 develop의 최신 번호 다음으로 정한다
+- 새 NOT NULL 컬럼은 DEFAULT를 주거나, NULL 허용으로 더한 뒤 `UPDATE`로 채우고 `NOT NULL`로 바꾼다
+- 기존 컬럼을 NOT NULL로 바꿀 때는 DEFAULT만으로 부족하다. 이미 저장된 NULL은 DEFAULT로 바뀌지 않아 strict 모드에서 ALTER가 실패하고 Flyway 기동이 막힌다. ① 새 NULL을 쓰는 경로를 먼저 막아 배포하고 ② 운영 DB에서 NULL 행 수를 읽기 전용으로 세어 PR 본문에 적고 ③ 남은 NULL을 채운 뒤(채우는 것이 응답을 바꾸면 승인된 규약 변경) 0건을 확인하고 ALTER한다
+- 타입을 바꾸거나 테이블·컬럼을 나눌 때는 기존 행을 옮기는 이관 SQL을 같은 마이그레이션에 둔다. 백필 없이 컬럼만 더하면 기존 행에 빈 값(`''`)이나 NULL이 남는다 (V9·V10·V18)
+- `MODIFY COLUMN`은 `SHOW CREATE TABLE`에 나온 지금 컬럼 정의 전체를 출발점으로 삼고 바꿀 속성만 고친다. 타입·길이·NULL 여부·DEFAULT·CHARACTER SET·COLLATE·`AUTO_INCREMENT`·`ON UPDATE`·COMMENT 중 빠뜨린 속성은 사라지거나 테이블 기본값으로 바뀐다 (예: `member.id`의 AUTO_INCREMENT, 취향 테이블 `updated_at`의 ON UPDATE)
+- `SET FOREIGN_KEY_CHECKS = 0`을 쓰면 다시 1로 돌리고, 그 뒤에 고아 행이 없는지 확인하는 정합성 쿼리(`LEFT JOIN … WHERE 자식.FK IS NOT NULL AND 부모.id IS NULL` 개수. 탈퇴 뒤 `feed.member_id`처럼 FK가 NULL인 행은 정상이라 세지 않는다)를 PR 본문에 적는다
+- 컬럼·테이블 DROP은 그 매핑을 지운 배포가 운영에서 안정된 뒤 다른 배포에 싣는다. 한 배포에 넣으면 롤백한 이전 이미지가 validate에서 실패한다
+  - DEFAULT 없는 NOT NULL 컬럼은 매핑을 지우기 전에 DEFAULT를 주거나 NULL 허용으로 바꾸는 준비 마이그레이션을 먼저 배포한다. 그러지 않으면 validate는 통과해도 그 컬럼을 빼고 쓰는 INSERT가 strict 모드에서 모두 실패한다 (예: V18 `contest.thumbnail_url`)
+- 마이그레이션 PR 본문에는 사전 점검 SELECT와 그 결과(읽기 전용), 적용 순서, 되돌릴 수 없는 변경인지를 적는다
 
 ---
 
@@ -352,32 +407,43 @@ src/main/kotlin/com/example/mykku/
 ├── [domain]/
 │   ├── adapter/
 │   │   ├── input/
-│   │   │   └── web/
-│   │   │       ├── dto/                    # Request/Response DTO
-│   │   │       └── *Controller.kt
+│   │   │   ├── web/                        # *Controller.kt, Request/Response DTO (web/dto 하위 패키지 없음)
+│   │   │   └── <쓰는 도메인>/               # 다른 도메인의 출력 포트를 구현하는 위임 어댑터 (일부 도메인)
 │   │   └── output/
-│   │       └── persistence/
-│   │           ├── entity/                 # JPA Entity
-│   │           ├── *JpaRepository.kt       # Spring Data JPA
-│   │           └── *RepositoryAdapter.kt   # Port 구현체
+│   │       ├── persistence/
+│   │       │   ├── entity/                 # JPA Entity
+│   │       │   ├── repository/             # *JpaRepository.kt (Spring Data JPA)
+│   │       │   └── *RepositoryAdapter.kt   # 영속 포트(*Repository) 구현체
+│   │       └── <대상>/                     # 영속이 아닌 *Adapter (block·member·oauth·push·token·observation·event)
 │   ├── application/
 │   │   ├── dto/                            # Command/Query/Result DTO
+│   │   ├── event/                          # 애플리케이션 이벤트·리스너 (achievement·notification)
+│   │   ├── util/                           # 도메인 전용 도우미 (notification, 일부 도메인)
 │   │   ├── port/
 │   │   │   ├── input/                      # UseCase 인터페이스
-│   │   │   └── output/                     # Repository Port 인터페이스
-│   │   └── usecase/                        # UseCase 구현체
+│   │   │   └── output/                     # 출력 포트 (*Repository·*Port)
+│   │   └── usecase/                        # *UseCaseImpl, 묶음 구현 *Service, 같은 도메인 협력 객체
 │   ├── domain/
-│   │   ├── entity/                         # 도메인 엔티티 (일부 도메인)
-│   │   ├── vo/                             # Value Object
-│   │   └── *.kt                            # 도메인 모델
+│   │   ├── entity/                         # 도메인 엔티티 (엔티티가 없는 achievement에는 없다)
+│   │   ├── vo/                             # Value Object, 도메인 enum
+│   │   └── *.kt                            # entity·vo로 나누지 않은 도메인 모델 (예: achievement의 TitleThreshold)
+│   ├── policy/                             # 입력 한도 상수 (예: FeedLimits, 일부 도메인)
+│   ├── config/                             # 도메인 설정·인자 해석 (예: auth의 JwtProperties·@CurrentMember, 일부 도메인)
 │   └── exception/                          # 도메인별 예외
+├── comment/                                # 피드·하루덕담 댓글 공통 (공유 리더·포트)
+├── search/                                 # 검색 API (adapter/input/web만)
 ├── admin/                                  # Admin 모듈 (기존 구조 유지)
+│   ├── config/                             # 어드민 보안·CSP 설정
 │   ├── controller/                         # 어드민 화면·API 컨트롤러
 │   ├── dto/<domain>/                       # 관리자 전용 Request/Response DTO
+│   ├── exception/                          # AdminExceptionHandler(basePackages = admin)
 │   └── service/                            # 어드민 화면용 서비스
 ├── common/
-│   ├── domain/                             # 공통 Entity 기반 클래스
+│   ├── adapter/                            # 공통 컨트롤러(input/web)·영속 기반(persistence: BaseJpaEntity 등)
+│   ├── domain/                             # 공통 도메인 규칙 (PersistedId 등)
+│   ├── dto/                                # ApiResponse 등 공통 응답
 │   ├── exception/                          # 공통 예외 처리 구조
+│   ├── logging/ · observation/ · redis/ · time/ · web/   # 요청 로그·관측·Redis·시계·요청 헤더 도우미
 │   └── util/                               # 공통 유틸리티
 ├── config/                                 # 설정 클래스
 ├── email/                                  # 이메일 모듈 (기존 구조 유지)
@@ -424,6 +490,7 @@ src/main/kotlin/com/example/mykku/
   - 성공 케이스: `operation::<prefix>/<status>[snippets='...']` (실제 생성된 스니펫만 나열)
   - 에러 케이스: `==== 에러 응답` 아래 `include::{snippets}/<prefix>/<ERROR_CODE>/http-response.adoc[]`, 블록 제목은 ``.`ERROR_CODE` · HTTP상태 · 코드 — 발생 조건`` 형식
   - 공통 에러(AU201, C101, C103/C104, C106, C402)는 `index.adoc`의 공통 에러 섹션에서만 다루고 API별로 반복하지 않음
+    - 예외: API별 발생 조건·검증 message 예시를 보여 주는 공통 코드 블록은 그 API의 `==== 에러 응답`에 둘 수 있음 (예: 피드 작성·프로필 수정의 `C101` 검증 message 예시 블록, API마다 발생 조건을 적은 기존 `C302` 블록. `C302`도 `index.adoc` 공통 에러 표의 코드)
   - ENUM 필드는 모든 허용/반환 값과 의미를 `설명 (VALUE: 의미, ...)` 형식으로 기재 (라벨 프로퍼티가 있으면 `entries.joinToString`으로 생성)
   - null이 될 수 있는 응답 필드는 `.optional()` + null 조건 기재, 선택 인증 API는 `OPTIONAL_AUTH_HEADER_DESCRIPTOR` 사용
   - 없는 스니펫/파일을 참조하면 `asciidoctor` 태스크가 실패함 (`./gradlew asciidoctor`로 확인, 결과: `build/docs/asciidoc/index.html`, 배포 경로: `/docs/index.html`)
@@ -509,10 +576,11 @@ common/exception/
 ### 예외 처리 예시
 ```kotlin
 enum class FeedErrorCode(
+    override val code: String,
     override val status: HttpStatus,
     override val message: String
 ) : DomainErrorCode {
-    FEED_NOT_FOUND(HttpStatus.NOT_FOUND, "피드를 찾을 수 없습니다")
+    FEED_NOT_FOUND("FD001", HttpStatus.NOT_FOUND, "피드를 찾을 수 없습니다")
 }
 
 class FeedException(
@@ -642,7 +710,7 @@ Member는 두 가지 식별자를 가집니다:
 
 ### 규칙
 - **클라이언트 응답(Response DTO)**: 반드시 `memberId`(String) 사용
-- **DB FK, 내부 Command/Query**: `id`(Long PK) 사용
+- **DB FK, 내부 Command/Query**: `id`(Long PK) 값을 쓰고, 이름은 `memberPk`로 짓는다 (아래 이름 규칙)
 - **`1L.toString()` 등 Long → String 변환 패턴 금지**: 클라이언트에는 실제 String `memberId` 필드를 전달
 
 ```kotlin
@@ -671,6 +739,18 @@ fieldWithPath("data.memberId").type(JsonFieldType.NUMBER)
 .body("data.memberId", equalTo(member.memberId))
 fieldWithPath("data.memberId").type(JsonFieldType.STRING)
 ```
+
+### 이름 규칙 (`*Pk`)
+- 내부 Long 회원 PK는 `memberPk`, 클라이언트 ID(String)는 `memberId`라고 부른다
+  - 대상: Command·Query·Result, 입력·출력 포트, UseCase 구현, 도메인 엔티티 프로퍼티, 어댑터 메서드 파라미터, 지역 변수
+  - 역할이 드러나면 `viewerPk`·`blockerPk`·`blockedPk`·`receiverPk`·`senderPk`·`authorPk`·`likerPk`처럼, 묶음은 `memberPks`·`hiddenMemberPks`처럼 쓴다
+- 다음 이름은 규약이나 DB에 닿으므로 `memberId` 그대로 둔다
+  - 요청·응답 DTO 프로퍼티(JSON 필드)와 어드민 템플릿이 참조하는 Result 프로퍼티
+  - 컨트롤러 파라미터와 `@PathVariable`·`@RequestParam` 바인딩 이름 (P00b 엔드포인트 골든이 바인딩 이름이 없으면 Kotlin 파라미터 이름을 적는다). 파라미터 이름을 꼭 바꿔야 하면 `@PathVariable("memberId") memberPk: Long`처럼 바인딩 이름을 적는다
+  - JPA 엔티티 프로퍼티, `@Column`·`@JoinColumn` 이름, Spring Data 파생 쿼리 메서드 이름과 그 파라미터, JPQL의 `:memberId`와 `@Param`
+  - 로그 문구의 `memberId={}` 같은 문자열
+- 포트·어댑터 메서드 이름에 든 `MemberId`(예: `findAllByMemberId`, `getHiddenMemberIds`, `getMemberIdFromToken`)는 이번 정리에서 바꾸지 않았다(파라미터·프로퍼티·지역 이름만 바꿨다). 영속 포트 메서드 이름은 어댑터가 부르는 파생 쿼리 이름과 맞춰 두고, 새로 만드는 그 밖의 메서드 이름에는 `MemberPk`를 쓴다
+- `MemberPk` 값 클래스는 UseCase·포트까지만 쓴다. Spring Data 인터페이스, 컨트롤러, 직렬화 DTO 시그니처에는 쓰지 않는다
 
 ---
 
