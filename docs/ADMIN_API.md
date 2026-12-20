@@ -137,7 +137,8 @@
   - `size` 상한은 없다. 1000을 넘어도 200 화면이다(`PageableValidator`를 쓰는 다른 어드민 목록은 1000을 넘으면 C104다). C104 `message`의 "1000 이하"는 이 목록에는 맞지 않는다.
   - `page`×`size`가 2,147,483,647을 넘으면 지금은 500 C402다.
 - 덕질노트 목록(`GET /admin/fannote`)의 `sort`에는 엔티티 속성 이름(`id`·`title`·`subtitle`·`content`·`productionDate`·`coverImageUrl`·`createdAt`·`updatedAt`)을 쓴다. 첫 글자만 대문자로 써도 된다.
-  - 없는 속성이나 속성의 하위 경로(`createdAt.year` 등)가 `sort`에 하나라도 있으면 `sort` 없이 부른 것과 같은 기본 정렬(`createdAt` 내림차순)로 200이다. 요청한 `page`·`size`는 그대로 쓴다.
+  - JPA가 적용할 수 없는 키가 `sort`에 하나라도 있으면 `sort` 없이 부른 것과 같은 기본 정렬(`createdAt` 내림차순)로 200이다. 요청한 `page`·`size`는 그대로 쓴다.
+  - JPA가 적용할 수 없는 키: 없는 속성, 속성의 하위 경로(`createdAt.year` 등), 이름 조각이 없는 키(`_`·`__`·`_.` 등), 글자·숫자·`.`·`_` 밖의 문자(공백·`\` 등)가 든 키, 경로 조각이나 낙타 표기 단어가 1000개를 넘는 키
   - `page`·`size`는 지금처럼 Spring Data가 맞춰 해석해 C103·C104를 내지 않는다(음수 `page`는 첫 페이지다).
   - `page`×`size`가 2,147,483,647을 넘으면 지금은 500 C402다.
 - 신고 상세(`GET /admin/report/{reportId}`)는 0 이하 id도 없는 id와 같은 404 RP001 JSON이다.

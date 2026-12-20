@@ -5,12 +5,14 @@ import com.example.mykku.fannote.adapter.output.persistence.repository.FanNoteJp
 import com.example.mykku.fannote.application.port.output.FanNoteRepository
 import com.example.mykku.fannote.domain.entity.FanNote
 import com.example.mykku.fannote.domain.vo.FanNoteId
+import org.springframework.dao.InvalidDataAccessApiUsageException
 import org.springframework.data.core.PropertyPath
 import org.springframework.data.core.PropertyReferenceException
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Sort
+import org.springframework.data.jpa.repository.query.QueryUtils
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
 
@@ -54,8 +56,15 @@ class FanNoteRepositoryAdapter(
     }
 
     private fun isApplicable(order: Sort.Order): Boolean = try {
+        QueryUtils.checkSortExpression(order)
         !PropertyPath.from(order.property, FanNoteJpaEntity::class.java).hasNext()
+    } catch (e: InvalidDataAccessApiUsageException) {
+        false
     } catch (e: PropertyReferenceException) {
+        false
+    } catch (e: IllegalStateException) {
+        false
+    } catch (e: IllegalArgumentException) {
         false
     }
 
