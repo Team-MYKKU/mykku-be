@@ -27,8 +27,10 @@ class GetContestUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun execute(query: GetContestQuery): ContestDetailResult {
+        val scope = query.scope.requireViewer()
         val contest = contestRepository.findById(ContestId.of(query.contestId))
             ?: throw ContestException.contestNotFound()
+        contest.requireVisibleTo(scope)
 
         val images = contestImageRepository.findByContestIds(listOf(contest.id))
         val tags = contestTagRepository.findByContestIds(listOf(contest.id))

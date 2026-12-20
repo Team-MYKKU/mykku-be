@@ -35,7 +35,8 @@ class ContestController(
             filter = status.listFilter,
             sortType = sortType,
             page = page,
-            size = size
+            size = size,
+            scope = member.viewerScope()
         )
         val result = listContestsUseCase.execute(query)
         return ResponseEntity.ok(
@@ -51,7 +52,7 @@ class ContestController(
         @PathVariable contestId: Long,
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<ContestDetailResponse>> {
-        val result = getContestUseCase.execute(GetContestQuery(contestId))
+        val result = getContestUseCase.execute(GetContestQuery(contestId, member.viewerScope()))
         return ResponseEntity.ok(
             ApiResponse(
                 message = "공모전 상세 정보를 성공적으로 조회했습니다.",

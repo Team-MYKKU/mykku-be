@@ -27,7 +27,7 @@ class ListContestsUseCaseImpl(
         val pageable = PageableValidator.validateAndCreate(query.page, query.size)
         val now = LocalDateTime.now(clock)
 
-        val contestPage = contestRepository.findWithPagination(query.filter, query.sortType, pageable, now)
+        val contestPage = contestRepository.findWithPagination(query.filter, query.sortType, pageable, now, query.scope)
 
         val contestIds = contestPage.content.map { it.id }
         val tagsByContestId = contestTagRepository.findByContestIds(contestIds)
@@ -44,8 +44,6 @@ class ListContestsUseCaseImpl(
         tagsByContestId: Map<Long, List<ContestTag>>,
         now: LocalDateTime
     ): ContestListResult {
-        val tags = tagsByContestId[contest.id.value] ?: emptyList()
-
         return ContestListResult(
             id = contest.id.value,
             title = contest.title,
@@ -55,9 +53,10 @@ class ListContestsUseCaseImpl(
             expiredAt = contest.expiredAt,
             status = contest.resolveStatus(now),
             thumbnailUrl = contest.thumbnailUrl,
-            tags = tags.map { it.title },
+            tags = tagsByContestId[contest.id.value].orEmpty().map { it.title },
             winnerStatus = ContestWinnerStatus.PENDING,
-            winnerRank = null
+            winnerRank = null,
+            visibility = contest.visibility
         )
     }
 }

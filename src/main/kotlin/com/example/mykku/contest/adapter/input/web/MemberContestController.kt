@@ -25,7 +25,7 @@ class MemberContestController(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<PagedContestsResponse>> {
         val pageable = PageableValidator.validateAndCreate(page, size)
-        val query = GetMyParticipatedContestsQuery(memberPk = member.id.value, pageable = pageable)
+        val query = GetMyParticipatedContestsQuery(member.id.value, pageable, member.viewerScope())
         val result = getMyParticipatedContestsUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(

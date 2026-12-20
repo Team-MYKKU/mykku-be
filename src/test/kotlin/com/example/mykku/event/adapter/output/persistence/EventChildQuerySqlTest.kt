@@ -289,6 +289,6 @@ class EventChildQuerySqlTest : BaseRepositoryTest() {
             "SELECT event_id FROM event_participation WHERE member_id = ? UNION " +
             "SELECT event_id FROM event_entry WHERE member_id = ? UNION " +
             "SELECT event_id FROM event_attendance WHERE member_id = ? ) participated " +
-            "JOIN event e ON e.id = participated.event_id WHERE e.visibility IN (?)"
+            "LEFT JOIN event e ON e.id = participated.event_id WHERE e.id IS NULL OR e.visibility IN (?)"
     }
 }

@@ -35,8 +35,10 @@ class GetContestWinnerDetailUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun execute(query: GetContestWinnerDetailQuery): ContestWinnerDetailResult {
+        val scope = query.scope.requireViewer()
         val contest = contestRepository.findById(ContestId.of(query.contestId))
             ?: throw ContestException.contestNotFound()
+        contest.requireVisibleTo(scope)
 
         val winners = contestWinnerRepository.findByContestId(contest.id)
         if (winners.isEmpty()) {

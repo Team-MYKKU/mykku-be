@@ -2,6 +2,7 @@ package com.example.mykku.contest.application.usecase
 
 import com.example.mykku.contest.application.dto.ContestWinnerPreviewResult
 import com.example.mykku.contest.application.dto.ContestWinnersListResult
+import com.example.mykku.contest.application.dto.GetContestWinnersListQuery
 import com.example.mykku.contest.application.dto.WinnerThumbnailResult
 import com.example.mykku.contest.application.port.input.GetContestWinnersListUseCase
 import com.example.mykku.contest.application.port.output.ContestParticipationRepository
@@ -24,8 +25,10 @@ class GetContestWinnersListUseCaseImpl(
 ) : GetContestWinnersListUseCase {
 
     @Transactional(readOnly = true)
-    override fun execute(): ContestWinnersListResult {
-        val contests = contestRepository.findByStatus(ContestStatusType.WINNER_SELECTED)
+    override fun execute(query: GetContestWinnersListQuery): ContestWinnersListResult {
+        val visibilities = query.scope.requireViewer().visibilities
+        val contests =
+            contestRepository.findByStatusAndVisibilityInOrderByIdAsc(ContestStatusType.WINNER_SELECTED, visibilities)
 
         if (contests.isEmpty()) {
             return ContestWinnersListResult(emptyList())

@@ -1,5 +1,7 @@
 package com.example.mykku.contest.application.usecase
 
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contest.application.dto.GetMyAwardsQuery
 import com.example.mykku.contest.application.dto.MyAwardContestResult
 import com.example.mykku.contest.application.dto.PagedMyAwardsResult
@@ -69,7 +71,7 @@ class GetMyAwardContestsUseCaseImplTest {
             contestWinnerRepository, contestRepository, contestParticipationRepository, feedRepository,
             feedImageRepository
         ) {
-            verify(contestWinnerRepository).findByMemberId(MEMBER_PK, PAGEABLE)
+            verify(contestWinnerRepository).findByMemberIdAndContestVisibilityIn(MEMBER_PK, PUBLIC_ONLY, PAGEABLE)
             verify(contestRepository).findAllByIds(listOf(ContestId.of(CONTEST)))
             verify(contestParticipationRepository).findAllByIdIn(listOf(FIRST.participationId, SECOND.participationId))
             verify(feedRepository).findAllByIds(feedIds)
@@ -78,7 +80,7 @@ class GetMyAwardContestsUseCaseImplTest {
     }
 
     private fun givenTwoAwards() {
-        whenever(contestWinnerRepository.findByMemberId(MEMBER_PK, PAGEABLE))
+        whenever(contestWinnerRepository.findByMemberIdAndContestVisibilityIn(MEMBER_PK, PUBLIC_ONLY, PAGEABLE))
             .thenReturn(PageImpl(listOf(FIRST, SECOND), PAGEABLE, 5))
         whenever(contestRepository.findAllByIds(listOf(ContestId.of(CONTEST)))).thenReturn(listOf(CONTEST_ROW))
         whenever(contestParticipationRepository.findAllByIdIn(listOf(FIRST.participationId, SECOND.participationId)))
@@ -96,10 +98,12 @@ class GetMyAwardContestsUseCaseImplTest {
             contestWinnerRepository, contestRepository, contestParticipationRepository, feedRepository,
             feedImageRepository
         )
-        return useCase.execute(GetMyAwardsQuery(MEMBER_PK, PAGEABLE))
+        return useCase.execute(GetMyAwardsQuery(MEMBER_PK, PAGEABLE, ViewerScope.GENERAL))
     }
 
     private companion object {
+
+        val PUBLIC_ONLY = setOf(ContentVisibility.PUBLIC)
         const val MEMBER_PK = 5L
         const val CONTEST = 1L
         const val FIRST_PARTICIPATION = 2L

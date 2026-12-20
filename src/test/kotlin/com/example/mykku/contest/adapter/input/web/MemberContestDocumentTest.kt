@@ -1,6 +1,7 @@
 package com.example.mykku.contest.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.contest.application.dto.ContestListResult
 import com.example.mykku.contest.application.dto.PagedContestsResult
 import com.example.mykku.contest.domain.vo.ContestStatusType
@@ -48,7 +49,8 @@ class MemberContestDocumentTest : BaseDocumentTest() {
                     thumbnailUrl = "https://example.com/thumbnail1.jpg",
                     tags = listOf("디자인", "개발"),
                     winnerStatus = ContestWinnerStatus.WON,
-                    winnerRank = 1
+                    winnerRank = 1,
+                    visibility = ContentVisibility.PUBLIC
                 ),
                 ContestListResult(
                     id = 2L,
@@ -61,7 +63,8 @@ class MemberContestDocumentTest : BaseDocumentTest() {
                     thumbnailUrl = "https://example.com/thumbnail2.jpg",
                     tags = listOf("기획"),
                     winnerStatus = ContestWinnerStatus.PENDING,
-                    winnerRank = null
+                    winnerRank = null,
+                    visibility = ContentVisibility.PUBLIC
                 )
             )
 

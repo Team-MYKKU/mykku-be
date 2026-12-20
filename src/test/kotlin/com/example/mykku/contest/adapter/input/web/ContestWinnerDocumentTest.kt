@@ -1,12 +1,14 @@
 package com.example.mykku.contest.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contest.application.dto.ContestWinnerAnnouncementResult
 import com.example.mykku.contest.application.dto.ContestWinnerDetailResult
 import com.example.mykku.contest.application.dto.ContestWinnerPreviewResult
 import com.example.mykku.contest.application.dto.ContestWinnersListResult
 import com.example.mykku.contest.application.dto.GetContestWinnerAnnouncementQuery
 import com.example.mykku.contest.application.dto.GetContestWinnerDetailQuery
+import com.example.mykku.contest.application.dto.GetContestWinnersListQuery
 import com.example.mykku.contest.application.dto.MyAwardContestResult
 import com.example.mykku.contest.application.dto.MyAwardPreviewResult
 import com.example.mykku.contest.application.dto.MyWinnerStatusResult
@@ -14,7 +16,11 @@ import com.example.mykku.contest.application.dto.PagedMyAwardsResult
 import com.example.mykku.contest.application.dto.UpdateAcceptanceSpeechResult
 import com.example.mykku.contest.application.dto.WinnerDetailResult
 import com.example.mykku.contest.application.dto.WinnerThumbnailResult
+import com.example.mykku.contest.exception.ContestErrorCode
+import com.example.mykku.contest.exception.ContestException
+import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.DocumentFixtureTime
+import com.example.mykku.docs.RestDocumentationResponse
 import com.example.mykku.feed.application.dto.AuthorResult
 import com.example.mykku.feed.application.dto.CommentPreviewResult
 import com.example.mykku.feed.application.dto.FeedImageResult
@@ -22,11 +28,6 @@ import com.example.mykku.feed.application.dto.FeedResult
 import com.example.mykku.feed.application.dto.PagedFeedsResult
 import com.example.mykku.feed.application.dto.TagResult
 import com.example.mykku.role.application.dto.RoleResult
-import java.time.LocalDate
-import com.example.mykku.docs.ApiRequestConfig
-import com.example.mykku.docs.RestDocumentationResponse
-import com.example.mykku.contest.exception.ContestErrorCode
-import com.example.mykku.contest.exception.ContestException
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -40,6 +41,7 @@ import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import java.time.LocalDate
 
 class ContestWinnerDocumentTest : BaseDocumentTest() {
 
@@ -92,7 +94,7 @@ class ContestWinnerDocumentTest : BaseDocumentTest() {
                 )
             )
 
-            `when`(getContestWinnersListUseCase.execute()).thenReturn(result)
+            `when`(getContestWinnersListUseCase.execute(GetContestWinnersListQuery(GENERAL))).thenReturn(result)
 
             val documentFilter = document("contest-winner/list", 200)
                 .request(request().applyConfig(apiConfig))
@@ -179,7 +181,8 @@ class ContestWinnerDocumentTest : BaseDocumentTest() {
                 )
             )
 
-            `when`(getContestWinnerDetailUseCase.execute(GetContestWinnerDetailQuery(contestId))).thenReturn(result)
+            `when`(getContestWinnerDetailUseCase.execute(GetContestWinnerDetailQuery(contestId, GENERAL)))
+                .thenReturn(result)
 
             val documentFilter = document("contest-winner/detail", 200)
                 .request(request().applyConfig(apiConfig))
@@ -229,7 +232,7 @@ class ContestWinnerDocumentTest : BaseDocumentTest() {
         fun `콘테스트 없음`() {
             val contestId = 999L
 
-            `when`(getContestWinnerDetailUseCase.execute(GetContestWinnerDetailQuery(contestId)))
+            `when`(getContestWinnerDetailUseCase.execute(GetContestWinnerDetailQuery(contestId, GENERAL)))
                 .thenThrow(ContestException(ContestErrorCode.CONTEST_NOT_FOUND))
 
             val documentFilter = document("contest-winner/detail", "CONTEST_NOT_FOUND")
@@ -267,7 +270,7 @@ class ContestWinnerDocumentTest : BaseDocumentTest() {
                 announcedAt = LocalDate.of(2025, 10, 10)
             )
 
-            `when`(getContestWinnerAnnouncementUseCase.execute(GetContestWinnerAnnouncementQuery(contestId)))
+            `when`(getContestWinnerAnnouncementUseCase.execute(GetContestWinnerAnnouncementQuery(contestId, GENERAL)))
                 .thenReturn(result)
 
             val documentFilter = document("contest-winner/announcement", 200)
@@ -303,7 +306,7 @@ class ContestWinnerDocumentTest : BaseDocumentTest() {
         fun `콘테스트 없음`() {
             val contestId = 999L
 
-            `when`(getContestWinnerAnnouncementUseCase.execute(GetContestWinnerAnnouncementQuery(contestId)))
+            `when`(getContestWinnerAnnouncementUseCase.execute(GetContestWinnerAnnouncementQuery(contestId, GENERAL)))
                 .thenThrow(ContestException(ContestErrorCode.CONTEST_NOT_FOUND))
 
             val documentFilter = document("contest-winner/announcement", "CONTEST_NOT_FOUND")
@@ -323,7 +326,7 @@ class ContestWinnerDocumentTest : BaseDocumentTest() {
         fun `공지 없음`() {
             val contestId = 999L
 
-            `when`(getContestWinnerAnnouncementUseCase.execute(GetContestWinnerAnnouncementQuery(contestId)))
+            `when`(getContestWinnerAnnouncementUseCase.execute(GetContestWinnerAnnouncementQuery(contestId, GENERAL)))
                 .thenThrow(ContestException(ContestErrorCode.WINNER_ANNOUNCEMENT_NOT_FOUND))
 
             val documentFilter = document("contest-winner/announcement", "WINNER_ANNOUNCEMENT_NOT_FOUND")
@@ -821,6 +824,8 @@ class ContestWinnerDocumentTest : BaseDocumentTest() {
     }
 
     companion object {
+
+        val GENERAL = ViewerScope.GENERAL
         private const val WINNER_RANK_DESCRIPTION =
             "수상 순위 (1, 2, 3 중 하나. 1이 최고 순위이며 한 콘테스트 안에서 중복되지 않음. " +
                 "수상 피드가 삭제되면 해당 순위가 빠질 수 있음)"

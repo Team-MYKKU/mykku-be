@@ -41,10 +41,10 @@ class ContestEventPopularSqlTest : BaseRepositoryTest() {
         repeat(2) { createAndSaveContest(expiredAt = NOW.plusDays(1)) }
         flushAndClear()
         val popular = captureSql {
-            contestRepository.findWithPagination(ContestListFilter.ACTIVE, ContestSortType.POPULAR, PAGE, NOW)
+            contestRepository.findWithPagination(ContestListFilter.ACTIVE, ContestSortType.POPULAR, PAGE, NOW, GENERAL)
         }
         val latest = captureSql {
-            contestRepository.findWithPagination(ContestListFilter.ACTIVE, ContestSortType.LATEST, PAGE, NOW)
+            contestRepository.findWithPagination(ContestListFilter.ACTIVE, ContestSortType.LATEST, PAGE, NOW, GENERAL)
         }
 
         assertThat(popular).allMatch { CONTEST_TABLE.containsMatchIn(it) }

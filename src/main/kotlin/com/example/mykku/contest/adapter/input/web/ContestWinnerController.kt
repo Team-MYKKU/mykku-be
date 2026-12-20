@@ -1,10 +1,12 @@
 package com.example.mykku.contest.adapter.input.web
 
 import com.example.mykku.auth.config.CurrentMember
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.common.util.PageableValidator
 import com.example.mykku.contest.application.dto.GetContestWinnerAnnouncementQuery
 import com.example.mykku.contest.application.dto.GetContestWinnerDetailQuery
+import com.example.mykku.contest.application.dto.GetContestWinnersListQuery
 import com.example.mykku.contest.application.dto.GetMyAwardFeedsQuery
 import com.example.mykku.contest.application.dto.GetMyAwardsPreviewQuery
 import com.example.mykku.contest.application.dto.GetMyAwardsQuery
@@ -44,7 +46,7 @@ class ContestWinnerController(
 
     @GetMapping("/winners")
     fun getContestsWithWinners(): ResponseEntity<ApiResponse<ContestWinnersListResponse>> {
-        val result = getContestWinnersListUseCase.execute()
+        val result = getContestWinnersListUseCase.execute(GetContestWinnersListQuery(ViewerScope.GENERAL))
         return ResponseEntity.ok(
             ApiResponse(
                 message = "수상작 목록을 성공적으로 조회했습니다.",
@@ -57,7 +59,7 @@ class ContestWinnerController(
     fun getContestWinnerDetail(
         @PathVariable contestId: Long
     ): ResponseEntity<ApiResponse<ContestWinnerDetailResponse>> {
-        val result = getContestWinnerDetailUseCase.execute(GetContestWinnerDetailQuery(contestId))
+        val result = getContestWinnerDetailUseCase.execute(GetContestWinnerDetailQuery(contestId, ViewerScope.GENERAL))
         return ResponseEntity.ok(
             ApiResponse(
                 message = "수상작 상세 정보를 성공적으로 조회했습니다.",
@@ -70,7 +72,8 @@ class ContestWinnerController(
     fun getContestWinnerAnnouncement(
         @PathVariable contestId: Long
     ): ResponseEntity<ApiResponse<ContestWinnerAnnouncementResponse>> {
-        val result = getContestWinnerAnnouncementUseCase.execute(GetContestWinnerAnnouncementQuery(contestId))
+        val query = GetContestWinnerAnnouncementQuery(contestId, ViewerScope.GENERAL)
+        val result = getContestWinnerAnnouncementUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(
                 message = "수상자 발표 공지를 성공적으로 조회했습니다.",
@@ -86,7 +89,8 @@ class ContestWinnerController(
     ): ResponseEntity<ApiResponse<MyWinnerStatusResponse>> {
         val query = GetMyWinnerStatusQuery(
             contestId = contestId,
-            memberPk = member.id.value
+            memberPk = member.id.value,
+            scope = member.viewerScope()
         )
         val result = getMyWinnerStatusUseCase.execute(query)
         return ResponseEntity.ok(
@@ -104,7 +108,7 @@ class ContestWinnerController(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<PagedMyAwardsResponse>> {
         val pageable = PageableValidator.validateAndCreate(page, size)
-        val query = GetMyAwardsQuery(memberPk = member.id.value, pageable = pageable)
+        val query = GetMyAwardsQuery(memberPk = member.id.value, pageable = pageable, scope = member.viewerScope())
         val result = getMyAwardContestsUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(
@@ -121,7 +125,7 @@ class ContestWinnerController(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<PagedFeedsResponse>> {
         val pageable = PageableValidator.validateAndCreate(page, size)
-        val query = GetMyAwardFeedsQuery(memberPk = member.id.value, pageable = pageable)
+        val query = GetMyAwardFeedsQuery(memberPk = member.id.value, pageable = pageable, scope = member.viewerScope())
         val result = getMyAwardFeedsUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(
@@ -135,7 +139,7 @@ class ContestWinnerController(
     fun getMyAwardsPreview(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<List<MyAwardPreviewResponse>>> {
-        val query = GetMyAwardsPreviewQuery(memberPk = member.id.value)
+        val query = GetMyAwardsPreviewQuery(memberPk = member.id.value, scope = member.viewerScope())
         val result = getMyAwardsPreviewUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(

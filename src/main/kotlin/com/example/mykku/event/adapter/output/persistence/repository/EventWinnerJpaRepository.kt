@@ -27,8 +27,8 @@ interface EventWinnerJpaRepository : JpaRepository<EventWinnerJpaEntity, Long> {
     @Query(
         "SELECT w FROM EventWinnerJpaEntity w " +
             "JOIN w.participation p " +
-            "JOIN w.event e " +
-            "WHERE p.memberId = :memberId AND e.visibility IN :visibilities " +
+            "LEFT JOIN w.event e " +
+            "WHERE p.memberId = :memberId AND (e.visibility IS NULL OR e.visibility IN :visibilities) " +
             "ORDER BY w.createdAt DESC"
     )
     fun findByMemberIdAndEventVisibilityIn(

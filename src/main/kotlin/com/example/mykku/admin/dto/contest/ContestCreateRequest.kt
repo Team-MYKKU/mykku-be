@@ -1,5 +1,6 @@
 package com.example.mykku.admin.dto.contest
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
@@ -29,5 +30,7 @@ data class ContestCreateRequest(
 
     val images: List<MultipartFile>?,
 
-    val tags: List<String>?
+    val tags: List<String>?,
+
+    val visibility: ContentVisibility = ContentVisibility.PUBLIC
 )

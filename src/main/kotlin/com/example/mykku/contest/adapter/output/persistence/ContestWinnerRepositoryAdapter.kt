@@ -1,6 +1,7 @@
 package com.example.mykku.contest.adapter.output.persistence
 
 import com.example.mykku.common.adapter.persistence.toCountMap
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestParticipationJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestWinnerJpaEntity
@@ -84,13 +85,20 @@ class ContestWinnerRepositoryAdapter(
             .map { it.toDomain() }
     }
 
-    override fun findByMemberId(memberPk: Long, pageable: Pageable): Page<ContestWinner> {
-        return contestWinnerJpaRepository.findByMemberId(memberPk, pageable)
+    override fun findByMemberIdAndContestVisibilityIn(
+        memberPk: Long,
+        visibilities: Set<ContentVisibility>,
+        pageable: Pageable
+    ): Page<ContestWinner> {
+        return contestWinnerJpaRepository.findByMemberIdAndContestVisibilityIn(memberPk, visibilities, pageable)
             .map { it.toDomain() }
     }
 
-    override fun findByMemberId(memberPk: Long): List<ContestWinner> {
-        return contestWinnerJpaRepository.findAllByMemberId(memberPk)
+    override fun findAllByMemberIdAndContestVisibilityIn(
+        memberPk: Long,
+        visibilities: Set<ContentVisibility>
+    ): List<ContestWinner> {
+        return contestWinnerJpaRepository.findAllByMemberIdAndContestVisibilityIn(memberPk, visibilities)
             .map { it.toDomain() }
     }
 

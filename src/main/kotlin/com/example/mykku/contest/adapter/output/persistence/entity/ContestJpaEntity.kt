@@ -2,6 +2,7 @@ package com.example.mykku.contest.adapter.output.persistence.entity
 
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
 import com.example.mykku.common.domain.requirePersistedId
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.contest.domain.entity.Contest
 import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.domain.vo.ContestStatusType
@@ -42,7 +43,11 @@ class ContestJpaEntity(
     var status: ContestStatusType = ContestStatusType.ACTIVE,
 
     @Column(name = "thumbnail_url", nullable = false)
-    var thumbnailUrl: String
+    var thumbnailUrl: String,
+
+    @Column(name = "visibility", length = 20, nullable = false, updatable = false)
+    @Enumerated(EnumType.STRING)
+    val visibility: ContentVisibility = ContentVisibility.PUBLIC
 ) : BaseJpaEntity() {
 
     fun toDomain(): Contest {
@@ -56,7 +61,8 @@ class ContestJpaEntity(
             thumbnailUrl = thumbnailUrl,
             status = status,
             createdAt = createdAt,
-            updatedAt = updatedAt
+            updatedAt = updatedAt,
+            visibility = visibility
         )
     }
 
@@ -80,7 +86,8 @@ class ContestJpaEntity(
                 startedAt = contest.startedAt,
                 expiredAt = contest.expiredAt,
                 status = contest.status,
-                thumbnailUrl = contest.thumbnailUrl
+                thumbnailUrl = contest.thumbnailUrl,
+                visibility = contest.visibility
             )
         }
     }

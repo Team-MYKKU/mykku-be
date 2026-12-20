@@ -48,7 +48,8 @@ class CreateContestUseCaseImpl(
             description = command.description,
             startedAt = command.startedAt,
             expiredAt = command.expiredAt,
-            thumbnailUrl = command.thumbnailUrl
+            thumbnailUrl = command.thumbnailUrl,
+            visibility = command.visibility
         )
         return contestRepository.save(contest)
     }

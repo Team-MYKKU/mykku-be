@@ -30,7 +30,7 @@ class GetMyAwardContestsUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun execute(query: GetMyAwardsQuery): PagedMyAwardsResult {
-        val winnerPage = contestWinnerRepository.findByMemberId(query.memberPk, query.pageable)
+        val winnerPage = findVisibleWinners(query)
 
         val contestsMap = resolveContests(winnerPage.content)
 
@@ -45,6 +45,12 @@ class GetMyAwardContestsUseCaseImpl(
             .map { winner -> toResult(winner, contestsMap, participationsMap, feedsMap, thumbnailUrls) }
 
         return toPagedResult(winnerPage, results)
+    }
+
+    private fun findVisibleWinners(query: GetMyAwardsQuery): Page<ContestWinner> {
+        val visibilities = query.scope.requireViewer().visibilities
+        return contestWinnerRepository
+            .findByMemberIdAndContestVisibilityIn(query.memberPk, visibilities, query.pageable)
     }
 
     private fun resolveContests(winners: List<ContestWinner>): Map<Long, Contest> {

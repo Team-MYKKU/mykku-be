@@ -1,10 +1,11 @@
 package com.example.mykku.admin.service
 
-import com.example.mykku.common.web.toUploadFile
-import com.example.mykku.common.web.toUploadFiles
 import com.example.mykku.admin.dto.contest.ContestCreateRequest
 import com.example.mykku.admin.dto.contest.ContestUpdateRequest
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.util.blankToNull
+import com.example.mykku.common.web.toUploadFile
+import com.example.mykku.common.web.toUploadFiles
 import com.example.mykku.contest.application.dto.ContestImageCommand
 import com.example.mykku.contest.application.dto.ContestListQuery
 import com.example.mykku.contest.application.dto.CreateContestCommand
@@ -70,7 +71,8 @@ class AdminContestService(
             images = uploadResult.imageUrls.mapIndexed { index, url ->
                 ContestImageCommand(url = url, orderIndex = index)
             },
-            tags = tags
+            tags = tags,
+            visibility = request.visibility
         )
     }
 
@@ -115,7 +117,8 @@ class AdminContestService(
             filter = filter,
             sortType = ContestSortType.LATEST,
             page = page,
-            size = size
+            size = size,
+            scope = ViewerScope.ADMIN
         )
         return listContestsUseCase.execute(query)
     }

@@ -38,8 +38,8 @@ private const val COUNT_PARTICIPATED_EVENTS = """
         UNION
         SELECT event_id FROM event_attendance WHERE member_id = :memberId
     ) participated
-    JOIN event e ON e.id = participated.event_id
-    WHERE $VISIBLE_EVENT
+    LEFT JOIN event e ON e.id = participated.event_id
+    WHERE e.id IS NULL OR $VISIBLE_EVENT
 """
 
 @Repository

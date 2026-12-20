@@ -1,6 +1,8 @@
 package com.example.mykku.contest.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestJpaRepository
 import com.example.mykku.contest.application.port.output.ContestRepository
 import com.example.mykku.contest.domain.entity.Contest
@@ -48,7 +50,8 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
                 description = "콘테스트 설명",
                 startedAt = LocalDateTime.now(),
                 expiredAt = LocalDateTime.now().plusDays(7),
-                thumbnailUrl = "https://example.com/thumbnail.jpg"
+                thumbnailUrl = "https://example.com/thumbnail.jpg",
+                visibility = ContentVisibility.PUBLIC
             )
 
             val saved = contestRepository.save(contest)
@@ -130,7 +133,7 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("findByStatus 메서드")
+    @DisplayName("findByStatusAndVisibilityInOrderByIdAsc 메서드(공개 콘테스트만)")
     inner class FindByStatusTest {
 
         @Test
@@ -140,7 +143,8 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
             val active2 = createAndSaveContest(title = "활성 콘테스트2", status = ContestStatusType.ACTIVE)
             createAndSaveContest(title = "수상자 선정 콘테스트", status = ContestStatusType.WINNER_SELECTED)
 
-            val activeContests = contestRepository.findByStatus(ContestStatusType.ACTIVE)
+            val activeContests =
+                contestRepository.findByStatusAndVisibilityInOrderByIdAsc(ContestStatusType.ACTIVE, PUBLIC_ONLY)
 
             assertThat(activeContests.map { it.id.value }).containsExactlyInAnyOrder(active1.id!!, active2.id!!)
             assertThat(activeContests.map { it.title }).containsExactlyInAnyOrder("활성 콘테스트1", "활성 콘테스트2")
@@ -151,7 +155,8 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
         fun findByStatusEmpty() {
             createAndSaveContest(title = "활성 콘테스트", status = ContestStatusType.ACTIVE)
 
-            val selectedContests = contestRepository.findByStatus(ContestStatusType.WINNER_SELECTED)
+            val selected = ContestStatusType.WINNER_SELECTED
+            val selectedContests = contestRepository.findByStatusAndVisibilityInOrderByIdAsc(selected, PUBLIC_ONLY)
 
             assertThat(selectedContests).isEmpty()
         }
@@ -215,7 +220,8 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
                 filter = ContestListFilter.ALL,
                 sortType = ContestSortType.LATEST,
                 pageable = PageRequest.of(0, 10),
-                currentTime = LocalDateTime.now()
+                currentTime = LocalDateTime.now(),
+                scope = ViewerScope.GENERAL
             )
 
             assertThat(page.content.map { it.id.value })
@@ -264,7 +270,8 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
                 filter = ContestListFilter.ACTIVE,
                 sortType = ContestSortType.POPULAR,
                 pageable = PageRequest.of(0, 10),
-                currentTime = now
+                currentTime = now,
+                scope = ViewerScope.GENERAL
             )
 
             assertThat(page.content.map { it.id.value }).containsExactlyInAnyOrder(previous.id!!, recent.id!!)
@@ -282,7 +289,8 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
                 filter = ContestListFilter.EXPIRED,
                 sortType = ContestSortType.LATEST,
                 pageable = PageRequest.of(0, 10),
-                currentTime = now
+                currentTime = now,
+                scope = ViewerScope.GENERAL
             )
 
             assertThat(page.content.map { it.id.value }).containsExactly(expired.id!!)
@@ -338,7 +346,8 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
                 filter = ContestListFilter.EXPIRED,
                 sortType = ContestSortType.LATEST,
                 pageable = PageRequest.of(0, 10),
-                currentTime = now
+                currentTime = now,
+                scope = ViewerScope.GENERAL
             )
 
             assertThat(page.content.map { it.title }).containsExactlyInAnyOrder("선정 완료", "만료만 됨")
@@ -358,7 +367,8 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
                 filter = ContestListFilter.PENDING_SELECTION,
                 sortType = ContestSortType.LATEST,
                 pageable = PageRequest.of(0, 10),
-                currentTime = now
+                currentTime = now,
+                scope = ViewerScope.ADMIN
             )
 
             assertThat(page.content.map { it.title }).containsExactlyInAnyOrder("만료만 됨", "지금 만료")
@@ -369,7 +379,8 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
                 filter = filter,
                 sortType = ContestSortType.LATEST,
                 pageable = pageable,
-                currentTime = now
+                currentTime = now,
+                scope = scopeFor(filter)
             )
         }
     }
@@ -463,10 +474,16 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     private fun findFirstPage(filter: ContestListFilter, sortType: ContestSortType, now: LocalDateTime): Page<Contest> {
-        return contestRepository.findWithPagination(filter, sortType, PageRequest.of(0, 10), now)
+        return contestRepository.findWithPagination(filter, sortType, PageRequest.of(0, 10), now, scopeFor(filter))
+    }
+
+    private fun scopeFor(filter: ContestListFilter): ViewerScope = when (filter) {
+        ContestListFilter.PENDING_SELECTION, ContestListFilter.WINNER_SELECTED -> ViewerScope.ADMIN
+        else -> ViewerScope.GENERAL
     }
 
     companion object {
+        private val PUBLIC_ONLY = setOf(ContentVisibility.PUBLIC)
         private val JANUARY = LocalDateTime.of(2026, 1, 15, 9, 0)
         private val FEBRUARY = LocalDateTime.of(2026, 2, 15, 9, 0)
         private val MARCH = LocalDateTime.of(2026, 3, 15, 9, 0)
