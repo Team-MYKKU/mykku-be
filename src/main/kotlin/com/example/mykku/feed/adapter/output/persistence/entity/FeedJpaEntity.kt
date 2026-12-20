@@ -68,7 +68,7 @@ class FeedJpaEntity(
         likeCount = likeCount,
         commentCount = commentCount,
         boardId = requirePersistedId(board.id, "BoardJpaEntity"),
-        memberId = member?.id,
+        memberPk = member?.id,
         createdAt = createdAt,
         updatedAt = updatedAt
     )

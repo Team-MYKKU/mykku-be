@@ -59,16 +59,16 @@ class SearchFeedsUseCaseImplTest {
 
     @Test
     @DisplayName("검색어를 정규화하고 로그인 회원 id를 조건으로 넘긴다")
-    fun `검색 조건 - 정규화된 검색어와 viewerId`() {
-        useCase.execute(SearchFeedsQuery(keyword = "  IVE 컴백\n", memberId = 7L))
+    fun `검색 조건 - 정규화된 검색어와 viewerPk`() {
+        useCase.execute(SearchFeedsQuery(keyword = "  IVE 컴백\n", memberPk = 7L))
 
         verify(feedSearchRepository).summarizeByBoard(FeedSearchCondition(SearchKeyword.of("ive 컴백"), 7L))
     }
 
     @Test
-    @DisplayName("비로그인이면 viewerId가 null인 조건으로 검색한다")
+    @DisplayName("비로그인이면 viewerPk가 null인 조건으로 검색한다")
     fun `검색 조건 - 비로그인`() {
-        useCase.execute(SearchFeedsQuery(keyword = "ive", memberId = null))
+        useCase.execute(SearchFeedsQuery(keyword = "ive", memberPk = null))
 
         verify(feedSearchRepository).summarizeByBoard(FeedSearchCondition(SearchKeyword.of("ive"), null))
     }
@@ -76,7 +76,7 @@ class SearchFeedsUseCaseImplTest {
     @Test
     @DisplayName("매칭이 없으면 빈 boards를 반환하고 게시판과 썸네일을 조회하지 않는다")
     fun `검색 결과 없음`() {
-        val result = useCase.execute(SearchFeedsQuery(keyword = "ive", memberId = null))
+        val result = useCase.execute(SearchFeedsQuery(keyword = "ive", memberPk = null))
 
         assertThat(result.boards).isEmpty()
         verifyNoInteractions(boardRepository, feedImageRepository)
@@ -149,7 +149,7 @@ class SearchFeedsUseCaseImplTest {
     @DisplayName("공백만 있는 검색어는 SEARCH_KEYWORD_EMPTY 예외를 던지고 검색하지 않는다")
     fun `검색어 검증 - 빈 검색어`() {
         val exception = assertThrows<FeedException> {
-            useCase.execute(SearchFeedsQuery(keyword = "   ", memberId = 7L))
+            useCase.execute(SearchFeedsQuery(keyword = "   ", memberPk = 7L))
         }
 
         assertThat(exception.errorCode).isEqualTo(FeedErrorCode.SEARCH_KEYWORD_EMPTY)
@@ -161,7 +161,7 @@ class SearchFeedsUseCaseImplTest {
     fun `검색어 검증 - 너무 긴 검색어`() {
         val exception = assertThrows<FeedException> {
             val keyword = "가".repeat(FeedLimits.SEARCH_KEYWORD_MAX_LENGTH + 1)
-            useCase.execute(SearchFeedsQuery(keyword = keyword, memberId = null))
+            useCase.execute(SearchFeedsQuery(keyword = keyword, memberPk = null))
         }
 
         assertThat(exception.errorCode).isEqualTo(FeedErrorCode.SEARCH_KEYWORD_TOO_LONG)
@@ -170,7 +170,7 @@ class SearchFeedsUseCaseImplTest {
 
     private fun condition(): FeedSearchCondition = FeedSearchCondition(SearchKeyword.of("ive"), null)
 
-    private fun search() = useCase.execute(SearchFeedsQuery(keyword = "ive", memberId = null))
+    private fun search() = useCase.execute(SearchFeedsQuery(keyword = "ive", memberPk = null))
 
     private fun summary(boardId: Long, count: Long, latestCreatedAt: LocalDateTime = base): BoardMatchSummary =
         BoardMatchSummary(boardId = boardId, count = count, latestCreatedAt = latestCreatedAt)
@@ -210,7 +210,7 @@ class SearchFeedsUseCaseImplTest {
             likeCount = 0,
             commentCount = 0,
             boardId = boardId,
-            memberId = null,
+            memberPk = null,
             createdAt = base,
             updatedAt = base
         )

@@ -2,14 +2,6 @@ package com.example.mykku.member.adapter.input.web
 
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.common.dto.ApiResponse
-import com.example.mykku.member.adapter.input.web.dto.ChangeMemberIdRequest
-import com.example.mykku.member.adapter.input.web.dto.ChangePasswordRequest
-import com.example.mykku.member.adapter.input.web.dto.CheckMemberIdRequest
-import com.example.mykku.member.adapter.input.web.dto.CheckMemberIdResponse
-import com.example.mykku.member.adapter.input.web.dto.MemberProfileResponse
-import com.example.mykku.member.adapter.input.web.dto.SetupProfileRequest
-import com.example.mykku.member.adapter.input.web.dto.UpdateProfileRequest
-import com.example.mykku.member.adapter.input.web.dto.UpdateProfileWithImageRequest
 import com.example.mykku.member.application.dto.MemberProfileResult
 import com.example.mykku.member.application.port.input.ChangeMemberIdUseCase
 import com.example.mykku.member.application.port.input.ChangePasswordUseCase

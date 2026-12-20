@@ -1,14 +1,14 @@
 package com.example.mykku.notification.adapter.output.event
 
 internal class ReceiverAllowlist private constructor(
-    private val receiverIds: Set<Long>,
+    private val receiverPks: Set<Long>,
     val invalidEntries: List<String>
 ) {
 
-    fun permits(receiverId: Long?): Boolean = when {
+    fun permits(receiverPk: Long?): Boolean = when {
         invalidEntries.isNotEmpty() -> false
-        receiverIds.isEmpty() -> true
-        else -> receiverId != null && receiverId in receiverIds
+        receiverPks.isEmpty() -> true
+        else -> receiverPk != null && receiverPk in receiverPks
     }
 
     companion object {

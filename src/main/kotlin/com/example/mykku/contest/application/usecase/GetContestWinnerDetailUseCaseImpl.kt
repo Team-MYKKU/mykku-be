@@ -1,6 +1,7 @@
 package com.example.mykku.contest.application.usecase
 
 import com.example.mykku.contest.application.dto.ContestWinnerDetailResult
+import com.example.mykku.contest.application.dto.GetContestWinnerDetailQuery
 import com.example.mykku.contest.application.dto.WinnerDetailResult
 import com.example.mykku.contest.application.port.input.GetContestWinnerDetailUseCase
 import com.example.mykku.contest.application.port.output.ContestParticipationRepository
@@ -33,8 +34,8 @@ class GetContestWinnerDetailUseCaseImpl(
 ) : GetContestWinnerDetailUseCase {
 
     @Transactional(readOnly = true)
-    override fun execute(contestId: Long): ContestWinnerDetailResult {
-        val contest = contestRepository.findById(ContestId.of(contestId))
+    override fun execute(query: GetContestWinnerDetailQuery): ContestWinnerDetailResult {
+        val contest = contestRepository.findById(ContestId.of(query.contestId))
             ?: throw ContestException.contestNotFound()
 
         val winners = contestWinnerRepository.findByContestId(contest.id)
@@ -61,7 +62,7 @@ class GetContestWinnerDetailUseCaseImpl(
     }
 
     private fun resolveMembers(participations: Collection<ContestParticipation>): Map<Long, Member> =
-        memberRepository.findByIds(participations.mapNotNull { it.memberId }.map { MemberPk.of(it) })
+        memberRepository.findByIds(participations.mapNotNull { it.memberPk }.map { MemberPk.of(it) })
             .associateBy { it.id.value }
 
     private fun toWinnerDetail(winner: ContestWinner, context: WinnerContext): WinnerDetailResult? {
@@ -69,7 +70,7 @@ class GetContestWinnerDetailUseCaseImpl(
             ?: return null
         val feed = context.feedsMap[participation.feedId] ?: missingFeed(winner, participation)
         val feedImageUrl = feed?.id?.let { context.thumbnailUrls[it] }
-        val member = participation.memberId?.let { context.membersMap[it] }
+        val member = participation.memberPk?.let { context.membersMap[it] }
 
         return WinnerDetailResult(
             winnerId = winner.id.value,

@@ -48,7 +48,7 @@ class AdminRoleService(
 
     @Transactional
     fun assignRoleToMember(roleId: Long, memberPk: Long): MemberRoleResult {
-        val result = acquireRoleUseCase.acquireRole(AcquireRoleCommand(memberId = memberPk, roleId = roleId))
+        val result = acquireRoleUseCase.acquireRole(AcquireRoleCommand(memberPk = memberPk, roleId = roleId))
         AfterCommit.run { log.info(ASSIGNED, roleId, memberPk, result.acquired) }
         return result.memberRole
     }

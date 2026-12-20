@@ -43,7 +43,7 @@ class NotificationSettingRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(saved.id).isNotNull()
             assertThat(saved.id!!.value).isGreaterThan(0)
-            assertThat(saved.memberId).isEqualTo(memberId)
+            assertThat(saved.memberPk).isEqualTo(memberId)
             assertThat(saved.notificationType).isEqualTo(NotificationType.FEED_LIKE)
             assertThat(saved.isEnabled).isTrue()
         }
@@ -52,7 +52,7 @@ class NotificationSettingRepositoryAdapterTest : BaseRepositoryTest() {
         @DisplayName("비활성화된 알림 설정을 저장할 수 있다")
         fun `설정 저장 - 비활성화 상태`() {
             val setting = NotificationSetting.create(
-                memberId = memberId,
+                memberPk = memberId,
                 notificationType = NotificationType.FEED_COMMENT,
                 isEnabled = false
             )
@@ -93,7 +93,7 @@ class NotificationSettingRepositoryAdapterTest : BaseRepositoryTest() {
             assertThat(savedList).hasSize(NotificationType.entries.size)
             savedList.forEach { setting ->
                 assertThat(setting.id).isNotNull()
-                assertThat(setting.memberId).isEqualTo(memberId)
+                assertThat(setting.memberPk).isEqualTo(memberId)
                 assertThat(setting.isEnabled).isTrue()
             }
         }
@@ -165,7 +165,7 @@ class NotificationSettingRepositoryAdapterTest : BaseRepositoryTest() {
             )
 
             assertThat(found).isNotNull()
-            assertThat(found!!.memberId).isEqualTo(memberId)
+            assertThat(found!!.memberPk).isEqualTo(memberId)
             assertThat(found.notificationType).isEqualTo(NotificationType.FEED_LIKE)
         }
 
@@ -246,7 +246,7 @@ class NotificationSettingRepositoryAdapterTest : BaseRepositoryTest() {
 
     private fun createNotificationSetting(isEnabled: Boolean = true): NotificationSetting {
         return NotificationSetting.create(
-            memberId = memberId,
+            memberPk = memberId,
             notificationType = NotificationType.FEED_LIKE,
             isEnabled = isEnabled
         )

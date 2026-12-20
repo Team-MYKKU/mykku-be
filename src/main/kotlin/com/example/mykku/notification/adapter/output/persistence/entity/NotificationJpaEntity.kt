@@ -58,8 +58,8 @@ class NotificationJpaEntity(
         return Notification.reconstitute(
             id = NotificationId.of(requirePersistedId(id, "NotificationJpaEntity")),
             type = type,
-            senderId = sender?.id,
-            receiverId = receiver.id,
+            senderPk = sender?.id,
+            receiverPk = receiver.id,
             content = content,
             isRead = isRead,
             relatedResourceId = relatedResourceId,

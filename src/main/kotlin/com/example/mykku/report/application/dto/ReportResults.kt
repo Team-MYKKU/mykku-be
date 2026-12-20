@@ -47,8 +47,8 @@ data class ReportResult(
                 createdAt = report.createdAt,
                 reporterNickname = reporterNickname,
                 targetNickname = targetNickname,
-                reporterWithdrawn = report.reporterId == null,
-                targetWithdrawn = report.targetMemberId == null
+                reporterWithdrawn = report.reporterPk == null,
+                targetWithdrawn = report.targetMemberPk == null
             )
         }
     }

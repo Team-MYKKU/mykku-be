@@ -52,8 +52,10 @@ class FanNotePageTest {
         @Test
         @DisplayName("다른 fanNoteId를 가진 페이지들을 생성한다")
         fun `팬노트 페이지 생성 - 다른 fanNoteId`() {
-            val pageForNote1 = FanNotePage.create(fanNoteId = 1L, pageNumber = 1, imageUrl = "https://example.com/1.jpg")
-            val pageForNote2 = FanNotePage.create(fanNoteId = 2L, pageNumber = 1, imageUrl = "https://example.com/2.jpg")
+            val pageForNote1 =
+                FanNotePage.create(fanNoteId = 1L, pageNumber = 1, imageUrl = "https://example.com/1.jpg")
+            val pageForNote2 =
+                FanNotePage.create(fanNoteId = 2L, pageNumber = 1, imageUrl = "https://example.com/2.jpg")
 
             assertThat(pageForNote1.fanNoteId).isEqualTo(1L)
             assertThat(pageForNote2.fanNoteId).isEqualTo(2L)

@@ -17,7 +17,7 @@ class AuthenticateMemberUseCaseImpl(
         if (!tokenProvider.validateToken(accessToken) || !tokenProvider.isAccessToken(accessToken)) {
             return null
         }
-        val memberId = tokenProvider.getMemberIdFromToken(accessToken)
-        return memberAuthPort.findById(memberId)
+        val memberPk = tokenProvider.getMemberIdFromToken(accessToken)
+        return memberAuthPort.findById(memberPk)
     }
 }

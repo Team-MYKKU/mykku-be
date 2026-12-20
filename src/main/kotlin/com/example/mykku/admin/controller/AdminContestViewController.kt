@@ -2,7 +2,10 @@ package com.example.mykku.admin.controller
 
 import com.example.mykku.admin.service.AdminContestService
 import com.example.mykku.contest.application.dto.ContestWinnerAnnouncementResult
+import com.example.mykku.contest.application.dto.GetContestDeletionSummariesQuery
+import com.example.mykku.contest.application.dto.GetContestForEditQuery
 import com.example.mykku.contest.application.dto.GetContestParticipantsQuery
+import com.example.mykku.contest.application.dto.GetContestWinnerAnnouncementQuery
 import com.example.mykku.contest.application.port.input.GetContestDeletionSummariesUseCase
 import com.example.mykku.contest.application.port.input.GetContestForEditUseCase
 import com.example.mykku.contest.application.port.input.GetContestParticipantsUseCase
@@ -36,7 +39,8 @@ class AdminContestViewController(
     ): String {
         val contests = adminContestService.findAll(page, size, status)
         model.addAttribute("contests", contests)
-        val deletionSummaries = getContestDeletionSummariesUseCase.execute(contests.content.map { it.id })
+        val query = GetContestDeletionSummariesQuery(contests.content.map { it.id })
+        val deletionSummaries = getContestDeletionSummariesUseCase.execute(query)
         model.addAttribute("deletionSummaries", deletionSummaries)
         model.addAttribute("currentStatus", status)
         return "admin/contest/list"
@@ -49,7 +53,7 @@ class AdminContestViewController(
 
     @GetMapping("/{contestId}/edit")
     fun editPage(@PathVariable contestId: Long, model: Model): String {
-        model.addAttribute("contest", getContestForEditUseCase.execute(contestId))
+        model.addAttribute("contest", getContestForEditUseCase.execute(GetContestForEditQuery(contestId)))
         return "admin/contest/edit"
     }
 
@@ -70,7 +74,7 @@ class AdminContestViewController(
 
     private fun findAnnouncement(contestId: Long): ContestWinnerAnnouncementResult? {
         return try {
-            getContestWinnerAnnouncementUseCase.execute(contestId)
+            getContestWinnerAnnouncementUseCase.execute(GetContestWinnerAnnouncementQuery(contestId))
         } catch (e: ContestException) {
             if (e.errorCode != ContestErrorCode.WINNER_ANNOUNCEMENT_NOT_FOUND) throw e
             null

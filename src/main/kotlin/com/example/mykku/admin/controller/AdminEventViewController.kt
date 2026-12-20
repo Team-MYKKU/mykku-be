@@ -2,6 +2,11 @@ package com.example.mykku.admin.controller
 
 import com.example.mykku.admin.service.AdminEventService
 import com.example.mykku.event.application.dto.EventWinnerAnnouncementResult
+import com.example.mykku.event.application.dto.GetEventDeletionSummariesQuery
+import com.example.mykku.event.application.dto.GetEventForEditQuery
+import com.example.mykku.event.application.dto.GetEventTypesByIdsQuery
+import com.example.mykku.event.application.dto.GetEventWinnerAnnouncementQuery
+import com.example.mykku.event.application.dto.GetEventWinnerSelectionQuery
 import com.example.mykku.event.application.port.input.GetEventDeletionSummariesUseCase
 import com.example.mykku.event.application.port.input.GetEventForEditUseCase
 import com.example.mykku.event.application.port.input.GetEventTypesByIdsUseCase
@@ -38,12 +43,12 @@ class AdminEventViewController(
     ): String {
         val events = adminEventService.findAll(page, size, status)
         val eventIds = events.content.map { it.id }
-        val deletionSummaries = getEventDeletionSummariesUseCase.execute(eventIds)
+        val deletionSummaries = getEventDeletionSummariesUseCase.execute(GetEventDeletionSummariesQuery(eventIds))
         model.addAttribute("events", events)
         model.addAttribute("deletionSummaries", deletionSummaries)
         model.addAttribute("attendanceCountById", deletionSummaries.mapValues { it.value.attendanceCount })
         model.addAttribute("entryCountById", deletionSummaries.mapValues { it.value.entryCount })
-        model.addAttribute("eventTypeById", getEventTypesByIdsUseCase.execute(eventIds))
+        model.addAttribute("eventTypeById", getEventTypesByIdsUseCase.execute(GetEventTypesByIdsQuery(eventIds)))
         model.addAttribute("currentStatus", status)
         return "admin/event/list"
     }
@@ -56,13 +61,13 @@ class AdminEventViewController(
 
     @GetMapping("/{eventId}/edit")
     fun editPage(@PathVariable eventId: Long, model: Model): String {
-        model.addAttribute("event", getEventForEditUseCase.execute(eventId))
+        model.addAttribute("event", getEventForEditUseCase.execute(GetEventForEditQuery(eventId)))
         return "admin/event/edit"
     }
 
     @GetMapping("/{eventId}/winners")
     fun winnersPage(@PathVariable eventId: Long, model: Model): String {
-        val selection = getEventWinnerSelectionUseCase.execute(eventId)
+        val selection = getEventWinnerSelectionUseCase.execute(GetEventWinnerSelectionQuery(eventId))
         model.addAttribute("event", selection)
         model.addAttribute("winnerMemberIdsText", selection.winnerMemberIds.joinToString("\n"))
         model.addAttribute("announcement", findAnnouncement(eventId))
@@ -72,7 +77,7 @@ class AdminEventViewController(
 
     private fun findAnnouncement(eventId: Long): EventWinnerAnnouncementResult? {
         return try {
-            getEventWinnerAnnouncementUseCase.execute(eventId)
+            getEventWinnerAnnouncementUseCase.execute(GetEventWinnerAnnouncementQuery(eventId))
         } catch (e: EventException) {
             if (e.errorCode != EventErrorCode.WINNER_ANNOUNCEMENT_NOT_FOUND) throw e
             null

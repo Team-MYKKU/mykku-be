@@ -50,6 +50,18 @@ class AdminLoginLanesTest {
     }
 
     @Test
+    fun `최대 대기를 넘어 거절된 요청은 대기 수를 늘리지 않고 다음 차례도 밀지 않는다`() {
+        settings.maxWaitingPerIp = 10
+        repeat(5) { lanes.reserve(IP, settings) }
+
+        assertThat(lanes.reserve(IP, settings)).isNull()
+        assertThat(lanes.waitingTotal()).isEqualTo(5)
+
+        clock.advance(settings.interval)
+        assertThat(lanes.reserve(IP, settings)?.wait).isEqualTo(Duration.ofSeconds(40))
+    }
+
+    @Test
     fun `시간이 지나면 밀린 차례가 풀려 다시 바로 받는다`() {
         lanes.release(lanes.reserve(IP, settings)!!)
         lanes.release(lanes.reserve(IP, settings)!!)

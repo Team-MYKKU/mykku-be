@@ -15,6 +15,7 @@ import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.vo.FeedId
 import org.slf4j.LoggerFactory
+import org.springframework.data.domain.Page
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -29,41 +30,72 @@ class GetMyAwardContestsUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun execute(query: GetMyAwardsQuery): PagedMyAwardsResult {
-        val winnerPage = contestWinnerRepository.findByMemberId(query.memberId, query.pageable)
+        val winnerPage = contestWinnerRepository.findByMemberId(query.memberPk, query.pageable)
 
-        val contestIds = winnerPage.content.map { it.contestId }.distinct()
-        val contestsMap = contestRepository.findAllByIds(contestIds)
-            .associateBy { it.id.value }
+        val contestsMap = resolveContests(winnerPage.content)
 
-        val participationIds = winnerPage.content.map { it.participationId }
-        val participationsMap = contestParticipationRepository.findAllByIdIn(participationIds)
-            .associateBy { it.id.value }
+        val participationsMap = resolveParticipations(winnerPage.content)
 
         val feedIds = participationsMap.values.map { FeedId(it.feedId) }
-        val feedsMap = feedRepository.findAllByIds(feedIds)
-            .associateBy { it.requireId().value }
+        val feedsMap = resolveFeeds(feedIds)
 
         val thumbnailUrls = feedImageRepository.findThumbnailUrlsByFeedIds(feedIds)
 
-        val results = winnerPage.content.map { winner ->
-            val contest = contestsMap[winner.contestId.value] ?: missingContest(winner)
-            val participation = participationsMap[winner.participationId.value] ?: missingParticipation(winner)
-            val feed = participation?.let { feedsMap[it.feedId] ?: missingFeed(winner, it) }
-            val feedImageUrl = feed?.id?.let { thumbnailUrls[it] }
+        val results = winnerPage.content
+            .map { winner -> toResult(winner, contestsMap, participationsMap, feedsMap, thumbnailUrls) }
 
-            MyAwardContestResult(
-                contestId = winner.contestId.value,
-                contestTitle = contest?.title ?: "",
-                thumbnailUrl = contest?.thumbnailUrl ?: "",
-                winnerRank = winner.winnerRank,
-                awardTitle = winner.awardTitle,
-                acceptanceSpeech = winner.acceptanceSpeech,
-                feedId = participation?.feedId ?: 0L,
-                feedTitle = feed?.title ?: "",
-                feedImageUrl = feedImageUrl ?: contest?.thumbnailUrl
-            )
-        }
+        return toPagedResult(winnerPage, results)
+    }
 
+    private fun resolveContests(winners: List<ContestWinner>): Map<Long, Contest> {
+        val contestIds = winners.map { it.contestId }.distinct()
+        return contestRepository.findAllByIds(contestIds)
+            .associateBy { it.id.value }
+    }
+
+    private fun resolveParticipations(winners: List<ContestWinner>): Map<Long, ContestParticipation> {
+        val participationIds = winners.map { it.participationId }
+        return contestParticipationRepository.findAllByIdIn(participationIds)
+            .associateBy { it.id.value }
+    }
+
+    private fun resolveFeeds(feedIds: List<FeedId>): Map<Long, Feed> {
+        return feedRepository.findAllByIds(feedIds)
+            .associateBy { it.requireId().value }
+    }
+
+    private fun toResult(
+        winner: ContestWinner,
+        contestsMap: Map<Long, Contest>,
+        participationsMap: Map<Long, ContestParticipation>,
+        feedsMap: Map<Long, Feed>,
+        thumbnailUrls: Map<FeedId, String>
+    ): MyAwardContestResult {
+        val contest = contestsMap[winner.contestId.value] ?: missingContest(winner)
+        val participation = participationsMap[winner.participationId.value] ?: missingParticipation(winner)
+        val feed = participation?.let { feedsMap[it.feedId] ?: missingFeed(winner, it) }
+
+        return MyAwardContestResult(
+            contestId = winner.contestId.value,
+            contestTitle = contest?.title ?: "",
+            thumbnailUrl = contest?.thumbnailUrl ?: "",
+            winnerRank = winner.winnerRank,
+            awardTitle = winner.awardTitle,
+            acceptanceSpeech = winner.acceptanceSpeech,
+            feedId = participation?.feedId ?: 0L,
+            feedTitle = feed?.title ?: "",
+            feedImageUrl = resolveFeedImageUrl(feed, thumbnailUrls, contest)
+        )
+    }
+
+    private fun resolveFeedImageUrl(feed: Feed?, thumbnailUrls: Map<FeedId, String>, contest: Contest?): String? {
+        return feed?.id?.let { thumbnailUrls[it] } ?: contest?.thumbnailUrl
+    }
+
+    private fun toPagedResult(
+        winnerPage: Page<ContestWinner>,
+        results: List<MyAwardContestResult>
+    ): PagedMyAwardsResult {
         return PagedMyAwardsResult(
             content = results,
             page = winnerPage.number,

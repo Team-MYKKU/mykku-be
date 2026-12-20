@@ -13,11 +13,11 @@ class DeleteDailyMessageCommentUseCaseImpl(
     private val dailyMessageCommentRepository: DailyMessageCommentRepository
 ) : DeleteDailyMessageCommentUseCase {
 
-    override fun execute(commentId: Long, memberId: Long) {
+    override fun execute(commentId: Long, memberPk: Long) {
         val comment = dailyMessageCommentRepository.findById(DailyMessageCommentId.of(commentId))
             ?: throw DailyMessageException.dailyMessageCommentNotFound()
 
-        if (!comment.isOwnedBy(memberId)) {
+        if (!comment.isOwnedBy(memberPk)) {
             throw DailyMessageException.commentForbiddenAccess()
         }
 

@@ -1,5 +1,6 @@
 package com.example.mykku.event.application.usecase
 
+import com.example.mykku.event.application.dto.GetEventTypesByIdsQuery
 import com.example.mykku.event.application.port.input.GetEventTypesByIdsUseCase
 import com.example.mykku.event.application.port.output.EventRepository
 import com.example.mykku.event.domain.vo.EventId
@@ -13,7 +14,7 @@ class GetEventTypesByIdsUseCaseImpl(
 ) : GetEventTypesByIdsUseCase {
 
     @Transactional(readOnly = true)
-    override fun execute(eventIds: List<Long>): Map<Long, EventType> {
-        return eventRepository.findTypesByIds(eventIds.map { EventId.of(it) })
+    override fun execute(query: GetEventTypesByIdsQuery): Map<Long, EventType> {
+        return eventRepository.findTypesByIds(query.eventIds.map { EventId.of(it) })
     }
 }

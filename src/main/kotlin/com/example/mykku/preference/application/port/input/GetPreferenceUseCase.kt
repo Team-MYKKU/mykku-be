@@ -4,5 +4,5 @@ import com.example.mykku.preference.application.dto.PreferenceResult
 import com.example.mykku.preference.domain.vo.PreferenceCategory
 
 interface GetPreferenceUseCase {
-    fun <T : Enum<T>> getPreferences(category: PreferenceCategory<T>, memberId: Long): PreferenceResult<T>
+    fun <T : Enum<T>> getPreferences(category: PreferenceCategory<T>, memberPk: Long): PreferenceResult<T>
 }

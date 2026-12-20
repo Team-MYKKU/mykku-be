@@ -3,11 +3,11 @@ package com.example.mykku.like.adapter.input.web
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.feed.exception.FeedErrorCode
-import com.example.mykku.like.adapter.output.persistence.LikeFeedJpaRepository
 import com.example.mykku.like.adapter.output.persistence.entity.LikeFeedJpaEntity
+import com.example.mykku.like.adapter.output.persistence.repository.LikeFeedJpaRepository
 import com.example.mykku.like.exception.LikeErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import io.restassured.RestAssured

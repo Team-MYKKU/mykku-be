@@ -1,13 +1,14 @@
 package com.example.mykku.feed.adapter.output.persistence
 
-import com.example.mykku.board.adapter.output.persistence.BoardJpaRepository
+import com.example.mykku.board.adapter.output.persistence.repository.BoardJpaRepository
 import com.example.mykku.common.adapter.persistence.toCountMap
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.exception.FeedException
-import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
+import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
@@ -28,11 +29,11 @@ class FeedRepositoryAdapter(
         const val DEFAULT_POPULAR_FEEDS_DAYS_AGO = 7
     }
 
-    override fun save(feed: Feed, boardId: Long, memberId: Long): Feed {
+    override fun save(feed: Feed, boardId: Long, memberPk: Long): Feed {
         val board = boardJpaRepository.findById(boardId)
             .orElseThrow { IllegalArgumentException("Board not found: $boardId") }
-        val member = memberJpaRepository.findById(memberId)
-            .orElseThrow { IllegalArgumentException("Member not found: $memberId") }
+        val member = memberJpaRepository.findById(memberPk)
+            .orElseThrow { IllegalArgumentException("Member not found: $memberPk") }
         val jpaEntity = FeedJpaEntity.fromDomain(feed, board, member)
         return feedJpaRepository.save(jpaEntity).toDomain()
     }
@@ -70,8 +71,8 @@ class FeedRepositoryAdapter(
             .map { it.toDomain() }
     }
 
-    override fun findByMemberId(memberId: Long, pageable: Pageable): Page<Feed> {
-        return feedJpaRepository.findAllByMemberIdOrderByCreatedAtDesc(memberId, pageable)
+    override fun findByMemberId(memberPk: Long, pageable: Pageable): Page<Feed> {
+        return feedJpaRepository.findAllByMemberIdOrderByCreatedAtDesc(memberPk, pageable)
             .map { it.toDomain() }
     }
 

@@ -6,13 +6,13 @@ import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 
 interface FeedRepository {
-    fun save(feed: Feed, boardId: Long, memberId: Long): Feed
+    fun save(feed: Feed, boardId: Long, memberPk: Long): Feed
     fun update(feed: Feed): Feed
     fun findById(id: FeedId): Feed?
     fun findByIdOrThrow(id: FeedId): Feed
     fun findByBoardId(boardId: Long, pageable: Pageable): Page<Feed>
     fun findAllByIds(ids: List<FeedId>): List<Feed>
-    fun findByMemberId(memberId: Long, pageable: Pageable): Page<Feed>
+    fun findByMemberId(memberPk: Long, pageable: Pageable): Page<Feed>
     fun findPopularFeedsByBoardId(boardId: Long, limit: Int, daysAgo: Int): List<Feed>
     fun delete(feed: Feed)
     fun findAllByBoardId(boardId: Long): List<Feed>
