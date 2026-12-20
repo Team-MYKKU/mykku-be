@@ -135,7 +135,7 @@ class EmailAuthService(
     }
 
     private fun createEmailMember(email: String, password: String): Member {
-        if (PasswordPolicy.exceedsMaxBytes(password)) throw CommonException.invalidInput()
+        PasswordPolicy.requireWithinMaxBytes(password)
         val member = Member.createEmailMember(
             email = email,
             password = passwordEncoder.encode(password)!!
@@ -198,7 +198,7 @@ class EmailAuthService(
             consumeResetCode(reset)
             throw exception
         }
-        if (member != null) throw CommonException.invalidInput()
+        if (member != null) throw CommonException.invalidInput(PasswordPolicy.MAX_BYTES_EXCEEDED)
     }
 
     private fun consumeResetCode(reset: PasswordReset) {

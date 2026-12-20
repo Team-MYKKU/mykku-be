@@ -3,7 +3,6 @@ package com.example.mykku.member.application.usecase
 import com.example.mykku.auth.application.dto.CredentialChange
 import com.example.mykku.auth.application.port.output.SessionObservationPort
 import com.example.mykku.common.domain.PasswordPolicy
-import com.example.mykku.common.exception.CommonException
 import com.example.mykku.member.application.dto.ChangePasswordCommand
 import com.example.mykku.member.application.port.input.ChangePasswordUseCase
 import com.example.mykku.member.application.port.output.MemberRepository
@@ -25,7 +24,7 @@ class ChangePasswordUseCaseImpl(
         if (member.password == null || !passwordEncoder.matches(command.currentPassword, member.password)) {
             throw MemberException.invalidCurrentPassword()
         }
-        if (PasswordPolicy.exceedsMaxBytes(command.newPassword)) throw CommonException.invalidInput()
+        PasswordPolicy.requireWithinMaxBytes(command.newPassword)
 
         val encodedNewPassword = passwordEncoder.encode(command.newPassword)!!
         member.changePassword(encodedNewPassword)

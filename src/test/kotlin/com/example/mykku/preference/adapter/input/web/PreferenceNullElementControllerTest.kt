@@ -1,12 +1,15 @@
 package com.example.mykku.preference.adapter.input.web
 
+import ch.qos.logback.classic.Level
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.auth.exception.AuthErrorCode
+import com.example.mykku.common.exception.BaseExceptionHandler
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.preference.adapter.input.web.PreferenceRequestGuardControllerTest.NullElementBody
 import com.example.mykku.util.ArgumentGrid
 import com.example.mykku.util.ErrorResponseBytes
+import com.example.mykku.util.LogCapture
 import com.example.mykku.util.RejectedAuthorization
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
@@ -14,6 +17,7 @@ import io.restassured.response.Response
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.EnumSource
@@ -93,6 +97,19 @@ class PreferenceNullElementControllerTest : BaseControllerTest() {
             ErrorResponseBytes.assertExact(post(kind, getBearerToken(member.id), body), CommonErrorCode.INVALID_INPUT)
         }
         assertThat(storedValues(kind)).containsExactly(kind.second)
+    }
+
+    @Test
+    fun `null 원소 거절은 이유만 담은 WARN 한 줄을 남긴다`() {
+        val body = """{"${PreferenceKind.GENRE.bodyField}":["${PreferenceKind.GENRE.first}",null]}"""
+
+        val warnings = LogCapture(BaseExceptionHandler::class.java).use { logs ->
+            val response = post(PreferenceKind.GENRE, getBearerToken(member.id), body)
+            ErrorResponseBytes.assertExact(response, CommonErrorCode.INVALID_INPUT)
+            logs.messages(Level.WARN)
+        }
+
+        assertThat(warnings).containsExactly("CommonException[C101]: 배열에 null 원소가 있습니다")
     }
 
     private fun saveExisting(kind: PreferenceKind) {

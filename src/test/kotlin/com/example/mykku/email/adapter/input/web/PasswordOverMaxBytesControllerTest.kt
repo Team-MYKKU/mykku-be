@@ -1,6 +1,8 @@
 package com.example.mykku.email.adapter.input.web
 
+import ch.qos.logback.classic.Level
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.common.exception.BaseExceptionHandler
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.config.RecordingEmailSender
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.resetPassword
@@ -8,11 +10,14 @@ import com.example.mykku.email.adapter.input.web.EmailAuthApi.sendCode
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.signup
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.uniqueEmail
 import com.example.mykku.email.domain.VerificationPurpose.PASSWORD_RESET
+import com.example.mykku.email.exception.EmailAuthErrorCode.INVALID_EMAIL_OR_PASSWORD
 import com.example.mykku.email.exception.EmailAuthErrorCode.VERIFICATION_CODE_EXPIRED
 import com.example.mykku.email.tool.RedisVerificationCodeManager
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.util.ErrorResponseBytes
+import com.example.mykku.util.LogCapture
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
 import io.restassured.response.Response
@@ -82,6 +87,31 @@ class PasswordOverMaxBytesControllerTest : BaseControllerTest() {
     }
 
     @Test
+    fun `재설정 - 대체 주소 회원은 73자여도 지금처럼 401 EM201이고 코드를 폐기해 재시도는 EM101이다`() {
+        val placeholder = SocialProvider.KAKAO.placeholderEmail(PLACEHOLDER_SOCIAL_ID)!!
+        createAndSaveMember(
+            memberId = null, email = placeholder, socialId = PLACEHOLDER_SOCIAL_ID, provider = SocialProvider.KAKAO
+        )
+        val code = issuedResetCode(placeholder)
+
+        ErrorResponseBytes.assertExact(resetPassword(placeholder, code, PASSWORD_73), INVALID_EMAIL_OR_PASSWORD)
+
+        assertThat(storedCode(placeholder)).isNull()
+        resetPassword(placeholder, code, PASSWORD_72).assertError(VERIFICATION_CODE_EXPIRED)
+    }
+
+    @Test
+    fun `가입 - 73자 비밀번호 거절은 이유만 담은 WARN 한 줄이고 비밀번호와 이메일을 로그에 남기지 않는다`() {
+        val messages = LogCapture(BaseExceptionHandler::class.java).use { logs ->
+            ErrorResponseBytes.assertExact(signup(email, PASSWORD_73), CommonErrorCode.INVALID_INPUT)
+            listOf(Level.ERROR, Level.WARN, Level.INFO).flatMap { logs.messages(it) }
+        }
+
+        assertThat(messages).containsExactly("CommonException[C101]: 비밀번호가 72바이트를 넘습니다")
+        assertThat(messages).noneMatch { it.contains(PASSWORD_73) || it.contains(email) }
+    }
+
+    @Test
     fun `변경 - 73자 새 비밀번호는 400 C101 바이트이고 비밀번호가 그대로이며 72자는 200이다`() {
         val member = saveEmailMember()
 
@@ -105,9 +135,9 @@ class PasswordOverMaxBytesControllerTest : BaseControllerTest() {
     private fun saveEmailMember(): MemberJpaEntity =
         createAndSaveEmailMember(email, passwordEncoder.encode(OLD_PASSWORD)!!)
 
-    private fun issuedResetCode(): String {
-        sendCode(email, PASSWORD_RESET).then().statusCode(200)
-        return recordingEmailSender.sentCodes.last { it.to == email && it.purpose == PASSWORD_RESET }.code
+    private fun issuedResetCode(address: String = email): String {
+        sendCode(address, PASSWORD_RESET).then().statusCode(200)
+        return recordingEmailSender.sentCodes.last { it.to == address && it.purpose == PASSWORD_RESET }.code
     }
 
     private fun changePassword(member: MemberJpaEntity, currentPassword: String, newPassword: String): Response =
@@ -118,7 +148,8 @@ class PasswordOverMaxBytesControllerTest : BaseControllerTest() {
             .`when`()
             .put("/api/v1/members/password")
 
-    private fun storedCode(): String? = redisVerificationCodeManager.getVerificationCode(email, PASSWORD_RESET.name)
+    private fun storedCode(address: String = email): String? =
+        redisVerificationCodeManager.getVerificationCode(address, PASSWORD_RESET.name)
 
     private fun storedPassword(member: MemberJpaEntity): String? =
         memberJpaRepository.findById(member.id).orElseThrow().password
@@ -126,6 +157,7 @@ class PasswordOverMaxBytesControllerTest : BaseControllerTest() {
     private companion object {
         const val VERIFICATION_KEYS = "email:verification:*"
         const val OLD_PASSWORD = "oldPassword123!"
+        const val PLACEHOLDER_SOCIAL_ID = "9016"
         val PASSWORD_72 = "Aa1!" + "a".repeat(68)
         val PASSWORD_73 = "Aa1!" + "a".repeat(69)
     }
