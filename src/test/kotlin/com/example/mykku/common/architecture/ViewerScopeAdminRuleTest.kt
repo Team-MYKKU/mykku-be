@@ -30,6 +30,16 @@ class ViewerScopeAdminRuleTest {
     }
 
     @Test
+    fun `영속 어댑터는 ADMIN 분기 조건만 허용하고 ADMIN을 넘기거나 대입하면 잡는다`() {
+        val adapter = "event/adapter/output/persistence/EventRepositoryAdapter.kt: "
+
+        assertThat(allowed(adapter + "ViewerScope.ADMIN -> findAll(filter, sortType, pageable, currentTime)")).isTrue()
+        assertThat(allowed(adapter + "if (query.scope == ViewerScope.ADMIN) {")).isTrue()
+        assertThat(allowed(adapter + "val scope = ViewerScope.ADMIN")).isFalse()
+        assertThat(allowed(adapter + "return findVisible(ViewerScope.ADMIN)")).isFalse()
+    }
+
+    @Test
     fun `규칙은 실제 사용 자리를 본다(어드민 패키지에 ViewerScope ADMIN이 있다)`() {
         val adminUses = sources().filter { relative(it).startsWith(ADMIN_PACKAGE) }.flatMap { adminUses(it) }
 
@@ -44,7 +54,10 @@ class ViewerScopeAdminRuleTest {
         Files.readAllLines(file).map { it.trim() }.filter { ADMIN_LITERAL.containsMatchIn(it) }
 
     private fun allowed(found: String): Boolean =
-        found.startsWith(ADMIN_PACKAGE) || found.startsWith(DEFINITION) || PERSISTENCE_ADAPTER.containsMatchIn(found)
+        found.startsWith(ADMIN_PACKAGE) || found.startsWith(DEFINITION) || persistenceBranch(found)
+
+    private fun persistenceBranch(found: String): Boolean =
+        PERSISTENCE_ADAPTER.containsMatchIn(found) && ADMIN_BRANCH.matches(found.substringAfter(": "))
 
     private fun relative(file: Path): String = SOURCE_ROOT.relativize(file).joinToString("/")
 
@@ -53,6 +66,7 @@ class ViewerScopeAdminRuleTest {
         const val ADMIN_PACKAGE = "admin/"
         const val DEFINITION = "common/domain/vo/ViewerScope.kt:"
         val PERSISTENCE_ADAPTER = Regex("^\\w+/adapter/output/persistence/[^/]+\\.kt:")
+        val ADMIN_BRANCH = Regex("^ViewerScope\\.ADMIN\\s*->.*|.*[=!]=\\s*ViewerScope\\.ADMIN\\b.*")
         val ADMIN_LITERAL = Regex("ViewerScope\\.(ADMIN|valueOf|entries|values)\\b|import [\\w.]*\\bViewerScope\\.\\*")
         const val GUIDE = "ViewerScope.ADMIN은 어드민이 함께 쓰는 앱 UseCase를 부르는 admin/ 코드, ViewerScope 정의, " +
             "영속 어댑터의 ADMIN 분기에서만 쓴다. 앱 컨트롤러·UseCase가 넘기면 숨김 콘텐츠가 앱에 샌다(CLAUDE.md 보는 범위)"
