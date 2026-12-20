@@ -1,6 +1,5 @@
 package com.example.mykku.feed.application.usecase
 
-import com.example.mykku.common.web.toUploadFile
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
@@ -9,6 +8,8 @@ import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.board.exception.BoardErrorCode
 import com.example.mykku.board.exception.BoardException
+import com.example.mykku.common.domain.vo.ViewerScope
+import com.example.mykku.common.web.toUploadFile
 import com.example.mykku.feed.application.dto.CreateFeedCommand
 import com.example.mykku.feed.application.port.output.FeedContestParticipationPort
 import com.example.mykku.feed.application.port.output.FeedImageRepository
@@ -20,6 +21,7 @@ import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.dto.ImageUploadResult
+import com.example.mykku.image.dto.UploadFile
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.SocialProvider
 import org.assertj.core.api.Assertions.assertThat
@@ -37,7 +39,6 @@ import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
 import org.springframework.mock.web.MockMultipartFile
-import com.example.mykku.image.dto.UploadFile
 import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
@@ -90,7 +91,8 @@ class CreateFeedUseCaseImplTest {
         inOrder(activityEventPublisher, feedTagRepository, feedContestParticipationPort) {
             verify(activityEventPublisher).publish(ActivityEvent(MEMBER_PK, ActivityType.FEED_UPLOAD))
             verify(feedTagRepository).saveAll(any(), FeedId(eq(FEED_ID)))
-            verify(feedContestParticipationPort).recordParticipation(MEMBER_PK, FEED_ID, listOf("태그A", "태그B"))
+            verify(feedContestParticipationPort)
+                .recordParticipation(MEMBER_PK, FEED_ID, listOf("태그A", "태그B"), ViewerScope.GENERAL)
         }
         verifyNoMoreInteractions(activityEventPublisher)
     }
@@ -146,7 +148,8 @@ class CreateFeedUseCaseImplTest {
 
         inOrder(imageUploadService, feedContestParticipationPort) {
             verify(imageUploadService).uploadImages(any(), eq("feed-images"))
-            verify(feedContestParticipationPort).recordParticipation(MEMBER_PK, FEED_ID, listOf("태그A"))
+            verify(feedContestParticipationPort)
+                .recordParticipation(MEMBER_PK, FEED_ID, listOf("태그A"), ViewerScope.GENERAL)
         }
     }
 

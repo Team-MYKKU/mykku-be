@@ -108,7 +108,8 @@ class CreateFeedUseCaseImpl(
         feedContestParticipationPort.recordParticipation(
             memberPk = member.id.value,
             feedId = feed.requireId().value,
-            feedTagTitles = feedTags.map { it.title }
+            feedTagTitles = feedTags.map { it.title },
+            authorScope = member.viewerScope()
         )
     }
 

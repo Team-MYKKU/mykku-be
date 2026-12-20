@@ -1,6 +1,7 @@
 package com.example.mykku.contest.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
 import com.example.mykku.contest.application.port.output.ContestTagRepository
 import com.example.mykku.contest.domain.entity.ContestTag
@@ -12,13 +13,19 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.JdbcTemplate
 
 @DisplayName("ContestTagRepositoryAdapter 통합 테스트")
 class ContestTagRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
     private lateinit var contestTagRepository: ContestTagRepository
+
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
 
     @Nested
     @DisplayName("saveAll 메서드")
@@ -124,14 +131,14 @@ class ContestTagRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("findAllByTitleIn 메서드")
-    inner class FindAllByTitleInTest {
+    @DisplayName("findPublicContestTagTitlesIn 메서드")
+    inner class FindPublicContestTagTitlesInTest {
 
         @Test
-        @DisplayName("태그 제목 목록으로 태그를 조회할 수 있다")
-        fun findAllByTitleIn() {
+        @DisplayName("태그 제목 목록 중 공개 콘테스트 태그의 제목을 돌려준다")
+        fun findPublicContestTagTitlesIn() {
             val contest = createAndSaveContest()
-            val (tagA, tagB) = contestTagRepository.saveAll(
+            contestTagRepository.saveAll(
                 listOf(
                     ContestTag.create("태그A", ContestId(contest.id!!)),
                     ContestTag.create("태그B", ContestId(contest.id!!)),
@@ -139,42 +146,45 @@ class ContestTagRepositoryAdapterTest : BaseRepositoryTest() {
                 )
             )
 
-            val tags = contestTagRepository.findAllByTitleIn(listOf("태그A", "태그B"))
+            val titles = contestTagRepository.findPublicContestTagTitlesIn(listOf("태그A", "태그B"))
 
-            assertThat(tags.map { it.id }).containsExactlyInAnyOrder(tagA.id, tagB.id)
-            assertThat(tags.map { it.title }).containsExactlyInAnyOrder("태그A", "태그B")
+            assertThat(titles).containsExactlyInAnyOrder("태그A", "태그B")
         }
 
         @Test
-        @DisplayName("빈 제목 목록으로 조회하면 빈 리스트를 반환한다")
-        fun findAllByTitleInEmpty() {
-            val tags = contestTagRepository.findAllByTitleIn(emptyList())
-
-            assertThat(tags).isEmpty()
+        @DisplayName("빈 제목 목록으로 조회하면 SQL 없이 빈 집합을 반환한다")
+        fun findPublicContestTagTitlesInEmpty() {
+            assertThat(contestTagRepository.findPublicContestTagTitlesIn(emptyList())).isEmpty()
         }
 
         @Test
-        @DisplayName("존재하지 않는 제목으로 조회하면 빈 리스트를 반환한다")
-        fun findAllByTitleInNotFound() {
-            val tags = contestTagRepository.findAllByTitleIn(listOf("존재하지않는태그"))
-
-            assertThat(tags).isEmpty()
+        @DisplayName("존재하지 않는 제목으로 조회하면 빈 집합을 반환한다")
+        fun findPublicContestTagTitlesInNotFound() {
+            assertThat(contestTagRepository.findPublicContestTagTitlesIn(listOf("존재하지않는태그"))).isEmpty()
         }
 
         @Test
-        @DisplayName("일부만 존재하는 제목으로 조회하면 존재하는 것만 반환한다")
-        fun findAllByTitleInPartial() {
+        @DisplayName("일부만 존재하는 제목으로 조회하면 존재하는 것만, 여러 공개 콘테스트에 같은 제목이 있으면 한 번만 반환한다")
+        fun findPublicContestTagTitlesInPartial() {
+            listOf(createAndSaveContest(), createAndSaveContest()).forEach {
+                contestTagRepository.saveAll(listOf(ContestTag.create("존재하는태그", ContestId(it.id!!))))
+            }
+
+            val titles = contestTagRepository.findPublicContestTagTitlesIn(listOf("존재하는태그", "없는태그"))
+
+            assertThat(titles).containsExactly("존재하는태그")
+        }
+
+        @ParameterizedTest(name = "{displayName} [{0}]")
+        @EnumSource(value = ContentVisibility::class, names = ["PRIVATE", "TESTER_ONLY"])
+        @DisplayName("비공개·테스터만 콘테스트의 태그는 세지 않는다(보는 사람과 무관)")
+        fun findPublicContestTagTitlesInHidden(visibility: ContentVisibility) {
             val contest = createAndSaveContest()
-            val savedTags = contestTagRepository.saveAll(
-                listOf(
-                    ContestTag.create("존재하는태그", ContestId(contest.id!!))
-                )
-            )
+            contestTagRepository.saveAll(listOf(ContestTag.create("숨김태그", ContestId(contest.id!!))))
+            jdbcTemplate.update("UPDATE contest SET visibility = ? WHERE id = ?", visibility.name, contest.id)
+            flushAndClear()
 
-            val tags = contestTagRepository.findAllByTitleIn(listOf("존재하는태그", "없는태그"))
-
-            assertThat(tags.map { it.id }).containsExactly(savedTags.single().id)
-            assertThat(tags[0].title).isEqualTo("존재하는태그")
+            assertThat(contestTagRepository.findPublicContestTagTitlesIn(listOf("숨김태그"))).isEmpty()
         }
     }
 

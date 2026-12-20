@@ -3,6 +3,8 @@ package com.example.mykku.contest.application.usecase
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contest.application.dto.RecordContestParticipationCommand
 import com.example.mykku.contest.application.port.output.ContestParticipationRepository
 import com.example.mykku.contest.application.port.output.ContestRepository
@@ -17,6 +19,7 @@ import com.example.mykku.util.MutableClock
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
@@ -111,8 +114,7 @@ class RecordContestParticipationUseCaseImplTest {
     @Test
     @DisplayName("진행 중 콘테스트가 없으면 콘테스트 태그와 참여를 읽지 않는다")
     fun `진행 중 콘테스트가 없으면 태그를 읽지 않는다`() {
-        whenever(contestRepository.findByStatusAndExpiredAtAfter(eq(ContestStatusType.ACTIVE), any()))
-            .thenReturn(emptyList())
+        whenever(activeContests { any() }).thenReturn(emptyList())
 
         useCase.execute(command(listOf("태그A")))
 
@@ -122,23 +124,50 @@ class RecordContestParticipationUseCaseImplTest {
     @Test
     @DisplayName("판정 시각은 호출 시점의 시계 값이다(업로드 도중 마감 시각에 닿으면 그 시각으로 판정한다)")
     fun `업로드 도중 마감되면 마감 시각으로 판정한다`() {
-        whenever(contestRepository.findByStatusAndExpiredAtAfter(eq(ContestStatusType.ACTIVE), any()))
-            .thenReturn(emptyList())
+        whenever(activeContests { any() }).thenReturn(emptyList())
         clock.set(NOW.plusDays(7))
 
         useCase.execute(command(listOf("태그A")))
 
-        verify(contestRepository).findByStatusAndExpiredAtAfter(ContestStatusType.ACTIVE, NOW.plusDays(7))
+        verify(contestRepository)
+            .findByStatusAndExpiredAtAfterAndVisibilityIn(ContestStatusType.ACTIVE, NOW.plusDays(7), PUBLIC_ONLY)
+    }
+
+    @Test
+    @DisplayName("작성자가 테스터면 공개·테스터만 콘테스트를 진행 중 후보로 읽는다(작성자 보는 범위)")
+    fun `테스터 작성자는 테스터만 콘테스트까지 본다`() {
+        whenever(contestRepository.findByStatusAndExpiredAtAfterAndVisibilityIn(any(), any(), any()))
+            .thenReturn(emptyList())
+
+        useCase.execute(command(listOf("태그A")).copy(scope = ViewerScope.TESTER))
+
+        verify(contestRepository).findByStatusAndExpiredAtAfterAndVisibilityIn(
+            ContestStatusType.ACTIVE, NOW, setOf(ContentVisibility.PUBLIC, ContentVisibility.TESTER_ONLY)
+        )
+    }
+
+    @Test
+    @DisplayName("어드민 보는 범위로 부르면 콘테스트를 읽기 전에 IllegalStateException이다(피드 작성자는 앱 회원뿐이다)")
+    fun `어드민 범위는 거부한다`() {
+        assertThrows<IllegalStateException> {
+            useCase.execute(command(listOf("태그A")).copy(scope = ViewerScope.ADMIN))
+        }
+
+        verifyNoInteractions(contestRepository, contestTagRepository, contestParticipationRepository)
     }
 
     private fun stubActiveContests(tagsByContest: Map<Long, List<String>>) {
         val contests = tagsByContest.keys.map(::contest)
         val tags = tagsByContest.flatMap { (contestId, titles) -> titles.map { contestTag(contestId, it) } }
-        whenever(contestRepository.findByStatusAndExpiredAtAfter(ContestStatusType.ACTIVE, NOW)).thenReturn(contests)
+        whenever(activeContests { eq(NOW) }).thenReturn(contests)
         whenever(contestTagRepository.findByContestIds(contests.map { it.id })).thenReturn(tags)
     }
 
-    private fun command(tags: List<String>) = RecordContestParticipationCommand(MEMBER_PK, FEED_ID, tags)
+    private fun activeContests(at: () -> LocalDateTime) = contestRepository
+        .findByStatusAndExpiredAtAfterAndVisibilityIn(eq(ContestStatusType.ACTIVE), at(), eq(PUBLIC_ONLY))
+
+    private fun command(tags: List<String>) =
+        RecordContestParticipationCommand(MEMBER_PK, FEED_ID, tags, ViewerScope.GENERAL)
 
     private fun contest(id: Long): Contest = Contest.reconstitute(
         id = ContestId(id),
@@ -157,6 +186,7 @@ class RecordContestParticipationUseCaseImplTest {
         ContestTag.reconstitute(ContestTagId(0L), title, ContestId(contestId), NOW, NOW)
 
     private companion object {
+        val PUBLIC_ONLY = setOf(ContentVisibility.PUBLIC)
         const val MEMBER_PK = 1L
         const val FEED_ID = 10L
         val NOW: LocalDateTime = LocalDateTime.of(2026, 1, 1, 12, 0)

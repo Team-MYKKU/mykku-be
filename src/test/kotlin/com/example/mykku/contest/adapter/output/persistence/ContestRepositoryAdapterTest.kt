@@ -163,7 +163,7 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("findByStatusAndExpiredAtAfter 메서드")
+    @DisplayName("findByStatusAndExpiredAtAfterAndVisibilityIn 메서드(공개 콘테스트만)")
     inner class FindByStatusAndExpiredAtAfterTest {
 
         @Test
@@ -182,7 +182,8 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
                 expiredAt = now.plusDays(7)
             )
 
-            val results = contestRepository.findByStatusAndExpiredAtAfter(ContestStatusType.ACTIVE, now)
+            val results = contestRepository
+                .findByStatusAndExpiredAtAfterAndVisibilityIn(ContestStatusType.ACTIVE, now, PUBLIC_ONLY)
 
             assertThat(results.map { it.id.value }).containsExactly(activeOngoing.id!!)
             assertThat(results[0].title).isEqualTo("활성 진행중")
@@ -199,7 +200,8 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
                 expiredAt = now.plusNanos(1_000)
             )
 
-            val results = contestRepository.findByStatusAndExpiredAtAfter(ContestStatusType.ACTIVE, now)
+            val results = contestRepository
+                .findByStatusAndExpiredAtAfterAndVisibilityIn(ContestStatusType.ACTIVE, now, PUBLIC_ONLY)
 
             assertThat(results.map { it.id.value }).containsExactly(justAfter.id!!)
         }

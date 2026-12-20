@@ -14,7 +14,11 @@ import java.time.LocalDateTime
 
 @Repository
 interface ContestJpaRepository : JpaRepository<ContestJpaEntity, Long> {
-    fun findByStatusAndExpiredAtAfter(status: ContestStatusType, dateTime: LocalDateTime): List<ContestJpaEntity>
+    fun findByStatusAndExpiredAtAfterAndVisibilityIn(
+        status: ContestStatusType,
+        dateTime: LocalDateTime,
+        visibilities: Collection<ContentVisibility>
+    ): List<ContestJpaEntity>
 
     fun findByExpiredAtAfterOrderByCreatedAtDesc(dateTime: LocalDateTime, pageable: Pageable): Page<ContestJpaEntity>
 

@@ -57,8 +57,12 @@ class ContestRepositoryAdapter(
         return contestJpaRepository.updateVisibility(id.value, visibility.name, LocalDateTime.now(clock)) == 1
     }
 
-    override fun findByStatusAndExpiredAtAfter(status: ContestStatusType, dateTime: LocalDateTime): List<Contest> {
-        return contestJpaRepository.findByStatusAndExpiredAtAfter(status, dateTime)
+    override fun findByStatusAndExpiredAtAfterAndVisibilityIn(
+        status: ContestStatusType,
+        dateTime: LocalDateTime,
+        visibilities: Set<ContentVisibility>
+    ): List<Contest> {
+        return contestJpaRepository.findByStatusAndExpiredAtAfterAndVisibilityIn(status, dateTime, visibilities)
             .map { it.toDomain() }
     }
 

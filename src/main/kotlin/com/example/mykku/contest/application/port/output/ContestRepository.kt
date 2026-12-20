@@ -18,7 +18,11 @@ interface ContestRepository {
         status: ContestStatusType,
         visibilities: Set<ContentVisibility>
     ): List<Contest>
-    fun findByStatusAndExpiredAtAfter(status: ContestStatusType, dateTime: LocalDateTime): List<Contest>
+    fun findByStatusAndExpiredAtAfterAndVisibilityIn(
+        status: ContestStatusType,
+        dateTime: LocalDateTime,
+        visibilities: Set<ContentVisibility>
+    ): List<Contest>
     fun findAllByIds(ids: List<ContestId>): List<Contest>
     fun findWithPagination(
         filter: ContestListFilter,

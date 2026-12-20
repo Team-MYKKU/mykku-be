@@ -38,11 +38,10 @@ class ContestTagRepositoryAdapter(
             .map { it.toDomain() }
     }
 
-    override fun findAllByTitleIn(titles: Collection<String>): List<ContestTag> {
-        if (titles.isEmpty()) return emptyList()
+    override fun findPublicContestTagTitlesIn(titles: Collection<String>): Set<String> {
+        if (titles.isEmpty()) return emptySet()
 
-        return contestTagJpaRepository.findAllByTitleIn(titles)
-            .map { it.toDomain() }
+        return contestTagJpaRepository.findPublicContestTagTitlesIn(titles).toSet()
     }
 
     override fun deleteAllByContestId(contestId: ContestId) {
