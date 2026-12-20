@@ -19,7 +19,7 @@ import software.amazon.awssdk.core.sync.RequestBody
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.model.PutObjectRequest
 
-@DisplayName("이미지 업로드 경계 픽스처 - P03에 없는 픽스처의 판정·가로세로·키·URL을 develop 동작으로 고정 (SEC-10·BUG-23·BUG-24·OPS-09)")
+@DisplayName("이미지 업로드 경계 픽스처 - P03에 없는 픽스처의 판정·가로세로·키·URL 고정 (SEC-10·BUG-23·BUG-24·OPS-09, 손상 파일은 BUG-24로 IM104)")
 class S3ImageUploadBoundaryPinTest {
 
     private val s3Client: S3Client = mock()
@@ -63,10 +63,10 @@ class S3ImageUploadBoundaryPinTest {
         WBMP_CONTENT_PNG_NAME("wbmp.png", null, { ImageFixtures.wbmp() }),
         GIF_CONTENT_WEBP_NAME("anim.webp", null, { ImageFixtures.encoded("gif") }),
         PNG_SIGNATURE_ONLY(
-            "signature.png", ImageErrorCode.IMAGE_SIZE_EXTRACTION_FAILED, { ImageFixtures.PNG_SIGNATURE }
+            "signature.png", ImageErrorCode.IMAGE_UNREADABLE, { ImageFixtures.PNG_SIGNATURE }
         ),
         CORRUPTED_JPEG_AFTER_SIGNATURE(
-            "broken.jpg", ImageErrorCode.IMAGE_SIZE_EXTRACTION_FAILED, { ImageFixtures.corruptedJpeg() }
+            "broken.jpg", ImageErrorCode.IMAGE_UNREADABLE, { ImageFixtures.corruptedJpeg() }
         ),
         PNG_HTML_POLYGLOT("polyglot.png", null, { ImageFixtures.pngHtmlPolyglot() }),
         PNG_BROKEN_ANCILLARY_CHUNK("ancillary.png", null, { ImageFixtures.pngWithBrokenZtxt() });

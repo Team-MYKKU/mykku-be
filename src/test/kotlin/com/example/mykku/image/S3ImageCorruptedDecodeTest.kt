@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import org.mockito.kotlin.any
@@ -77,6 +78,23 @@ class S3ImageCorruptedDecodeTest {
         assertThat(error.errorCode).isEqualTo(ImageErrorCode.IMAGE_SIZE_EXTRACTION_FAILED)
         assertThat(error.cause).isInstanceOf(IIOException::class.java)
         assertThat(error.cause?.cause).isInstanceOf(OutOfMemoryError::class.java)
+    }
+
+    @Test
+    fun `리더 판별 중 난 IOException이 아닌 예외는 그 밖의 예외라 원인을 담은 500 IM401이다`() {
+        val error = uploadFailure("p.png", ThrowingReaderSpi.PROBE_MAGIC)
+
+        assertThat(error.errorCode).isEqualTo(ImageErrorCode.IMAGE_SIZE_EXTRACTION_FAILED)
+        assertThat(error.cause).isInstanceOf(IllegalStateException::class.java)
+    }
+
+    @Test
+    fun `리더가 없는 내용과 손상 파일 모두 디코딩용 캐시 파일을 남기지 않는다`(@TempDir cacheDirectory: File) {
+        val unreadable = withCacheDirectory(cacheDirectory) { uploadFailure("u.png", "not-an-image".toByteArray()) }
+        val corrupted = withCacheDirectory(cacheDirectory) { uploadFailure("c.png", ImageFixtures.truncatedPng()) }
+
+        assertThat(listOf(unreadable, corrupted).map { it.errorCode }).containsOnly(ImageErrorCode.IMAGE_UNREADABLE)
+        assertThat(cacheDirectory.listFiles()).isEmpty()
     }
 
     @Test
@@ -147,7 +165,8 @@ class S3ImageCorruptedDecodeTest {
                 String(ThrowingReaderSpi.ERROR_MAGIC, Charsets.US_ASCII) to {
                     IIOException("Caught exception during read: ", OutOfMemoryError("테스트 힙 부족"))
                 }
-            )
+            ),
+            mapOf(String(ThrowingReaderSpi.PROBE_MAGIC, Charsets.US_ASCII) to { IllegalStateException("판별 오류") })
         )
 
         @JvmStatic

@@ -10,13 +10,20 @@ import javax.imageio.metadata.IIOMetadata
 import javax.imageio.spi.ImageReaderSpi
 import javax.imageio.stream.ImageInputStream
 
-class ThrowingReaderSpi(private val failures: Map<String, () -> Throwable>) : ImageReaderSpi(
+class ThrowingReaderSpi(
+    private val failures: Map<String, () -> Throwable>,
+    private val probeFailures: Map<String, () -> RuntimeException> = emptyMap()
+) : ImageReaderSpi(
     "mykku-test", "1.0", arrayOf("mykku-throwing"), arrayOf("mtr"), arrayOf("image/x-mykku-throwing"),
     ThrowingReader::class.java.name, arrayOf(ImageInputStream::class.java), null,
     false, null, null, null, null, false, null, null, null, null
 ) {
 
-    override fun canDecodeInput(source: Any?): Boolean = failureOf(source as? ImageInputStream) != null
+    override fun canDecodeInput(source: Any?): Boolean {
+        val header = (source as? ImageInputStream)?.let(::headerOf)?.let { String(it, Charsets.US_ASCII) }
+        probeFailures[header]?.let { throw it() }
+        return failures.containsKey(header)
+    }
 
     override fun createReaderInstance(extension: Any?): ImageReader = ThrowingReader(this)
 
@@ -64,5 +71,6 @@ class ThrowingReaderSpi(private val failures: Map<String, () -> Throwable>) : Im
         private const val MAGIC_LENGTH = 12
         val RUNTIME_MAGIC: ByteArray = "MYKKU-RT-ERR".toByteArray(Charsets.US_ASCII)
         val ERROR_MAGIC: ByteArray = "MYKKU-ERROR!".toByteArray(Charsets.US_ASCII)
+        val PROBE_MAGIC: ByteArray = "MYKKU-PROBE!".toByteArray(Charsets.US_ASCII)
     }
 }

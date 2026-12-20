@@ -148,8 +148,8 @@ class S3ImageUploadServiceTest {
     }
 
     @Test
-    @DisplayName("단건 업로드는 ImageIO가 읽지 못한 바이트면 IM104, 읽다가 예외가 나면 IM401로 거부한다")
-    fun `단건 업로드 디코딩 실패 - IM104와 IM401`() {
+    @DisplayName("단건 업로드는 ImageIO가 읽지 못한 바이트도, 읽다가 IOException이 난 손상 파일도 IM104로 거부한다 (BUG-24)")
+    fun `단건 업로드 디코딩 실패 - 리더 없음과 손상 모두 IM104`() {
         val unreadable = assertThrows<ImageException> {
             s3ImageUploadService.uploadImage(fileOf("a.png", "fake-image".toByteArray()), "feed-images")
         }
@@ -158,7 +158,7 @@ class S3ImageUploadServiceTest {
         }
 
         assertThat(unreadable.errorCode).isEqualTo(ImageErrorCode.IMAGE_UNREADABLE)
-        assertThat(broken.errorCode).isEqualTo(ImageErrorCode.IMAGE_SIZE_EXTRACTION_FAILED)
+        assertThat(broken.errorCode).isEqualTo(ImageErrorCode.IMAGE_UNREADABLE)
         verify(s3Client, never()).putObject(any<PutObjectRequest>(), any<RequestBody>())
         verify(s3Client, never()).deleteObjects(any<DeleteObjectsRequest>())
     }
@@ -616,7 +616,7 @@ class S3ImageUploadServiceTest {
     }
 
     @Test
-    @DisplayName("다건 업로드는 뒤 파일이 PUT 전 검사(IM101·IM102·IM103·IM104·IM401)에서 거부되면 그 파일 없이 앞서 올린 키만 보상 삭제한다")
+    @DisplayName("다건 업로드는 뒤 파일이 PUT 전 검사(IM101·IM102·IM103·IM104, 손상 파일의 IM104 포함)에서 거부되면 그 파일 없이 앞서 올린 키만 보상 삭제한다")
     fun `다건 업로드 뒤 파일 PUT 전 거부 - 앞서 올린 키만 보상 삭제`() {
         stubDeleteObjects(DeleteObjectsResponse.builder().build())
         val rejected = listOf(
@@ -1029,7 +1029,7 @@ class S3ImageUploadServiceTest {
             ImageErrorCode.IMAGE_FILE_TOO_LARGE,
             ImageErrorCode.IMAGE_INVALID_FORMAT,
             ImageErrorCode.IMAGE_UNREADABLE,
-            ImageErrorCode.IMAGE_SIZE_EXTRACTION_FAILED
+            ImageErrorCode.IMAGE_UNREADABLE
         )
         private const val SINGLE_FILE_NAME = """\d{14}_[0-9a-f]{32}"""
         private const val DATE_FOLDER = """\d{4}-\d{2}-\d{2}-[0-9a-f]{8}"""
