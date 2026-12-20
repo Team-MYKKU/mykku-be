@@ -95,8 +95,24 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
     fun `수정에서 공백 문자만으로 된 긴 값은 지금처럼 비운 값(null)으로 200이다`(target: Target) {
         val id = prepare(target)
 
-        assertThat(send(target, id, "\n".repeat(MAX_BYTES + 1)).statusCode).isEqualTo(200)
+        assertThat(send(target, id, BLANK_EXCESS).statusCode).isEqualTo(200)
         assertStored(target, id, null)
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(
+        value = Target::class,
+        names = [
+            "CONTEST_ANNOUNCEMENT", "CONTEST_ANNOUNCEMENT_UPDATE", "EVENT_ANNOUNCEMENT", "EVENT_ANNOUNCEMENT_UPDATE"
+        ]
+    )
+    fun `당첨 공지 본문이 공백 문자만으로 된 긴 값이면 길이 메시지가 아니라 지금처럼 본문 필수 400 C101이다`(target: Target) {
+        val id = prepare(target)
+
+        val response = send(target, id, BLANK_EXCESS)
+
+        ErrorResponseBytes.assertExact(response, CommonErrorCode.INVALID_INPUT, "본문은 필수입니다")
+        assertUnchanged(target, id)
     }
 
     @ParameterizedTest(name = "{0}")
@@ -339,6 +355,7 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
         private const val CONTENT_MESSAGE = "내용은 UTF-8 65535바이트 이하여야 합니다"
         private const val BODY_MESSAGE = "본문은 UTF-8 65535바이트 이하여야 합니다"
         private const val TRAILING_BLANKS = " \t\n\r\u000B\u000C "
+        private val BLANK_EXCESS = " \t\n\r\u000B\u000C".repeat(MAX_BYTES / 6 + 1)
         private val LIMIT_TEXT = "가".repeat(MAX_BYTES / 3)
         private val OVER_LIMIT_TEXT = LIMIT_TEXT + "나"
         private val NON_BLANK_EXCESS = mapOf(
