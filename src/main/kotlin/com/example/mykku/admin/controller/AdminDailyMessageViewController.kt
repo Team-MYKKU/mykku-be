@@ -1,8 +1,10 @@
 package com.example.mykku.admin.controller
 
 import com.example.mykku.admin.service.AdminDailyMessageService
+import com.example.mykku.common.exception.CommonException
 import com.example.mykku.common.util.KstTime
 import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Pageable
 import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
@@ -25,12 +27,7 @@ class AdminDailyMessageViewController(
         @RequestParam(defaultValue = "20") size: Int,
         model: Model
     ): String {
-        val pageable = PageRequest.of(
-            page,
-            size,
-            Sort.by(Sort.Direction.DESC, "date")
-        )
-        val messages = adminDailyMessageService.findAll(pageable)
+        val messages = adminDailyMessageService.findAll(pageRequest(page, size))
 
         model.addAttribute("title", "데일리 메시지 관리")
         model.addAttribute("messages", messages)
@@ -49,5 +46,11 @@ class AdminDailyMessageViewController(
         model.addAttribute("title", "데일리 메시지 수정")
         model.addAttribute("message", adminDailyMessageService.findById(id))
         return "admin/dailymessage/edit"
+    }
+
+    private fun pageRequest(page: Int, size: Int): Pageable {
+        if (page < 0) throw CommonException.invalidPageNumber()
+        if (size < 1) throw CommonException.invalidPageSize()
+        return PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "date"))
     }
 }

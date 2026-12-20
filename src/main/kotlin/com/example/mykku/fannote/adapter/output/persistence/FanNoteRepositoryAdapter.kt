@@ -5,15 +5,25 @@ import com.example.mykku.fannote.adapter.output.persistence.repository.FanNoteJp
 import com.example.mykku.fannote.application.port.output.FanNoteRepository
 import com.example.mykku.fannote.domain.entity.FanNote
 import com.example.mykku.fannote.domain.vo.FanNoteId
+import jakarta.persistence.EntityManager
+import org.springframework.data.core.PropertyPath
+import org.springframework.data.core.PropertyReferenceException
 import org.springframework.data.domain.Page
+import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
+import org.springframework.data.domain.Sort
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
 
 @Component
 class FanNoteRepositoryAdapter(
-    private val fanNoteJpaRepository: FanNoteJpaRepository
+    private val fanNoteJpaRepository: FanNoteJpaRepository,
+    private val entityManager: EntityManager
 ) : FanNoteRepository {
+
+    private val sortableAttributes: Set<String> by lazy {
+        entityManager.metamodel.entity(FanNoteJpaEntity::class.java).attributes.map { it.name }.toSet()
+    }
 
     override fun save(fanNote: FanNote): FanNote {
         if (fanNote.id.value == 0L) {
@@ -32,7 +42,7 @@ class FanNoteRepositoryAdapter(
     }
 
     override fun findAll(pageable: Pageable): Page<FanNote> {
-        return fanNoteJpaRepository.findAll(pageable)
+        return fanNoteJpaRepository.findAll(withApplicableSort(pageable))
             .map { it.toDomain() }
     }
 
@@ -42,5 +52,21 @@ class FanNoteRepositoryAdapter(
 
     override fun deleteById(id: FanNoteId) {
         fanNoteJpaRepository.deleteById(id.value)
+    }
+
+    private fun withApplicableSort(pageable: Pageable): Pageable {
+        if (pageable.sort.all(::isApplicable)) return pageable
+        return PageRequest.of(pageable.pageNumber, pageable.pageSize, DEFAULT_SORT)
+    }
+
+    private fun isApplicable(order: Sort.Order): Boolean = try {
+        val path = PropertyPath.from(order.property, FanNoteJpaEntity::class.java)
+        !path.hasNext() && path.segment in sortableAttributes
+    } catch (e: PropertyReferenceException) {
+        false
+    }
+
+    private companion object {
+        val DEFAULT_SORT: Sort = Sort.by(Sort.Direction.DESC, "createdAt")
     }
 }
