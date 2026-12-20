@@ -33,7 +33,7 @@ class AdminReportApiController(
         @RequestParam(defaultValue = "20") size: Int
     ): ResponseEntity<ApiResponse<PagedReportsResponse>> {
         val query = ListReportsQuery(status = status, pageable = PageableValidator.validateAndCreate(page, size))
-        val result = getReportsUseCase.getReports(query)
+        val result = getReportsUseCase.execute(query)
         return ResponseEntity.ok(ApiResponse("신고 목록 조회 성공", PagedReportsResponse.from(result)))
     }
 
@@ -42,7 +42,7 @@ class AdminReportApiController(
         @PathVariable reportId: Long,
         @Valid @RequestBody request: ProcessReportRequest
     ): ResponseEntity<ApiResponse<ReportResponse>> {
-        val result = processReportUseCase.processReport(request.toCommand(reportId))
+        val result = processReportUseCase.execute(request.toCommand(reportId))
         return ResponseEntity.ok(ApiResponse("신고 처리 완료", ReportResponse.from(result)))
     }
 }

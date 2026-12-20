@@ -20,6 +20,6 @@ class GetPinnedFeedsUseCaseImpl(
     override fun execute(query: GetPinnedFeedsQuery): PinnedFeedsResult {
         val board = boardRepository.findById(BoardId.of(query.boardId)) ?: throw BoardException.boardNotFound()
         val pinned = listOfNotNull(pinnedFeedReader.read(board))
-        return PinnedFeedsResult(feedResultAssembler.assemble(pinned, query.memberId))
+        return PinnedFeedsResult(feedResultAssembler.assemble(pinned, query.memberPk))
     }
 }

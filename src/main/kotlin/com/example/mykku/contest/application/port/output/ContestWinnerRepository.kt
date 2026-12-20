@@ -13,11 +13,11 @@ interface ContestWinnerRepository {
     fun saveAll(winners: List<ContestWinner>): List<ContestWinner>
     fun findById(id: ContestWinnerId): ContestWinner?
     fun findByContestId(contestId: ContestId): List<ContestWinner>
-    fun findByContestIdAndMemberId(contestId: ContestId, memberId: Long): ContestWinner?
+    fun findByContestIdAndMemberId(contestId: ContestId, memberPk: Long): ContestWinner?
     fun findByContestIds(contestIds: List<ContestId>): List<ContestWinner>
-    fun findByMemberId(memberId: Long, pageable: Pageable): Page<ContestWinner>
-    fun findByMemberId(memberId: Long): List<ContestWinner>
-    fun findByMemberIdAndContestIds(memberId: Long, contestIds: List<ContestId>): List<ContestWinner>
+    fun findByMemberId(memberPk: Long, pageable: Pageable): Page<ContestWinner>
+    fun findByMemberId(memberPk: Long): List<ContestWinner>
+    fun findByMemberIdAndContestIds(memberPk: Long, contestIds: List<ContestId>): List<ContestWinner>
     fun findByParticipationIds(participationIds: List<ContestParticipationId>): List<ContestWinner>
     fun deleteAllByParticipationIds(participationIds: List<ContestParticipationId>)
     fun deleteAllByIds(ids: List<ContestWinnerId>)

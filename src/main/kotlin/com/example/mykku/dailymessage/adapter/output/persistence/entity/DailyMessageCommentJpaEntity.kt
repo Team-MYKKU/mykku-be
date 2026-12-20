@@ -46,7 +46,7 @@ class DailyMessageCommentJpaEntity(
         return DailyMessageComment.reconstitute(
             id = DailyMessageCommentId.of(requirePersistedId(id, "DailyMessageCommentJpaEntity")),
             dailyMessageId = DailyMessageId.of(requirePersistedId(dailyMessage.id, "DailyMessageJpaEntity")),
-            memberId = member?.id,
+            memberPk = member?.id,
             content = content,
             likeCount = likeCount,
             parentCommentId = parentComment?.id?.let(DailyMessageCommentId::of),

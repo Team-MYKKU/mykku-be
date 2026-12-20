@@ -12,9 +12,9 @@ class MemberActivityCountRepositoryAdapter(
     private val jpaRepository: MemberActivityCountJpaRepository
 ) : MemberActivityCountRepository {
 
-    override fun incrementAndGet(memberId: Long, activityType: ActivityType): Long {
-        jpaRepository.upsertIncrement(memberId, activityType.name, LocalDateTime.now(clock))
-        return jpaRepository.findByMemberIdAndActivityType(memberId, activityType)?.count
-            ?: error("member_activity_count row missing after upsert: memberId=$memberId, activityType=$activityType")
+    override fun incrementAndGet(memberPk: Long, activityType: ActivityType): Long {
+        jpaRepository.upsertIncrement(memberPk, activityType.name, LocalDateTime.now(clock))
+        return jpaRepository.findByMemberIdAndActivityType(memberPk, activityType)?.count
+            ?: error("member_activity_count row missing after upsert: memberId=$memberPk, activityType=$activityType")
     }
 }

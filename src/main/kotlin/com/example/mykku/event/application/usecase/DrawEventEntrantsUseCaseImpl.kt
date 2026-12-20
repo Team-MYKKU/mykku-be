@@ -36,18 +36,27 @@ class DrawEventEntrantsUseCaseImpl(
         val entrantCount = eventEntryRepository.countByEventIds(listOf(event.id))[event.id.value] ?: 0
         val candidates = findCandidates(event.id)
         val winners = shuffle(candidates).take(query.count)
+        logDraw(event, query, candidates, winners)
+        return DrawEventEntrantsResult(
+            event.id.value,
+            entrantCount,
+            candidates.size,
+            winners.map { DrawnEntrantResult(memberId = it.memberId!!, nickname = it.nickname!!) }
+        )
+    }
+
+    private fun logDraw(
+        event: Event,
+        query: DrawEventEntrantsQuery,
+        candidates: List<MemberIdentityItem>,
+        winners: List<MemberIdentityItem>
+    ) {
         log.info(
             "admin draw event entrants eventId={}, count={}, eligibleCount={}, drawnMemberPks={}",
             event.id.value,
             query.count,
             candidates.size,
             winners.map { it.id }
-        )
-        return DrawEventEntrantsResult(
-            event.id.value,
-            entrantCount,
-            candidates.size,
-            winners.map { DrawnEntrantResult(memberId = it.memberId!!, nickname = it.nickname!!) }
         )
     }
 

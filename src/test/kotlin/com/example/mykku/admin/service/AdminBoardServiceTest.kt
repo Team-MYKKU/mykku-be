@@ -57,7 +57,7 @@ class AdminBoardServiceTest {
         val request = BoardCreateRequest(title = "테스트 게시판", logo = logoFile())
         whenever(imageUploadService.uploadImage(any(), any()))
             .thenReturn(ImageUploadResult(url = logoUrl, width = 100, height = 100))
-        whenever(createBoardUseCase.create(any()))
+        whenever(createBoardUseCase.execute(any()))
             .thenReturn(BoardResult(id = 1L, title = request.title, logo = logoUrl))
 
         adminBoardService.create(request)
@@ -72,13 +72,13 @@ class AdminBoardServiceTest {
         val request = BoardCreateRequest(title = "테스트 게시판", logo = logoFile())
         whenever(imageUploadService.uploadImage(any(), any()))
             .thenReturn(ImageUploadResult(url = logoUrl, width = 100, height = 100))
-        whenever(createBoardUseCase.create(any()))
+        whenever(createBoardUseCase.execute(any()))
             .thenReturn(BoardResult(id = 1L, title = request.title, logo = logoUrl))
 
         adminBoardService.create(request)
 
         val captor = argumentCaptor<CreateBoardCommand>()
-        verify(createBoardUseCase).create(captor.capture())
+        verify(createBoardUseCase).execute(captor.capture())
         assertThat(captor.firstValue.logo).isEqualTo(logoUrl)
         assertThat(captor.firstValue.title).isEqualTo("테스트 게시판")
     }
@@ -90,7 +90,7 @@ class AdminBoardServiceTest {
         val request = BoardCreateRequest(title = "테스트 게시판", logo = logoFile())
         whenever(imageUploadService.uploadImage(any(), any()))
             .thenReturn(ImageUploadResult(url = logoUrl, width = 100, height = 100))
-        whenever(createBoardUseCase.create(any())).thenThrow(IllegalStateException("저장 실패"))
+        whenever(createBoardUseCase.execute(any())).thenThrow(IllegalStateException("저장 실패"))
 
         runCatching { adminBoardService.create(request) }
 

@@ -58,10 +58,10 @@ class AdminReportApiControllerTest : BaseControllerTest() {
     ): ReportJpaEntity {
         return reportJpaRepository.save(
             ReportJpaEntity(
-                reporterId = reporter.id,
+                reporterPk = reporter.id,
                 targetType = ReportTargetType.FEED,
                 targetId = targetId,
-                targetMemberId = author.id,
+                targetMemberPk = author.id,
                 reason = reason,
                 detail = "광고 도배입니다",
                 status = status,
@@ -95,7 +95,7 @@ class AdminReportApiControllerTest : BaseControllerTest() {
     fun `신고자 탈퇴 - 신고가 보존된다`() {
         val report = createReport(targetId = 1L)
         memberJpaRepository.deleteById(reporter.id)
-        assertThat(reportJpaRepository.findById(report.id!!).get().reporterId).isNull()
+        assertThat(reportJpaRepository.findById(report.id!!).get().reporterPk).isNull()
 
         RestAssured
             .given()

@@ -5,6 +5,7 @@ import com.example.mykku.contest.application.dto.ContestParticipantsResult
 import com.example.mykku.contest.application.dto.ContestWinnerDetailResult
 import com.example.mykku.contest.application.dto.CurrentContestWinnerResult
 import com.example.mykku.contest.application.dto.GetContestParticipantsQuery
+import com.example.mykku.contest.application.dto.GetContestWinnerDetailQuery
 import com.example.mykku.contest.application.dto.GetMyAwardsQuery
 import com.example.mykku.contest.application.dto.MyAwardContestResult
 import com.example.mykku.contest.application.dto.SetContestWinnersCommand
@@ -25,7 +26,7 @@ import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.vo.FeedId
-import com.example.mykku.like.application.port.output.LikeFeedPort
+import com.example.mykku.like.application.port.output.LikeFeedRepository
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.util.LogCapture
 import org.assertj.core.api.Assertions.assertThat
@@ -50,7 +51,7 @@ class ContestMissingReferenceWarnLogTest {
     private val feedRepository = mock<FeedRepository>()
     private val feedImageRepository = mock<FeedImageRepository>()
     private val memberRepository = mock<MemberRepository>()
-    private val likeFeedPort = mock<LikeFeedPort>()
+    private val likeFeedRepository = mock<LikeFeedRepository>()
 
     @Test
     @DisplayName("내 수상 목록 - 콘테스트가 없으면 콘테스트 WARN 한 줄을 남기고 contestTitle·thumbnailUrl은 빈 문자열이다")
@@ -91,6 +92,20 @@ class ContestMissingReferenceWarnLogTest {
         )
         assertThat(items)
             .containsExactly(MyAwardContestResult(CONTEST, "콘", THUMB, 1, "대상", "소감", FEED_ID, "", THUMB))
+    }
+
+    @Test
+    @DisplayName("내 수상 목록 - 콘테스트와 참여 기록이 함께 없으면 콘테스트 WARN 다음 참여 기록 WARN 두 줄이고 피드 WARN은 없다")
+    fun `내 수상 목록 - 콘테스트와 참여 기록 함께 없음`() {
+        givenMyAwards(contests = emptyList(), participations = emptyList(), feeds = emptyList())
+
+        val (items, warnings) = warningsOf(GetMyAwardContestsUseCaseImpl::class.java) { myAwards() }
+
+        assertThat(warnings).containsExactly(
+            "내 수상 목록에서 콘테스트를 찾지 못해 contestTitle·thumbnailUrl을 빈 문자열로 냅니다: winnerId=4, contestId=1",
+            "내 수상 목록에서 참여 기록을 찾지 못해 feedId를 0, feedTitle을 빈 문자열로 냅니다: winnerId=4, participationId=2"
+        )
+        assertThat(items).containsExactly(MyAwardContestResult(CONTEST, "", "", 1, "대상", "소감", 0L, "", null))
     }
 
     @Test
@@ -243,13 +258,13 @@ class ContestMissingReferenceWarnLogTest {
             contestRepository, contestWinnerRepository, contestParticipationRepository, feedRepository,
             feedImageRepository, memberRepository
         )
-        return useCase.execute(CONTEST)
+        return useCase.execute(GetContestWinnerDetailQuery(CONTEST))
     }
 
     private fun participants(): ContestParticipantsResult {
         val useCase = GetContestParticipantsUseCaseImpl(
             CLOCK, contestRepository, contestTagRepository, contestParticipationRepository, contestWinnerRepository,
-            feedRepository, feedImageRepository, memberRepository, likeFeedPort
+            feedRepository, feedImageRepository, memberRepository, likeFeedRepository
         )
         return useCase.execute(GetContestParticipantsQuery(CONTEST, 0, 20))
     }

@@ -33,7 +33,7 @@ class LikeBoardJpaEntity(
     fun toDomain(): LikeBoardEntity {
         return LikeBoardEntity.reconstitute(
             id = requirePersistedId(this.id, "LikeBoardJpaEntity"),
-            memberId = this.member.id,
+            memberPk = this.member.id,
             boardId = requirePersistedId(this.board.id, "BoardJpaEntity"),
             createdAt = this.createdAt,
             updatedAt = this.updatedAt

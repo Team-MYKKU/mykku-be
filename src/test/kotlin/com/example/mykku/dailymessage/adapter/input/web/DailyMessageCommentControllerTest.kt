@@ -10,7 +10,7 @@ import com.example.mykku.dailymessage.adapter.input.web.UpdateDailyMessageCommen
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageCommentJpaRepository
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageJpaRepository
 import com.example.mykku.dailymessage.exception.DailyMessageErrorCode
-import com.example.mykku.like.adapter.output.persistence.LikeDailyMessageCommentJpaRepository
+import com.example.mykku.like.adapter.output.persistence.repository.LikeDailyMessageCommentJpaRepository
 import com.example.mykku.like.adapter.output.persistence.entity.LikeDailyMessageCommentJpaEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.domain.vo.SocialProvider

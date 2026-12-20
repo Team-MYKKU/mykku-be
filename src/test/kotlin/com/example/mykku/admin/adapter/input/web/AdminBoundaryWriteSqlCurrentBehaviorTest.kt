@@ -13,8 +13,8 @@ import com.example.mykku.fannote.adapter.output.persistence.entity.FanNotePageJp
 import com.example.mykku.fannote.adapter.output.persistence.repository.FanNoteJpaRepository
 import com.example.mykku.fannote.adapter.output.persistence.repository.FanNotePageJpaRepository
 import com.example.mykku.fannote.exception.FanNoteErrorCode
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.role.adapter.output.persistence.entity.MemberRoleJpaEntity
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import com.example.mykku.role.adapter.output.persistence.repository.MemberRoleJpaRepository

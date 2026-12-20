@@ -7,7 +7,7 @@ import java.time.LocalDateTime
 data class NotificationResult(
     val id: Long,
     val type: NotificationType,
-    val senderId: Long?,
+    val senderPk: Long?,
     val senderNickname: String?,
     val senderProfileImage: String?,
     val content: String,
@@ -21,7 +21,7 @@ data class NotificationResult(
             return NotificationResult(
                 id = notification.requireId().value,
                 type = notification.type,
-                senderId = notification.senderId,
+                senderPk = notification.senderPk,
                 senderNickname = senderNickname,
                 senderProfileImage = senderProfileImage,
                 content = notification.content,

@@ -8,7 +8,7 @@ import com.example.mykku.contest.adapter.output.persistence.repository.ContestTa
 import com.example.mykku.contest.domain.vo.ContestStatusType
 import com.example.mykku.fannote.adapter.output.persistence.entity.FanNoteJpaEntity
 import com.example.mykku.fannote.adapter.output.persistence.repository.FanNoteJpaRepository
-import com.example.mykku.feed.adapter.input.web.dto.CreateFeedRequestDto
+import com.example.mykku.feed.adapter.input.web.CreateFeedRequestDto
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import com.example.mykku.util.Jackson2Mappers
 import io.restassured.RestAssured

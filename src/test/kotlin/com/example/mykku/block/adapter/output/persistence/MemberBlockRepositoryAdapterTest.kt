@@ -20,7 +20,7 @@ class MemberBlockRepositoryAdapterTest : BaseRepositoryTest() {
         blockerId: Long,
         blockedId: Long
     ): MemberBlock {
-        return MemberBlock.create(blockerId = blockerId, blockedId = blockedId)
+        return MemberBlock.create(blockerPk = blockerId, blockedPk = blockedId)
     }
 
     @Nested
@@ -38,8 +38,8 @@ class MemberBlockRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(savedMemberBlock.id).isNotNull
             assertThat(savedMemberBlock.id!!.value).isGreaterThan(0)
-            assertThat(savedMemberBlock.blockerId).isEqualTo(blocker.id)
-            assertThat(savedMemberBlock.blockedId).isEqualTo(blocked.id)
+            assertThat(savedMemberBlock.blockerPk).isEqualTo(blocker.id)
+            assertThat(savedMemberBlock.blockedPk).isEqualTo(blocked.id)
         }
     }
 
@@ -92,7 +92,7 @@ class MemberBlockRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(page.content).hasSize(3)
             assertThat(page.totalElements).isEqualTo(3)
-            assertThat(page.content.map { it.blockedId })
+            assertThat(page.content.map { it.blockedPk })
                 .containsExactlyInAnyOrder(blocked1.id, blocked2.id, blocked3.id)
         }
 

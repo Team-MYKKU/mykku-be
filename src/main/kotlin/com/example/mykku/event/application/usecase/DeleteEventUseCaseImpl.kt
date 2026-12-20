@@ -1,5 +1,6 @@
 package com.example.mykku.event.application.usecase
 
+import com.example.mykku.event.application.dto.DeleteEventCommand
 import com.example.mykku.event.application.port.input.DeleteEventUseCase
 import com.example.mykku.event.application.port.output.EventAttendanceRepository
 import com.example.mykku.event.application.port.output.EventEntryRepository
@@ -27,8 +28,8 @@ class DeleteEventUseCaseImpl(
 ) : DeleteEventUseCase {
 
     @Transactional
-    override fun execute(eventId: Long) {
-        val event = eventRepository.findById(EventId.of(eventId))
+    override fun execute(command: DeleteEventCommand) {
+        val event = eventRepository.findById(EventId.of(command.eventId))
             ?: throw EventException.eventNotFound()
         val imageUrls = listOf(event.thumbnailUrl) +
             eventImageRepository.findByEventIds(listOf(event.id)).map { it.url }

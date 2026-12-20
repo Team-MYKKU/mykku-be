@@ -15,7 +15,7 @@ interface DailyMessageCommentRepository {
     ): DailyMessageComment?
     fun findByDailyMessageIdAndParentCommentIsNull(
         dailyMessageId: DailyMessageId,
-        excludedMemberIds: Set<Long>,
+        excludedMemberPks: Set<Long>,
         pageable: Pageable
     ): Page<DailyMessageComment>
     fun findByParentCommentIds(parentCommentIds: List<Long>): List<DailyMessageComment>

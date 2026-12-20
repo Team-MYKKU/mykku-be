@@ -28,8 +28,8 @@ class GetFeedDetailUseCaseImpl(
         val feedImages = feedImageRepository.findByFeedId(feed.requireId())
         val feedTags = feedTagRepository.findByFeedId(feed.requireId())
 
-        return feedDetailAssembler.assemble(feed, feedImages, feedTags, query.memberId) {
-            feed.memberId?.let { memberRepository.findById(MemberPk.of(it)) }
+        return feedDetailAssembler.assemble(feed, feedImages, feedTags, query.memberPk) {
+            feed.memberPk?.let { memberRepository.findById(MemberPk.of(it)) }
         }
     }
 }

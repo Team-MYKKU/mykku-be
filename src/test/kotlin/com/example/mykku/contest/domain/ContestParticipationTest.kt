@@ -26,12 +26,12 @@ class ContestParticipationTest {
             val participation = ContestParticipation.create(
                 contestId = contestId,
                 feedId = feedId,
-                memberId = memberId
+                memberPk = memberId
             )
 
             assertThat(participation.contestId).isEqualTo(contestId)
             assertThat(participation.feedId).isEqualTo(feedId)
-            assertThat(participation.memberId).isEqualTo(memberId)
+            assertThat(participation.memberPk).isEqualTo(memberId)
         }
 
         @Test
@@ -68,7 +68,7 @@ class ContestParticipationTest {
                 id = id,
                 contestId = contestId,
                 feedId = feedId,
-                memberId = memberId,
+                memberPk = memberId,
                 createdAt = now,
                 updatedAt = now
             )
@@ -76,7 +76,7 @@ class ContestParticipationTest {
             assertThat(participation.id).isEqualTo(id)
             assertThat(participation.contestId).isEqualTo(contestId)
             assertThat(participation.feedId).isEqualTo(feedId)
-            assertThat(participation.memberId).isEqualTo(memberId)
+            assertThat(participation.memberPk).isEqualTo(memberId)
             assertThat(participation.createdAt).isEqualTo(now)
             assertThat(participation.updatedAt).isEqualTo(now)
         }
@@ -91,7 +91,7 @@ class ContestParticipationTest {
                 id = ContestParticipationId(1L),
                 contestId = ContestId(10L),
                 feedId = 100L,
-                memberId = 200L,
+                memberPk = 200L,
                 createdAt = createdAt,
                 updatedAt = updatedAt
             )
@@ -110,7 +110,7 @@ class ContestParticipationTest {
                 id = specificId,
                 contestId = ContestId(10L),
                 feedId = 100L,
-                memberId = 200L,
+                memberPk = 200L,
                 createdAt = now,
                 updatedAt = now
             )
@@ -150,7 +150,7 @@ class ContestParticipationTest {
             id = ContestParticipationId(1L),
             contestId = ContestId(10L),
             feedId = 100L,
-            memberId = memberId,
+            memberPk = memberId,
             createdAt = savedAt,
             updatedAt = savedAt
         )
@@ -160,7 +160,7 @@ class ContestParticipationTest {
         return ContestParticipation.create(
             contestId = ContestId(1L),
             feedId = 100L,
-            memberId = 200L
+            memberPk = 200L
         )
     }
 }

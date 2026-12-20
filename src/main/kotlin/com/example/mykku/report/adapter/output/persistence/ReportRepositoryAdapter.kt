@@ -43,12 +43,12 @@ class ReportRepositoryAdapter(
         return page.map { it.toDomain() }
     }
 
-    override fun existsByReporterIdAndTarget(
-        reporterId: Long,
+    override fun existsByReporterPkAndTarget(
+        reporterPk: Long,
         targetType: ReportTargetType,
         targetId: Long
     ): Boolean {
-        return reportJpaRepository.existsByReporterIdAndTargetTypeAndTargetId(reporterId, targetType, targetId)
+        return reportJpaRepository.existsByReporterPkAndTargetTypeAndTargetId(reporterPk, targetType, targetId)
     }
 
     override fun findAllByTarget(targetType: ReportTargetType, targetId: Long): List<Report> {
@@ -56,7 +56,7 @@ class ReportRepositoryAdapter(
             .map { it.toDomain() }
     }
 
-    override fun countByTargetMemberId(targetMemberId: Long): Long {
-        return reportJpaRepository.countByTargetMemberId(targetMemberId)
+    override fun countByTargetMemberPk(targetMemberPk: Long): Long {
+        return reportJpaRepository.countByTargetMemberPk(targetMemberPk)
     }
 }

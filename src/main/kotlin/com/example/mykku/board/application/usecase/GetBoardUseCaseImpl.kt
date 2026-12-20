@@ -1,6 +1,7 @@
 package com.example.mykku.board.application.usecase
 
 import com.example.mykku.board.application.dto.BoardResult
+import com.example.mykku.board.application.dto.GetBoardQuery
 import com.example.mykku.board.application.port.input.GetBoardUseCase
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.vo.BoardId
@@ -14,8 +15,8 @@ class GetBoardUseCaseImpl(
 ) : GetBoardUseCase {
 
     @Transactional(readOnly = true)
-    override fun getBoard(boardId: BoardId): BoardResult {
-        val board = boardRepository.findById(boardId)
+    override fun execute(query: GetBoardQuery): BoardResult {
+        val board = boardRepository.findById(BoardId.of(query.boardId))
             ?: throw BoardException.boardNotFound()
         return BoardResult.from(board)
     }

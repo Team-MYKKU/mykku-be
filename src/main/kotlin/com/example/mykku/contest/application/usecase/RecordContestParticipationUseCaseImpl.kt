@@ -40,7 +40,7 @@ class RecordContestParticipationUseCaseImpl(
 
         activeContests
             .filter { satisfiesContestTags(contestTagsMap[it.id], feedTagTitles) }
-            .forEach { recordParticipation(command.memberId, it.id, command.feedId) }
+            .forEach { recordParticipation(command.memberPk, it.id, command.feedId) }
     }
 
     private fun satisfiesContestTags(contestTags: List<ContestTag>?, feedTagTitles: Set<String>): Boolean {
@@ -54,7 +54,7 @@ class RecordContestParticipationUseCaseImpl(
         }
 
         contestParticipationRepository.save(
-            ContestParticipation.create(contestId = contestId, feedId = feedId, memberId = memberPk)
+            ContestParticipation.create(contestId = contestId, feedId = feedId, memberPk = memberPk)
         )
         activityEventPublisher.publish(ActivityEvent(memberPk, ActivityType.CONTEST_PARTICIPATE))
     }

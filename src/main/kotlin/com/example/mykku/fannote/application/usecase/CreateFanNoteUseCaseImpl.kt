@@ -28,6 +28,12 @@ class CreateFanNoteUseCaseImpl(
 
         val savedFanNote = fanNoteRepository.save(fanNote)
 
+        val savedPages = savePages(savedFanNote, command)
+
+        return FanNoteDetailResult.from(savedFanNote, savedPages)
+    }
+
+    private fun savePages(savedFanNote: FanNote, command: CreateFanNoteCommand): List<FanNotePage> {
         val pages = command.pageImageUrls.mapIndexed { index, imageUrl ->
             FanNotePage.create(
                 fanNoteId = savedFanNote.id.value,
@@ -36,12 +42,10 @@ class CreateFanNoteUseCaseImpl(
             )
         }
 
-        val savedPages = if (pages.isNotEmpty()) {
+        return if (pages.isNotEmpty()) {
             fanNotePageRepository.saveAll(pages)
         } else {
             emptyList()
         }
-
-        return FanNoteDetailResult.from(savedFanNote, savedPages)
     }
 }
