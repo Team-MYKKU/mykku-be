@@ -6,7 +6,7 @@ import com.example.mykku.block.adapter.output.persistence.entity.MemberBlockJpaE
 import com.example.mykku.block.adapter.output.persistence.repository.KeywordBlockJpaRepository
 import com.example.mykku.block.adapter.output.persistence.repository.MemberBlockJpaRepository
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.util.HibernateStatisticsDelta

@@ -29,8 +29,8 @@ class EventEntryRepositoryAdapter(
         }
     }
 
-    override fun existsByEventIdAndMemberId(eventId: EventId, memberId: Long): Boolean {
-        return eventEntryJpaRepository.existsByEventIdAndMemberId(eventId.value, memberId)
+    override fun existsByEventIdAndMemberId(eventId: EventId, memberPk: Long): Boolean {
+        return eventEntryJpaRepository.existsByEventIdAndMemberId(eventId.value, memberPk)
     }
 
     override fun countByEventIds(eventIds: List<EventId>): Map<Long, Int> {
@@ -47,7 +47,7 @@ class EventEntryRepositoryAdapter(
             .map {
                 EventEntrantItem(
                     entryId = requirePersistedId(it.id, "EventEntryJpaEntity"),
-                    memberId = it.memberId,
+                    memberPk = it.memberId,
                     enteredAt = it.createdAt
                 )
             }

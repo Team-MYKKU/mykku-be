@@ -23,6 +23,14 @@ object AdminRequestOrigin {
         if (sourceOrigin != null && sourceOrigin == originOf(allowedOrigin)) {
             return false
         }
+        return isCrossOriginBySiteOrHost(request, source, sourceOrigin)
+    }
+
+    private fun isCrossOriginBySiteOrHost(
+        request: HttpServletRequest,
+        source: String?,
+        sourceOrigin: Origin?
+    ): Boolean {
         val site = request.getHeader(SEC_FETCH_SITE)?.trim()?.lowercase()
         if (!site.isNullOrEmpty()) {
             return site !in SAME_ORIGIN_SITES

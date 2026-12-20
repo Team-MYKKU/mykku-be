@@ -14,11 +14,11 @@ class EventAttendanceTest {
     @Test
     @DisplayName("새 출석은 id 0으로 이벤트·회원·출석 날짜를 담는다")
     fun `생성 - 새 출석`() {
-        val attendance = EventAttendance.create(EventId(3L), memberId = 7L, attendanceDate = DATE)
+        val attendance = EventAttendance.create(EventId(3L), memberPk = 7L, attendanceDate = DATE)
 
         assertThat(attendance.id).isEqualTo(EventAttendanceId(0L))
         assertThat(attendance.eventId).isEqualTo(EventId(3L))
-        assertThat(attendance.memberId).isEqualTo(7L)
+        assertThat(attendance.memberPk).isEqualTo(7L)
         assertThat(attendance.attendanceDate).isEqualTo(DATE)
     }
 
@@ -28,7 +28,7 @@ class EventAttendanceTest {
         val attendance = EventAttendance.reconstitute(EventAttendanceId(9L), EventId(3L), null, DATE)
 
         assertThat(attendance.id).isEqualTo(EventAttendanceId(9L))
-        assertThat(attendance.memberId).isNull()
+        assertThat(attendance.memberPk).isNull()
         assertThat(attendance.attendanceDate).isEqualTo(DATE)
     }
 

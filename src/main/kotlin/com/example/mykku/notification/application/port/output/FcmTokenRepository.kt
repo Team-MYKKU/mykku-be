@@ -4,9 +4,9 @@ import com.example.mykku.notification.domain.entity.FcmToken
 
 interface FcmTokenRepository {
     fun save(fcmToken: FcmToken): FcmToken
-    fun findAllByMemberId(memberId: Long): List<FcmToken>
-    fun findByMemberIdAndDeviceId(memberId: Long, deviceId: String): FcmToken?
+    fun findAllByMemberId(memberPk: Long): List<FcmToken>
+    fun findByMemberIdAndDeviceId(memberPk: Long, deviceId: String): FcmToken?
     fun findByToken(token: String): FcmToken?
-    fun deleteByMemberIdAndDeviceId(memberId: Long, deviceId: String)
+    fun deleteByMemberIdAndDeviceId(memberPk: Long, deviceId: String)
     fun deleteByToken(token: String)
 }

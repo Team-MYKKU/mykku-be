@@ -34,7 +34,7 @@ class EventParticipationJpaEntity(
         return EventParticipation.reconstitute(
             id = EventParticipationId.of(requirePersistedId(id, "EventParticipationJpaEntity")),
             eventId = EventId.of(requirePersistedId(event.id, "EventJpaEntity")),
-            memberId = memberId,
+            memberPk = memberId,
             createdAt = createdAt,
             updatedAt = updatedAt
         )
@@ -47,7 +47,7 @@ class EventParticipationJpaEntity(
         ): EventParticipationJpaEntity {
             return EventParticipationJpaEntity(
                 id = if (participation.id.value == 0L) null else participation.id.value,
-                memberId = participation.memberId,
+                memberId = participation.memberPk,
                 event = eventJpaEntity
             )
         }

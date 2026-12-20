@@ -24,7 +24,7 @@ class SearchFeedsUseCaseImpl(
 ) : SearchFeedsUseCase {
 
     override fun execute(query: SearchFeedsQuery): FeedSearchResult {
-        val condition = FeedSearchCondition(SearchKeyword.of(query.keyword), query.memberId)
+        val condition = FeedSearchCondition(SearchKeyword.of(query.keyword), query.memberPk)
         val summaries = feedSearchRepository.summarizeByBoard(condition)
         if (summaries.isEmpty()) return FeedSearchResult(emptyList())
 

@@ -10,7 +10,7 @@ import java.time.LocalDateTime
 class DailyMessageComment private constructor(
     val id: DailyMessageCommentId,
     val dailyMessageId: DailyMessageId,
-    val memberId: Long?,
+    val memberPk: Long?,
     val content: String,
     val likeCount: Int,
     val parentCommentId: DailyMessageCommentId?,
@@ -20,7 +20,7 @@ class DailyMessageComment private constructor(
     companion object {
         fun create(
             dailyMessageId: DailyMessageId,
-            memberId: Long,
+            memberPk: Long,
             content: String,
             parentCommentId: DailyMessageCommentId? = null
         ): DailyMessageComment {
@@ -29,7 +29,7 @@ class DailyMessageComment private constructor(
             return DailyMessageComment(
                 id = DailyMessageCommentId(0L),
                 dailyMessageId = dailyMessageId,
-                memberId = memberId,
+                memberPk = memberPk,
                 content = content,
                 likeCount = 0,
                 parentCommentId = parentCommentId,
@@ -41,7 +41,7 @@ class DailyMessageComment private constructor(
         fun reconstitute(
             id: DailyMessageCommentId,
             dailyMessageId: DailyMessageId,
-            memberId: Long?,
+            memberPk: Long?,
             content: String,
             likeCount: Int,
             parentCommentId: DailyMessageCommentId?,
@@ -51,7 +51,7 @@ class DailyMessageComment private constructor(
             return DailyMessageComment(
                 id = id,
                 dailyMessageId = dailyMessageId,
-                memberId = memberId,
+                memberPk = memberPk,
                 content = content,
                 likeCount = likeCount,
                 parentCommentId = parentCommentId,
@@ -72,7 +72,7 @@ class DailyMessageComment private constructor(
         return DailyMessageComment(
             id = this.id,
             dailyMessageId = this.dailyMessageId,
-            memberId = this.memberId,
+            memberPk = this.memberPk,
             content = newContent,
             likeCount = this.likeCount,
             parentCommentId = this.parentCommentId,
@@ -81,7 +81,7 @@ class DailyMessageComment private constructor(
         )
     }
 
-    fun isOwnedBy(memberId: Long): Boolean {
-        return this.memberId == memberId
+    fun isOwnedBy(memberPk: Long): Boolean {
+        return this.memberPk == memberPk
     }
 }

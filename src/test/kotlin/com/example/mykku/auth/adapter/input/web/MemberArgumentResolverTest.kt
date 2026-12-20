@@ -3,10 +3,10 @@ package com.example.mykku.auth.adapter.input.web
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.auth.application.port.output.TokenProvider
 import com.example.mykku.auth.exception.AuthErrorCode
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
-import com.example.mykku.like.adapter.output.persistence.LikeFeedJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.like.adapter.output.persistence.entity.LikeFeedJpaEntity
+import com.example.mykku.like.adapter.output.persistence.repository.LikeFeedJpaRepository
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.util.JwtTestTokens
 import io.restassured.RestAssured

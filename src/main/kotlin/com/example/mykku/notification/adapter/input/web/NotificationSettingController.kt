@@ -41,7 +41,7 @@ class NotificationSettingController(
         @RequestBody @Valid request: UpdateNotificationSettingRequest
     ): ResponseEntity<ApiResponse<NotificationSettingResponse>> {
         val command = UpdateNotificationSettingCommand(
-            memberId = member.id.value,
+            memberPk = member.id.value,
             notificationType = request.notificationType,
             isEnabled = request.isEnabled
         )

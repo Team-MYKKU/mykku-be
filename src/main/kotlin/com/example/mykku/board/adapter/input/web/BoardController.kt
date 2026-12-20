@@ -14,7 +14,7 @@ class BoardController(
 ) {
     @GetMapping
     fun getBoards(): ResponseEntity<ApiResponse<BoardResponses>> {
-        val results = listBoardsUseCase.listBoards()
+        val results = listBoardsUseCase.execute()
         val response = BoardResponses(
             boards = results.map { BoardResponse.from(it) }
         )

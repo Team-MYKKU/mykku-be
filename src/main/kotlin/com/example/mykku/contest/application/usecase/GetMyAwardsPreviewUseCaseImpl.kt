@@ -16,7 +16,7 @@ class GetMyAwardsPreviewUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun execute(query: GetMyAwardsPreviewQuery): List<MyAwardPreviewResult> {
-        val winners = contestWinnerRepository.findByMemberId(query.memberId).take(PREVIEW_LIMIT)
+        val winners = contestWinnerRepository.findByMemberId(query.memberPk).take(PREVIEW_LIMIT)
         if (winners.isEmpty()) return emptyList()
 
         val contestIds = winners.map { it.contestId }.distinct()

@@ -173,7 +173,7 @@ class EventDocumentTest : BaseDocumentTest() {
                 isWinner = true
             )
 
-            `when`(getEventUseCase.execute(any(), any())).thenReturn(response)
+            `when`(getEventUseCase.execute(any())).thenReturn(response)
 
             val documentFilter = document("event/detail", 200)
                 .request(request().applyConfig(apiConfig))
@@ -240,7 +240,7 @@ class EventDocumentTest : BaseDocumentTest() {
         @Test
         fun `존재하지 않는 이벤트`() {
             val eventId = 999L
-            `when`(getEventUseCase.execute(any(), any()))
+            `when`(getEventUseCase.execute(any()))
                 .thenThrow(EventException(EventErrorCode.EVENT_NOT_FOUND))
 
             val documentFilter = document("event/detail", "EVENT_NOT_FOUND")

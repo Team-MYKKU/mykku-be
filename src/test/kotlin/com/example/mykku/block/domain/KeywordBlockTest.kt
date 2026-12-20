@@ -26,11 +26,11 @@ class KeywordBlockTest {
             val keyword = "차단키워드"
 
             val keywordBlock = KeywordBlock.create(
-                memberId = memberId,
+                memberPk = memberId,
                 keyword = keyword
             )
 
-            assertThat(keywordBlock.memberId).isEqualTo(memberId)
+            assertThat(keywordBlock.memberPk).isEqualTo(memberId)
             assertThat(keywordBlock.keyword).isEqualTo(keyword)
         }
 
@@ -38,7 +38,7 @@ class KeywordBlockTest {
         @DisplayName("생성시 id는 null이다")
         fun `키워드 차단 생성 - id null`() {
             val keywordBlock = KeywordBlock.create(
-                memberId = 1L,
+                memberPk = 1L,
                 keyword = "차단키워드"
             )
 
@@ -51,7 +51,7 @@ class KeywordBlockTest {
             val keyword = "a".repeat(BlockLimits.KEYWORD_MAX_LENGTH)
 
             val keywordBlock = KeywordBlock.create(
-                memberId = 1L,
+                memberPk = 1L,
                 keyword = keyword
             )
 
@@ -65,7 +65,7 @@ class KeywordBlockTest {
 
             val exception = assertThrows<BlockException> {
                 KeywordBlock.create(
-                    memberId = 1L,
+                    memberPk = 1L,
                     keyword = keyword
                 )
             }
@@ -77,7 +77,7 @@ class KeywordBlockTest {
         @DisplayName("빈 키워드나 공백만 있는 키워드는 BlockException(KEYWORD_EMPTY)으로 만들 수 없다")
         fun `키워드 차단 생성 - 빈 키워드 실패`() {
             val exception = assertThrows<BlockException> {
-                KeywordBlock.create(memberId = 1L, keyword = "   ")
+                KeywordBlock.create(memberPk = 1L, keyword = "   ")
             }
 
             assertThat(exception.errorCode).isEqualTo(BlockErrorCode.KEYWORD_EMPTY)
@@ -86,7 +86,7 @@ class KeywordBlockTest {
         @Test
         @DisplayName("앞뒤 공백을 지우고 소문자로 바꾼 키워드로 만든다")
         fun `키워드 차단 생성 - 정규화한 키워드로 만든다`() {
-            val keywordBlock = KeywordBlock.create(memberId = 1L, keyword = " SPOILER ")
+            val keywordBlock = KeywordBlock.create(memberPk = 1L, keyword = " SPOILER ")
 
             assertThat(keywordBlock.keyword).isEqualTo("spoiler")
         }
@@ -107,14 +107,14 @@ class KeywordBlockTest {
 
             val keywordBlock = KeywordBlock.reconstitute(
                 id = id,
-                memberId = memberId,
+                memberPk = memberId,
                 keyword = keyword,
                 createdAt = createdAt,
                 updatedAt = updatedAt
             )
 
             assertThat(keywordBlock.id).isEqualTo(id)
-            assertThat(keywordBlock.memberId).isEqualTo(memberId)
+            assertThat(keywordBlock.memberPk).isEqualTo(memberId)
             assertThat(keywordBlock.keyword).isEqualTo(keyword)
             assertThat(keywordBlock.createdAt).isEqualTo(createdAt)
             assertThat(keywordBlock.updatedAt).isEqualTo(updatedAt)
@@ -128,7 +128,7 @@ class KeywordBlockTest {
 
             val keywordBlock = KeywordBlock.reconstitute(
                 id = id,
-                memberId = 1L,
+                memberPk = 1L,
                 keyword = "차단키워드",
                 createdAt = now,
                 updatedAt = now
@@ -146,7 +146,7 @@ class KeywordBlockTest {
 
             val keywordBlock = KeywordBlock.reconstitute(
                 id = KeywordBlockId(1L),
-                memberId = 1L,
+                memberPk = 1L,
                 keyword = longKeyword,
                 createdAt = now,
                 updatedAt = now

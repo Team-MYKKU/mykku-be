@@ -15,10 +15,10 @@ class WithdrawMemberUseCaseImpl(
     private val profileImageObservation: ProfileImageObservationPort
 ) : WithdrawMemberUseCase {
 
-    override fun execute(memberId: MemberPk) {
-        val member = memberRepository.findById(memberId)
+    override fun execute(memberPk: MemberPk) {
+        val member = memberRepository.findById(memberPk)
             ?: throw MemberException.memberNotFound()
-        memberRepository.deleteById(memberId)
-        profileImageObservation.memberWithdrawn(memberId.value, member.profileImage)
+        memberRepository.deleteById(memberPk)
+        profileImageObservation.memberWithdrawn(memberPk.value, member.profileImage)
     }
 }

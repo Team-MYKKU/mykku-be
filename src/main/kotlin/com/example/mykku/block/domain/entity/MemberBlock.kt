@@ -8,23 +8,23 @@ import java.time.LocalDateTime
 
 class MemberBlock private constructor(
     val id: MemberBlockId?,
-    val blockerId: Long,
-    val blockedId: Long,
+    val blockerPk: Long,
+    val blockedPk: Long,
     val createdAt: LocalDateTime,
     val updatedAt: LocalDateTime
 ) {
 
     companion object {
         fun create(
-            blockerId: Long,
-            blockedId: Long
+            blockerPk: Long,
+            blockedPk: Long
         ): MemberBlock {
-            if (blockerId == blockedId) throw BlockException.cannotBlockSelf()
+            if (blockerPk == blockedPk) throw BlockException.cannotBlockSelf()
             val now = DomainClock.now()
             return MemberBlock(
                 id = null,
-                blockerId = blockerId,
-                blockedId = blockedId,
+                blockerPk = blockerPk,
+                blockedPk = blockedPk,
                 createdAt = now,
                 updatedAt = now
             )
@@ -32,15 +32,15 @@ class MemberBlock private constructor(
 
         fun reconstitute(
             id: MemberBlockId,
-            blockerId: Long,
-            blockedId: Long,
+            blockerPk: Long,
+            blockedPk: Long,
             createdAt: LocalDateTime,
             updatedAt: LocalDateTime
         ): MemberBlock {
             return MemberBlock(
                 id = id,
-                blockerId = blockerId,
-                blockedId = blockedId,
+                blockerPk = blockerPk,
+                blockedPk = blockedPk,
                 createdAt = createdAt,
                 updatedAt = updatedAt
             )

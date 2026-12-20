@@ -37,7 +37,8 @@ class DeleteBoardUseCaseImpl(
         if (feedCount == 0) return BoardFeedDisposition.None
         return when (command.feedAction) {
             null -> throw BoardException.boardHasFeeds()
-            BoardFeedAction.MOVE -> BoardFeedDisposition.Move(validateMoveTarget(command.boardId, command.targetBoardId))
+            BoardFeedAction.MOVE ->
+                BoardFeedDisposition.Move(validateMoveTarget(command.boardId, command.targetBoardId))
             BoardFeedAction.DELETE -> BoardFeedDisposition.Delete
         }
     }

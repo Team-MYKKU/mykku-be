@@ -41,7 +41,7 @@ class S3ImageUploadService(
 ) : ImageUploadService {
     companion object {
         private val ALLOWED_EXTENSIONS = setOf("jpg", "jpeg", "png", "gif", "webp")
-        private const val MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
+        private const val MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024
         private val FILENAME_TS_FORMATTER: DateTimeFormatter =
             DateTimeFormatter.ofPattern("yyyyMMddHHmmss")
         private val DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
@@ -124,7 +124,7 @@ class S3ImageUploadService(
             throw ImageException.imageFileEmpty()
         }
 
-        if (image.size > MAX_FILE_SIZE) {
+        if (image.size > MAX_FILE_SIZE_BYTES) {
             throw ImageException.imageFileTooLarge()
         }
 
@@ -183,79 +183,58 @@ class S3ImageUploadService(
         coverImage: UploadFile?,
         pageImages: List<UploadFile>?
     ): FanNoteImagesUploadResult {
-        val folderName = createFanNoteFolder()
+        val folderName = createFolder()
         val uploaded = mutableListOf<String>()
         return compensateOnFailure(uploaded) {
             val coverUrl = coverImage?.takeIf { !it.isEmpty }
-                ?.let { uploadFanNoteImageToS3(it, folderName, 0, uploaded::add) }
+                ?.let { uploadToKey(it, fanNoteKey(folderName, 0), uploaded::add) }
             val pageUrls = pageImages?.filterNot { it.isEmpty }?.mapIndexed { index, file ->
-                uploadFanNoteImageToS3(file, folderName, index + 1, uploaded::add)
+                uploadToKey(file, fanNoteKey(folderName, index + 1), uploaded::add)
             } ?: emptyList()
             FanNoteImagesUploadResult(coverUrl, pageUrls)
         }
     }
 
-    private fun createFanNoteFolder(): String {
+    private fun createFolder(): String {
         val date = LocalDate.now(clock).format(DATE_FORMATTER)
         val uuid = UUID.randomUUID().toString().replace("-", "").substring(0, 8)
         return "$date-$uuid"
     }
 
-    private fun uploadFanNoteImageToS3(
+    private fun uploadToKey(
         image: UploadFile,
-        folderName: String,
-        pageNumber: Int,
+        keyOf: (extension: String) -> String,
         recordBeforePut: (String) -> Unit = {}
     ): String {
         validateImage(image)
 
-        val fileName = generateFanNoteFileName(image.originalFilename, pageNumber)
-        val key = "fan-note/$folderName/$fileName"
+        val key = keyOf(getFileExtension(image.originalFilename))
 
         return putRecorded(key, image, image.readBytes(), recordBeforePut)
     }
 
-    private fun generateFanNoteFileName(originalFilename: String?, pageNumber: Int): String {
-        val extension = getFileExtension(originalFilename)
-        val date = LocalDate.now(clock).format(FILENAME_DATE_FORMATTER)
-        return "$date-$pageNumber.$extension"
+    private fun fanNoteKey(folderName: String, pageNumber: Int): (String) -> String = { extension ->
+        "fan-note/$folderName/${LocalDate.now(clock).format(FILENAME_DATE_FORMATTER)}-$pageNumber.$extension"
     }
+
+    private fun entityKey(pathPrefix: String, folderName: String, fileLabel: String): (String) -> String =
+        { extension -> "$pathPrefix/$folderName/$fileLabel.$extension" }
 
     override fun uploadEntityImages(
         thumbnailImage: UploadFile,
         images: List<UploadFile>?,
         pathPrefix: String
     ): EntityImagesUploadResult {
-        val folderName = createEntityFolder()
+        val folderName = createFolder()
         val uploaded = mutableListOf<String>()
         return compensateOnFailure(uploaded) {
-            val thumbnailUrl = uploadImageToS3(thumbnailImage, pathPrefix, folderName, "thumbnail", uploaded::add)
+            val thumbnailUrl =
+                uploadToKey(thumbnailImage, entityKey(pathPrefix, folderName, "thumbnail"), uploaded::add)
             val imageUrls = images?.filterNot { it.isEmpty }?.mapIndexed { index, file ->
-                uploadImageToS3(file, pathPrefix, folderName, "$index", uploaded::add)
+                uploadToKey(file, entityKey(pathPrefix, folderName, "$index"), uploaded::add)
             } ?: emptyList()
             EntityImagesUploadResult(thumbnailUrl, imageUrls)
         }
-    }
-
-    private fun createEntityFolder(): String {
-        val date = LocalDate.now(clock).format(DATE_FORMATTER)
-        val uuid = UUID.randomUUID().toString().replace("-", "").substring(0, 8)
-        return "$date-$uuid"
-    }
-
-    private fun uploadImageToS3(
-        image: UploadFile,
-        pathPrefix: String,
-        folderName: String,
-        fileLabel: String,
-        recordBeforePut: (String) -> Unit = {}
-    ): String {
-        validateImage(image)
-
-        val extension = getFileExtension(image.originalFilename)
-        val key = "$pathPrefix/$folderName/$fileLabel.$extension"
-
-        return putRecorded(key, image, image.readBytes(), recordBeforePut)
     }
 
     private fun resolveContentType(image: UploadFile, extension: String, detectFormatName: () -> String?): String {
@@ -288,13 +267,13 @@ class S3ImageUploadService(
         images: List<UploadFile>?,
         pathPrefix: String
     ): EntityImagesUpdateUploadResult {
-        val folderName = createEntityFolder()
+        val folderName = createFolder()
         val uploaded = mutableListOf<String>()
         return deleteUploadedOnFailure(uploaded) {
             val thumbnailUrl = thumbnailImage?.takeIf { !it.isEmpty }
-                ?.let { uploadImageToS3(it, pathPrefix, folderName, "thumbnail").also(uploaded::add) }
+                ?.let { uploadToKey(it, entityKey(pathPrefix, folderName, "thumbnail")).also(uploaded::add) }
             val imageUrls = images.orEmpty().filterNot { it.isEmpty }.mapIndexed { index, file ->
-                uploadImageToS3(file, pathPrefix, folderName, "$index").also(uploaded::add)
+                uploadToKey(file, entityKey(pathPrefix, folderName, "$index")).also(uploaded::add)
             }
             EntityImagesUpdateUploadResult(thumbnailUrl, imageUrls)
         }
@@ -304,13 +283,13 @@ class S3ImageUploadService(
         coverImage: UploadFile?,
         pageImages: List<UploadFile>?
     ): FanNoteImagesUploadResult {
-        val folderName = createFanNoteFolder()
+        val folderName = createFolder()
         val uploaded = mutableListOf<String>()
         return deleteUploadedOnFailure(uploaded) {
             val coverUrl = coverImage?.takeIf { !it.isEmpty }
-                ?.let { uploadFanNoteImageToS3(it, folderName, 0).also(uploaded::add) }
+                ?.let { uploadToKey(it, fanNoteKey(folderName, 0)).also(uploaded::add) }
             val pageUrls = pageImages.orEmpty().filterNot { it.isEmpty }.mapIndexed { index, file ->
-                uploadFanNoteImageToS3(file, folderName, index + 1).also(uploaded::add)
+                uploadToKey(file, fanNoteKey(folderName, index + 1)).also(uploaded::add)
             }
             FanNoteImagesUploadResult(coverUrl, pageUrls)
         }

@@ -1,9 +1,9 @@
 package com.example.mykku.auth.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
-import com.example.mykku.auth.adapter.input.web.dto.LogoutRequest
-import com.example.mykku.auth.adapter.input.web.dto.MobileLoginRequest
-import com.example.mykku.auth.adapter.input.web.dto.RefreshTokenRequest
+import com.example.mykku.auth.LoginResponseDescriptions
+import com.example.mykku.auth.LoginResponseDocumentFields
+import com.example.mykku.auth.LoginTokenRowOrder
 import com.example.mykku.auth.application.dto.LoginResult
 import com.example.mykku.auth.application.dto.MemberInfoResult
 import com.example.mykku.auth.application.dto.RefreshTokenResult
@@ -29,14 +29,20 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 class AuthDocumentTest : BaseDocumentTest() {
 
     companion object {
-        private const val TOKEN_TYPE_DESCRIPTION =
-            "토큰 타입. 항상 \"Bearer\" (인증 헤더는 Authorization: Bearer {JWT 액세스 토큰} 형식)"
-        private const val ACCESS_TOKEN_EXPIRES_IN_DESCRIPTION =
-            "액세스 토큰 유효 기간(밀리초). 발급 시점부터의 상대 시간이며 만료 시각 타임스탬프가 아님 " +
-                "(예: 86400000 = 24시간)"
-        private const val REFRESH_TOKEN_EXPIRES_IN_DESCRIPTION =
-            "리프레시 토큰 유효 기간(밀리초). 발급 시점부터의 상대 시간이며 만료 시각 타임스탬프가 아님 " +
-                "(예: 1209600000 = 14일)"
+        private val MOBILE_LOGIN_PROVIDERS = SocialProvider.entries
+            .filter { it != SocialProvider.EMAIL }
+            .joinToString { "${it.name}: ${it.label}" }
+
+        private val LOGIN_RESPONSE_DESCRIPTIONS = LoginResponseDescriptions(
+            profileNullCondition = LoginResponseDocumentFields.NULL_UNTIL_SET,
+            emailDescription = "이번 로그인에서 소셜 제공자가 준 계정 이메일. 제공자가 이메일을 주지 않으면 서버가 만든 임시 값 " +
+                "(KAKAO: kakao_{소셜 ID}@kakao.com, NAVER: naver_{소셜 ID}@naver.com, " +
+                "APPLE: apple_{Apple sub}@privaterelay.appleid.com). GOOGLE은 항상 구글 계정 이메일",
+            profileImageRule = "가입 시 소셜 제공자의 프로필 이미지 URL(APPLE은 빈 문자열)이 저장되고, " +
+                "이후 로그인에서 소셜 제공자 이미지로 다시 갱신되지 않음 (프로필 수정으로 바꾼 값은 그대로 반환)",
+            isExistingUserDescription = "기존 가입자 여부 (true: 이미 가입된 계정, false: 이번 요청에서 새로 가입됨)",
+            isProfileCompleteRule = "기존 가입자도 프로필 설정 전이면 false"
+        )
     }
 
     @Nested
@@ -47,7 +53,7 @@ class AuthDocumentTest : BaseDocumentTest() {
             requestBodyFields = listOf(
                 fieldWithPath("provider").type(JsonFieldType.STRING)
                     .description(
-                        "소셜 제공자 (GOOGLE: 구글, KAKAO: 카카오, APPLE: 애플, NAVER: 네이버). " +
+                        "소셜 제공자 ($MOBILE_LOGIN_PROVIDERS). " +
                             "대소문자를 구분하며 그 외 값은 400(C101). " +
                             "EMAIL은 이메일 가입 전용이라 400(AU102)"
                     ),
@@ -67,50 +73,12 @@ class AuthDocumentTest : BaseDocumentTest() {
             )
         )
 
-        private fun loginResponse(): RestDocumentationResponse = response()
-            .responseBodyField(
-                fieldWithPath("message").type(JsonFieldType.STRING).description("응답 메시지"),
-                fieldWithPath("data").type(JsonFieldType.OBJECT).description("로그인 응답 데이터"),
-                fieldWithPath("data.accessToken").type(JsonFieldType.STRING)
-                    .description("JWT 액세스 토큰. 인증이 필요한 API의 Authorization 헤더에 사용"),
-                fieldWithPath("data.tokenType").type(JsonFieldType.STRING).description(TOKEN_TYPE_DESCRIPTION),
-                fieldWithPath("data.refreshToken").type(JsonFieldType.STRING)
-                    .description("JWT 리프레시 토큰. 액세스 토큰 갱신(POST /api/v1/auth/refresh)에 사용"),
-                fieldWithPath("data.accessTokenExpiresIn").type(JsonFieldType.NUMBER)
-                    .description(ACCESS_TOKEN_EXPIRES_IN_DESCRIPTION),
-                fieldWithPath("data.refreshTokenExpiresIn").type(JsonFieldType.NUMBER)
-                    .description(REFRESH_TOKEN_EXPIRES_IN_DESCRIPTION),
-                fieldWithPath("data.member").type(JsonFieldType.OBJECT).description("회원 정보"),
-                fieldWithPath("data.member.memberId").type(JsonFieldType.STRING)
-                    .description(
-                        "사용자 아이디 (화면에 노출되는 문자열 ID, 영문·숫자 최대 16자, DB PK 아님). " +
-                            "프로필 설정 전(isProfileComplete=false)에는 null"
-                    )
-                    .optional(),
-                fieldWithPath("data.member.email").type(JsonFieldType.STRING)
-                    .description(
-                        "이번 로그인에서 소셜 제공자가 준 계정 이메일. 제공자가 이메일을 주지 않으면 서버가 만든 임시 값 " +
-                            "(KAKAO: kakao_{소셜 ID}@kakao.com, NAVER: naver_{소셜 ID}@naver.com, " +
-                            "APPLE: apple_{Apple sub}@privaterelay.appleid.com). GOOGLE은 항상 구글 계정 이메일"
-                    ),
-                fieldWithPath("data.member.nickname").type(JsonFieldType.STRING)
-                    .description("닉네임 (최대 10자). 프로필 설정 전(isProfileComplete=false)에는 null")
-                    .optional(),
-                fieldWithPath("data.member.profileImage").type(JsonFieldType.STRING)
-                    .description(
-                        "회원 프로필 이미지 URL. 이미지가 없으면 빈 문자열(\"\")이며 null은 반환되지 않음. " +
-                            "가입 시 소셜 제공자의 프로필 이미지 URL(APPLE은 빈 문자열)이 저장되고, " +
-                            "이후 로그인에서 소셜 제공자 이미지로 다시 갱신되지 않음 (프로필 수정으로 바꾼 값은 그대로 반환)"
-                    ),
-                fieldWithPath("data.isExistingUser").type(JsonFieldType.BOOLEAN)
-                    .description("기존 가입자 여부 (true: 이미 가입된 계정, false: 이번 요청에서 새로 가입됨)"),
-                fieldWithPath("data.isProfileComplete").type(JsonFieldType.BOOLEAN)
-                    .description(
-                        "프로필 설정 완료 여부 (true: 아이디·닉네임 설정 완료, " +
-                            "false: 미설정 → 프로필 설정 API(POST /api/v1/members/setup-profile) 호출 필요). " +
-                            "기존 가입자도 프로필 설정 전이면 false"
-                    )
+        private fun loginResponse(): RestDocumentationResponse = response().responseBodyField(
+            *LoginResponseDocumentFields.fields(
+                LOGIN_RESPONSE_DESCRIPTIONS,
+                LoginTokenRowOrder.TOKEN_TYPE_ROW_BEFORE_REFRESH_TOKEN
             )
+        )
 
         @Test
         fun `성공`() {
@@ -355,14 +323,14 @@ class AuthDocumentTest : BaseDocumentTest() {
                                         "클라이언트는 저장값을 이 값으로 교체해야 함"
                                 ),
                             fieldWithPath("data.tokenType").type(JsonFieldType.STRING)
-                                .description(TOKEN_TYPE_DESCRIPTION),
+                                .description(LoginResponseDocumentFields.TOKEN_TYPE_DESCRIPTION),
                             fieldWithPath("data.expiresIn").type(JsonFieldType.NUMBER)
                                 .description(
-                                    "$ACCESS_TOKEN_EXPIRES_IN_DESCRIPTION. " +
+                                    "${LoginResponseDocumentFields.ACCESS_TOKEN_EXPIRES_IN_DESCRIPTION}. " +
                                         "로그인 응답의 accessTokenExpiresIn과 같은 의미이며 필드명만 다름"
                                 ),
                             fieldWithPath("data.refreshTokenExpiresIn").type(JsonFieldType.NUMBER)
-                                .description(REFRESH_TOKEN_EXPIRES_IN_DESCRIPTION)
+                                .description(LoginResponseDocumentFields.REFRESH_TOKEN_EXPIRES_IN_DESCRIPTION)
                         )
                 )
                 .build()

@@ -30,28 +30,40 @@ class JacksonConfig {
         val binder = Binder.get(environment)
         val read = properties.factory.constraints.read
         val write = properties.factory.constraints.write
-        builder.streamReadConstraints(
-            StreamReadConstraints.builder()
-                .maxDocumentLength(read.maxDocumentLength)
-                .maxNameLength(read.maxNameLength)
-                .maxNestingDepth(
-                    explicitOr(binder, READ_NESTING_KEY, read.maxNestingDepth, Jackson2CompatibleDefaults.MAX_NESTING_DEPTH)
-                )
-                .maxNumberLength(read.maxNumberLength)
-                .maxStringLength(
-                    explicitOr(binder, READ_STRING_KEY, read.maxStringLength, Jackson2CompatibleDefaults.MAX_STRING_LENGTH)
-                )
-                .maxTokenCount(read.maxTokenCount)
-                .build()
-        )
-        builder.streamWriteConstraints(
-            StreamWriteConstraints.builder()
-                .maxNestingDepth(
-                    explicitOr(binder, WRITE_NESTING_KEY, write.maxNestingDepth, Jackson2CompatibleDefaults.MAX_NESTING_DEPTH)
-                )
-                .build()
-        )
+        builder.streamReadConstraints(readConstraints(binder, read))
+        builder.streamWriteConstraints(writeConstraints(binder, write))
     }
+
+    private fun readConstraints(
+        binder: Binder,
+        read: JacksonProperties.Factory.Constraints.Read
+    ): StreamReadConstraints = StreamReadConstraints.builder()
+        .maxDocumentLength(read.maxDocumentLength)
+        .maxNameLength(read.maxNameLength)
+        .maxNestingDepth(
+            explicitOr(
+                binder, READ_NESTING_KEY, read.maxNestingDepth, Jackson2CompatibleDefaults.MAX_NESTING_DEPTH
+            )
+        )
+        .maxNumberLength(read.maxNumberLength)
+        .maxStringLength(
+            explicitOr(
+                binder, READ_STRING_KEY, read.maxStringLength, Jackson2CompatibleDefaults.MAX_STRING_LENGTH
+            )
+        )
+        .maxTokenCount(read.maxTokenCount)
+        .build()
+
+    private fun writeConstraints(
+        binder: Binder,
+        write: JacksonProperties.Factory.Constraints.Write
+    ): StreamWriteConstraints = StreamWriteConstraints.builder()
+        .maxNestingDepth(
+            explicitOr(
+                binder, WRITE_NESTING_KEY, write.maxNestingDepth, Jackson2CompatibleDefaults.MAX_NESTING_DEPTH
+            )
+        )
+        .build()
 
     @Bean
     fun jackson2CompatibleJsonMapperCustomizer(properties: JacksonProperties): JsonMapperBuilderCustomizer =
@@ -75,6 +87,10 @@ class JacksonConfig {
         properties.write.forEach { (feature, value) -> value?.let { builder.configure(feature, it) } }
         properties.json.read.forEach { (feature, value) -> value?.let { builder.configure(feature, it) } }
         properties.json.write.forEach { (feature, value) -> value?.let { builder.configure(feature, it) } }
+        reapplyVisibility(builder, properties)
+    }
+
+    private fun reapplyVisibility(builder: JsonMapper.Builder, properties: JacksonProperties) {
         if (properties.visibility.isNotEmpty()) {
             builder.changeDefaultVisibility { checker ->
                 properties.visibility.entries.fold(checker) { acc, (accessor, visibility) ->

@@ -7,17 +7,17 @@ import java.time.LocalDate
 
 interface EventAttendanceRepository {
     fun save(attendance: EventAttendance): EventAttendance
-    fun existsByEventIdAndMemberIdAndDate(eventId: EventId, memberId: Long, date: LocalDate): Boolean
-    fun findDates(eventId: EventId, memberId: Long, from: LocalDate, to: LocalDate): List<LocalDate>
+    fun existsByEventIdAndMemberIdAndDate(eventId: EventId, memberPk: Long, date: LocalDate): Boolean
+    fun findDates(eventId: EventId, memberPk: Long, from: LocalDate, to: LocalDate): List<LocalDate>
     fun countByEventIds(eventIds: List<EventId>): Map<Long, Int>
 }
 
 fun EventAttendanceRepository.findDatesIn(
     eventId: EventId,
-    memberId: Long,
+    memberPk: Long,
     period: AttendancePeriod
 ): List<LocalDate> {
     val from = period.startDate ?: return emptyList()
     val to = period.endDate ?: return emptyList()
-    return findDates(eventId, memberId, from, to)
+    return findDates(eventId, memberPk, from, to)
 }

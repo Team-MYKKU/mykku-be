@@ -1,6 +1,7 @@
 package com.example.mykku.member.adapter.output.persistence
 
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
 import com.example.mykku.member.application.dto.MemberIdentityItem
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
@@ -23,8 +24,8 @@ class MemberRepositoryAdapter(
 ) : MemberRepository {
 
     override fun save(member: Member): Member {
-        val existingEntity = if (member.id.value != 0L) memberJpaRepository.findById(member.id.value).orElse(null) else null
-
+        val existingEntity =
+            if (member.id.value != 0L) memberJpaRepository.findById(member.id.value).orElse(null) else null
         val role = member.roleId?.let { resolveRole(existingEntity, it) }
 
         val entityToSave = if (existingEntity != null) {
