@@ -1,6 +1,6 @@
 package com.example.mykku.notification.adapter.output.persistence
 
-import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
+import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
 import com.example.mykku.notification.adapter.output.persistence.entity.NotificationJpaEntity
 import com.example.mykku.notification.adapter.output.persistence.repository.NotificationJpaRepository
 import com.example.mykku.notification.application.port.output.NotificationRepository
@@ -20,25 +20,29 @@ class NotificationRepositoryAdapter(
 ) : NotificationRepository {
 
     override fun save(notification: Notification): Notification {
-        val receiverEntity = memberJpaRepository.findById(notification.receiverId)
-            .orElseThrow { IllegalArgumentException("Receiver not found: ${notification.receiverId}") }
+        val receiverEntity = memberJpaRepository.findById(notification.receiverPk)
+            .orElseThrow { IllegalArgumentException("Receiver not found: ${notification.receiverPk}") }
 
-        val senderEntity = notification.senderId?.let { senderId ->
-            memberJpaRepository.findById(senderId).orElse(null)
+        val senderEntity = notification.senderPk?.let { senderPk ->
+            memberJpaRepository.findById(senderPk).orElse(null)
         }
 
         val entity = if (notification.id != null) {
-            val existingEntity = notificationJpaRepository.findById(notification.id.value)
-                .orElseThrow { IllegalArgumentException("Notification not found: ${notification.id.value}") }
-            if (notification.isRead) {
-                existingEntity.markAsRead()
-            }
-            existingEntity
+            existingEntityWithReadState(notification, notification.id)
         } else {
             NotificationJpaEntity.fromDomain(notification, senderEntity, receiverEntity)
         }
 
         return notificationJpaRepository.save(entity).toDomain()
+    }
+
+    private fun existingEntityWithReadState(notification: Notification, id: NotificationId): NotificationJpaEntity {
+        val existingEntity = notificationJpaRepository.findById(id.value)
+            .orElseThrow { IllegalArgumentException("Notification not found: ${id.value}") }
+        if (notification.isRead) {
+            existingEntity.markAsRead()
+        }
+        return existingEntity
     }
 
     override fun findById(id: NotificationId): Notification? {
@@ -47,22 +51,26 @@ class NotificationRepositoryAdapter(
             .orElse(null)
     }
 
-    override fun findAllByReceiverId(receiverId: Long, pageable: Pageable): Page<Notification> {
-        return notificationJpaRepository.findAllByReceiverId(receiverId, pageable)
+    override fun findAllByReceiverId(receiverPk: Long, pageable: Pageable): Page<Notification> {
+        return notificationJpaRepository.findAllByReceiverId(receiverPk, pageable)
             .map { it.toDomain() }
     }
 
-    override fun findAllByReceiverIdAndIsRead(receiverId: Long, isRead: Boolean, pageable: Pageable): Page<Notification> {
-        return notificationJpaRepository.findAllByReceiverIdAndIsRead(receiverId, isRead, pageable)
+    override fun findAllByReceiverIdAndIsRead(
+        receiverPk: Long,
+        isRead: Boolean,
+        pageable: Pageable
+    ): Page<Notification> {
+        return notificationJpaRepository.findAllByReceiverIdAndIsRead(receiverPk, isRead, pageable)
             .map { it.toDomain() }
     }
 
-    override fun countByReceiverIdAndIsRead(receiverId: Long, isRead: Boolean): Long {
-        return notificationJpaRepository.countByReceiverIdAndIsRead(receiverId, isRead)
+    override fun countByReceiverIdAndIsRead(receiverPk: Long, isRead: Boolean): Long {
+        return notificationJpaRepository.countByReceiverIdAndIsRead(receiverPk, isRead)
     }
 
-    override fun markAllAsReadByReceiverId(receiverId: Long): Int {
-        return notificationJpaRepository.markAllAsReadByReceiverId(receiverId)
+    override fun markAllAsReadByReceiverId(receiverPk: Long): Int {
+        return notificationJpaRepository.markAllAsReadByReceiverId(receiverPk)
     }
 
     override fun delete(notification: Notification) {
@@ -72,22 +80,22 @@ class NotificationRepositoryAdapter(
     }
 
     override fun existsSameNotification(
-        receiverId: Long,
-        senderId: Long,
+        receiverPk: Long,
+        senderPk: Long,
         type: NotificationType,
         relatedResourceId: Long
     ): Boolean =
-        notificationJpaRepository.findSameNotificationIds(receiverId, senderId, type, relatedResourceId, FIRST_ROW)
+        notificationJpaRepository.findSameNotificationIds(receiverPk, senderPk, type, relatedResourceId, FIRST_ROW)
             .isNotEmpty()
 
     override fun existsRecentForPush(
-        receiverId: Long,
-        senderId: Long?,
+        receiverPk: Long,
+        senderPk: Long?,
         type: NotificationType,
         relatedResourceId: Long?,
         since: LocalDateTime
     ): Boolean =
-        notificationJpaRepository.findRecentForPushIds(receiverId, senderId, type, relatedResourceId, since, FIRST_ROW)
+        notificationJpaRepository.findRecentForPushIds(receiverPk, senderPk, type, relatedResourceId, since, FIRST_ROW)
             .isNotEmpty()
 
     private companion object {

@@ -23,7 +23,7 @@ class DailyMessageControllerTest : BaseControllerTest() {
     private lateinit var dailyMessageJpaRepository: DailyMessageJpaRepository
 
     @ParameterizedTest(name = "{displayName} [sort={0}]")
-    @ValueSource(strings = ["ASC", "DESC"])
+    @ValueSource(strings = ["ASC", "DESC", "asc", "abc"])
     @DisplayName("하루 덕담 리스트 조회 - 구버전 파라미터 limit=10·sort는 무시해 둘을 뺀 요청과 같은 200 본문(size 20·number 0·date 내림차순)이다")
     fun `getDailyMessages - 구버전 파라미터 limit과 sort는 무시하고 200을 반환한다`(sort: String) {
         saveDailyMessage("이틀 전 덕담", TWO_DAYS_BEFORE)
@@ -43,7 +43,6 @@ class DailyMessageControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("하루 덕담 상세 조회 - 정상 케이스")
     fun `getDailyMessage - 정상적으로 하루 덕담을 조회한다`() {
-        // given
         val date = LocalDate.now()
         val dailyMessage = dailyMessageJpaRepository.save(
             DailyMessageJpaEntity(
@@ -53,7 +52,6 @@ class DailyMessageControllerTest : BaseControllerTest() {
             )
         )
 
-        // when & then
         RestAssured.given()
             .`when`()
             .get("/api/v1/daily-messages/{id}", dailyMessage.id)
@@ -67,7 +65,6 @@ class DailyMessageControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("하루 덕담 상세 조회 - 존재하지 않는 ID")
     fun `getDailyMessage - 존재하지 않는 ID로 조회시 실패한다`() {
-        // when & then
         RestAssured.given()
             .`when`()
             .get("/api/v1/daily-messages/{id}", 999L)

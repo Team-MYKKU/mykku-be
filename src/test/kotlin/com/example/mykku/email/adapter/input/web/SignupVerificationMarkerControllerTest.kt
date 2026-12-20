@@ -1,7 +1,7 @@
 package com.example.mykku.email.adapter.input.web
 
 import ch.qos.logback.classic.Level
-import com.example.mykku.auth.adapter.output.persistence.JwtTokenProviderAdapter
+import com.example.mykku.auth.adapter.output.token.JwtTokenProviderAdapter
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.observation.AuthObservationTasks
 import com.example.mykku.common.observation.AuthObservationTestSupport

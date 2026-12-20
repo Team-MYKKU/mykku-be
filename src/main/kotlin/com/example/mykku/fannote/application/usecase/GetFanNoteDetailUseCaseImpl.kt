@@ -20,13 +20,13 @@ class GetFanNoteDetailUseCaseImpl(
     private val activityEventPublisher: ActivityEventPublisher
 ) : GetFanNoteDetailUseCase {
 
-    override fun execute(fanNoteId: Long, memberId: Long?): FanNoteDetailResult {
+    override fun execute(fanNoteId: Long, memberPk: Long?): FanNoteDetailResult {
         val fanNote = fanNoteRepository.findById(FanNoteId.of(fanNoteId))
             ?: throw FanNoteException.fanNoteNotFound()
 
         val pages = fanNotePageRepository.findByFanNoteIdOrderByPageNumber(FanNoteId.of(fanNoteId))
 
-        memberId?.let { activityEventPublisher.publish(ActivityEvent(it, ActivityType.FANNOTE_VIEW)) }
+        memberPk?.let { activityEventPublisher.publish(ActivityEvent(it, ActivityType.FANNOTE_VIEW)) }
 
         return FanNoteDetailResult.from(fanNote, pages)
     }

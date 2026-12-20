@@ -48,7 +48,7 @@ class NotificationDocumentTest : BaseDocumentTest() {
                 NotificationResult(
                     id = 1L,
                     type = NotificationType.FEED_LIKE,
-                    senderId = 100L,
+                    senderPk = 100L,
                     senderNickname = "홍길동",
                     senderProfileImage = "https://example.com/profile.jpg",
                     content = "홍길동님이 회원님의 피드를 좋아합니다.",
@@ -60,7 +60,7 @@ class NotificationDocumentTest : BaseDocumentTest() {
                 NotificationResult(
                     id = 2L,
                     type = NotificationType.FEED_COMMENT,
-                    senderId = 200L,
+                    senderPk = 200L,
                     senderNickname = "김철수",
                     senderProfileImage = "",
                     content = "김철수님이 회원님의 피드에 댓글을 남겼습니다: 사진 너무 예뻐요!",
@@ -194,7 +194,7 @@ class NotificationDocumentTest : BaseDocumentTest() {
                 NotificationResult(
                     id = 1L,
                     type = NotificationType.FEED_LIKE,
-                    senderId = 100L,
+                    senderPk = 100L,
                     senderNickname = "홍길동",
                     senderProfileImage = "https://example.com/profile.jpg",
                     content = "홍길동님이 회원님의 피드를 좋아합니다.",
@@ -206,7 +206,7 @@ class NotificationDocumentTest : BaseDocumentTest() {
                 NotificationResult(
                     id = 2L,
                     type = NotificationType.FEED_COMMENT,
-                    senderId = 200L,
+                    senderPk = 200L,
                     senderNickname = "김철수",
                     senderProfileImage = "",
                     content = "김철수님이 회원님의 피드에 댓글을 남겼습니다: 사진 너무 예뻐요!",

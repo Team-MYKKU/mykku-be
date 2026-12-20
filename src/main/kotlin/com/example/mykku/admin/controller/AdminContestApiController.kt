@@ -9,6 +9,7 @@ import com.example.mykku.admin.dto.contest.SetContestWinnersResponse
 import com.example.mykku.admin.service.AdminContestService
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.contest.adapter.input.web.ContestWinnerAnnouncementResponse
+import com.example.mykku.contest.application.dto.DeleteContestCommand
 import com.example.mykku.contest.application.port.input.DeleteContestUseCase
 import com.example.mykku.contest.application.port.input.SetContestWinnersUseCase
 import com.example.mykku.contest.application.port.input.UpsertContestWinnerAnnouncementUseCase
@@ -84,7 +85,7 @@ class AdminContestApiController(
 
     @DeleteMapping("/{contestId}")
     fun delete(@PathVariable contestId: Long): ResponseEntity<ApiResponse<Nothing?>> {
-        deleteContestUseCase.execute(contestId)
+        deleteContestUseCase.execute(DeleteContestCommand(contestId))
         return ResponseEntity.ok(ApiResponse(message = "콘테스트가 삭제되었습니다", data = null))
     }
 }

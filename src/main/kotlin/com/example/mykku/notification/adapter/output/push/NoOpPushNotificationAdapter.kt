@@ -9,7 +9,7 @@ class NoOpPushNotificationAdapter : PushNotificationPort {
     private val log = LoggerFactory.getLogger(NoOpPushNotificationAdapter::class.java)
 
     override fun send(message: PushMessage) {
-        log.warn(SKIPPED, message.receiverId)
+        log.warn(SKIPPED, message.receiverPk)
     }
 
     private companion object {

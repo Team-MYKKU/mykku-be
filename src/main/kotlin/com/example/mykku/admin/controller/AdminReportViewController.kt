@@ -1,6 +1,7 @@
 package com.example.mykku.admin.controller
 
 import com.example.mykku.common.util.PageableValidator
+import com.example.mykku.report.application.dto.GetReportDetailQuery
 import com.example.mykku.report.application.dto.ListReportsQuery
 import com.example.mykku.report.application.port.input.GetReportDetailUseCase
 import com.example.mykku.report.application.port.input.GetReportsUseCase
@@ -27,14 +28,14 @@ class AdminReportViewController(
         model: Model
     ): String {
         val query = ListReportsQuery(status = status, pageable = PageableValidator.validateAndCreate(page, size))
-        model.addAttribute("reports", getReportsUseCase.getReports(query))
+        model.addAttribute("reports", getReportsUseCase.execute(query))
         model.addAttribute("currentStatus", status?.name ?: ALL_STATUS)
         return "admin/report/list"
     }
 
     @GetMapping("/{reportId}")
     fun detailPage(@PathVariable reportId: Long, model: Model): String {
-        val detail = getReportDetailUseCase.execute(reportId)
+        val detail = getReportDetailUseCase.execute(GetReportDetailQuery(reportId))
         val pendingReportIds = (listOf(detail.report) + detail.sameTargetReports)
             .filter { it.status == ReportStatus.PENDING.name }
             .map { it.id }

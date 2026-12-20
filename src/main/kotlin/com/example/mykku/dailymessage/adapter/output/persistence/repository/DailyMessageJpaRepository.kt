@@ -11,12 +11,6 @@ import java.time.LocalDate
 
 @Repository
 interface DailyMessageJpaRepository : JpaRepository<DailyMessageJpaEntity, Long> {
-    @Query("SELECT dm FROM DailyMessageJpaEntity dm WHERE dm.date <= :date ORDER BY dm.date DESC")
-    fun findByDateBeforeOrEqualOrderByDateDesc(@Param("date") date: LocalDate, pageable: Pageable): List<DailyMessageJpaEntity>
-
-    @Query("SELECT dm FROM DailyMessageJpaEntity dm WHERE dm.date <= :date ORDER BY dm.date ASC")
-    fun findByDateBeforeOrEqualOrderByDateAsc(@Param("date") date: LocalDate, pageable: Pageable): List<DailyMessageJpaEntity>
-
     @Query(
         value = "SELECT dm FROM DailyMessageJpaEntity dm WHERE dm.date <= :date",
         countQuery = "SELECT COUNT(dm) FROM DailyMessageJpaEntity dm WHERE dm.date <= :date"

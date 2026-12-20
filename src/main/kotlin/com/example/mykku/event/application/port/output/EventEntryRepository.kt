@@ -8,7 +8,7 @@ import org.springframework.data.domain.Pageable
 
 interface EventEntryRepository {
     fun save(entry: EventEntry): EventEntry
-    fun existsByEventIdAndMemberId(eventId: EventId, memberId: Long): Boolean
+    fun existsByEventIdAndMemberId(eventId: EventId, memberPk: Long): Boolean
     fun countByEventIds(eventIds: List<EventId>): Map<Long, Int>
     fun findEntrantMemberIds(eventId: EventId): List<Long>
     fun findEntrants(eventId: EventId, pageable: Pageable): Page<EventEntrantItem>

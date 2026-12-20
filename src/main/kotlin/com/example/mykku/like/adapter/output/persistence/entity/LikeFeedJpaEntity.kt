@@ -33,7 +33,7 @@ class LikeFeedJpaEntity(
     fun toDomain(): LikeFeedEntity {
         return LikeFeedEntity.reconstitute(
             id = requirePersistedId(this.id, "LikeFeedJpaEntity"),
-            memberId = this.member.id,
+            memberPk = this.member.id,
             feedId = requirePersistedId(this.feed.id, "FeedJpaEntity"),
             createdAt = this.createdAt,
             updatedAt = this.updatedAt

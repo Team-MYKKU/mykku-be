@@ -70,7 +70,7 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(savedComment.id.value).isNotEqualTo(0L)
             assertThat(savedComment.dailyMessageId).isEqualTo(savedDailyMessage.id)
-            assertThat(savedComment.memberId).isEqualTo(savedMember.id)
+            assertThat(savedComment.memberPk).isEqualTo(savedMember.id)
             assertThat(savedComment.content).isEqualTo(comment.content)
         }
 
@@ -182,13 +182,15 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
         fun `조회 - 부모 댓글만`() {
             val parentComment1 = dailyMessageCommentRepository.save(createComment(content = "부모댓글1"))
             val parentComment2 = dailyMessageCommentRepository.save(createComment(content = "부모댓글2"))
-            dailyMessageCommentRepository.save(createComment(parentCommentId = parentComment1.id.value, content = "대댓글1"))
-            dailyMessageCommentRepository.save(createComment(parentCommentId = parentComment2.id.value, content = "대댓글2"))
+            dailyMessageCommentRepository
+                .save(createComment(parentCommentId = parentComment1.id.value, content = "대댓글1"))
+            dailyMessageCommentRepository
+                .save(createComment(parentCommentId = parentComment2.id.value, content = "대댓글2"))
 
             val pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "createdAt"))
             val result = dailyMessageCommentRepository.findByDailyMessageIdAndParentCommentIsNull(
                 dailyMessageId = DailyMessageId(savedDailyMessage.id.value),
-                excludedMemberIds = emptySet(),
+                excludedMemberPks = emptySet(),
                 pageable = pageable
             )
 
@@ -206,7 +208,7 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
             val pageable = PageRequest.of(0, 2, Sort.by(Sort.Direction.DESC, "createdAt"))
             val result = dailyMessageCommentRepository.findByDailyMessageIdAndParentCommentIsNull(
                 dailyMessageId = DailyMessageId(savedDailyMessage.id.value),
-                excludedMemberIds = emptySet(),
+                excludedMemberPks = emptySet(),
                 pageable = pageable
             )
 
@@ -230,7 +232,7 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
             dailyMessageCommentRepository.save(
                 DailyMessageComment.create(
                     dailyMessageId = otherDailyMessage.id,
-                    memberId = savedMember.id,
+                    memberPk = savedMember.id,
                     content = "다른 메시지 댓글"
                 )
             )
@@ -238,7 +240,7 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
             val pageable = PageRequest.of(0, 10)
             val result = dailyMessageCommentRepository.findByDailyMessageIdAndParentCommentIsNull(
                 dailyMessageId = DailyMessageId(savedDailyMessage.id.value),
-                excludedMemberIds = emptySet(),
+                excludedMemberPks = emptySet(),
                 pageable = pageable
             )
 
@@ -252,7 +254,7 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
             val pageable = PageRequest.of(0, 10)
             val result = dailyMessageCommentRepository.findByDailyMessageIdAndParentCommentIsNull(
                 dailyMessageId = DailyMessageId(savedDailyMessage.id.value),
-                excludedMemberIds = emptySet(),
+                excludedMemberPks = emptySet(),
                 pageable = pageable
             )
 
@@ -382,7 +384,7 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
 
             val result = dailyMessageCommentRepository.findByDailyMessageIdAndParentCommentIsNull(
                 dailyMessageId = DailyMessageId(savedDailyMessage.id.value),
-                excludedMemberIds = setOf(excluded.id),
+                excludedMemberPks = setOf(excluded.id),
                 pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "createdAt"))
             )
 
@@ -397,7 +399,7 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
     ): DailyMessageComment {
         return DailyMessageComment.create(
             dailyMessageId = savedDailyMessage.id,
-            memberId = savedMember.id,
+            memberPk = savedMember.id,
             content = content,
             parentCommentId = parentCommentId?.let(DailyMessageCommentId::of)
         )

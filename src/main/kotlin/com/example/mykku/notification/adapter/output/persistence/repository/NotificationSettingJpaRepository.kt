@@ -14,7 +14,10 @@ interface NotificationSettingJpaRepository : JpaRepository<NotificationSettingJp
     @Query("SELECT s FROM NotificationSettingJpaEntity s WHERE s.member.id = :memberId")
     fun findAllByMemberId(@Param("memberId") memberId: Long): List<NotificationSettingJpaEntity>
 
-    @Query("SELECT s FROM NotificationSettingJpaEntity s WHERE s.member.id = :memberId AND s.notificationType = :notificationType")
+    @Query(
+        "SELECT s FROM NotificationSettingJpaEntity s " +
+            "WHERE s.member.id = :memberId AND s.notificationType = :notificationType"
+    )
     fun findByMemberIdAndNotificationType(
         @Param("memberId") memberId: Long,
         @Param("notificationType") notificationType: NotificationType

@@ -3,10 +3,10 @@ package com.example.mykku.report.adapter.input.web
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.exception.DomainErrorCode
-import com.example.mykku.feed.adapter.output.persistence.FeedCommentJpaRepository
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedCommentJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.report.adapter.output.persistence.entity.ReportJpaEntity
 import com.example.mykku.report.adapter.output.persistence.repository.ReportJpaRepository
@@ -85,7 +85,7 @@ class ReportCreateRuleControllerTest : BaseControllerTest() {
             .statusCode(201)
             .body("data.reporterMemberId", equalTo(reporter.memberId))
             .body("data.targetMemberId", equalTo(commenter.memberId))
-        assertThat(reportJpaRepository.findAll().single().targetMemberId).isEqualTo(commenter.id)
+        assertThat(reportJpaRepository.findAll().single().targetMemberPk).isEqualTo(commenter.id)
     }
 
     @Test
@@ -97,7 +97,7 @@ class ReportCreateRuleControllerTest : BaseControllerTest() {
             .statusCode(201)
             .body("data.reporterMemberId", equalTo(reporter.memberId))
             .body("data.targetMemberId", nullValue())
-        assertThat(reportJpaRepository.findAll().single().targetMemberId).isNull()
+        assertThat(reportJpaRepository.findAll().single().targetMemberPk).isNull()
     }
 
     @ParameterizedTest(name = "{displayName} [{0}]")
@@ -123,7 +123,7 @@ class ReportCreateRuleControllerTest : BaseControllerTest() {
         postReport(reporter, request)
             .statusCode(201)
             .body("data.reporterMemberId", equalTo(reporter.memberId))
-        assertThat(reportJpaRepository.findAll().map { it.reporterId })
+        assertThat(reportJpaRepository.findAll().map { it.reporterPk })
             .containsExactlyInAnyOrder(commenter.id, reporter.id)
     }
 
@@ -160,6 +160,32 @@ class ReportCreateRuleControllerTest : BaseControllerTest() {
             .statusCode(400)
             .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
         assertThat(reportJpaRepository.count()).isZero()
+    }
+
+    @Test
+    @DisplayName("게시글 신고 - detail이 501자면 400 C101 본문의 message가 '상세 내용은 500자 이하여야 합니다'와 바이트까지 같다")
+    fun `501자 상세 내용의 C101 본문`() {
+        val detail = "a".repeat(DETAIL_OVER_LIMIT)
+
+        val body = postReport(reporter, request(ReportTargetType.FEED, feed.id!!, detail = detail))
+            .statusCode(400)
+            .extract().asByteArray()
+
+        assertThat(String(body, Charsets.UTF_8)).isEqualTo(DETAIL_TOO_LONG_BODY)
+        assertThat(reportJpaRepository.count()).isZero()
+    }
+
+    @Test
+    @DisplayName("게시글 신고 - detail 501자와 targetId 0을 함께 보내면 C101 message를 ', '로 나눈 집합이 두 검증 message다")
+    fun `501자 상세 내용과 targetId 0의 C101 message`() {
+        val detail = "a".repeat(DETAIL_OVER_LIMIT)
+
+        val message = postReport(reporter, request(ReportTargetType.FEED, 0L, detail = detail))
+            .statusCode(400)
+            .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
+            .extract().jsonPath().getString("message")
+
+        assertThat(message.split(", ")).containsExactlyInAnyOrder(DETAIL_TOO_LONG_MESSAGE, "신고 대상 ID는 양수여야 합니다")
     }
 
     @Test
@@ -232,10 +258,10 @@ class ReportCreateRuleControllerTest : BaseControllerTest() {
 
     private fun ownFeedReport(): ReportJpaEntity =
         ReportJpaEntity(
-            reporterId = feedAuthor.id,
+            reporterPk = feedAuthor.id,
             targetType = ReportTargetType.FEED,
             targetId = feed.id!!,
-            targetMemberId = feedAuthor.id,
+            targetMemberPk = feedAuthor.id,
             reason = ReportReason.SPAM,
             status = ReportStatus.PENDING
         )
@@ -282,6 +308,8 @@ class ReportCreateRuleControllerTest : BaseControllerTest() {
     private companion object {
         const val SPACER_MEMBER_COUNT = 5
         const val DETAIL_OVER_LIMIT = 501
+        const val DETAIL_TOO_LONG_MESSAGE = "상세 내용은 500자 이하여야 합니다"
+        const val DETAIL_TOO_LONG_BODY = """{"code":"C101","message":"$DETAIL_TOO_LONG_MESSAGE"}"""
         const val BLANK_DETAIL = "   "
         const val MISSING_ID = 999_999L
     }

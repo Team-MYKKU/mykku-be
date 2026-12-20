@@ -20,7 +20,7 @@ class AdminDeleteFeedCommentUseCaseImpl(
             "admin delete feed comment id={}, feedId={}, memberId={}",
             commentId,
             comment.feedId.value,
-            comment.memberId
+            comment.memberPk
         )
         feedCascadeDeleter.deleteComment(comment)
     }

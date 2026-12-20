@@ -65,24 +65,24 @@ class NotificationRepositoryAdapterTest : BaseRepositoryTest() {
             assertThat(saved.id).isNotNull()
             assertThat(saved.id!!.value).isGreaterThan(0)
             assertThat(saved.type).isEqualTo(NotificationType.FEED_LIKE)
-            assertThat(saved.receiverId).isEqualTo(receiverId)
+            assertThat(saved.receiverPk).isEqualTo(receiverId)
             assertThat(saved.content).isEqualTo("테스트 알림 내용")
         }
 
         @Test
-        @DisplayName("senderId가 null인 알림을 저장할 수 있다")
-        fun `알림 저장 - senderId 없음`() {
+        @DisplayName("senderPk가 null인 알림을 저장할 수 있다")
+        fun `알림 저장 - senderPk 없음`() {
             val notification = Notification.create(
                 type = NotificationType.FEED_LIKE,
-                senderId = null,
-                receiverId = receiverId,
+                senderPk = null,
+                receiverPk = receiverId,
                 content = "알림 내용"
             )
 
             val saved = notificationRepository.save(notification)
 
             assertThat(saved.id).isNotNull()
-            assertThat(saved.senderId).isNull()
+            assertThat(saved.senderPk).isNull()
             assertThat(saved.type).isEqualTo(NotificationType.FEED_LIKE)
         }
 
@@ -91,8 +91,8 @@ class NotificationRepositoryAdapterTest : BaseRepositoryTest() {
         fun `알림 저장 - 연관 리소스 포함`() {
             val notification = Notification.create(
                 type = NotificationType.FEED_COMMENT,
-                senderId = senderId,
-                receiverId = receiverId,
+                senderPk = senderId,
+                receiverPk = receiverId,
                 content = "새로운 댓글이 달렸습니다",
                 relatedResourceId = 100L,
                 relatedResourceType = "FEED"
@@ -468,7 +468,7 @@ class NotificationRepositoryAdapterTest : BaseRepositoryTest() {
         receiver: Long = receiverId
     ): Long {
         val notification = Notification.create(
-            type = type, senderId = sender, receiverId = receiver, content = "알림", relatedResourceId = feedId,
+            type = type, senderPk = sender, receiverPk = receiver, content = "알림", relatedResourceId = feedId,
             relatedResourceType = "FEED"
         )
         return notificationRepository.save(notification).requireId().value
@@ -488,8 +488,8 @@ class NotificationRepositoryAdapterTest : BaseRepositoryTest() {
     private fun createNotification(receiver: Long = receiverId): Notification {
         return Notification.create(
             type = NotificationType.FEED_LIKE,
-            senderId = senderId,
-            receiverId = receiver,
+            senderPk = senderId,
+            receiverPk = receiver,
             content = "테스트 알림 내용"
         )
     }

@@ -4,5 +4,5 @@ import com.example.mykku.feed.domain.vo.SearchKeyword
 
 data class FeedSearchCondition(
     val keyword: SearchKeyword,
-    val viewerId: Long?
+    val viewerPk: Long?
 )

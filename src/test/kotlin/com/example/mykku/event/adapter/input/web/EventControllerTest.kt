@@ -159,7 +159,8 @@ class EventControllerTest : BaseControllerTest() {
                 .containsExactlyInAnyOrder(general.id!!.toInt(), typed.id!!.toInt())
             assertThat(content.map { ResponseMaps.masked(it, setOf("id")) }.distinct()).`as`(status).hasSize(1)
         }
-        assertThat(getDetailWithMaskedIds(authHeader, typed.id!!)).isEqualTo(getDetailWithMaskedIds(authHeader, general.id!!))
+        assertThat(getDetailWithMaskedIds(authHeader, typed.id!!))
+            .isEqualTo(getDetailWithMaskedIds(authHeader, general.id!!))
     }
 
     private fun getListContent(authHeader: String, status: String): List<Map<String, Any?>> {

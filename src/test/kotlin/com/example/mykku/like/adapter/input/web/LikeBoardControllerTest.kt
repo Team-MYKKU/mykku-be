@@ -4,8 +4,8 @@ import com.example.mykku.BaseControllerTest
 import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.board.exception.BoardErrorCode
-import com.example.mykku.like.adapter.output.persistence.LikeBoardJpaRepository
 import com.example.mykku.like.adapter.output.persistence.entity.LikeBoardJpaEntity
+import com.example.mykku.like.adapter.output.persistence.repository.LikeBoardJpaRepository
 import com.example.mykku.like.exception.LikeErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import io.restassured.RestAssured

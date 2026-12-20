@@ -42,13 +42,10 @@ class FanNoteRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("새로운 덕질노트를 저장한다")
         fun `새로운 덕질노트를 저장한다`() {
-            // given
             val fanNote = createFanNote()
 
-            // when
             val savedFanNote = fanNoteRepository.save(fanNote)
 
-            // then
             assertThat(savedFanNote.id.value).isNotEqualTo(0L)
             assertThat(savedFanNote.title).isEqualTo("테스트 덕질노트")
             assertThat(savedFanNote.subtitle).isEqualTo("서브타이틀")
@@ -60,17 +57,14 @@ class FanNoteRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("nullable 필드가 null인 덕질노트를 저장한다")
         fun `nullable 필드가 null인 덕질노트를 저장한다`() {
-            // given
             val fanNote = createFanNote(
                 subtitle = null,
                 content = null,
                 coverImageUrl = null
             )
 
-            // when
             val savedFanNote = fanNoteRepository.save(fanNote)
 
-            // then
             assertThat(savedFanNote.id.value).isNotEqualTo(0L)
             assertThat(savedFanNote.title).isEqualTo("테스트 덕질노트")
             assertThat(savedFanNote.subtitle).isNull()
@@ -81,7 +75,6 @@ class FanNoteRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("기존 덕질노트를 수정한다")
         fun `기존 덕질노트를 수정한다`() {
-            // given
             val fanNote = createFanNote()
             val savedFanNote = fanNoteRepository.save(fanNote)
 
@@ -93,11 +86,9 @@ class FanNoteRepositoryAdapterTest : BaseRepositoryTest() {
                 coverImageUrl = "https://example.com/updated-cover.jpg"
             )
 
-            // when
             val result = fanNoteRepository.save(updatedFanNote)
             flushAndClear()
 
-            // then
             assertThat(result.id).isEqualTo(savedFanNote.id)
             assertUpdatedFields(result)
             assertUpdatedFields(fanNoteRepository.findById(savedFanNote.id)!!)
@@ -119,14 +110,11 @@ class FanNoteRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("존재하는 덕질노트를 조회한다")
         fun `존재하는 덕질노트를 조회한다`() {
-            // given
             val fanNote = createFanNote()
             val savedFanNote = fanNoteRepository.save(fanNote)
 
-            // when
             val foundFanNote = fanNoteRepository.findById(savedFanNote.id)
 
-            // then
             assertThat(foundFanNote).isNotNull
             assertThat(foundFanNote!!.id).isEqualTo(savedFanNote.id)
             assertThat(foundFanNote.title).isEqualTo("테스트 덕질노트")
@@ -139,13 +127,10 @@ class FanNoteRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("존재하지 않는 덕질노트를 조회하면 null을 반환한다")
         fun `존재하지 않는 덕질노트를 조회하면 null을 반환한다`() {
-            // given
             val nonExistentId = FanNoteId(999L)
 
-            // when
             val foundFanNote = fanNoteRepository.findById(nonExistentId)
 
-            // then
             assertThat(foundFanNote).isNull()
         }
     }
@@ -157,7 +142,6 @@ class FanNoteRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("모든 덕질노트를 페이지네이션하여 조회한다")
         fun `모든 덕질노트를 페이지네이션하여 조회한다`() {
-            // given
             val fanNote1 = createFanNote(
                 title = "덕질노트 1",
                 productionDate = LocalDate.of(2024, 1, 1)
@@ -176,10 +160,8 @@ class FanNoteRepositoryAdapterTest : BaseRepositoryTest() {
 
             val pageable = PageRequest.of(0, 2, Sort.by(Sort.Direction.DESC, "productionDate"))
 
-            // when
             val page = fanNoteRepository.findAll(pageable)
 
-            // then
             assertThat(page.content).hasSize(2)
             assertThat(page.totalElements).isEqualTo(3)
             assertThat(page.totalPages).isEqualTo(2)
@@ -190,13 +172,10 @@ class FanNoteRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("빈 목록을 조회한다")
         fun `빈 목록을 조회한다`() {
-            // given
             val pageable = PageRequest.of(0, 10)
 
-            // when
             val page = fanNoteRepository.findAll(pageable)
 
-            // then
             assertThat(page.content).isEmpty()
             assertThat(page.totalElements).isEqualTo(0)
             assertThat(page.totalPages).isEqualTo(0)
@@ -205,7 +184,6 @@ class FanNoteRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("두 번째 페이지를 조회한다")
         fun `두 번째 페이지를 조회한다`() {
-            // given
             repeat(5) { index ->
                 val fanNote = createFanNote(
                     title = "덕질노트 ${index + 1}",
@@ -216,10 +194,8 @@ class FanNoteRepositoryAdapterTest : BaseRepositoryTest() {
 
             val pageable = PageRequest.of(1, 2, Sort.by(Sort.Direction.DESC, "productionDate"))
 
-            // when
             val page = fanNoteRepository.findAll(pageable)
 
-            // then
             assertThat(page.content).hasSize(2)
             assertThat(page.totalElements).isEqualTo(5)
             assertThat(page.number).isEqualTo(1)
@@ -235,27 +211,21 @@ class FanNoteRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("존재하는 덕질노트에 대해 true를 반환한다")
         fun `존재하는 덕질노트에 대해 true를 반환한다`() {
-            // given
             val fanNote = createFanNote()
             val savedFanNote = fanNoteRepository.save(fanNote)
 
-            // when
             val exists = fanNoteRepository.existsById(savedFanNote.id)
 
-            // then
             assertThat(exists).isTrue()
         }
 
         @Test
         @DisplayName("존재하지 않는 덕질노트에 대해 false를 반환한다")
         fun `존재하지 않는 덕질노트에 대해 false를 반환한다`() {
-            // given
             val nonExistentId = FanNoteId(999L)
 
-            // when
             val exists = fanNoteRepository.existsById(nonExistentId)
 
-            // then
             assertThat(exists).isFalse()
         }
     }
@@ -267,14 +237,11 @@ class FanNoteRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("존재하는 덕질노트를 삭제한다")
         fun `존재하는 덕질노트를 삭제한다`() {
-            // given
             val fanNote = createFanNote()
             val savedFanNote = fanNoteRepository.save(fanNote)
 
-            // when
             fanNoteRepository.deleteById(savedFanNote.id)
 
-            // then
             val deletedFanNote = fanNoteRepository.findById(savedFanNote.id)
             assertThat(deletedFanNote).isNull()
             flushAndClear()
@@ -284,10 +251,8 @@ class FanNoteRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("존재하지 않는 덕질노트 삭제 시도시 예외가 발생하지 않는다")
         fun `존재하지 않는 덕질노트 삭제 시도시 예외가 발생하지 않는다`() {
-            // given
             val nonExistentId = FanNoteId(999L)
 
-            // when & then
             fanNoteRepository.deleteById(nonExistentId)
         }
     }

@@ -7,9 +7,6 @@ class CommonException(
 ) : BaseDomainException(errorCode, additionalMessage, cause) {
 
     companion object {
-        fun invalidSortDirection(): CommonException =
-            CommonException(CommonErrorCode.INVALID_SORT_DIRECTION)
-
         fun invalidPageNumber(): CommonException =
             CommonException(CommonErrorCode.INVALID_PAGE_NUMBER)
 

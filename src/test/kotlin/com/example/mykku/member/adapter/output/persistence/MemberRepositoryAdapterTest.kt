@@ -6,6 +6,8 @@ import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.member.domain.vo.SocialProvider
+import com.example.mykku.util.HibernateStatisticsDelta
+import jakarta.persistence.EntityManagerFactory
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -18,6 +20,9 @@ class MemberRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
     private lateinit var memberRepository: MemberRepository
+
+    @Autowired
+    private lateinit var entityManagerFactory: EntityManagerFactory
 
     @Nested
     @DisplayName("save 메서드는")
@@ -78,6 +83,83 @@ class MemberRepositoryAdapterTest : BaseRepositoryTest() {
             assertThat(reloadedMember.profileImage).isEqualTo("newProfile.png")
             assertThat(reloadedMember.socialId).isEqualTo("socialId123")
         }
+
+        @Test
+        @DisplayName("대표 칭호가 있는 회원을 다시 저장해도 role_id가 그대로다")
+        fun updateMemberKeepsRole() {
+            val role = createAndSaveRole()
+            val savedMember = saveSocialMember()
+            memberRepository.assignRole(savedMember.id, role.id!!)
+            flushAndClear()
+
+            val loaded = memberRepository.findById(savedMember.id)!!
+            loaded.updateProfile("roleNick", "role.png")
+            val updated = memberRepository.save(loaded)
+            flushAndClear()
+
+            val reloaded = memberRepository.findById(savedMember.id)!!
+            assertThat(listOf(loaded.roleId, updated.roleId, reloaded.roleId)).containsOnly(role.id)
+            assertThat(reloaded.nickname).isEqualTo("roleNick")
+        }
+
+        @Test
+        @DisplayName("같은 영속성 컨텍스트에서 다시 저장해도 role_id가 그대로다")
+        fun updateMemberKeepsRoleWithoutClear() {
+            val role = createAndSaveRole()
+            val savedMember = saveSocialMember()
+            memberRepository.assignRole(savedMember.id, role.id!!)
+            flushAndClear()
+
+            val loaded = memberRepository.findById(savedMember.id)!!
+            memberRepository.save(loaded)
+            memberRepository.save(loaded)
+            flushAndClear()
+
+            assertThat(memberRepository.findById(savedMember.id)!!.roleId).isEqualTo(role.id)
+        }
+
+        @Test
+        @DisplayName("칭호가 그대로인 회원을 저장할 때 칭호를 다시 조회하지 않는다")
+        fun unchangedRoleIsNotSelectedAgain() {
+            val role = createAndSaveRole()
+            val savedMember = saveSocialMember()
+            memberRepository.assignRole(savedMember.id, role.id!!)
+            flushAndClear()
+            val loaded = memberRepository.findById(savedMember.id)!!
+
+            val statements = HibernateStatisticsDelta(entityManagerFactory).statements { memberRepository.save(loaded) }
+
+            assertThat(statements).isZero()
+        }
+
+        @Test
+        @DisplayName("없는 칭호 id로 바꿔 저장하면 기존 칭호를 그대로 둔다")
+        fun missingRoleIdKeepsExistingRole() {
+            val role = createAndSaveRole()
+            val savedMember = saveSocialMember()
+            memberRepository.assignRole(savedMember.id, role.id!!)
+            flushAndClear()
+            val loaded = memberRepository.findById(savedMember.id)!!
+
+            memberRepository.save(withRoleId(loaded, role.id!! + MISSING_ROLE_OFFSET))
+            flushAndClear()
+
+            assertThat(memberRepository.findById(savedMember.id)!!.roleId).isEqualTo(role.id)
+        }
+
+        private fun withRoleId(member: Member, roleId: Long): Member = Member.reconstitute(
+            id = member.id.value,
+            memberId = member.memberId,
+            nickname = member.nickname,
+            roleId = roleId,
+            profileImage = member.profileImage,
+            provider = member.provider,
+            socialId = member.socialId,
+            email = member.email,
+            password = member.password,
+            emailVerified = member.emailVerified,
+            createdAt = member.createdAt
+        )
 
         private fun saveSocialMember(): Member {
             val member = Member.createSocialMember(
@@ -449,6 +531,7 @@ class MemberRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     companion object {
+        private const val MISSING_ROLE_OFFSET = 100_000L
         private const val MISSING_PK = 999_999L
     }
 }
