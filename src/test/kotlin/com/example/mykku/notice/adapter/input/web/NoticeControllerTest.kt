@@ -262,9 +262,13 @@ class NoticeControllerTest : BaseControllerTest() {
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(TokenVariant::class)
-    @DisplayName("Authorization 헤더가 무엇이든(형식 오류·만료·리프레시·다른 서명·없는 회원·유효 토큰) 목록·상세는 헤더 없을 때와 같은 200 응답이다")
-    fun `토큰을 읽지 않는다`(variant: TokenVariant) {
+    @DisplayName(
+        "쓸 수 없는 토큰(형식 오류·만료·리프레시·다른 서명·없는 회원)과 테스터가 아닌 회원의 유효 토큰은 비로그인과 같다 " +
+            "- 테스터만 공지가 있어도 목록·상세는 헤더 없을 때와 같은 200 응답이다"
+    )
+    fun `쓸 수 없는 토큰은 비로그인과 같다`(variant: TokenVariant) {
         val id = save("공지", NoticeStatus.PUBLISHED, PAST, pinned = true)
+        save("테스터 공지", NoticeStatus.TESTER_ONLY, null)
         val authorization = variant.authorization(jwtTestTokens, createAndSaveMember().id!!)
 
         listOf(LIST_PATH, "$LIST_PATH/$id").forEach { path ->
