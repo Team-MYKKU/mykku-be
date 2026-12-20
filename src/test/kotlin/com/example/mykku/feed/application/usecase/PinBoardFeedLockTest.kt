@@ -4,8 +4,8 @@ import ch.qos.logback.classic.Level
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.board.exception.BoardErrorCode
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.util.LogCapture
 import io.restassured.RestAssured
 import io.restassured.http.ContentType

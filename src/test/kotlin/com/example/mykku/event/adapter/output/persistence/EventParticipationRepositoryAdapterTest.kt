@@ -159,7 +159,7 @@ class EventParticipationRepositoryAdapterTest : BaseRepositoryTest() {
     private fun createEventParticipation(eventId: EventId, memberId: Long): EventParticipation {
         return EventParticipation.create(
             eventId = eventId,
-            memberId = memberId
+            memberPk = memberId
         )
     }
 

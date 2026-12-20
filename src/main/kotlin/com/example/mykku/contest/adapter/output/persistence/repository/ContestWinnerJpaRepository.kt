@@ -13,6 +13,7 @@ import org.springframework.stereotype.Repository
 interface ContestWinnerJpaRepository : JpaRepository<ContestWinnerJpaEntity, Long> {
     fun findByContest_Id(contestId: Long): List<ContestWinnerJpaEntity>
     fun findByContest_IdIn(contestIds: List<Long>): List<ContestWinnerJpaEntity>
+    fun findByParticipation_IdIn(participationIds: List<Long>): List<ContestWinnerJpaEntity>
     fun deleteAllByParticipation_IdIn(participationIds: List<Long>)
 
     @Query(

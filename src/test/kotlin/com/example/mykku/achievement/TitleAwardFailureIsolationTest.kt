@@ -4,7 +4,7 @@ import com.example.mykku.BaseControllerTest
 import com.example.mykku.achievement.application.port.input.AwardTitlesUseCase
 import com.example.mykku.achievement.application.port.output.MemberActivityCountRepository
 import com.example.mykku.achievement.domain.vo.ActivityType
-import com.example.mykku.feed.adapter.input.web.dto.CreateFeedRequestDto
+import com.example.mykku.feed.adapter.input.web.CreateFeedRequestDto
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import com.example.mykku.util.Jackson2Mappers
 import io.restassured.RestAssured
@@ -46,7 +46,6 @@ class TitleAwardFailureIsolationTest : BaseControllerTest() {
     @Test
     @DisplayName("칭호 부여가 실패해도 사용자의 피드 작성은 성공한다")
     fun feedCreationSucceedsWhenTitleAwardFails() {
-        // given
         val member = createAndSaveMember(memberId = "awardfailtester", nickname = "테스터", role = null)
         val board = createAndSaveBoard()
         val request = CreateFeedRequestDto(
@@ -56,7 +55,6 @@ class TitleAwardFailureIsolationTest : BaseControllerTest() {
             tags = listOf("tag1")
         )
 
-        // when & then
         RestAssured
             .given()
             .headers(createAuthHeaders(member.id))
@@ -80,10 +78,8 @@ class TitleAwardFailureIsolationTest : BaseControllerTest() {
     @Test
     @DisplayName("칭호 부여가 실패해도 호출한 트랜잭션은 롤백 대상이 되지 않는다")
     fun awardFailureDoesNotMarkCallerTransactionRollbackOnly() {
-        // given
         val member = createAndSaveMember(memberId = "awardfailtester", nickname = "테스터", role = null)
 
-        // when & then
         transactionTemplate.execute {
             assertThrows<IllegalStateException> {
                 awardTitlesUseCase.handleActivity(member.id, ActivityType.FEED_UPLOAD)

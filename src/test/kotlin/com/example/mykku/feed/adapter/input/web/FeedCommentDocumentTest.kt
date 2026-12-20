@@ -5,8 +5,6 @@ import com.example.mykku.comment.CommentDocumentFields
 import com.example.mykku.comment.CommentFixtures
 import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.RestDocumentationResponse
-import com.example.mykku.feed.adapter.input.web.dto.CreateFeedCommentRequest
-import com.example.mykku.feed.adapter.input.web.dto.UpdateFeedCommentRequest
 import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.member.exception.MemberErrorCode

@@ -12,11 +12,11 @@ import org.springframework.stereotype.Repository
 @Repository
 interface MemberBlockJpaRepository : JpaRepository<MemberBlockJpaEntity, Long> {
 
-    @Query("SELECT CASE WHEN COUNT(mb) > 0 THEN true ELSE false END FROM MemberBlockJpaEntity mb WHERE mb.blocker.id = :blockerId AND mb.blocked.id = :blockedId")
+    @Query(
+        "SELECT CASE WHEN COUNT(mb) > 0 THEN true ELSE false END " +
+            "FROM MemberBlockJpaEntity mb WHERE mb.blocker.id = :blockerId AND mb.blocked.id = :blockedId"
+    )
     fun existsByBlockerIdAndBlockedId(@Param("blockerId") blockerId: Long, @Param("blockedId") blockedId: Long): Boolean
-
-    @Query("SELECT mb FROM MemberBlockJpaEntity mb WHERE mb.blocker.id = :blockerId AND mb.blocked.id = :blockedId")
-    fun findByBlockerIdAndBlockedId(@Param("blockerId") blockerId: Long, @Param("blockedId") blockedId: Long): MemberBlockJpaEntity?
 
     @Query("SELECT mb.blocked.id FROM MemberBlockJpaEntity mb WHERE mb.blocker.id = :blockerId")
     fun findBlockedIdsByBlockerId(@Param("blockerId") blockerId: Long): List<Long>
@@ -30,7 +30,4 @@ interface MemberBlockJpaRepository : JpaRepository<MemberBlockJpaEntity, Long> {
     @Modifying
     @Query("DELETE FROM MemberBlockJpaEntity mb WHERE mb.blocker.id = :blockerId AND mb.blocked.id = :blockedId")
     fun deleteByBlockerIdAndBlockedId(@Param("blockerId") blockerId: Long, @Param("blockedId") blockedId: Long)
-
-    @Query("SELECT COUNT(mb) FROM MemberBlockJpaEntity mb WHERE mb.blocker.id = :blockerId")
-    fun countByBlockerId(@Param("blockerId") blockerId: Long): Long
 }

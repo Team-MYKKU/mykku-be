@@ -5,8 +5,6 @@ import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import com.example.mykku.role.application.dto.MemberRoleResult
 import com.example.mykku.role.application.port.input.GetNewRolesUseCase
 import com.example.mykku.role.application.port.output.MemberRoleRepository
-import com.example.mykku.role.domain.entity.MemberRole
-import com.example.mykku.role.domain.vo.RoleId
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -35,7 +33,7 @@ class GetNewRolesConcurrencyTest : BaseControllerTest() {
     fun concurrentCallsReturnEachNewRoleOnce() {
         val role = roleJpaRepository.save(RoleJpaEntity(name = "여름이었다", description = "좋아요 1회 누르기"))
         val member = createAndSaveMember(memberId = "newrolerace", nickname = "테스터", role = null)
-        memberRoleRepository.save(MemberRole.create(member.id, RoleId(role.id!!)))
+        saveMemberRole(member.id, role)
 
         val results = getNewRolesConcurrently(member.id)
 

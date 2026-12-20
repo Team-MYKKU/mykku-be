@@ -2,10 +2,10 @@ package com.example.mykku.auth.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.auth.exception.AuthErrorCode
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
-import com.example.mykku.like.adapter.output.persistence.LikeFeedJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.like.adapter.output.persistence.entity.LikeFeedJpaEntity
+import com.example.mykku.like.adapter.output.persistence.repository.LikeFeedJpaRepository
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.util.HibernateStatisticsDelta
 import com.example.mykku.util.JwtTestTokens
@@ -57,7 +57,8 @@ class MemberArgumentResolverTokenFailureTest : BaseControllerTest() {
     @EnumSource(TokenCase::class)
     @DisplayName("선택 인증 - 200 비로그인 응답이고 SQL 수가 헤더 없는 요청과 같다")
     fun `선택 인증은 비로그인으로 처리하고 SQL 수가 헤더 없는 요청과 같다`(case: TokenCase) {
-        val liker = createAndSaveMember(memberId = "optionalfail", email = "optionalfail@example.com", socialId = "liker")
+        val liker =
+            createAndSaveMember(memberId = "optionalfail", email = "optionalfail@example.com", socialId = "liker")
         val path = "/api/v1/feeds/${createFeedLikedBy(liker)}"
         val anonymousStatements = statistics.statements { get(path, null) }
         val authorization = case.authorization(jwtTestTokens, liker.id)

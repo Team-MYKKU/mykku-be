@@ -24,11 +24,11 @@ class EventParticipationTest {
 
             val participation = EventParticipation.create(
                 eventId = eventId,
-                memberId = memberId
+                memberPk = memberId
             )
 
             assertThat(participation.eventId).isEqualTo(eventId)
-            assertThat(participation.memberId).isEqualTo(memberId)
+            assertThat(participation.memberPk).isEqualTo(memberId)
         }
 
         @Test
@@ -56,16 +56,16 @@ class EventParticipationTest {
 
             val participation1 = EventParticipation.create(
                 eventId = eventId1,
-                memberId = memberId
+                memberPk = memberId
             )
 
             val participation2 = EventParticipation.create(
                 eventId = eventId2,
-                memberId = memberId
+                memberPk = memberId
             )
 
             assertThat(participation1.eventId).isNotEqualTo(participation2.eventId)
-            assertThat(participation1.memberId).isEqualTo(participation2.memberId)
+            assertThat(participation1.memberPk).isEqualTo(participation2.memberPk)
         }
     }
 
@@ -84,14 +84,14 @@ class EventParticipationTest {
             val participation = EventParticipation.reconstitute(
                 id = id,
                 eventId = eventId,
-                memberId = memberId,
+                memberPk = memberId,
                 createdAt = now,
                 updatedAt = now
             )
 
             assertThat(participation.id).isEqualTo(id)
             assertThat(participation.eventId).isEqualTo(eventId)
-            assertThat(participation.memberId).isEqualTo(memberId)
+            assertThat(participation.memberPk).isEqualTo(memberId)
             assertThat(participation.createdAt).isEqualTo(now)
             assertThat(participation.updatedAt).isEqualTo(now)
         }
@@ -105,7 +105,7 @@ class EventParticipationTest {
             val participation = EventParticipation.reconstitute(
                 id = EventParticipationId(1L),
                 eventId = EventId(1L),
-                memberId = 100L,
+                memberPk = 100L,
                 createdAt = createdAt,
                 updatedAt = updatedAt
             )
@@ -123,7 +123,7 @@ class EventParticipationTest {
             val participation1 = EventParticipation.reconstitute(
                 id = EventParticipationId(1L),
                 eventId = eventId,
-                memberId = 100L,
+                memberPk = 100L,
                 createdAt = now,
                 updatedAt = now
             )
@@ -131,13 +131,13 @@ class EventParticipationTest {
             val participation2 = EventParticipation.reconstitute(
                 id = EventParticipationId(2L),
                 eventId = eventId,
-                memberId = 200L,
+                memberPk = 200L,
                 createdAt = now,
                 updatedAt = now
             )
 
-            assertThat(participation1.memberId).isEqualTo(100L)
-            assertThat(participation2.memberId).isEqualTo(200L)
+            assertThat(participation1.memberPk).isEqualTo(100L)
+            assertThat(participation2.memberPk).isEqualTo(200L)
             assertThat(participation1.eventId).isEqualTo(participation2.eventId)
         }
 
@@ -150,7 +150,7 @@ class EventParticipationTest {
             val participation = EventParticipation.reconstitute(
                 id = specificId,
                 eventId = EventId(1L),
-                memberId = 100L,
+                memberPk = 100L,
                 createdAt = now,
                 updatedAt = now
             )
@@ -162,7 +162,7 @@ class EventParticipationTest {
     private fun createEventParticipation(): EventParticipation {
         return EventParticipation.create(
             eventId = EventId(1L),
-            memberId = 100L
+            memberPk = 100L
         )
     }
 }

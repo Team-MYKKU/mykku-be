@@ -5,8 +5,8 @@ import com.example.mykku.dailymessage.adapter.output.persistence.repository.Dail
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageJpaRepository
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageCommentJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageJpaEntity
-import com.example.mykku.feed.adapter.output.persistence.FeedCommentJpaRepository
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedCommentJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity

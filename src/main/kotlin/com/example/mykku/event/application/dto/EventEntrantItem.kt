@@ -4,6 +4,6 @@ import java.time.LocalDateTime
 
 data class EventEntrantItem(
     val entryId: Long,
-    val memberId: Long?,
+    val memberPk: Long?,
     val enteredAt: LocalDateTime
 )

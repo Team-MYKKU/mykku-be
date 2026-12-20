@@ -1,17 +1,19 @@
 package com.example.mykku.event.application.usecase
 
-import com.example.mykku.common.util.PageableValidator
+import com.example.mykku.event.application.dto.GetMyParticipatedEventsQuery
 import com.example.mykku.event.application.dto.MyParticipatedEventResult
 import com.example.mykku.event.application.dto.PagedMyParticipatedEventsResult
 import com.example.mykku.event.application.port.input.GetMyParticipatedEventsUseCase
 import com.example.mykku.event.application.port.output.EventParticipationRepository
 import com.example.mykku.event.application.port.output.EventWinnerRepository
 import com.example.mykku.event.domain.entity.Event
+import com.example.mykku.event.domain.vo.EventId
 import com.example.mykku.event.domain.vo.EventStatusType
 import com.example.mykku.event.domain.vo.EventWinnerStatus
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.member.exception.MemberException
+import org.springframework.data.domain.Page
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
@@ -26,20 +28,30 @@ class GetMyParticipatedEventsUseCaseImpl(
 ) : GetMyParticipatedEventsUseCase {
 
     @Transactional(readOnly = true)
-    override fun execute(memberId: Long, page: Int, size: Int): PagedMyParticipatedEventsResult {
-        val pageable = PageableValidator.validateAndCreate(page, size)
-        memberRepository.findById(MemberPk.of(memberId)) ?: throw MemberException.memberNotFound()
+    override fun execute(query: GetMyParticipatedEventsQuery): PagedMyParticipatedEventsResult {
+        memberRepository.findById(MemberPk.of(query.memberPk)) ?: throw MemberException.memberNotFound()
 
-        val eventPage = eventParticipationRepository.findEventsByMemberId(memberId, pageable)
+        val eventPage = eventParticipationRepository.findEventsByMemberId(query.memberPk, query.pageable)
 
         val eventIds = eventPage.content.map { it.id }
-        val wonEventIds = eventWinnerRepository.findByMemberIdAndEventIds(memberId, eventIds)
-            .map { it.eventId.value }
-            .toSet()
+        val wonEventIds = findWonEventIds(query.memberPk, eventIds)
 
         val now = LocalDateTime.now(clock)
         val results = eventPage.content.map { toResult(it, wonEventIds, now) }
 
+        return toPagedResult(eventPage, results)
+    }
+
+    private fun findWonEventIds(memberPk: Long, eventIds: List<EventId>): Set<Long> {
+        return eventWinnerRepository.findByMemberIdAndEventIds(memberPk, eventIds)
+            .map { it.eventId.value }
+            .toSet()
+    }
+
+    private fun toPagedResult(
+        eventPage: Page<Event>,
+        results: List<MyParticipatedEventResult>
+    ): PagedMyParticipatedEventsResult {
         return PagedMyParticipatedEventsResult(
             content = results,
             page = eventPage.number,

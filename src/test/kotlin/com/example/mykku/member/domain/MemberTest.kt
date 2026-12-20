@@ -404,37 +404,6 @@ class MemberTest {
     }
 
     @Nested
-    @DisplayName("assignRole 메서드")
-    inner class AssignRole {
-
-        @Test
-        @DisplayName("역할을 부여할 수 있다")
-        fun `역할 부여 - 정상 케이스`() {
-            val member = reconstitutedEmailMember()
-
-            member.assignRole(1L)
-
-            assertThat(member.roleId).isEqualTo(1L)
-        }
-    }
-
-    @Nested
-    @DisplayName("verifyEmail 메서드")
-    inner class VerifyEmail {
-
-        @Test
-        @DisplayName("이메일을 인증할 수 있다")
-        fun `이메일 인증 - 정상 케이스`() {
-            val member = reconstitutedEmailMember()
-            assertThat(member.emailVerified).isFalse()
-
-            member.verifyEmail()
-
-            assertThat(member.emailVerified).isTrue()
-        }
-    }
-
-    @Nested
     @DisplayName("reconstitute 메서드")
     inner class Reconstitute {
 

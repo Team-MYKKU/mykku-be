@@ -12,10 +12,10 @@ import java.time.LocalDateTime
 
 class Report private constructor(
     val id: ReportId?,
-    val reporterId: Long?,
+    val reporterPk: Long?,
     val targetType: ReportTargetType,
     val targetId: Long,
-    val targetMemberId: Long?,
+    val targetMemberPk: Long?,
     val reason: ReportReason,
     val detail: String?,
     private var _status: ReportStatus,
@@ -42,10 +42,10 @@ class Report private constructor(
 
     companion object {
         fun create(
-            reporterId: Long,
+            reporterPk: Long,
             targetType: ReportTargetType,
             targetId: Long,
-            targetMemberId: Long?,
+            targetMemberPk: Long?,
             reason: ReportReason,
             detail: String?
         ): Report {
@@ -55,10 +55,10 @@ class Report private constructor(
             val now = DomainClock.now()
             return Report(
                 id = null,
-                reporterId = reporterId,
+                reporterPk = reporterPk,
                 targetType = targetType,
                 targetId = targetId,
-                targetMemberId = targetMemberId,
+                targetMemberPk = targetMemberPk,
                 reason = reason,
                 detail = trimmedDetail,
                 _status = ReportStatus.PENDING,
@@ -70,10 +70,10 @@ class Report private constructor(
 
         fun reconstitute(
             id: ReportId,
-            reporterId: Long?,
+            reporterPk: Long?,
             targetType: ReportTargetType,
             targetId: Long,
-            targetMemberId: Long?,
+            targetMemberPk: Long?,
             reason: ReportReason,
             detail: String?,
             status: ReportStatus,
@@ -83,10 +83,10 @@ class Report private constructor(
         ): Report {
             return Report(
                 id = id,
-                reporterId = reporterId,
+                reporterPk = reporterPk,
                 targetType = targetType,
                 targetId = targetId,
-                targetMemberId = targetMemberId,
+                targetMemberPk = targetMemberPk,
                 reason = reason,
                 detail = detail,
                 _status = status,

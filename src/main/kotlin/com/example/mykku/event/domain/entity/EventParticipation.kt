@@ -8,20 +8,20 @@ import java.time.LocalDateTime
 class EventParticipation private constructor(
     val id: EventParticipationId,
     val eventId: EventId,
-    val memberId: Long?,
+    val memberPk: Long?,
     val createdAt: LocalDateTime,
     val updatedAt: LocalDateTime
 ) {
     companion object {
         fun create(
             eventId: EventId,
-            memberId: Long
+            memberPk: Long
         ): EventParticipation {
             val now = DomainClock.now()
             return EventParticipation(
                 id = EventParticipationId(0),
                 eventId = eventId,
-                memberId = memberId,
+                memberPk = memberPk,
                 createdAt = now,
                 updatedAt = now
             )
@@ -30,14 +30,14 @@ class EventParticipation private constructor(
         fun reconstitute(
             id: EventParticipationId,
             eventId: EventId,
-            memberId: Long?,
+            memberPk: Long?,
             createdAt: LocalDateTime,
             updatedAt: LocalDateTime
         ): EventParticipation {
             return EventParticipation(
                 id = id,
                 eventId = eventId,
-                memberId = memberId,
+                memberPk = memberPk,
                 createdAt = createdAt,
                 updatedAt = updatedAt
             )

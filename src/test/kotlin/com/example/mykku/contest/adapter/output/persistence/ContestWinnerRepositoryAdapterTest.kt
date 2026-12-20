@@ -14,8 +14,8 @@ import com.example.mykku.contest.domain.vo.ContestStatusType
 import com.example.mykku.contest.domain.vo.ContestWinnerId
 import com.example.mykku.contest.exception.ContestErrorCode
 import com.example.mykku.contest.exception.ContestException
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
@@ -200,6 +200,41 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(savedWinners).isEmpty()
         }
+
+        @Test
+        @DisplayName("현재 동작 - 한 수상자의 콘테스트와 참여 기록이 모두 없으면 콘테스트 검사가 먼저라 CN001이고 수상 행을 만들지 않는다")
+        fun saveAllMissingContestFirst() {
+            val winner = winnerOf(contestId = MISSING_ID, participationId = MISSING_ID)
+
+            val exception = assertThrows<ContestException> { contestWinnerRepository.saveAll(listOf(winner)) }
+
+            assertThat(exception.errorCode).isEqualTo(ContestErrorCode.CONTEST_NOT_FOUND)
+            assertThat(contestWinnerJpaRepository.count()).isZero()
+        }
+
+        @Test
+        @DisplayName("현재 동작 - 앞 수상자의 참여 기록이 없고 뒤 수상자의 콘테스트가 없으면 앞 수상자 기준 CN003이고 수상 행을 만들지 않는다")
+        fun saveAllFirstFailingWinnerWins() {
+            val contest = createAndSaveContest()
+            val participation = saveParticipation(contest, saveMember(1))
+            val winners = listOf(
+                winnerOf(contestId = contest.id!!, participationId = MISSING_ID),
+                winnerOf(contestId = MISSING_ID, participationId = participation.id!!)
+            )
+
+            val exception = assertThrows<ContestException> { contestWinnerRepository.saveAll(winners) }
+
+            assertThat(exception.errorCode).isEqualTo(ContestErrorCode.PARTICIPATION_NOT_FOUND)
+            assertThat(contestWinnerJpaRepository.count()).isZero()
+        }
+
+        private fun winnerOf(contestId: Long, participationId: Long): ContestWinner = ContestWinner.create(
+            winnerRank = 1,
+            awardTitle = null,
+            description = "상품",
+            contestId = ContestId(contestId),
+            participationId = ContestParticipationId(participationId)
+        )
     }
 
     @Nested
@@ -327,6 +362,41 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
             val keptIds = saveTwoWinnersOf(contest)
 
             contestWinnerRepository.deleteAllByParticipationIds(emptyList())
+            flushAndClear()
+
+            assertThat(winnerIdsOf(contest)).containsExactlyInAnyOrderElementsOf(keptIds)
+        }
+    }
+
+    @Nested
+    @DisplayName("findByParticipationIds·deleteAllByIds 메서드")
+    inner class FindByParticipationIdsAndDeleteAllByIdsTest {
+
+        @Test
+        @DisplayName("참여 ID 목록의 우승자만 읽고, 읽은 우승자 id로 그 우승자만 삭제한다")
+        fun findByParticipationIdsAndDeleteAllByIds() {
+            val contest = createAndSaveSelectedContest("지울 콘테스트")
+            val removed = awardOf(contest, saveMember(1), 1)
+            val kept = awardOf(contest, saveMember(2), 2)
+
+            val winners = contestWinnerRepository.findByParticipationIds(
+                listOf(ContestParticipationId(removed.participation.id!!))
+            )
+            contestWinnerRepository.deleteAllByIds(winners.map { it.id })
+            flushAndClear()
+
+            assertThat(winners.map { it.id.value }).containsExactly(removed.id)
+            assertThat(winnerIdsOf(contest)).containsExactly(kept.id)
+        }
+
+        @Test
+        @DisplayName("빈 참여 ID 목록이면 빈 목록을 읽고, 빈 id 목록으로 삭제해도 예외 없이 아무것도 지우지 않는다")
+        fun findByParticipationIdsAndDeleteAllByIdsEmpty() {
+            val contest = createAndSaveSelectedContest("남는 콘테스트")
+            val keptIds = saveTwoWinnersOf(contest)
+
+            assertThat(contestWinnerRepository.findByParticipationIds(emptyList())).isEmpty()
+            contestWinnerRepository.deleteAllByIds(emptyList())
             flushAndClear()
 
             assertThat(winnerIdsOf(contest)).containsExactlyInAnyOrderElementsOf(keptIds)
@@ -527,5 +597,6 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
         val SELECTED_CONTEST_STARTED_AT: LocalDateTime = LocalDateTime.of(2026, 10, 1, 0, 0)
         val SELECTED_CONTEST_EXPIRED_AT: LocalDateTime = LocalDateTime.of(2026, 10, 15, 0, 0)
         val AWARDED_AT: LocalDateTime = LocalDateTime.of(2026, 11, 1, 12, 0)
+        const val MISSING_ID = 999_999L
     }
 }

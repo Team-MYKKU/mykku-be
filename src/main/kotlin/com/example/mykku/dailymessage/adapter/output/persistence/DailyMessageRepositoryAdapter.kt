@@ -5,9 +5,7 @@ import com.example.mykku.dailymessage.adapter.output.persistence.repository.Dail
 import com.example.mykku.dailymessage.application.port.output.DailyMessageRepository
 import com.example.mykku.dailymessage.domain.entity.DailyMessage
 import com.example.mykku.dailymessage.domain.vo.DailyMessageId
-import com.example.mykku.dailymessage.domain.vo.SortDirection
 import org.springframework.data.domain.Page
-import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
@@ -37,14 +35,6 @@ class DailyMessageRepositoryAdapter(
     override fun findByDateBeforeOrEqual(date: LocalDate, pageable: Pageable): Page<DailyMessage> {
         return dailyMessageJpaRepository.findByDateBeforeOrEqual(date, pageable)
             .map { it.toDomain() }
-    }
-
-    override fun findByDateBeforeOrEqualWithSort(date: LocalDate, limit: Int, sort: SortDirection): List<DailyMessage> {
-        val pageable = PageRequest.of(0, limit)
-        return when (sort) {
-            SortDirection.ASC -> dailyMessageJpaRepository.findByDateBeforeOrEqualOrderByDateAsc(date, pageable)
-            SortDirection.DESC -> dailyMessageJpaRepository.findByDateBeforeOrEqualOrderByDateDesc(date, pageable)
-        }.map { it.toDomain() }
     }
 
     override fun findAll(pageable: Pageable): Page<DailyMessage> {

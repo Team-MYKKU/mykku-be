@@ -18,13 +18,13 @@ class GetMyAwardFeedsUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun execute(query: GetMyAwardFeedsQuery): PagedFeedsResult {
-        val feedIds = getAwardFeedIds(query.memberId)
+        val feedIds = getAwardFeedIds(query.memberPk)
         if (feedIds.isEmpty()) return emptyPagedResult(query)
-        return awardFeedPort.findPagedFeeds(feedIds, query.memberId, query.pageable)
+        return awardFeedPort.findPagedFeeds(feedIds, query.memberPk, query.pageable)
     }
 
-    private fun getAwardFeedIds(memberId: Long): List<Long> {
-        val winners = contestWinnerRepository.findByMemberId(memberId)
+    private fun getAwardFeedIds(memberPk: Long): List<Long> {
+        val winners = contestWinnerRepository.findByMemberId(memberPk)
         if (winners.isEmpty()) return emptyList()
 
         val participationIds = winners.map { it.participationId }

@@ -114,7 +114,8 @@ class EventParticipationMemberSqlCurrentBehaviorTest : BaseControllerTest() {
     )
 
     private fun assertGolden(name: String, sql: List<String>) {
-        val mode = if (environment.getProperty("spring.jpa.open-in-view", Boolean::class.java, true)) "osiv" else "nosiv"
+        val mode =
+            if (environment.getProperty("spring.jpa.open-in-view", Boolean::class.java, true)) "osiv" else "nosiv"
         val path = Path.of(GOLDEN_DIR, "$name-$mode.sql")
         if (System.getenv(RECORD_ENV) == "1") Files.write(path.also { Files.createDirectories(it.parent) }, sql)
         assertThat(sql).containsExactlyElementsOf(Files.readAllLines(path))

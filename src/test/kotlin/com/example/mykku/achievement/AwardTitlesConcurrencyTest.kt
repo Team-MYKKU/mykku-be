@@ -56,14 +56,11 @@ class AwardTitlesConcurrencyTest : BaseControllerTest() {
     @Test
     @DisplayName("현재 동작: 같은 활동을 여러 스레드에서 동시에 처리하면 락 실패한 호출은 +1·칭호 없이 사라지고 커밋된 호출 수만큼만 집계·부여되며 중복 칭호는 없다")
     fun concurrentSameActivityAwardsCreateNoDuplicates() {
-        // given
         val member = createAndSaveMember(memberId = "awardsamekind", nickname = "테스터", role = null)
         val activities = List(SAME_ACTIVITY_THREAD_COUNT) { ActivityType.FEED_UPLOAD }
 
-        // when
         val outcomes = awardConcurrently(member.id, activities)
 
-        // then
         assertOnlyLockFailures(outcomes)
         val committedCount = outcomes.count { it == null }
         assertThat(committedCount).isPositive()
@@ -74,13 +71,10 @@ class AwardTitlesConcurrencyTest : BaseControllerTest() {
     @Test
     @DisplayName("현재 동작: 서로 다른 활동을 여러 스레드에서 동시에 처리하면 락 실패한 활동은 집계·칭호가 사라지고 커밋된 활동만 1씩 집계·부여되며 중복 칭호는 없다")
     fun concurrentDistinctActivityAwardsCreateNoDuplicates() {
-        // given
         val member = createAndSaveMember(memberId = "awarddistinct", nickname = "테스터", role = null)
 
-        // when
         val outcomes = awardConcurrently(member.id, DISTINCT_ACTIVITIES)
 
-        // then
         assertOnlyLockFailures(outcomes)
         val committed = DISTINCT_ACTIVITIES.filterIndexed { index, _ -> outcomes[index] == null }
         assertThat(committed).isNotEmpty()

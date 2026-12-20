@@ -25,7 +25,7 @@ class ReportController(
         @CurrentMember member: Member,
         @Valid @RequestBody request: CreateReportRequest
     ): ResponseEntity<ApiResponse<ReportResponse>> {
-        val result = createReportUseCase.createReport(request.toCommand(member))
+        val result = createReportUseCase.execute(request.toCommand(member))
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(ApiResponse("신고가 접수되었습니다", ReportResponse.from(result)))
     }

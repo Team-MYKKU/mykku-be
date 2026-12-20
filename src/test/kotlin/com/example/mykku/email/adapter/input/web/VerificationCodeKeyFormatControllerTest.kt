@@ -21,7 +21,9 @@ import org.springframework.security.crypto.password.PasswordEncoder
 import java.time.Duration
 import java.util.UUID
 
-@DisplayName("이메일 인증 코드 Redis 키 - email:verification:{요청 email 그대로}:{목적 이름}과 TTL 3분을 쓰고, 이 형식으로 저장된 코드가 통한다 (ARCH-09 기준)")
+@DisplayName(
+    "이메일 인증 코드 Redis 키 - email:verification:{요청 email 그대로}:{목적 이름}과 TTL 3분을 쓰고, 이 형식으로 저장된 코드가 통한다 (ARCH-09 기준)"
+)
 class VerificationCodeKeyFormatControllerTest : BaseControllerTest() {
 
     @Autowired
@@ -54,7 +56,8 @@ class VerificationCodeKeyFormatControllerTest : BaseControllerTest() {
         val bucket = redissonClient.getBucket<String>(literalKey(purpose))
         assertThat(bucket.get()).isEqualTo(sent.code)
         // 하한은 3분보다 짧은 TTL을 잡되 느린 실행에도 흔들리지 않을 만큼 둔다
-        assertThat(bucket.remainTimeToLive()).isBetween(Duration.ofMinutes(2).toMillis(), Duration.ofMinutes(3).toMillis())
+        assertThat(bucket.remainTimeToLive())
+            .isBetween(Duration.ofMinutes(2).toMillis(), Duration.ofMinutes(3).toMillis())
         assertThat(redissonClient.keys.getKeysByPattern("email:verification:*").toList())
             .containsExactly(literalKey(purpose))
     }

@@ -17,13 +17,13 @@ data class UpdateDailyMessageCommand(
 
 data class CreateDailyMessageCommentCommand(
     val dailyMessageId: Long,
-    val memberId: Long,
+    val memberPk: Long,
     val content: String,
     val parentCommentId: Long?
 )
 
 data class UpdateDailyMessageCommentCommand(
     val commentId: Long,
-    val memberId: Long,
+    val memberPk: Long,
     val content: String
 )

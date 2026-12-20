@@ -18,8 +18,8 @@ import io.restassured.http.ContentType
 import io.restassured.response.Response
 import io.restassured.specification.RequestSpecification
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.containsInAnyOrder
 import org.hamcrest.Matchers.equalTo
-import org.hamcrest.Matchers.greaterThanOrEqualTo
 import org.hamcrest.Matchers.hasSize
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -56,7 +56,6 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("모든 칭호를 조회할 수 있다")
     fun `getAllRoles - 모든 칭호를 조회한다`() {
-        // when & then
         RestAssured
             .given()
             .sessionId(adminSessionId)
@@ -66,16 +65,15 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
             .then()
             .statusCode(200)
             .body("message", equalTo("칭호 목록 조회 성공"))
-            .body("data", hasSize<Any>(greaterThanOrEqualTo(2)))
+            .body("data", hasSize<Any>(2))
+            .body("data.name", containsInAnyOrder("칭호1", "칭호2"))
     }
 
     @Test
     @DisplayName("새로운 칭호를 생성할 수 있다")
     fun `createRole - 새로운 칭호를 생성한다`() {
-        // given
         val request = CreateRoleRequest(name = "새로운칭호", description = "새로운 설명")
 
-        // when & then
         RestAssured
             .given()
             .sessionId(adminSessionId)
@@ -93,10 +91,8 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("칭호를 수정할 수 있다")
     fun `updateRole - 칭호를 수정한다`() {
-        // given
         val request = UpdateRoleRequest(name = "수정된칭호", description = "수정된 설명")
 
-        // when & then
         RestAssured
             .given()
             .sessionId(adminSessionId)
@@ -171,10 +167,8 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("칭호를 삭제할 수 있다")
     fun `deleteRole - 칭호를 삭제한다`() {
-        // given
         val roleToDelete = roleJpaRepository.save(RoleJpaEntity(name = "삭제될칭호", description = "설명"))
 
-        // when & then
         RestAssured
             .given()
             .sessionId(adminSessionId)
@@ -191,13 +185,11 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("회원에게 칭호를 부여할 수 있다")
     fun `assignRoleToMember - 회원에게 칭호를 부여한다`() {
-        // given
         val member = createAndSaveMember(
             nickname = "테스터",
             role = role1
         )
 
-        // when & then
         RestAssured
             .given()
             .sessionId(adminSessionId)
@@ -213,10 +205,8 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("같은 칭호를 두 번 부여해도 실패하지 않는다")
     fun `assignRoleToMember - 중복 부여는 멱등하게 처리된다`() {
-        // given
         val member = createAndSaveMember(nickname = "테스터", role = role1)
 
-        // when & then
         repeat(2) {
             RestAssured
                 .given()
@@ -278,8 +268,9 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
 
         adminJson().post(ASSIGN_PATH, role2.id, target.id).then().statusCode(201)
 
-        assertThat(memberRoleRepository.findByMemberId(target.id).map { it.roleId.value }).containsExactly(role2.id!!)
-        assertThat(memberRoleRepository.findByMemberId(lookalike.id)).isEmpty()
+        assertThat(memberRoleRepository.findByMemberIdWithRole(target.id).map { it.memberRole.roleId.value })
+            .containsExactly(role2.id!!)
+        assertThat(memberRoleRepository.findByMemberIdWithRole(lookalike.id)).isEmpty()
     }
 
     @Test
@@ -290,7 +281,7 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
         val response = adminJson().post(ASSIGN_PATH, role2.id, member.memberId)
 
         assertErrorBody(response, HttpStatus.BAD_REQUEST, CommonErrorCode.INVALID_PARAMETER_TYPE)
-        assertThat(memberRoleRepository.findByMemberId(member.id)).isEmpty()
+        assertThat(memberRoleRepository.findByMemberIdWithRole(member.id)).isEmpty()
     }
 
     @Test
@@ -333,16 +324,14 @@ class AdminRoleApiControllerTest : BaseControllerTest() {
         }
 
         assertThat(messages).isEmpty()
-        assertThat(memberRoleRepository.findByMemberId(member.id)).isEmpty()
+        assertThat(memberRoleRepository.findByMemberIdWithRole(member.id)).isEmpty()
     }
 
     @Test
     @DisplayName("대표 칭호가 없는 회원에게 부여하면 대표 칭호로 지정된다")
     fun `assignRoleToMember - 대표 칭호가 없으면 대표로 지정한다`() {
-        // given
         val member = createAndSaveMember(nickname = "테스터", role = null)
 
-        // when & then
         RestAssured
             .given()
             .sessionId(adminSessionId)

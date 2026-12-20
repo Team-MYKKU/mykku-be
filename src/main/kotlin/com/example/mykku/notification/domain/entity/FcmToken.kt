@@ -7,7 +7,7 @@ import java.time.LocalDateTime
 
 class FcmToken private constructor(
     val id: FcmTokenId?,
-    val memberId: Long,
+    val memberPk: Long,
     private var _token: String,
     val deviceId: String,
     val deviceType: String?,
@@ -23,7 +23,7 @@ class FcmToken private constructor(
 
     companion object {
         fun create(
-            memberId: Long,
+            memberPk: Long,
             token: String,
             deviceId: String,
             deviceType: String? = null
@@ -31,7 +31,7 @@ class FcmToken private constructor(
             val now = DomainClock.now()
             return FcmToken(
                 id = null,
-                memberId = memberId,
+                memberPk = memberPk,
                 _token = token,
                 deviceId = deviceId,
                 deviceType = deviceType,
@@ -42,7 +42,7 @@ class FcmToken private constructor(
 
         fun reconstitute(
             id: FcmTokenId,
-            memberId: Long,
+            memberPk: Long,
             token: String,
             deviceId: String,
             deviceType: String?,
@@ -51,7 +51,7 @@ class FcmToken private constructor(
         ): FcmToken {
             return FcmToken(
                 id = id,
-                memberId = memberId,
+                memberPk = memberPk,
                 _token = token,
                 deviceId = deviceId,
                 deviceType = deviceType,

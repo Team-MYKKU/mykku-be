@@ -85,8 +85,8 @@ class MemberBlockErrorControllerTest : BaseControllerTest() {
 
         block(viewer, "target").statusCode(201)
 
-        assertThat(memberBlockJpaRepository.findByBlockerIdAndBlockedId(viewer.id, target.id)).isNotNull()
-        assertThat(memberBlockJpaRepository.findByBlockerIdAndBlockedId(target.id, viewer.id)).isNotNull()
+        assertThat(memberBlockJpaRepository.existsByBlockerIdAndBlockedId(viewer.id, target.id)).isTrue()
+        assertThat(memberBlockJpaRepository.existsByBlockerIdAndBlockedId(target.id, viewer.id)).isTrue()
         assertThat(memberBlockJpaRepository.count()).isEqualTo(2)
     }
 

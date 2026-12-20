@@ -10,13 +10,10 @@ import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMes
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageCommentJpaRepository
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageJpaRepository
-import com.example.mykku.feed.adapter.input.web.dto.CreateFeedCommentRequest
-import com.example.mykku.feed.adapter.input.web.dto.UpdateFeedCommentRequest
-import com.example.mykku.feed.adapter.input.web.dto.UpdateFeedRequestDto
-import com.example.mykku.feed.adapter.output.persistence.FeedCommentJpaRepository
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedCommentJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.util.HibernateStatisticsDelta
 import com.example.mykku.util.Jackson2Mappers
@@ -138,7 +135,9 @@ class BlockFilterQueryCountControllerTest : BaseControllerTest() {
         QueryCase("피드 수정", 2) { patchFeed() },
         QueryCase("피드 댓글 작성", 2) { json(CreateFeedCommentRequest("새 댓글")).post(FEED_COMMENTS, feed.id) },
         QueryCase("피드 댓글 수정", 2) { json(UpdateFeedCommentRequest("수정")).put(FEED_COMMENT, comment.id) },
-        QueryCase("덕담 댓글 작성", 2) { json(CreateDailyMessageCommentRequest("새 댓글")).post(DAILY_COMMENTS, dailyMessage.id) },
+        QueryCase("덕담 댓글 작성", 2) {
+            json(CreateDailyMessageCommentRequest("새 댓글")).post(DAILY_COMMENTS, dailyMessage.id)
+        },
         QueryCase("덕담 댓글 수정", 2) { json(UpdateDailyMessageCommentRequest("수정")).put(DAILY_COMMENT, dailyComment.id) }
     )
 

@@ -20,12 +20,12 @@ class MemberRoleTest {
         @DisplayName("memberId와 roleId로 MemberRole을 생성한다")
         fun `MemberRole 생성 - 정상 케이스`() {
             val memberRole = MemberRole.create(
-                memberId = 1L,
+                memberPk = 1L,
                 roleId = RoleId(1)
             )
 
             assertThat(memberRole.id).isEqualTo(MemberRoleId(0))
-            assertThat(memberRole.memberId).isEqualTo(1L)
+            assertThat(memberRole.memberPk).isEqualTo(1L)
             assertThat(memberRole.roleId).isEqualTo(RoleId(1))
         }
 
@@ -34,7 +34,7 @@ class MemberRoleTest {
         fun `MemberRole 생성 - 시간 설정 검증`() {
             val beforeCreate = LocalDateTime.now()
             val memberRole = MemberRole.create(
-                memberId = 2L,
+                memberPk = 2L,
                 roleId = RoleId(2)
             )
             val afterCreate = LocalDateTime.now()
@@ -49,7 +49,7 @@ class MemberRoleTest {
         @DisplayName("MemberRole 생성시 createdAt과 updatedAt이 동일하다")
         fun `MemberRole 생성 - 생성시간과 수정시간 동일`() {
             val memberRole = MemberRole.create(
-                memberId = 3L,
+                memberPk = 3L,
                 roleId = RoleId(3)
             )
 
@@ -60,7 +60,7 @@ class MemberRoleTest {
         @DisplayName("MemberRole 생성시 id는 0으로 설정된다")
         fun `MemberRole 생성 - id 초기값 검증`() {
             val memberRole = MemberRole.create(
-                memberId = 4L,
+                memberPk = 4L,
                 roleId = RoleId(4)
             )
 
@@ -71,7 +71,7 @@ class MemberRoleTest {
         @DisplayName("다양한 roleId로 MemberRole을 생성할 수 있다")
         fun `MemberRole 생성 - 다양한 roleId`() {
             val memberRole = MemberRole.create(
-                memberId = 5L,
+                memberPk = 5L,
                 roleId = RoleId(999)
             )
 
@@ -91,7 +91,7 @@ class MemberRoleTest {
 
             val memberRole = MemberRole.reconstitute(
                 id = MemberRoleId(1),
-                memberId = 1L,
+                memberPk = 1L,
                 roleId = RoleId(5),
                 checkedAt = null,
                 createdAt = createdAt,
@@ -99,7 +99,7 @@ class MemberRoleTest {
             )
 
             assertThat(memberRole.id).isEqualTo(MemberRoleId(1))
-            assertThat(memberRole.memberId).isEqualTo(1L)
+            assertThat(memberRole.memberPk).isEqualTo(1L)
             assertThat(memberRole.roleId).isEqualTo(RoleId(5))
             assertThat(memberRole.createdAt).isEqualTo(createdAt)
             assertThat(memberRole.updatedAt).isEqualTo(updatedAt)
@@ -112,7 +112,7 @@ class MemberRoleTest {
 
             val memberRole = MemberRole.reconstitute(
                 id = MemberRoleId(999),
-                memberId = 6L,
+                memberPk = 6L,
                 roleId = RoleId(10),
                 checkedAt = null,
                 createdAt = now,
@@ -130,7 +130,7 @@ class MemberRoleTest {
 
             val memberRole = MemberRole.reconstitute(
                 id = MemberRoleId(2),
-                memberId = 7L,
+                memberPk = 7L,
                 roleId = RoleId(6),
                 checkedAt = null,
                 createdAt = createdAt,
@@ -149,14 +149,14 @@ class MemberRoleTest {
 
             val memberRole = MemberRole.reconstitute(
                 id = MemberRoleId(3),
-                memberId = 0L,
+                memberPk = 0L,
                 roleId = RoleId(7),
                 checkedAt = null,
                 createdAt = now,
                 updatedAt = now
             )
 
-            assertThat(memberRole.memberId).isEqualTo(0L)
+            assertThat(memberRole.memberPk).isEqualTo(0L)
         }
 
         @Test
@@ -171,7 +171,7 @@ class MemberRoleTest {
 
             val memberRole = MemberRole.reconstitute(
                 id = id,
-                memberId = memberId,
+                memberPk = memberId,
                 roleId = roleId,
                 checkedAt = checkedAt,
                 createdAt = createdAt,
@@ -179,7 +179,7 @@ class MemberRoleTest {
             )
 
             assertThat(memberRole.id).isEqualTo(id)
-            assertThat(memberRole.memberId).isEqualTo(memberId)
+            assertThat(memberRole.memberPk).isEqualTo(memberId)
             assertThat(memberRole.roleId).isEqualTo(roleId)
             assertThat(memberRole.checkedAt).isEqualTo(checkedAt)
             assertThat(memberRole.createdAt).isEqualTo(createdAt)
@@ -191,7 +191,7 @@ class MemberRoleTest {
         fun `복원 - 미확인 상태`() {
             val memberRole = MemberRole.reconstitute(
                 id = MemberRoleId(101),
-                memberId = 101L,
+                memberPk = 101L,
                 roleId = RoleId(201),
                 checkedAt = null,
                 createdAt = LocalDateTime.now(),
@@ -204,7 +204,7 @@ class MemberRoleTest {
         @Test
         @DisplayName("create로 생성한 MemberRole의 checkedAt은 null이다")
         fun `생성 - checkedAt 초기값`() {
-            val memberRole = MemberRole.create(memberId = 102L, roleId = RoleId(202))
+            val memberRole = MemberRole.create(memberPk = 102L, roleId = RoleId(202))
 
             assertThat(memberRole.checkedAt).isNull()
         }

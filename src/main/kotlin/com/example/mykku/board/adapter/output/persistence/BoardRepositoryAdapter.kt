@@ -1,10 +1,12 @@
 package com.example.mykku.board.adapter.output.persistence
 
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
+import com.example.mykku.board.adapter.output.persistence.repository.BoardJpaRepository
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
 import org.springframework.data.domain.Sort
+import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Repository
 
 @Repository
@@ -13,13 +15,12 @@ class BoardRepositoryAdapter(
 ) : BoardRepository {
 
     override fun save(board: Board): Board {
-        val entity = if (board.id.value == 0L) {
-            BoardJpaEntity.fromDomain(board)
-        } else {
-            boardJpaRepository.findById(board.id.value)
-                .map { it.apply { updateFromDomain(board) } }
-                .orElseGet { BoardJpaEntity.fromDomain(board) }
+        if (board.id.value == 0L) {
+            return boardJpaRepository.save(BoardJpaEntity.fromDomain(board)).toDomain()
         }
+        val entity = boardJpaRepository.findByIdOrNull(board.id.value)
+            ?: throw IllegalStateException("수정할 게시판 행이 없습니다: ${board.id.value}")
+        entity.updateFromDomain(board)
         return boardJpaRepository.save(entity).toDomain()
     }
 
