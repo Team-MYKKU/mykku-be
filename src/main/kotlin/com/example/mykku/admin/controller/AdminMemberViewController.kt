@@ -28,7 +28,7 @@ class AdminMemberViewController(
         val members = searchMembersUseCase.search(SearchMembersQuery(keyword, page, size))
         model.addAttribute("members", members)
         model.addAttribute("keyword", keyword?.trim().orEmpty())
-        model.addAttribute("testerMemberPks", members.content.filter { it.isTester }.map { it.id }.toSet())
+        model.addAttribute("testerMemberPks", members.content.filter { it.isTester }.mapTo(HashSet()) { it.id })
         model.addAttribute("testers", listTestersUseCase.execute(ListTestersQuery(MemberLimits.TESTER_PANEL_LIMIT)))
         return "admin/member/list"
     }

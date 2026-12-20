@@ -12,8 +12,12 @@ import com.example.mykku.member.policy.MemberLimits
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
+import org.springframework.expression.spel.standard.SpelExpressionParser
+import org.springframework.expression.spel.support.StandardEvaluationContext
 import org.springframework.ui.ExtendedModelMap
 import java.time.LocalDateTime
 
@@ -52,6 +56,22 @@ class AdminMemberViewControllerModelTest {
         controller.listPage(null, 0, 20, model)
 
         assertThat(model).containsEntry("testerMemberPks", emptySet<Long>()).containsEntry("testers", emptyList<Any>())
+    }
+
+    @ParameterizedTest(name = "테스터 {0}명")
+    @ValueSource(longs = [0, 1, 2])
+    @DisplayName("testerMemberPks는 테스터 수와 상관없이 화면 SpEL의 contains(회원 PK)로 읽힌다(Kotlin 빈 집합은 SpEL이 부르지 못한다)")
+    fun `화면 SpEL contains`(testerCount: Long) {
+        val members = page(*(1L..3L).map { item(it, isTester = it <= testerCount) }.toTypedArray())
+        whenever(searchMembersUseCase.search(SearchMembersQuery(null, 0, 20))).thenReturn(members)
+        whenever(listTestersUseCase.execute(ListTestersQuery(MemberLimits.TESTER_PANEL_LIMIT))).thenReturn(emptyList())
+        val model = ExtendedModelMap()
+        controller.listPage(null, 0, 20, model)
+
+        val context = StandardEvaluationContext().apply { setVariable("pks", model["testerMemberPks"]) }
+        val found = (1L..3L).map { SpelExpressionParser().parseExpression("#pks.contains(${it}L)").getValue(context) }
+
+        assertThat(found).containsExactlyElementsOf((1L..3L).map { it <= testerCount })
     }
 
     private fun item(id: Long, isTester: Boolean) = MemberSearchItemResult(
