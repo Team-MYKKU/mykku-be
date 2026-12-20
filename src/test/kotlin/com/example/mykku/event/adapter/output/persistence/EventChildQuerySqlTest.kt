@@ -281,6 +281,9 @@ class EventChildQuerySqlTest : BaseRepositoryTest() {
             ") records GROUP BY records.event_id ) participated ON participated.event_id = e.id"
         const val SELECT_MY_EVENTS =
             "SELECT e.* $PARTICIPATED_EVENTS ORDER BY participated.participated_at DESC, e.id ASC limit ?"
-        const val COUNT_MY_EVENTS = "SELECT COUNT(*) $PARTICIPATED_EVENTS"
+        const val COUNT_MY_EVENTS = "SELECT COUNT(*) FROM ( " +
+            "SELECT event_id FROM event_participation WHERE member_id = ? UNION " +
+            "SELECT event_id FROM event_entry WHERE member_id = ? UNION " +
+            "SELECT event_id FROM event_attendance WHERE member_id = ? ) participated"
     }
 }

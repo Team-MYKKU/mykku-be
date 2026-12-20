@@ -26,6 +26,16 @@ private const val PARTICIPATED_EVENTS = """
     ) participated ON participated.event_id = e.id
 """
 
+private const val COUNT_PARTICIPATED_EVENTS = """
+    SELECT COUNT(*) FROM (
+        SELECT event_id FROM event_participation WHERE member_id = :memberId
+        UNION
+        SELECT event_id FROM event_entry WHERE member_id = :memberId
+        UNION
+        SELECT event_id FROM event_attendance WHERE member_id = :memberId
+    ) participated
+"""
+
 @Repository
 interface EventJpaRepository : JpaRepository<EventJpaEntity, Long> {
     fun findByExpiredAtAfterOrderByCreatedAtDesc(dateTime: LocalDateTime, pageable: Pageable): Page<EventJpaEntity>
@@ -56,7 +66,7 @@ interface EventJpaRepository : JpaRepository<EventJpaEntity, Long> {
 
     @Query(
         value = "SELECT e.* $PARTICIPATED_EVENTS ORDER BY participated.participated_at DESC, e.id ASC",
-        countQuery = "SELECT COUNT(*) $PARTICIPATED_EVENTS",
+        countQuery = COUNT_PARTICIPATED_EVENTS,
         nativeQuery = true
     )
     fun findParticipatedByMemberPk(@Param("memberId") memberPk: Long, pageable: Pageable): Page<EventJpaEntity>
