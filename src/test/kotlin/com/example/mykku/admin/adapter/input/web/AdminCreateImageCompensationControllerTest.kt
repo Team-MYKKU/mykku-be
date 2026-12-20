@@ -11,6 +11,7 @@ import com.example.mykku.event.application.dto.CreateEventCommand
 import com.example.mykku.event.application.port.input.CreateEventUseCase
 import com.example.mykku.fannote.application.dto.CreateFanNoteCommand
 import com.example.mykku.fannote.application.port.input.CreateFanNoteUseCase
+import com.example.mykku.util.ErrorResponseBytes
 import io.restassured.RestAssured
 import io.restassured.builder.MultiPartSpecBuilder
 import io.restassured.response.Response
@@ -84,31 +85,31 @@ class AdminCreateImageCompensationControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("이벤트 생성 - 이미지 3장을 올린 뒤 UseCase 저장이 TEXT 길이를 넘어 실패하면 409 C302 그대로이고 이벤트 행이 없다")
+    @DisplayName("이벤트 생성 - 이미지 3장을 올린 뒤 UseCase의 TEXT 길이 검사가 실패하면 400 C101 길이 메시지이고 이벤트 행이 없다")
     fun `이벤트 생성 UseCase 실패 응답`() {
         val response = postAdmin(EVENTS, EVENT_PARTS + ("description" to TOO_LONG_TEXT), EVENT_FILES)
 
-        assertErrorBody(response, CommonErrorCode.DATA_INTEGRITY_VIOLATION)
+        ErrorResponseBytes.assertExact(response, CommonErrorCode.INVALID_INPUT, DESCRIPTION_TOO_LONG)
         assertThat(testImageUploadService.uploadedUrls).hasSize(EVENT_FILES.size)
         assertThat(countRows("event") + countRows("event_image")).isZero()
     }
 
     @Test
-    @DisplayName("공모전 생성 - 이미지 2장을 올린 뒤 UseCase 저장이 TEXT 길이를 넘어 실패하면 409 C302 그대로이고 공모전 행이 없다")
+    @DisplayName("공모전 생성 - 이미지 2장을 올린 뒤 UseCase의 TEXT 길이 검사가 실패하면 400 C101 길이 메시지이고 공모전 행이 없다")
     fun `공모전 생성 UseCase 실패 응답`() {
         val response = postAdmin(CONTESTS, CONTEST_PARTS + ("description" to TOO_LONG_TEXT), CONTEST_FILES)
 
-        assertErrorBody(response, CommonErrorCode.DATA_INTEGRITY_VIOLATION)
+        ErrorResponseBytes.assertExact(response, CommonErrorCode.INVALID_INPUT, DESCRIPTION_TOO_LONG)
         assertThat(testImageUploadService.uploadedUrls).hasSize(CONTEST_FILES.size)
         assertThat(countRows("contest") + countRows("contest_image") + countRows("contest_tag")).isZero()
     }
 
     @Test
-    @DisplayName("덕질노트 생성 - 이미지 3장을 올린 뒤 UseCase 저장이 TEXT 길이를 넘어 실패하면 409 C302 그대로이고 덕질노트 행이 없다")
+    @DisplayName("덕질노트 생성 - 이미지 3장을 올린 뒤 UseCase의 TEXT 길이 검사가 실패하면 400 C101 길이 메시지이고 덕질노트 행이 없다")
     fun `덕질노트 생성 UseCase 실패 응답`() {
         val response = postAdmin(FAN_NOTES, FAN_NOTE_PARTS + ("content" to TOO_LONG_TEXT), FAN_NOTE_FILES)
 
-        assertErrorBody(response, CommonErrorCode.DATA_INTEGRITY_VIOLATION)
+        ErrorResponseBytes.assertExact(response, CommonErrorCode.INVALID_INPUT, CONTENT_TOO_LONG)
         assertThat(testImageUploadService.uploadedUrls).hasSize(FAN_NOTE_FILES.size)
         assertThat(countRows("fan_note") + countRows("fan_note_page")).isZero()
     }
@@ -150,7 +151,7 @@ class AdminCreateImageCompensationControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("이벤트·공모전·덕질노트 생성 - UseCase 저장이 실패해 롤백되면 이 요청이 올린 이미지를 모두 한 번에 지운다")
+    @DisplayName("이벤트·공모전·덕질노트 생성 - UseCase의 TEXT 길이 검사가 실패해 롤백되면 이 요청이 올린 이미지를 모두 한 번에 지운다")
     fun `UseCase 실패로 롤백되면 올린 이미지 보상 삭제`() {
         val requests = listOf(
             Triple(EVENTS, EVENT_PARTS + ("description" to TOO_LONG_TEXT), EVENT_FILES),
@@ -188,7 +189,7 @@ class AdminCreateImageCompensationControllerTest : BaseControllerTest() {
     }
 
     private fun assertCompensated(response: Response) {
-        assertThat(response.statusCode).isIn(409, 500)
+        assertThat(response.statusCode).isIn(400, 500)
         val uploaded = testImageUploadService.uploadedUrls
         assertThat(uploaded).isNotEmpty()
         assertThat(testImageUploadService.deleteAllCalls.map { it.urls }).containsExactly(uploaded)
@@ -276,6 +277,8 @@ class AdminCreateImageCompensationControllerTest : BaseControllerTest() {
         const val MULTIPART_FORM_DATA = "multipart/form-data"
         const val COMMIT_FAILURE = "커밋 직전 동기화 실패"
         const val FRACTIONAL_LOCAL_DATE_TIME = """\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{1,9}"""
+        const val DESCRIPTION_TOO_LONG = "설명은 UTF-8 65535바이트 이하여야 합니다"
+        const val CONTENT_TOO_LONG = "내용은 UTF-8 65535바이트 이하여야 합니다"
         val TOO_LONG_TEXT = "a".repeat(70_000)
         val PERIOD = mapOf("startedAt" to "2026-08-01T00:00:00", "expiredAt" to "2026-09-01T00:00:00")
         val EVENT_PARTS = PERIOD + ("title" to "이벤트")

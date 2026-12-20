@@ -1,5 +1,6 @@
 package com.example.mykku.event.domain.entity
 
+import com.example.mykku.common.domain.TextColumnPolicy
 import com.example.mykku.common.time.DomainClock
 import com.example.mykku.event.domain.vo.EventId
 import com.example.mykku.event.domain.vo.EventWinnerAnnouncementId
@@ -22,6 +23,7 @@ class EventWinnerAnnouncement private constructor(
             content: String,
             announcedAt: LocalDate
         ): EventWinnerAnnouncement {
+            TextColumnPolicy.requireWithinMaxBytes(content, "본문")
             val now = DomainClock.now()
             return EventWinnerAnnouncement(
                 id = EventWinnerAnnouncementId(0L),
@@ -60,6 +62,7 @@ class EventWinnerAnnouncement private constructor(
         content: String,
         announcedAt: LocalDate
     ): EventWinnerAnnouncement {
+        TextColumnPolicy.requireWithinMaxBytes(content, "본문")
         return EventWinnerAnnouncement(
             id = this.id,
             eventId = this.eventId,

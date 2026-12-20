@@ -30,7 +30,7 @@ class AdminDailyMessageService(
         val command = CreateDailyMessageCommand(
             title = request.title,
             content = request.content,
-            date = request.date
+            date = request.date!!
         )
 
         return AdminDailyMessageResponse.from(createDailyMessageUseCase.execute(command))

@@ -41,12 +41,12 @@ class AdminContestService(
 
     @Transactional
     fun create(request: ContestCreateRequest): CreateContestResult {
-        Contest.validatePeriod(request.startedAt, request.expiredAt)
+        Contest.validatePeriod(request.startedAt!!, request.expiredAt!!)
         validateImageCount(request.images?.size ?: 0)
         val tags = ContestTag.normalizeAndValidate(request.tags ?: emptyList())
 
         val uploadResult = imageUploadService.uploadEntityImages(
-            request.thumbnailImage.toUploadFile(),
+            request.thumbnailImage!!.toUploadFile(),
             request.images?.toUploadFiles(),
             CONTEST_IMAGE_PATH
         )
@@ -61,11 +61,11 @@ class AdminContestService(
         tags: List<String>
     ): CreateContestCommand {
         return CreateContestCommand(
-            title = request.title,
+            title = request.title!!,
             subTitle = request.subTitle.blankToNull(),
             description = request.description,
-            startedAt = request.startedAt,
-            expiredAt = request.expiredAt,
+            startedAt = request.startedAt!!,
+            expiredAt = request.expiredAt!!,
             thumbnailUrl = uploadResult.thumbnailUrl,
             images = uploadResult.imageUrls.mapIndexed { index, url ->
                 ContestImageCommand(url = url, orderIndex = index)
@@ -76,7 +76,7 @@ class AdminContestService(
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     fun update(contestId: Long, request: ContestUpdateRequest) {
-        Contest.validatePeriod(request.startedAt, request.expiredAt)
+        Contest.validatePeriod(request.startedAt!!, request.expiredAt!!)
         ContestTag.normalizeAndValidate(request.tags.orEmpty())
         validateImageCount(request.keepImageUrls.orEmpty().size + request.newImageCount)
         val upload = imageUploadService.uploadEntityImagesForUpdate(
