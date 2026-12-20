@@ -56,6 +56,13 @@ class BaseExceptionHandler {
         return exception.errorCode.toErrorResponseEntity()
     }
 
+    @ExceptionHandler(TextTooLongException::class)
+    fun handleTextTooLongException(exception: TextTooLongException): ResponseEntity<ErrorResponse> {
+        ExceptionLoggingSupport.logException(logger, exception)
+
+        return exception.errorCode.toErrorResponseEntity(exception.responseMessage)
+    }
+
     @ExceptionHandler(NoResourceFoundException::class, NoHandlerFoundException::class)
     fun handleEndpointNotFoundException(exception: Exception): ResponseEntity<ErrorResponse> {
         return handle(exception, CommonErrorCode.ENDPOINT_NOT_FOUND)

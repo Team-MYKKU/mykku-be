@@ -2,7 +2,6 @@ package com.example.mykku.image
 
 import ch.qos.logback.classic.Level
 import com.example.mykku.BaseControllerTest
-import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.exception.DomainErrorCode
 import com.example.mykku.config.ImageCompensationAsyncConfig
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
@@ -81,10 +80,13 @@ class ImageCompensationSaturationControllerTest : BaseControllerTest() {
     }
 
     @Test
-    fun `어드민 이벤트 생성 UseCase 실패 응답은 409 C302 바이트 그대로이고 보상 삭제는 버려진다`() {
+    fun `어드민 이벤트 생성 UseCase의 TEXT 길이 검사 실패 응답은 400 C101 길이 메시지이고 보상 삭제는 버려진다`() {
         val (response, warnings) = whileCapturingDrops { postFailingEvent() }
 
-        assertErrorBody(response, CommonErrorCode.DATA_INTEGRITY_VIOLATION)
+        assertThat(response.statusCode).isEqualTo(400)
+        assertThat(response.header(HttpHeaders.CONTENT_TYPE)).isEqualTo(MediaType.APPLICATION_JSON_VALUE)
+        assertThat(String(response.asByteArray(), Charsets.UTF_8))
+            .isEqualTo("""{"code":"C101","message":"설명은 UTF-8 65535바이트 이하여야 합니다"}""")
         assertThat(warnings).singleElement().asString().contains("가득 차")
         assertThat(testImageUploadService.uploadedUrls).hasSize(2)
         assertThat(testImageUploadService.deletedUrls).isEmpty()

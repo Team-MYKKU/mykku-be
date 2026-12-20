@@ -1,5 +1,6 @@
 package com.example.mykku.fannote.domain.entity
 
+import com.example.mykku.common.domain.TextColumnPolicy
 import com.example.mykku.fannote.domain.vo.FanNoteId
 import java.time.LocalDate
 
@@ -19,6 +20,7 @@ class FanNote private constructor(
             productionDate: LocalDate,
             coverImageUrl: String?
         ): FanNote {
+            TextColumnPolicy.requireWithinMaxBytes(content, "내용")
             return FanNote(
                 id = FanNoteId(0L),
                 title = title,
@@ -55,6 +57,7 @@ class FanNote private constructor(
         productionDate: LocalDate,
         coverImageUrl: String?
     ): FanNote {
+        TextColumnPolicy.requireWithinMaxBytes(content, "내용")
         return FanNote(
             id = this.id,
             title = title,

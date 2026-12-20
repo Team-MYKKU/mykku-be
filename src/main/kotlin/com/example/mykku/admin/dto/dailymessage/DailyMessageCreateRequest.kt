@@ -15,5 +15,5 @@ data class DailyMessageCreateRequest(
     val content: String,
 
     @field:NotNull(message = "날짜는 필수입니다")
-    val date: LocalDate
+    val date: LocalDate?
 )

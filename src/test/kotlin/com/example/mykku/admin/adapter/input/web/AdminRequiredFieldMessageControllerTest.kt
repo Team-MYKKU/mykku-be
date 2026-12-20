@@ -83,6 +83,18 @@ class AdminRequiredFieldMessageControllerTest : BaseControllerTest() {
             .containsExactlyInAnyOrder("제목은 필수입니다", "시작일은 필수입니다")
     }
 
+    @Test
+    fun `multipart 날짜 형식이 틀리면 지금처럼 형변환 실패 메시지이고 다른 필수 값이 빠져도 그 메시지 하나다`() {
+        val badDate = text("startedAt", "2026/01/01")
+        val parts = MultipartForm.CONTEST_CREATE.parts + ("startedAt" to badDate)
+
+        listOf(parts, parts - "title", parts - "expiredAt").forEach {
+            assertBody(multipart("POST", CONTESTS, it.values), 400, invalidInput(conversionFailure("LocalDateTime")))
+        }
+        val fanNote = MultipartForm.FAN_NOTE_CREATE.parts + ("productionDate" to text("productionDate", "2026/01/01"))
+        assertBody(multipart("POST", FAN_NOTES, fanNote.values), 400, invalidInput(conversionFailure("LocalDate")))
+    }
+
     @ParameterizedTest(name = "{0}")
     @MethodSource("missingJsonDateCases")
     fun `JSON 요청의 날짜를 빼거나 null로 보내면 400 C101 필드 메시지이고 저장하지 않는다`(case: JsonDateCase) {
@@ -122,6 +134,11 @@ class AdminRequiredFieldMessageControllerTest : BaseControllerTest() {
 
     private fun invalidInput(message: String): String =
         """{"code":"${CommonErrorCode.INVALID_INPUT.code}","message":"$message"}"""
+
+    private fun conversionFailure(type: String): String =
+        "Failed to convert value of type 'java.lang.String' to required type 'java.time.$type'; " +
+            "Failed to convert from type [java.lang.String] to type [@org.springframework.format.annotation." +
+            "DateTimeFormat @jakarta.validation.constraints.NotNull java.time.$type] for value [2026/01/01]"
 
     private fun rowCount(table: String): Int =
         jdbcTemplate.queryForObject("SELECT COUNT(*) FROM $table", Int::class.java)!!

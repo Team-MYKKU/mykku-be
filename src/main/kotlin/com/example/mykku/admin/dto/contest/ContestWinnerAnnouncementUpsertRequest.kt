@@ -17,14 +17,14 @@ data class ContestWinnerAnnouncementUpsertRequest(
 
     @field:NotNull(message = "발표일은 필수입니다")
     @DateTimeFormat(pattern = "yyyy-MM-dd")
-    val announcedAt: LocalDate
+    val announcedAt: LocalDate?
 ) {
     fun toCommand(contestId: Long): UpsertContestWinnerAnnouncementCommand {
         return UpsertContestWinnerAnnouncementCommand(
             contestId = contestId,
             title = title,
             content = content,
-            announcedAt = announcedAt
+            announcedAt = announcedAt!!
         )
     }
 }
