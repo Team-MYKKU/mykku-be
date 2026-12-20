@@ -85,8 +85,20 @@ class AdminNoticeApiValidationTest : BaseControllerTest() {
         }
 
         @ParameterizedTest(name = "{displayName} [{0}]")
+        @MethodSource("com.example.mykku.admin.adapter.input.web.AdminNoticeApiValidationTest#createOrdinalTwoStatuses")
+        @DisplayName("숫자 status 2(숫자·문자열)는 세 번째 상수 TESTER_ONLY로 받아 작성하고 게시 시각은 없다(D3, 400 C101에서 바뀜)")
+        fun `숫자 status 2로 작성`(body: String) {
+            val response = post(body)
+
+            assertThat(response.statusCode).`as`(response.asString()).isEqualTo(200)
+            val stored = noticeJpaRepository.findById(response.jsonPath().getLong("data.id")).orElseThrow()
+            assertThat(stored.status).isEqualTo(NoticeStatus.TESTER_ONLY)
+            assertThat(stored.publishedAt).isNull()
+        }
+
+        @ParameterizedTest(name = "{displayName} [{0}]")
         @MethodSource("com.example.mykku.admin.adapter.input.web.AdminNoticeApiValidationTest#createOutOfRangeStatuses")
-        @DisplayName("현재 동작 - 상수 범위 밖 숫자 status 2(숫자·문자열)로 작성하면 400 C101 기본 문구이고 공지가 생기지 않는다")
+        @DisplayName("상수 범위 밖 숫자 status 3(숫자·문자열)으로 작성하면 400 C101 기본 문구이고 공지가 생기지 않는다")
         fun `범위 밖 숫자 status로 작성`(body: String) {
             assertInvalid(post(body), CommonErrorCode.INVALID_INPUT.message)
 
@@ -161,8 +173,19 @@ class AdminNoticeApiValidationTest : BaseControllerTest() {
         }
 
         @ParameterizedTest(name = "{displayName} [{0}]")
+        @MethodSource("com.example.mykku.admin.adapter.input.web.AdminNoticeApiValidationTest#changeOrdinalTwoStatuses")
+        @DisplayName("숫자 status 2(숫자·문자열)는 TESTER_ONLY로 바꾼다(D3, 400 C101에서 바뀜)")
+        fun `숫자 status 2는 테스터만으로 바꾼다`(body: String) {
+            val id = saveNotice()
+
+            assertThat(patch(id, body).statusCode).isEqualTo(200)
+
+            assertThat(noticeJpaRepository.findById(id).orElseThrow().status).isEqualTo(NoticeStatus.TESTER_ONLY)
+        }
+
+        @ParameterizedTest(name = "{displayName} [{0}]")
         @MethodSource("com.example.mykku.admin.adapter.input.web.AdminNoticeApiValidationTest#changeOutOfRangeStatuses")
-        @DisplayName("현재 동작 - 상수 범위 밖 숫자 status 2(숫자·문자열)는 400 C101 기본 문구이고 공지는 그대로다")
+        @DisplayName("상수 범위 밖 숫자 status 3(숫자·문자열)은 400 C101 기본 문구이고 공지는 그대로다")
         fun `범위 밖 숫자 status는 거부한다`(body: String) {
             val id = saveNotice()
 
@@ -247,15 +270,27 @@ class AdminNoticeApiValidationTest : BaseControllerTest() {
         )
 
         @JvmStatic
-        fun createOutOfRangeStatuses(): List<Arguments> = listOf(
+        fun createOrdinalTwoStatuses(): List<Arguments> = listOf(
             case("숫자 2", jsonOf(CREATE, "status" to 2)),
             case("문자열 \"2\"", jsonOf(CREATE, "status" to "2"))
         )
 
         @JvmStatic
-        fun changeOutOfRangeStatuses(): List<Arguments> = listOf(
+        fun createOutOfRangeStatuses(): List<Arguments> = listOf(
+            case("숫자 3", jsonOf(CREATE, "status" to 3)),
+            case("문자열 \"3\"", jsonOf(CREATE, "status" to "3"))
+        )
+
+        @JvmStatic
+        fun changeOrdinalTwoStatuses(): List<Arguments> = listOf(
             case("숫자 2", """{"status":2}"""),
             case("문자열 \"2\"", """{"status":"2"}""")
+        )
+
+        @JvmStatic
+        fun changeOutOfRangeStatuses(): List<Arguments> = listOf(
+            case("숫자 3", """{"status":3}"""),
+            case("문자열 \"3\"", """{"status":"3"}""")
         )
 
         private fun textFieldErrors(defaults: List<Pair<String, Any?>>): List<Arguments> = listOf(

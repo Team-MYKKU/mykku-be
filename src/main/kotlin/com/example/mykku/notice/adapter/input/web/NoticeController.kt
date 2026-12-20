@@ -1,7 +1,9 @@
 package com.example.mykku.notice.adapter.input.web
 
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.common.util.PageableValidator
+import com.example.mykku.notice.application.dto.GetVisibleNoticeQuery
 import com.example.mykku.notice.application.dto.ListVisibleNoticesQuery
 import com.example.mykku.notice.application.port.input.GetVisibleNoticeUseCase
 import com.example.mykku.notice.application.port.input.ListVisibleNoticesUseCase
@@ -24,7 +26,7 @@ class NoticeController(
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int
     ): ResponseEntity<ApiResponse<PagedNoticesResponse>> {
-        val query = ListVisibleNoticesQuery(PageableValidator.validateAndCreate(page, size))
+        val query = ListVisibleNoticesQuery(PageableValidator.validateAndCreate(page, size), ViewerScope.GENERAL)
         val result = listVisibleNoticesUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(
@@ -38,7 +40,7 @@ class NoticeController(
     fun getNotice(
         @PathVariable noticeId: Long
     ): ResponseEntity<ApiResponse<NoticeDetailResponse>> {
-        val result = getVisibleNoticeUseCase.execute(noticeId)
+        val result = getVisibleNoticeUseCase.execute(GetVisibleNoticeQuery(noticeId, ViewerScope.GENERAL))
         return ResponseEntity.ok(
             ApiResponse(
                 message = "공지사항을 성공적으로 조회했습니다.",

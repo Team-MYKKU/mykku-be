@@ -1,9 +1,11 @@
 package com.example.mykku.notice.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.DocumentFixtureTime
 import com.example.mykku.docs.RestDocumentationResponse
+import com.example.mykku.notice.application.dto.GetVisibleNoticeQuery
 import com.example.mykku.notice.application.dto.ListVisibleNoticesQuery
 import com.example.mykku.notice.application.dto.NoticeDetailResult
 import com.example.mykku.notice.application.dto.NoticeSummaryResult
@@ -39,7 +41,8 @@ class NoticeDocumentTest : BaseDocumentTest() {
 
         @Test
         fun `성공`() {
-            whenever(listVisibleNoticesUseCase.execute(ListVisibleNoticesQuery(PageRequest.of(0, 20)))).thenReturn(PAGE)
+            whenever(listVisibleNoticesUseCase.execute(ListVisibleNoticesQuery(PageRequest.of(0, 20), GENERAL)))
+                .thenReturn(PAGE)
 
             val documentFilter = document("notice/list", 200)
                 .request(request().applyConfig(apiConfig))
@@ -70,7 +73,7 @@ class NoticeDocumentTest : BaseDocumentTest() {
 
         @Test
         fun `성공`() {
-            whenever(getVisibleNoticeUseCase.execute(PINNED_ID)).thenReturn(DETAIL)
+            whenever(getVisibleNoticeUseCase.execute(GetVisibleNoticeQuery(PINNED_ID, GENERAL))).thenReturn(DETAIL)
 
             val documentFilter = document("notice/detail", 200)
                 .request(request().applyConfig(apiConfig))
@@ -82,7 +85,8 @@ class NoticeDocumentTest : BaseDocumentTest() {
 
         @Test
         fun `보이지 않는 공지`() {
-            whenever(getVisibleNoticeUseCase.execute(MISSING_ID)).thenThrow(NoticeException.noticeNotFound())
+            whenever(getVisibleNoticeUseCase.execute(GetVisibleNoticeQuery(MISSING_ID, GENERAL)))
+                .thenThrow(NoticeException.noticeNotFound())
 
             val documentFilter = document("notice/detail", "NOTICE_NOT_FOUND")
                 .request(request().applyConfig(apiConfig))
@@ -103,6 +107,7 @@ class NoticeDocumentTest : BaseDocumentTest() {
     }
 
     private companion object {
+        val GENERAL = ViewerScope.GENERAL
         const val PINNED_ID = 12L
         const val NORMAL_ID = 15L
         const val MISSING_ID = 999L

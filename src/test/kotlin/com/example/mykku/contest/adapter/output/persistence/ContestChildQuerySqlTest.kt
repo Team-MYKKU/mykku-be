@@ -323,7 +323,6 @@ class ContestChildQuerySqlTest : BaseRepositoryTest() {
     }
 
     private companion object {
-
         val VISIBLE = ViewerScope.GENERAL.visibilities
         val WS = Regex("\\s+")
         val PRIMARY_TABLE = Regex("^(?:select .*? from|update|delete from) (\\w+)")

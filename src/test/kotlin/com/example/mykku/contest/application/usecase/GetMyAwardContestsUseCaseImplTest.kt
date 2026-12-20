@@ -102,7 +102,6 @@ class GetMyAwardContestsUseCaseImplTest {
     }
 
     private companion object {
-
         val PUBLIC_ONLY = setOf(ContentVisibility.PUBLIC)
         const val MEMBER_PK = 5L
         const val CONTEST = 1L

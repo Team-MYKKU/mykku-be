@@ -598,7 +598,6 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     private companion object {
-
         val PUBLIC_ONLY = setOf(ContentVisibility.PUBLIC)
         val SELECTED_CONTEST_STARTED_AT: LocalDateTime = LocalDateTime.of(2026, 10, 1, 0, 0)
         val SELECTED_CONTEST_EXPIRED_AT: LocalDateTime = LocalDateTime.of(2026, 10, 15, 0, 0)

@@ -824,7 +824,6 @@ class ContestWinnerDocumentTest : BaseDocumentTest() {
     }
 
     companion object {
-
         val GENERAL = ViewerScope.GENERAL
         private const val WINNER_RANK_DESCRIPTION =
             "수상 순위 (1, 2, 3 중 하나. 1이 최고 순위이며 한 콘테스트 안에서 중복되지 않음. " +

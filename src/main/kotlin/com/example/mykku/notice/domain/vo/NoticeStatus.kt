@@ -2,5 +2,6 @@ package com.example.mykku.notice.domain.vo
 
 enum class NoticeStatus {
     DRAFT,
-    PUBLISHED
+    PUBLISHED,
+    TESTER_ONLY
 }

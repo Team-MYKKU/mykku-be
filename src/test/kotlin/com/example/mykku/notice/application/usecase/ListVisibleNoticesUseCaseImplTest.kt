@@ -1,5 +1,6 @@
 package com.example.mykku.notice.application.usecase
 
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.notice.application.dto.ListVisibleNoticesQuery
 import com.example.mykku.notice.application.dto.NoticeSummaryResult
 import com.example.mykku.notice.application.dto.PagedNoticesResult
@@ -8,11 +9,13 @@ import com.example.mykku.notice.application.usecase.NoticeUseCaseFixtures.CREATE
 import com.example.mykku.notice.application.usecase.NoticeUseCaseFixtures.INSTANT
 import com.example.mykku.notice.application.usecase.NoticeUseCaseFixtures.KST_MICROS
 import com.example.mykku.notice.application.usecase.NoticeUseCaseFixtures.NOTICE_ID
+import com.example.mykku.notice.domain.vo.NoticeStatus
 import com.example.mykku.util.DefaultTimeZone
 import com.example.mykku.util.TickingClock
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
@@ -35,7 +38,7 @@ class ListVisibleNoticesUseCaseImplTest {
         val clock = TickingClock(INSTANT)
         whenever(noticeRepository.findVisible(KST_MICROS, PAGEABLE)).thenReturn(PageImpl(SUMMARIES, PAGEABLE, 5))
 
-        val result = ListVisibleNoticesUseCaseImpl(clock, noticeRepository).execute(ListVisibleNoticesQuery(PAGEABLE))
+        val result = ListVisibleNoticesUseCaseImpl(clock, noticeRepository).execute(GENERAL_QUERY)
 
         assertThat(result).isEqualTo(
             PagedNoticesResult(SUMMARIES, page = 1, size = 2, totalElements = 5, totalPages = 3, isLast = false)
@@ -52,11 +55,37 @@ class ListVisibleNoticesUseCaseImplTest {
         whenever(noticeRepository.findVisible(KST_MICROS, first)).thenReturn(PageImpl(emptyList(), first, 0))
 
         val result = ListVisibleNoticesUseCaseImpl(TickingClock(INSTANT), noticeRepository)
-            .execute(ListVisibleNoticesQuery(first))
+            .execute(ListVisibleNoticesQuery(first, ViewerScope.GENERAL))
 
         assertThat(result).isEqualTo(
             PagedNoticesResult(emptyList(), page = 0, size = 20, totalElements = 0, totalPages = 0, isLast = true)
         )
+    }
+
+    @Test
+    @DisplayName("테스터 범위는 테스터 목록 쿼리로 읽는다")
+    fun `테스터 범위 목록`() {
+        whenever(noticeRepository.findVisibleToTesters(KST_MICROS, PAGEABLE))
+            .thenReturn(PageImpl(SUMMARIES, PAGEABLE, 5))
+
+        val result = ListVisibleNoticesUseCaseImpl(TickingClock(INSTANT), noticeRepository)
+            .execute(ListVisibleNoticesQuery(PAGEABLE, ViewerScope.TESTER))
+
+        assertThat(result.content).isEqualTo(SUMMARIES)
+        verify(noticeRepository).findVisibleToTesters(KST_MICROS, PAGEABLE)
+        verifyNoMoreInteractions(noticeRepository)
+    }
+
+    @Test
+    @DisplayName("어드민 범위로 부르면 공지를 읽기 전에 IllegalStateException이다(앱 전용 포트)")
+    fun `어드민 범위는 거부`() {
+        val useCase = ListVisibleNoticesUseCaseImpl(TickingClock(INSTANT), noticeRepository)
+
+        val query = ListVisibleNoticesQuery(PAGEABLE, ViewerScope.ADMIN)
+
+        assertThrows<IllegalStateException> { useCase.execute(query) }
+
+        verifyNoMoreInteractions(noticeRepository)
     }
 
     @Test
@@ -65,7 +94,7 @@ class ListVisibleNoticesUseCaseImplTest {
         whenever(noticeRepository.findVisible(KST_MICROS, PAGEABLE)).thenReturn(PageImpl(SUMMARIES, PAGEABLE, 5))
         val useCase = ListVisibleNoticesUseCaseImpl(TickingClock(INSTANT), noticeRepository)
 
-        val result = DefaultTimeZone.with("UTC") { useCase.execute(ListVisibleNoticesQuery(PAGEABLE)) }
+        val result = DefaultTimeZone.with("UTC") { useCase.execute(GENERAL_QUERY) }
 
         assertThat(result.content).isEqualTo(SUMMARIES)
         verify(noticeRepository).findVisible(KST_MICROS, PAGEABLE)
@@ -73,6 +102,7 @@ class ListVisibleNoticesUseCaseImplTest {
 
     private companion object {
         val PAGEABLE: PageRequest = PageRequest.of(1, 2)
+        val GENERAL_QUERY = ListVisibleNoticesQuery(PAGEABLE, ViewerScope.GENERAL)
         val SUMMARIES = listOf(
             NoticeSummaryResult(NOTICE_ID, "고정 공지", true, CREATED_AT),
             NoticeSummaryResult(NOTICE_ID - 1, "일반 공지", false, CREATED_AT.minusDays(1))

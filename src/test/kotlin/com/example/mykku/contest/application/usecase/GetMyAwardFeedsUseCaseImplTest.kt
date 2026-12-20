@@ -77,7 +77,6 @@ class GetMyAwardFeedsUseCaseImplTest {
         ContestParticipation.reconstitute(ContestParticipationId(id), ContestId(1), feedId, MEMBER_ID, BASE, BASE)
 
     private companion object {
-
         val PUBLIC_ONLY = setOf(ContentVisibility.PUBLIC)
         const val MEMBER_ID = 7L
         val BASE: LocalDateTime = LocalDateTime.of(2026, 1, 1, 0, 0)
