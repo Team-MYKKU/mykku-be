@@ -21,7 +21,7 @@ import org.junit.jupiter.params.provider.MethodSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 
-@DisplayName("취향 저장 배열의 null 원소 현재 동작 통합 테스트 - 토큰·정의되지 않은 값과의 우선순위와 500 C402 응답 바이트 (BUG-35)")
+@DisplayName("취향 저장 배열의 null 원소 통합 테스트 - 토큰·정의되지 않은 값·409와의 우선순위와 400 C101 응답 바이트 (BUG-35)")
 class PreferenceNullElementControllerTest : BaseControllerTest() {
 
     @Autowired
@@ -64,21 +64,6 @@ class PreferenceNullElementControllerTest : BaseControllerTest() {
 
         ErrorResponseBytes.assertExact(response, CommonErrorCode.INVALID_INPUT)
         assertThat(storedValues(kind)).containsExactly(kind.second)
-    }
-
-    @ParameterizedTest(name = "{displayName} [{0} · {1}]")
-    @MethodSource("kindsAndNullElementBodies")
-    @DisplayName("현재 동작 - 유효한 토큰으로 [null]이나 [A, null]을 보내면 500 C402 응답 바이트이고 조회 결과는 저장값 그대로다(BUG-35)")
-    fun `현재 동작 - 유효한 토큰의 null 원소 저장 요청은 C402이고 조회 결과가 그대로다`(
-        kind: PreferenceKind,
-        body: NullElementBody
-    ) {
-        saveExisting(kind)
-
-        val response = post(kind, getBearerToken(member.id), body.of(kind))
-
-        ErrorResponseBytes.assertExact(response, CommonErrorCode.INTERNAL_SERVER_ERROR)
-        assertThat(readValues(kind)).containsExactly(kind.second)
     }
 
     @ParameterizedTest(name = "{displayName} [{0} · {1}]")

@@ -111,14 +111,14 @@ class PreferenceReplaceControllerTest : BaseControllerTest() {
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(PreferenceKind::class)
-    @DisplayName("현재 동작 - [B]가 저장된 회원이 [null]이나 [A, null]을 보내면 500 C402이고 DB 저장값은 [B] 그대로다(BUG-35)")
-    fun `현재 동작 - null 원소를 보내면 C402이고 저장값이 그대로다`(kind: PreferenceKind) {
+    @DisplayName("[B]가 저장된 회원이 [null]이나 [A, null]을 보내면 400 C101이고 DB 저장값은 [B] 그대로다(BUG-35)")
+    fun `null 원소를 보내면 C101이고 저장값이 그대로다`(kind: PreferenceKind) {
         saveExisting(kind, kind.second)
 
         listOf(kind.body(null), kind.body(kind.first, null)).forEach { body ->
             post(kind, body)
-                .statusCode(500)
-                .body("code", equalTo(CommonErrorCode.INTERNAL_SERVER_ERROR.code))
+                .statusCode(400)
+                .body("code", equalTo(CommonErrorCode.INVALID_INPUT.code))
         }
         assertThat(storedValues(kind)).containsExactly(kind.second)
     }

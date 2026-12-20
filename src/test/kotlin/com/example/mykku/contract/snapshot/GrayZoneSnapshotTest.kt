@@ -117,7 +117,8 @@ class GrayZoneSnapshotTest : ContractSnapshotTest(), GrayZoneSession {
         )
 
         private fun preferenceNullElement(): GrayZoneCase = case(
-            "bug-35-preference-null-element", "BUG-35", "취향 배열의 null 원소(지금 500 C402)",
+            "bug-35-preference-null-element", "BUG-35",
+            "취향 배열의 null 원소(정의되지 않은 값과 같은 400 C101. 수정 전에는 500 C402)",
             PREFERENCES.map { (kind, field, value) ->
                 GrayZoneStep {
                     send("POST", "/api/v1/preferences/$kind", EMAIL_CALLER, mapOf(field to listOf(value, null)))
