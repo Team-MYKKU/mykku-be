@@ -86,7 +86,8 @@ class GrayZoneSnapshotTest : ContractSnapshotTest(), GrayZoneSession {
         )
 
         private fun notificationIdNotPositive(): GrayZoneCase = case(
-            "bug-33-notification-id-not-positive", "BUG-33", "0 이하 알림 ID(지금 500 C402)",
+            "bug-33-notification-id-not-positive", "BUG-33",
+            "0 이하 알림 ID(없는 알림 ID와 같은 404 NF001. 수정 전에는 500 C402)",
             listOf(
                 GrayZoneStep { send("PATCH", "/api/v1/notifications/0/read", GOOGLE) },
                 GrayZoneStep { send("DELETE", "/api/v1/notifications/-1", GOOGLE) }

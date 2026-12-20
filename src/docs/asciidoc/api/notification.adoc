@@ -97,7 +97,7 @@ operation::notification/mark-read/200[snippets='http-request,request-headers,pat
 [[notification-mark-read-error]]
 ==== 에러 응답
 
-.`NOTIFICATION_NOT_FOUND` · 404 · NF001 — 존재하지 않거나 이미 삭제된 알림 ID
+.`NOTIFICATION_NOT_FOUND` · 404 · NF001 — 존재하지 않거나 이미 삭제된 알림 ID (0 이하 포함)
 [%collapsible]
 ====
 include::{snippets}/notification/mark-read/NOTIFICATION_NOT_FOUND/http-response.adoc[]
@@ -134,7 +134,7 @@ operation::notification/delete/200[snippets='http-request,request-headers,path-p
 [[notification-delete-error]]
 ==== 에러 응답
 
-.`NOTIFICATION_NOT_FOUND` · 404 · NF001 — 존재하지 않거나 이미 삭제된 알림 ID
+.`NOTIFICATION_NOT_FOUND` · 404 · NF001 — 존재하지 않거나 이미 삭제된 알림 ID (0 이하 포함)
 [%collapsible]
 ====
 include::{snippets}/notification/delete/NOTIFICATION_NOT_FOUND/http-response.adoc[]

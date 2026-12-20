@@ -1,7 +1,6 @@
 package com.example.mykku.admin.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
-import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.report.exception.ReportErrorCode
 import com.example.mykku.util.ErrorResponseBytes
 import io.restassured.RestAssured
@@ -12,7 +11,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 
-@DisplayName("어드민 신고 상세 화면의 id 경계 - 0 이하 id는 지금 500 C402이고 없는 양수 id는 404 RP001이다 (READ-16 기준)")
+@DisplayName("어드민 신고 상세 화면의 id 경계 - 0 이하 id와 없는 양수 id는 모두 404 RP001 JSON이다 (READ-16 기준, BUG-33)")
 class AdminReportDetailIdBoundaryControllerTest : BaseControllerTest() {
 
     private lateinit var adminSessionId: String
@@ -20,13 +19,6 @@ class AdminReportDetailIdBoundaryControllerTest : BaseControllerTest() {
     @BeforeEach
     fun setUp() {
         adminSessionId = getAdminSessionId()
-    }
-
-    @ParameterizedTest
-    @ValueSource(longs = [0L, -1L])
-    @DisplayName("0 이하 id는 RP001이 아니라 500 C402 JSON 본문이다")
-    fun `0 이하 id는 500 C402다`(reportId: Long) {
-        ErrorResponseBytes.assertExact(detailPage(reportId), CommonErrorCode.INTERNAL_SERVER_ERROR)
     }
 
     @ParameterizedTest

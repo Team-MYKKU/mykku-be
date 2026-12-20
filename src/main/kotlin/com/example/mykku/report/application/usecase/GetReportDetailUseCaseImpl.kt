@@ -23,8 +23,7 @@ class GetReportDetailUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun execute(query: GetReportDetailQuery): ReportDetailResult {
-        val report = reportRepository.findById(ReportId.of(query.reportId))
-            ?: throw ReportException.reportNotFound()
+        val report = findReport(query.reportId)
         val siblings = reportRepository.findAllByTarget(report.targetType, report.targetId)
             .filter { it.id != report.id }
         val results = reportResultAssembler.toResults(listOf(report) + siblings)
@@ -38,6 +37,11 @@ class GetReportDetailUseCaseImpl(
             sameTargetReports = results.drop(1),
             targetMemberReportCount = report.targetMemberPk?.let { reportRepository.countByTargetMemberPk(it) } ?: 0
         )
+    }
+
+    private fun findReport(reportId: Long): Report {
+        if (reportId <= 0) throw ReportException.reportNotFound()
+        return reportRepository.findById(ReportId.of(reportId)) ?: throw ReportException.reportNotFound()
     }
 
     private fun loadTarget(report: Report): ReportedTarget = when (report.targetType) {
