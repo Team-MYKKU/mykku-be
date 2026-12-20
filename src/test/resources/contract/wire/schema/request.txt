@@ -58,6 +58,7 @@ expiredAt kotlin=expiredAt type=LocalDateTime default=none @DateTimeFormat(fallb
 thumbnailImage kotlin=thumbnailImage type=file default=none
 images kotlin=images type=List<file>? default=none
 tags kotlin=tags type=List<String>? default=none
+visibility kotlin=visibility type=enum[PRIVATE,TESTER_ONLY,PUBLIC] default=PUBLIC
 
 ## PUT /admin/api/v1/contests/{contestId} consumes=multipart/form-data model:form valid
 title kotlin=title type=String default=none
@@ -75,6 +76,10 @@ keepImageUrls kotlin=keepImageUrls type=List<String>? default=none
   @NotNull(message="유지할 이미지 목록(_keepImageUrls)은 필수입니다")
 newImages kotlin=newImages type=List<file>? default=null
 tags kotlin=tags type=List<String>? default=none
+
+## PATCH /admin/api/v1/contests/{contestId}/visibility body:json valid
+visibility kotlin=visibility type=enum[PRIVATE,TESTER_ONLY,PUBLIC]? default=none jackson-required=false
+  @NotNull(message="공개 상태는 필수입니다")
 
 ## PUT /admin/api/v1/contests/{contestId}/winner-announcement body:json valid
 title kotlin=title type=String default=none jackson-required=true
@@ -133,6 +138,7 @@ thumbnailImage kotlin=thumbnailImage type=file default=none
 images kotlin=images type=List<file>? default=none
 type kotlin=type type=enum[GENERAL,ATTENDANCE,GOOGLE_FORM,ENTRY] default=GENERAL
 googleFormUrl kotlin=googleFormUrl type=String? default=null
+visibility kotlin=visibility type=enum[PRIVATE,TESTER_ONLY,PUBLIC] default=PUBLIC
 
 ## PUT /admin/api/v1/events/{eventId} consumes=multipart/form-data model:form valid
 title kotlin=title type=String default=none
@@ -155,6 +161,10 @@ googleFormUrl kotlin=googleFormUrl type=String? default=null
 count kotlin=count type=Int default=none jackson-required=false
   @Max(message="뽑을 인원(count)은 1명 이상 1000명 이하로 보내야 합니다", value=1000)
   @Min(message="뽑을 인원(count)은 1명 이상 1000명 이하로 보내야 합니다", value=1)
+
+## PATCH /admin/api/v1/events/{eventId}/visibility body:json valid
+visibility kotlin=visibility type=enum[PRIVATE,TESTER_ONLY,PUBLIC]? default=none jackson-required=false
+  @NotNull(message="공개 상태는 필수입니다")
 
 ## PUT /admin/api/v1/events/{eventId}/winner-announcement body:json valid
 title kotlin=title type=String default=none jackson-required=true
@@ -221,7 +231,7 @@ content kotlin=content type=String default=none jackson-required=true
   @Size(max=10000, message="본문은 10000자 이하여야 합니다", min=0)
 isPinned kotlin=isPinned type=Boolean? default=none jackson-required=false
   @NotNull(message="고정 여부는 필수입니다")
-status kotlin=status type=enum[DRAFT,PUBLISHED]? default=none jackson-required=false
+status kotlin=status type=enum[DRAFT,PUBLISHED,TESTER_ONLY]? default=none jackson-required=false
   @NotNull(message="게시 상태는 필수입니다")
 
 ## PUT /admin/api/v1/notices/{noticeId} body:json valid
@@ -235,7 +245,7 @@ isPinned kotlin=isPinned type=Boolean? default=none jackson-required=false
   @NotNull(message="고정 여부는 필수입니다")
 
 ## PATCH /admin/api/v1/notices/{noticeId}/status body:json valid
-status kotlin=status type=enum[DRAFT,PUBLISHED]? default=none jackson-required=false
+status kotlin=status type=enum[DRAFT,PUBLISHED,TESTER_ONLY]? default=none jackson-required=false
   @NotNull(message="게시 상태는 필수입니다")
 
 ## PATCH /admin/api/v1/reports/{reportId} body:json valid
