@@ -7,6 +7,7 @@ import com.example.mykku.notification.adapter.output.persistence.entity.Notifica
 import com.example.mykku.notification.adapter.output.persistence.repository.NotificationJpaRepository
 import com.example.mykku.notification.domain.vo.NotificationType
 import com.example.mykku.notification.exception.NotificationErrorCode
+import com.example.mykku.util.ErrorResponseBytes
 import io.restassured.RestAssured
 import io.restassured.response.ValidatableResponse
 import org.assertj.core.api.Assertions.assertThat
@@ -68,6 +69,22 @@ class NotificationNotFoundControllerTest : BaseControllerTest() {
             .body("code", equalTo(CommonErrorCode.INTERNAL_SERVER_ERROR.code))
             .body("message", equalTo(CommonErrorCode.INTERNAL_SERVER_ERROR.message))
 
+        assertThat(storedIdAndIsRead()).containsExactly(keptId to false)
+    }
+
+    @ParameterizedTest(name = "{displayName} [{0} {1}]")
+    @CsvSource(
+        "PATCH, /api/v1/notifications/0/read", "PATCH, /api/v1/notifications/-1/read",
+        "DELETE, /api/v1/notifications/0", "DELETE, /api/v1/notifications/-1"
+    )
+    @DisplayName("인증한 요청의 알림 ID가 0 이하면 없는 알림 ID와 같은 404 NF001 바이트이고 알림이 그대로다 (BUG-33)")
+    fun `알림 ID 0 이하는 404 NF001이다`(method: String, path: String) {
+        val response = RestAssured.given()
+            .header("Authorization", getBearerToken(receiver.id))
+            .`when`()
+            .request(method, path)
+
+        ErrorResponseBytes.assertExact(response, NotificationErrorCode.NOTIFICATION_NOT_FOUND)
         assertThat(storedIdAndIsRead()).containsExactly(keptId to false)
     }
 

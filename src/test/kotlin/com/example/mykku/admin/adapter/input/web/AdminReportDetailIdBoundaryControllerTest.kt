@@ -29,6 +29,13 @@ class AdminReportDetailIdBoundaryControllerTest : BaseControllerTest() {
         ErrorResponseBytes.assertExact(detailPage(reportId), CommonErrorCode.INTERNAL_SERVER_ERROR)
     }
 
+    @ParameterizedTest
+    @ValueSource(longs = [0L, -1L])
+    @DisplayName("0 이하 id는 없는 양수 id와 같은 404 RP001 JSON 본문이다 (BUG-33)")
+    fun `0 이하 id는 404 RP001이다`(reportId: Long) {
+        ErrorResponseBytes.assertExact(detailPage(reportId), ReportErrorCode.REPORT_NOT_FOUND)
+    }
+
     @Test
     @DisplayName("없는 양수 id는 404 RP001 JSON 본문이다")
     fun `없는 양수 id는 404 RP001이다`() {
