@@ -47,7 +47,7 @@ class EventWinnerReselectionFlowTest : BaseControllerTest() {
 
     @Test
     @DisplayName(
-        "현재 동작: 참여 기록은 당첨자 지정 때만 생겨, 지정된 회원의 내 참여 목록에만 그 이벤트가 " +
+        "현재 동작: 일반 이벤트는 출석·응모 기록이 없어 당첨자 지정 때만 내 참여 목록에 들어가, 지정된 회원의 목록에만 그 이벤트가 " +
             "WINNER_SELECTED·WON으로 나오고 지정되지 않은 회원의 목록은 비어 있다"
     )
     fun `현재 동작 - 당첨자로 지정된 회원의 목록에만 WINNER_SELECTED와 WON으로 나온다`() {
@@ -61,7 +61,7 @@ class EventWinnerReselectionFlowTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("현재 동작: [A,B]를 [A]로 다시 지정하면 B의 항목은 LOST로 바뀌지 않고 참여 기록과 함께 내 참여 목록에서 사라진다")
+    @DisplayName("현재 동작: [A,B]를 [A]로 다시 지정하면 출석·응모 기록이 없는 B의 항목은 LOST로 바뀌지 않고 참여 기록과 함께 내 참여 목록에서 사라진다")
     fun `현재 동작 - 재지정에서 빠진 회원의 항목은 LOST가 아니라 목록에서 사라진다`() {
         putWinners(first, memberA, memberB)
 

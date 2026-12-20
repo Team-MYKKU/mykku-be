@@ -1,10 +1,7 @@
 package com.example.mykku.event.adapter.output.persistence.repository
 
 import com.example.mykku.common.adapter.persistence.IdCountRow
-import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
 import com.example.mykku.event.adapter.output.persistence.entity.EventParticipationJpaEntity
-import org.springframework.data.domain.Page
-import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
@@ -16,11 +13,6 @@ interface EventParticipationJpaRepository : JpaRepository<EventParticipationJpaE
     fun findAllByEvent_IdOrderByIdAsc(eventId: Long): List<EventParticipationJpaEntity>
     fun deleteAllByIdIn(ids: List<Long>)
 
-    @Query(
-        "SELECT ep.event FROM EventParticipationJpaEntity ep " +
-            "WHERE ep.memberId = :memberId ORDER BY ep.createdAt DESC"
-    )
-    fun findEventsByMemberId(@Param("memberId") memberId: Long, pageable: Pageable): Page<EventJpaEntity>
     @Query(
         "SELECT p.event.id AS entityId, COUNT(p) AS countValue FROM EventParticipationJpaEntity p " +
             "WHERE p.event.id IN :eventIds GROUP BY p.event.id"

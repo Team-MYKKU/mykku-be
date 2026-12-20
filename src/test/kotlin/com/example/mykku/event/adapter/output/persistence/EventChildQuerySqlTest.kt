@@ -19,6 +19,7 @@ import com.example.mykku.event.application.dto.GetMyParticipatedEventsQuery
 import com.example.mykku.event.application.port.input.GetMyParticipatedEventsUseCase
 import com.example.mykku.event.application.port.output.EventImageRepository
 import com.example.mykku.event.application.port.output.EventParticipationRepository
+import com.example.mykku.event.application.port.output.EventRepository
 import com.example.mykku.event.application.port.output.EventWinnerAnnouncementRepository
 import com.example.mykku.event.application.port.output.EventWinnerRepository
 import com.example.mykku.event.domain.vo.EventId
@@ -42,6 +43,7 @@ import java.time.LocalDateTime
 @DisplayName("이벤트 자식 어댑터 SQL 테스트")
 class EventChildQuerySqlTest : BaseRepositoryTest() {
 
+    @Autowired private lateinit var eventRepository: EventRepository
     @Autowired private lateinit var imageRepository: EventImageRepository
     @Autowired private lateinit var participationRepository: EventParticipationRepository
     @Autowired private lateinit var winnerRepository: EventWinnerRepository
@@ -111,13 +113,16 @@ class EventChildQuerySqlTest : BaseRepositoryTest() {
     }
 
     @Test
-    @DisplayName("내 참여 이벤트 목록은 event를 조인해 참여 시각 내림차순으로 읽고 COUNT를 실행한다")
-    fun `participation findEventsByMemberId`() {
+    @DisplayName(
+        "내 참여 이벤트 목록은 당첨 참여·응모·출석 기록을 UNION ALL로 합쳐 이벤트별 마지막 기록 시각으로 묶고 " +
+            "event를 조인해 한 문장으로 읽은 뒤, 같은 묶음으로 COUNT한다"
+    )
+    fun `event findParticipatedByMemberPk`() {
         val sql = captureSql {
-            assertThat(participationRepository.findEventsByMemberId(m1.id!!, PAGE).totalElements).isEqualTo(2)
+            assertThat(eventRepository.findParticipatedByMemberPk(m1.id!!, PAGE).totalElements).isEqualTo(2)
         }
 
-        assertThat(onlyChildSql(sql, "event_participation")).containsExactly(SELECT_MY_EVENTS, COUNT_MY_EVENTS)
+        assertThat(sql).containsExactly(SELECT_MY_EVENTS, COUNT_MY_EVENTS)
     }
 
     @Test
@@ -186,16 +191,15 @@ class EventChildQuerySqlTest : BaseRepositoryTest() {
     }
 
     @Test
-    @DisplayName("내 참여 이벤트 조회는 회원을 먼저 읽고, 참여 목록·COUNT, 당첨 순으로 읽는다")
-    fun `내 참여 이벤트 - 회원 확인 뒤 참여와 당첨을 읽는다`() {
+    @DisplayName("내 참여 이벤트 조회는 회원을 먼저 읽고, 참여 이벤트 목록·COUNT, 당첨 순으로 읽으며 이벤트를 따로 읽지 않는다")
+    fun `내 참여 이벤트 - 회원 확인 뒤 참여 이벤트와 당첨을 읽는다`() {
         val sql = captureSql {
             val result = getMyParticipatedEventsUseCase.execute(firstEventOf(m1.id!!))
             assertThat(result.totalElements).isEqualTo(2)
         }
 
         assertThat(sql.first()).startsWith("select ").contains(" from member mje1_0 where mje1_0.id=?")
-        assertThat(sql.map { primaryTable(it) }).doesNotContain("event")
-        assertThat(sql.filter { primaryTable(it) != "event" }.drop(1)).containsExactly(
+        assertThat(sql.drop(1)).containsExactly(
             SELECT_MY_EVENTS,
             COUNT_MY_EVENTS,
             SELECT_WINNER + JOIN_PARTICIPATION + " where p1_0.member_id=? and ewje1_0.event_id in (?)"
@@ -269,10 +273,14 @@ class EventChildQuerySqlTest : BaseRepositoryTest() {
         const val SELECT_WINNER = "select ewje1_0.id,ewje1_0.created_at,ewje1_0.event_id,ewje1_0.participation_id," +
             "ewje1_0.updated_at from event_winner ewje1_0"
         const val JOIN_PARTICIPATION = " join event_participation p1_0 on p1_0.id=ewje1_0.participation_id"
-        const val SELECT_MY_EVENTS = "select e1_0.id,e1_0.created_at,e1_0.description,e1_0.expired_at," +
-            "e1_0.google_form_url,e1_0.started_at,e1_0.status,e1_0.sub_title,e1_0.thumbnail_url,e1_0.title," +
-            "e1_0.type,e1_0.updated_at from event_participation epje1_0 join event e1_0 on e1_0.id=epje1_0.event_id " +
-            "where epje1_0.member_id=? order by epje1_0.created_at desc limit ?"
-        const val COUNT_MY_EVENTS = "select count(*) from event_participation epje1_0 where epje1_0.member_id=?"
+        const val PARTICIPATED_EVENTS = "FROM event e JOIN ( SELECT records.event_id, " +
+            "MAX(records.created_at) AS participated_at FROM ( " +
+            "SELECT event_id, created_at FROM event_participation WHERE member_id = ? UNION ALL " +
+            "SELECT event_id, created_at FROM event_entry WHERE member_id = ? UNION ALL " +
+            "SELECT event_id, created_at FROM event_attendance WHERE member_id = ? " +
+            ") records GROUP BY records.event_id ) participated ON participated.event_id = e.id"
+        const val SELECT_MY_EVENTS =
+            "SELECT e.* $PARTICIPATED_EVENTS ORDER BY participated.participated_at DESC, e.id ASC limit ?"
+        const val COUNT_MY_EVENTS = "SELECT COUNT(*) $PARTICIPATED_EVENTS"
     }
 }

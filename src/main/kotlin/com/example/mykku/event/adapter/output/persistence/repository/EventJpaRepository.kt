@@ -11,6 +11,21 @@ import org.springframework.data.repository.query.Param
 import org.springframework.stereotype.Repository
 import java.time.LocalDateTime
 
+private const val PARTICIPATED_EVENTS = """
+    FROM event e
+    JOIN (
+        SELECT records.event_id, MAX(records.created_at) AS participated_at
+        FROM (
+            SELECT event_id, created_at FROM event_participation WHERE member_id = :memberId
+            UNION ALL
+            SELECT event_id, created_at FROM event_entry WHERE member_id = :memberId
+            UNION ALL
+            SELECT event_id, created_at FROM event_attendance WHERE member_id = :memberId
+        ) records
+        GROUP BY records.event_id
+    ) participated ON participated.event_id = e.id
+"""
+
 @Repository
 interface EventJpaRepository : JpaRepository<EventJpaEntity, Long> {
     fun findByExpiredAtAfterOrderByCreatedAtDesc(dateTime: LocalDateTime, pageable: Pageable): Page<EventJpaEntity>
@@ -38,4 +53,11 @@ interface EventJpaRepository : JpaRepository<EventJpaEntity, Long> {
 
     @Query("SELECT e.id AS id, e.type AS type FROM EventJpaEntity e WHERE e.id IN :ids")
     fun findTypesByIdIn(@Param("ids") ids: List<Long>): List<EventTypeRow>
+
+    @Query(
+        value = "SELECT e.* $PARTICIPATED_EVENTS ORDER BY participated.participated_at DESC, e.id ASC",
+        countQuery = "SELECT COUNT(*) $PARTICIPATED_EVENTS",
+        nativeQuery = true
+    )
+    fun findParticipatedByMemberId(@Param("memberId") memberId: Long, pageable: Pageable): Page<EventJpaEntity>
 }

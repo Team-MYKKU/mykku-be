@@ -46,6 +46,10 @@ class EventRepositoryAdapter(
         return eventJpaRepository.findTypesByIdIn(ids.map { it.value }).associate { it.getId() to it.getType() }
     }
 
+    override fun findParticipatedByMemberPk(memberPk: Long, pageable: Pageable): Page<Event> {
+        return eventJpaRepository.findParticipatedByMemberId(memberPk, pageable).map { it.toDomain() }
+    }
+
     override fun findWithPagination(
         filter: EventListFilter,
         sortType: EventSortType,
