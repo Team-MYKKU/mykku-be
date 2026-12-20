@@ -92,11 +92,13 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
 
     @ParameterizedTest(name = "{0}")
     @EnumSource(value = Target::class, names = ["CONTEST_UPDATE", "EVENT_UPDATE", "FAN_NOTE_UPDATE"])
-    fun `수정에서 공백 문자만으로 된 긴 값은 지금처럼 비운 값(null)으로 200이다`(target: Target) {
-        val id = prepare(target)
+    fun `수정에서 공백(Kotlin isBlank, 유니코드 공백 포함)만으로 된 긴 값은 지금처럼 비운 값(null)으로 200이다`(target: Target) {
+        mapOf("ASCII 공백 여섯 글자" to BLANK_EXCESS, "U+3000" to IDEOGRAPHIC_SPACE_EXCESS).forEach { (label, text) ->
+            val id = prepare(target)
 
-        assertThat(send(target, id, BLANK_EXCESS).statusCode).isEqualTo(200)
-        assertStored(target, id, null)
+            assertThat(send(target, id, text).statusCode).`as`(label).isEqualTo(200)
+            assertStored(target, id, null, label)
+        }
     }
 
     @ParameterizedTest(name = "{0}")
@@ -106,13 +108,17 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
             "CONTEST_ANNOUNCEMENT", "CONTEST_ANNOUNCEMENT_UPDATE", "EVENT_ANNOUNCEMENT", "EVENT_ANNOUNCEMENT_UPDATE"
         ]
     )
-    fun `당첨 공지 본문이 공백 문자만으로 된 긴 값이면 길이 메시지가 아니라 지금처럼 본문 필수 400 C101이다`(target: Target) {
+    fun `당첨 공지 본문이 U+0020 이하 글자만이면 본문 필수, U+3000만이면 길이 메시지로 지금처럼 400 C101이다`(target: Target) {
         val id = prepare(target)
 
-        val response = send(target, id, BLANK_EXCESS)
+        ANNOUNCEMENT_BLANK_CASES.forEach { (label, case) ->
+            val (text, message) = case
+            val response = send(target, id, text)
 
-        ErrorResponseBytes.assertExact(response, CommonErrorCode.INVALID_INPUT, "본문은 필수입니다")
-        assertUnchanged(target, id)
+            assertThat(response.statusCode).`as`(label).isEqualTo(400)
+            ErrorResponseBytes.assertExact(response, CommonErrorCode.INVALID_INPUT, message)
+            assertUnchanged(target, id, label)
+        }
     }
 
     @ParameterizedTest(name = "{0}")
@@ -175,9 +181,11 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
         names = ["CONTEST_CREATE", "EVENT_CREATE", "FAN_NOTE_CREATE"],
         mode = EnumSource.Mode.EXCLUDE
     )
-    fun `없는 대상을 고치면 길이를 넘어도 지금처럼 404가 먼저다`(target: Target) {
+    fun `없는 대상을 고치면 길이를 넘어도 지금처럼 404가 먼저이고 다른 대상은 그대로다`(target: Target) {
+        val other = prepare(target)
+
         ErrorResponseBytes.assertExact(send(target, MISSING_ID, OVER_LIMIT_TEXT), target.notFound!!)
-        assertThat(storedRows(target, null)).isEmpty()
+        assertUnchanged(target, other)
     }
 
     @Test
@@ -201,6 +209,7 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
         assertThat(testImageUploadService.uploadedUrls).hasSize(1)
         assertThat(testImageUploadService.deletedUrls).containsExactlyElementsOf(testImageUploadService.uploadedUrls)
         assertUnchanged(Target.CONTEST_UPDATE, id)
+        assertThat(jdbcTemplate.queryForObject(THUMBNAIL_OF, String::class.java, id)).isEqualTo(THUMBNAIL_URL)
     }
 
     private fun prepare(target: Target): Long? = when (target) {
@@ -355,7 +364,14 @@ class AdminTextColumnLimitControllerTest : BaseControllerTest() {
         private const val CONTENT_MESSAGE = "내용은 UTF-8 65535바이트 이하여야 합니다"
         private const val BODY_MESSAGE = "본문은 UTF-8 65535바이트 이하여야 합니다"
         private const val TRAILING_BLANKS = " \t\n\r\u000B\u000C "
+        private const val THUMBNAIL_OF = "SELECT thumbnail_url FROM contest WHERE id = ?"
         private val BLANK_EXCESS = " \t\n\r\u000B\u000C".repeat(MAX_BYTES / 6 + 1)
+        private val IDEOGRAPHIC_SPACE_EXCESS = "\u3000".repeat(MAX_BYTES / 3 + 1)
+        private val ANNOUNCEMENT_BLANK_CASES = mapOf(
+            "ASCII 공백 여섯 글자" to (BLANK_EXCESS to "본문은 필수입니다"),
+            "NUL" to ("\u0000".repeat(MAX_BYTES + 1) to "본문은 필수입니다"),
+            "U+3000" to (IDEOGRAPHIC_SPACE_EXCESS to BODY_MESSAGE)
+        )
         private val LIMIT_TEXT = "가".repeat(MAX_BYTES / 3)
         private val OVER_LIMIT_TEXT = LIMIT_TEXT + "나"
         private val NON_BLANK_EXCESS = mapOf(
