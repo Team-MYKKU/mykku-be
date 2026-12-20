@@ -215,7 +215,7 @@ class AdminEventViewControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("생성 화면의 유형 선택지는 서버 생성 허용 목록으로 그리고, 지금은 모든 유형(GENERAL·ATTENDANCE·GOOGLE_FORM·ENTRY)이다")
     fun `createPage - 유형 선택지`() {
-        val html = getPage(getAdminSessionId(), "/admin/event/create")
+        val typeSelect = getPage(getAdminSessionId(), "/admin/event/create")
             .statusCode(200)
             .contentType(containsString("text/html"))
             .body(containsString("class=\"nav-link active\" href=\"/admin/event\""))
@@ -226,11 +226,11 @@ class AdminEventViewControllerTest : BaseControllerTest() {
             .body(containsString("<option value=\"ENTRY\">응모</option>"))
             .body(containsString("id=\"googleFormUrl\""))
             .extract()
-            .asString()
+            .asString().substringAfter("id=\"type\" name=\"type\">").substringBefore("</select>")
 
         assertThat(AdminEventService.creatableTypes())
             .containsExactly(EventType.GENERAL, EventType.ATTENDANCE, EventType.GOOGLE_FORM, EventType.ENTRY)
-        assertThat(Regex("<option value=\"([A-Z_]+)\">").findAll(html).map { it.groupValues[1] }.toList())
+        assertThat(Regex("<option value=\"([A-Z_]+)\">").findAll(typeSelect).map { it.groupValues[1] }.toList())
             .containsExactlyElementsOf(AdminEventService.creatableTypes().map { it.name })
     }
 
