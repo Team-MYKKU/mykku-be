@@ -1,30 +1,30 @@
-# BUG-35 · 승인된 B PR만 바꿈 · 취향 배열의 null 원소(지금 500 C402)
+# BUG-35 · 승인된 B PR만 바꿈 · 취향 배열의 null 원소(정의되지 않은 값과 같은 400 C101. 수정 전에는 500 C402)
 ### POST /api/v1/preferences/genre [회원 2] {"genreTypes":["KPOP",null]}
-HTTP 500
+HTTP 400
 Content-Type: application/json
 X-Request-ID: <REQ-ID:8hex>
 
 {
-  "code" : "C402",
-  "message" : "서버 오류가 발생했습니다. 관리자에게 문의해주세요"
+  "code" : "C101",
+  "message" : "입력값이 올바르지 않습니다"
 }
 
 ### POST /api/v1/preferences/goods [회원 2] {"goodsTypes":["PHOTOCARD_HOLDER",null]}
-HTTP 500
+HTTP 400
 Content-Type: application/json
 X-Request-ID: <REQ-ID:8hex>
 
 {
-  "code" : "C402",
-  "message" : "서버 오류가 발생했습니다. 관리자에게 문의해주세요"
+  "code" : "C101",
+  "message" : "입력값이 올바르지 않습니다"
 }
 
 ### POST /api/v1/preferences/mood [회원 2] {"moodTypes":["COZY",null]}
-HTTP 500
+HTTP 400
 Content-Type: application/json
 X-Request-ID: <REQ-ID:8hex>
 
 {
-  "code" : "C402",
-  "message" : "서버 오류가 발생했습니다. 관리자에게 문의해주세요"
+  "code" : "C101",
+  "message" : "입력값이 올바르지 않습니다"
 }
