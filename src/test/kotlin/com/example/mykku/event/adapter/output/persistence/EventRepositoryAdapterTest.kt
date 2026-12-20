@@ -293,11 +293,8 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
                 eventRepository.save(createEventWithExpiredAt(now.plusDays(7)))
 
                 val page = eventRepository.findWithPagination(
-                    filter = EventListFilter.PENDING_SELECTION,
-                    sortType = EventSortType.LATEST,
-                    pageable = PageRequest.of(0, 10),
-                    currentTime = now,
-                    scope = ViewerScope.ADMIN
+                    filter = EventListFilter.PENDING_SELECTION, sortType = EventSortType.LATEST,
+                    pageable = PageRequest.of(0, 10), currentTime = now, scope = ViewerScope.ADMIN
                 )
 
                 assertThat(page.content.map { it.id }).containsExactly(pending.id)
@@ -453,7 +450,8 @@ class EventRepositoryAdapterTest : BaseRepositoryTest() {
                 googleFormUrl = googleFormUrl,
                 status = event.status,
                 createdAt = event.createdAt,
-                updatedAt = event.updatedAt
+                updatedAt = event.updatedAt,
+                visibility = ContentVisibility.PUBLIC
             )
         }
 

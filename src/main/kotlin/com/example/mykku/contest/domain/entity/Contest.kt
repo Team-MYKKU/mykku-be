@@ -135,7 +135,7 @@ class Contest private constructor(
             status: ContestStatusType,
             createdAt: LocalDateTime,
             updatedAt: LocalDateTime,
-            visibility: ContentVisibility = ContentVisibility.PUBLIC
+            visibility: ContentVisibility
         ): Contest {
             return Contest(
                 id = id,

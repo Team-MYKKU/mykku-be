@@ -120,7 +120,7 @@ class ContestTest {
                 thumbnailUrl = "https://example.com/thumbnail.jpg",
                 status = ContestStatusType.WINNER_SELECTED,
                 createdAt = now,
-                updatedAt = now
+                updatedAt = now, visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(contest.id.value).isEqualTo(1L)
@@ -143,7 +143,7 @@ class ContestTest {
                 thumbnailUrl = "https://example.com/thumbnail.jpg",
                 status = ContestStatusType.ACTIVE,
                 createdAt = now,
-                updatedAt = now
+                updatedAt = now, visibility = ContentVisibility.PUBLIC
             )
 
             val winnerSelectedContest = Contest.reconstitute(
@@ -156,7 +156,7 @@ class ContestTest {
                 thumbnailUrl = "https://example.com/thumbnail.jpg",
                 status = ContestStatusType.WINNER_SELECTED,
                 createdAt = now,
-                updatedAt = now
+                updatedAt = now, visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(activeContest.status).isEqualTo(ContestStatusType.ACTIVE)

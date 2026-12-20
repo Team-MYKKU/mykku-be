@@ -1,5 +1,6 @@
 package com.example.mykku.event.application.usecase
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.event.application.dto.EventGoogleFormResult
 import com.example.mykku.event.application.dto.GetEventGoogleFormQuery
 import com.example.mykku.event.application.port.output.EventRepository
@@ -199,7 +200,8 @@ class GetEventGoogleFormUseCaseImplTest {
             googleFormUrl = googleFormUrl,
             status = EventStatusType.ACTIVE,
             createdAt = LocalDateTime.parse(PERIOD_START),
-            updatedAt = LocalDateTime.parse(PERIOD_START)
+            updatedAt = LocalDateTime.parse(PERIOD_START),
+            visibility = ContentVisibility.PUBLIC
         )
     }
 

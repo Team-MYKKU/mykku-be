@@ -133,7 +133,7 @@ class EventTest {
                 googleFormUrl = null,
                 status = EventStatusType.WINNER_SELECTED,
                 createdAt = now,
-                updatedAt = now
+                updatedAt = now, visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(event.id.value).isEqualTo(1L)
@@ -158,7 +158,7 @@ class EventTest {
                 googleFormUrl = null,
                 status = EventStatusType.ACTIVE,
                 createdAt = now,
-                updatedAt = now
+                updatedAt = now, visibility = ContentVisibility.PUBLIC
             )
 
             val winnerSelectedEvent = Event.reconstitute(
@@ -173,7 +173,7 @@ class EventTest {
                 googleFormUrl = null,
                 status = EventStatusType.WINNER_SELECTED,
                 createdAt = now,
-                updatedAt = now
+                updatedAt = now, visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(activeEvent.status).isEqualTo(EventStatusType.ACTIVE)
@@ -197,7 +197,7 @@ class EventTest {
                 googleFormUrl = null,
                 status = EventStatusType.ACTIVE,
                 createdAt = now,
-                updatedAt = now
+                updatedAt = now, visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(event.description).isNull()
@@ -393,7 +393,8 @@ class EventTest {
                 googleFormUrl = googleFormUrl,
                 status = EventStatusType.ACTIVE,
                 createdAt = STARTED_AT,
-                updatedAt = STARTED_AT
+                updatedAt = STARTED_AT,
+                visibility = ContentVisibility.PUBLIC
             )
         }
     }
@@ -652,7 +653,8 @@ class EventTest {
                 googleFormUrl = null,
                 status = EventStatusType.ACTIVE,
                 createdAt = STARTED_AT,
-                updatedAt = STARTED_AT
+                updatedAt = STARTED_AT,
+                visibility = ContentVisibility.PUBLIC
             )
         }
     }
@@ -720,7 +722,8 @@ class EventTest {
             googleFormUrl = null,
             status = EventStatusType.ACTIVE,
             createdAt = at(startedAt),
-            updatedAt = at(startedAt)
+            updatedAt = at(startedAt),
+            visibility = ContentVisibility.PUBLIC
         )
     }
 

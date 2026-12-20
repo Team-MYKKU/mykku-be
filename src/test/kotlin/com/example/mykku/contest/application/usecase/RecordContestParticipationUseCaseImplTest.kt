@@ -179,7 +179,8 @@ class RecordContestParticipationUseCaseImplTest {
         thumbnailUrl = "https://example.com/thumbnail.jpg",
         status = ContestStatusType.ACTIVE,
         createdAt = NOW,
-        updatedAt = NOW
+        updatedAt = NOW,
+        visibility = ContentVisibility.PUBLIC
     )
 
     private fun contestTag(contestId: Long, title: String): ContestTag =

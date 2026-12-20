@@ -1,6 +1,7 @@
 package com.example.mykku.event.application.usecase
 
 import ch.qos.logback.classic.Level
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.event.application.dto.UpdateEventCommand
 import com.example.mykku.event.application.port.output.EventImageRepository
 import com.example.mykku.event.application.port.output.EventRepository
@@ -160,7 +161,8 @@ class UpdateEventUseCaseImplTest {
         googleFormUrl = null,
         status = status,
         createdAt = NOW,
-        updatedAt = NOW
+        updatedAt = NOW,
+        visibility = ContentVisibility.PUBLIC
     )
 
     private companion object {

@@ -1,11 +1,17 @@
 package com.example.mykku.admin.adapter.input.web
 
+import ch.qos.logback.classic.Level
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.admin.config.AdminSecurityProperties
+import com.example.mykku.admin.dto.contest.ContestVisibilityChangeRequest
+import com.example.mykku.admin.exception.AdminErrorCode
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestJpaRepository
+import com.example.mykku.contest.application.usecase.ChangeContestVisibilityUseCaseImpl
 import com.example.mykku.contest.exception.ContestErrorCode
 import com.example.mykku.util.ErrorResponseBytes
+import com.example.mykku.util.LogCapture
 import com.example.mykku.util.MultipartParts.image
 import com.example.mykku.util.MultipartParts.text
 import io.restassured.RestAssured
@@ -13,6 +19,7 @@ import io.restassured.http.ContentType
 import io.restassured.response.Response
 import io.restassured.specification.MultiPartSpecification
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -33,11 +40,19 @@ class AdminContestVisibilityApiControllerTest : BaseControllerTest() {
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
 
+    @Autowired
+    private lateinit var properties: AdminSecurityProperties
+
     private lateinit var sessionId: String
 
     @BeforeEach
     fun setUp() {
         sessionId = getAdminSessionId()
+    }
+
+    @AfterEach
+    fun tearDown() {
+        properties.crossOriginGuard.enabled = false
     }
 
     @Nested
@@ -77,8 +92,8 @@ class AdminContestVisibilityApiControllerTest : BaseControllerTest() {
         }
 
         @ParameterizedTest(name = "{displayName} [{0}]")
-        @ValueSource(strings = ["HIDDEN", "tester_only", "3"])
-        @DisplayName("모르는 값은 같은 폼의 type처럼 400 C101이고 이미지를 올리지 않으며 콘테스트가 생기지 않는다")
+        @ValueSource(strings = ["HIDDEN", "tester_only", "3", "0", "2"])
+        @DisplayName("모르는 값·소문자·숫자(0~3)는 같은 폼의 type처럼 400 C101이고 이미지를 올리지 않으며 콘테스트가 생기지 않는다")
         fun `모르는 값은 C101`(visibility: String) {
             val response = postContest(createParts() + text("visibility", visibility))
 
@@ -129,7 +144,8 @@ class AdminContestVisibilityApiControllerTest : BaseControllerTest() {
 
             assertThat(response.statusCode).isEqualTo(400)
             assertThat(response.jsonPath().getString("code")).isEqualTo(CommonErrorCode.INVALID_INPUT.code)
-            assertThat(response.jsonPath().getString("message")).isEqualTo("공개 상태는 필수입니다")
+            assertThat(response.jsonPath().getString("message"))
+                .isEqualTo(ContestVisibilityChangeRequest.VISIBILITY_REQUIRED)
             assertThat(visibilityOf(id)).isEqualTo("PUBLIC")
         }
 
@@ -166,6 +182,45 @@ class AdminContestVisibilityApiControllerTest : BaseControllerTest() {
             ErrorResponseBytes.assertExact(response, ContestErrorCode.CONTEST_NOT_FOUND)
 
             assertThat(visibilityOf(other)).isEqualTo("PUBLIC")
+        }
+
+        @Test
+        @DisplayName("바꾸면 커밋 뒤 INFO 로그 한 줄을 남기고, 없는 id면 남기지 않는다")
+        fun `변경 로그`() {
+            val id = saveContest()
+
+            LogCapture(ChangeContestVisibilityUseCaseImpl::class.java).use { capture ->
+                patch(id, """{"visibility":"PRIVATE"}""").then().statusCode(200)
+                patchPath("999999", """{"visibility":"PRIVATE"}""").then().statusCode(404)
+                assertThat(capture.messages(Level.INFO))
+                    .containsExactly("admin change contest visibility contestId=$id visibility=PRIVATE")
+            }
+        }
+
+        @Test
+        @DisplayName("관리자 세션이 없으면 401 AD202이고 공개 상태는 그대로다")
+        fun `세션 없음은 401`() {
+            val id = saveContest()
+
+            val response = RestAssured.given().redirects().follow(false).contentType(ContentType.JSON)
+                .body("""{"visibility":"PRIVATE"}""").patch("/admin/api/v1/contests/$id/visibility")
+
+            ErrorResponseBytes.assertExact(response, AdminErrorCode.UNAUTHORIZED)
+            assertThat(visibilityOf(id)).isEqualTo("PUBLIC")
+        }
+
+        @Test
+        @DisplayName("교차 출처 쓰기 거부를 켜면 다른 출처의 변경은 401 AD202이고 공개 상태는 그대로다")
+        fun `교차 출처 변경은 401`() {
+            val id = saveContest()
+            properties.crossOriginGuard.enabled = true
+
+            val response = RestAssured.given().sessionId(sessionId).contentType(ContentType.JSON)
+                .header("Sec-Fetch-Site", "cross-site").header("Origin", "https://evil.example")
+                .body("""{"visibility":"PRIVATE"}""").patch("/admin/api/v1/contests/$id/visibility")
+
+            ErrorResponseBytes.assertExact(response, AdminErrorCode.UNAUTHORIZED)
+            assertThat(visibilityOf(id)).isEqualTo("PUBLIC")
         }
     }
 

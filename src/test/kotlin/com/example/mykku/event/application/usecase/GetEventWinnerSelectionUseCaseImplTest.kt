@@ -1,5 +1,6 @@
 package com.example.mykku.event.application.usecase
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.event.application.dto.GetEventWinnerSelectionQuery
 import com.example.mykku.event.application.port.output.EventEntryRepository
 import com.example.mykku.event.application.port.output.EventParticipationRepository
@@ -133,7 +134,8 @@ class GetEventWinnerSelectionUseCaseImplTest {
             googleFormUrl = "https://forms.gle/abc123".takeIf { type == EventType.GOOGLE_FORM },
             status = EventStatusType.ACTIVE,
             createdAt = STARTED_AT,
-            updatedAt = STARTED_AT
+            updatedAt = STARTED_AT,
+            visibility = ContentVisibility.PUBLIC
         )
     }
 

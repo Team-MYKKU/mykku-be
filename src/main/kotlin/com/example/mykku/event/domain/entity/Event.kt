@@ -176,7 +176,7 @@ class Event private constructor(
             status: EventStatusType,
             createdAt: LocalDateTime,
             updatedAt: LocalDateTime,
-            visibility: ContentVisibility = ContentVisibility.PUBLIC
+            visibility: ContentVisibility
         ): Event {
             return Event(
                 id = id,

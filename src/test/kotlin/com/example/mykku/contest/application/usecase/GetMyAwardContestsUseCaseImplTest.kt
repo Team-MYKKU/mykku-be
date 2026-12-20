@@ -115,7 +115,8 @@ class GetMyAwardContestsUseCaseImplTest {
         val AT: LocalDateTime = LocalDateTime.of(2026, 11, 1, 10, 0)
         val CONTEST_ROW: Contest = Contest.reconstitute(
             ContestId.of(CONTEST), "콘", null, null, AT, AT.plusDays(10), THUMB, ContestStatusType.WINNER_SELECTED,
-            AT, AT
+            AT, AT,
+            visibility = ContentVisibility.PUBLIC
         )
         val FIRST: ContestWinner = winner(4L, 1, "대상", "소감", FIRST_PARTICIPATION)
         val SECOND: ContestWinner = winner(8L, 2, null, "", SECOND_PARTICIPATION)

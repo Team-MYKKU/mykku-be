@@ -296,7 +296,8 @@ class ContestMissingReferenceWarnLogTest {
             Clock.fixed(AT.plusMonths(1).atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault())
         val CONTEST_ROW: Contest = Contest.reconstitute(
             ContestId.of(CONTEST), "콘", null, null, AT, AT.plusDays(10), THUMB, ContestStatusType.WINNER_SELECTED,
-            AT, AT
+            AT, AT,
+            visibility = ContentVisibility.PUBLIC
         )
         val PARTICIPATION: ContestParticipation = participation(MEMBER_PK)
         val WITHDRAWN_PARTICIPATION: ContestParticipation = participation(null)

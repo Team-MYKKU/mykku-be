@@ -9,8 +9,8 @@ import org.springframework.stereotype.Repository
 @Repository
 interface ContestTagJpaRepository : JpaRepository<ContestTagJpaEntity, Long> {
     @Query(
-        "SELECT t.title FROM ContestTagJpaEntity t JOIN t.contest c " +
-            "WHERE t.title IN :titles AND c.visibility = com.example.mykku.common.domain.vo.ContentVisibility.PUBLIC"
+        "SELECT t.title FROM ContestTagJpaEntity t LEFT JOIN t.contest c WHERE t.title IN :titles " +
+            "AND (c.id IS NULL OR c.visibility = com.example.mykku.common.domain.vo.ContentVisibility.PUBLIC)"
     )
     fun findPublicContestTagTitlesIn(@Param("titles") titles: Collection<String>): List<String>
     fun findByContest_IdIn(contestIds: List<Long>): List<ContestTagJpaEntity>

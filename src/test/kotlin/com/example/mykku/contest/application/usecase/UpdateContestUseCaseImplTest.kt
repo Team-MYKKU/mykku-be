@@ -1,6 +1,7 @@
 package com.example.mykku.contest.application.usecase
 
 import ch.qos.logback.classic.Level
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.contest.application.dto.UpdateContestCommand
 import com.example.mykku.contest.application.port.output.ContestImageRepository
 import com.example.mykku.contest.application.port.output.ContestRepository
@@ -194,7 +195,8 @@ class UpdateContestUseCaseImplTest {
         thumbnailUrl = THUMB,
         status = status,
         createdAt = NOW,
-        updatedAt = NOW
+        updatedAt = NOW,
+        visibility = ContentVisibility.PUBLIC
     )
 
     private companion object {

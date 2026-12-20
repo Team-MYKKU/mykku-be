@@ -10,6 +10,7 @@ import com.example.mykku.contest.adapter.output.persistence.repository.ContestTa
 import com.example.mykku.contest.domain.vo.ContestStatusType
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.util.Jackson2Mappers
+import com.example.mykku.util.UncheckedRowDelete
 import io.restassured.RestAssured
 import io.restassured.builder.MultiPartSpecBuilder
 import io.restassured.http.ContentType
@@ -80,6 +81,18 @@ class FeedContestVisibilityControllerTest : BaseControllerTest() {
             jdbcTemplate.update("UPDATE contest SET visibility = 'PUBLIC' WHERE id = ?", contestId)
 
             assertThat(contestTags(general, feedId)).containsEntry(HIDDEN_TAG, true).containsEntry("일반태그", false)
+        }
+
+        @Test
+        @DisplayName("콘테스트 행이 없는 고아 태그(외래 키 검사를 끄고 지운 상태)는 지금처럼 누구에게나 isContest 참이다")
+        fun `고아 콘테스트 태그는 지금처럼 참`() {
+            val feedId = createFeed(general, listOf(ORPHAN_TAG))
+            val contestId = saveContest(PUBLIC, listOf(ORPHAN_TAG))
+
+            assertThat(UncheckedRowDelete(jdbcTemplate).delete("contest", contestId)).isEqualTo(1)
+
+            assertThat(contestTags(general, feedId)).containsEntry(ORPHAN_TAG, true)
+            assertThat(contestTags(tester, feedId)).containsEntry(ORPHAN_TAG, true)
         }
     }
 
@@ -207,5 +220,6 @@ class FeedContestVisibilityControllerTest : BaseControllerTest() {
         const val HIDDEN_TAG = "숨김태그"
         const val PRIVATE_TAG = "비공개태그"
         const val PUBLIC_TAG = "공개태그"
+        const val ORPHAN_TAG = "고아태그"
     }
 }

@@ -1,5 +1,6 @@
 package com.example.mykku.event.domain
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.event.domain.entity.Event
 import com.example.mykku.event.domain.vo.EventContent
 import com.example.mykku.event.domain.vo.EventId
@@ -247,7 +248,8 @@ class EventUpdateTest {
             googleFormUrl = FORM_URL,
             status = status,
             createdAt = CREATED_AT,
-            updatedAt = UPDATED_AT
+            updatedAt = UPDATED_AT,
+            visibility = ContentVisibility.PUBLIC
         )
     }
 

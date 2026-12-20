@@ -1,6 +1,7 @@
 package com.example.mykku.event.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.common.exception.BaseExceptionHandler
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.exception.ErrorResponse
@@ -67,7 +68,8 @@ class EventSaveFallbackCurrentBehaviorTest : BaseRepositoryTest() {
             googleFormUrl = null,
             status = EventStatusType.ACTIVE,
             createdAt = STAMP,
-            updatedAt = STAMP
+            updatedAt = STAMP,
+            visibility = ContentVisibility.PUBLIC
         )
 
     private companion object {

@@ -1,5 +1,6 @@
 package com.example.mykku.contest.domain
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.contest.domain.entity.Contest
 import com.example.mykku.contest.domain.vo.ContestContent
 import com.example.mykku.contest.domain.vo.ContestId
@@ -203,7 +204,8 @@ class ContestUpdateRuleTest {
             thumbnailUrl = THUMBNAIL,
             status = status,
             createdAt = CREATED_AT,
-            updatedAt = UPDATED_AT
+            updatedAt = UPDATED_AT,
+            visibility = ContentVisibility.PUBLIC
         )
     }
 

@@ -1,5 +1,6 @@
 package com.example.mykku.event.domain.vo
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.event.domain.entity.Event
 import com.example.mykku.util.DefaultTimeZone
 import org.assertj.core.api.Assertions.assertThat
@@ -357,7 +358,8 @@ class AttendanceSummaryTest {
             googleFormUrl = null,
             status = EventStatusType.ACTIVE,
             createdAt = at(startedAt),
-            updatedAt = at(startedAt)
+            updatedAt = at(startedAt),
+            visibility = ContentVisibility.PUBLIC
         )
     }
 

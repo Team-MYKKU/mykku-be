@@ -1,5 +1,6 @@
 package com.example.mykku.event.application.usecase
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.event.application.dto.SetEventWinnersCommand
 import com.example.mykku.event.application.port.output.EventParticipationRepository
 import com.example.mykku.event.application.port.output.EventRepository
@@ -18,7 +19,6 @@ import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.member.exception.MemberException
 import com.example.mykku.util.MutableClock
-import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -34,6 +34,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
+import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
 @DisplayName("이벤트 당첨자 저장 UseCase 마감 경계·참여 저장 전 회원 확인 단위 테스트")
@@ -149,7 +150,8 @@ class SetEventWinnersUseCaseImplTest {
         googleFormUrl = null,
         status = EventStatusType.ACTIVE,
         createdAt = EXPIRED_AT.minusDays(8),
-        updatedAt = EXPIRED_AT.minusDays(8)
+        updatedAt = EXPIRED_AT.minusDays(8),
+        visibility = ContentVisibility.PUBLIC
     )
 
     private companion object {
