@@ -15,6 +15,7 @@ import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.notification.application.event.FeedCommentedEvent
 import com.example.mykku.notification.application.port.output.NotificationEventPublisher
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -31,26 +32,44 @@ class CreateFeedCommentUseCaseImpl(
     override fun execute(command: CreateFeedCommentCommand, member: Member): CommentResult {
         member.requireProfileCompleted()
         val feed = feedRepository.findByIdOrThrow(FeedId.of(command.feedId))
-
-        val comment = FeedComment.create(
-            content = command.content,
-            feedId = feed.requireId(),
-            memberPk = member.id.value,
-            parentCommentId = command.parentCommentId?.let { FeedCommentId.of(it) }
-        )
+        val parent = command.parentCommentId?.let { feedCommentRepository.findById(FeedCommentId.of(it)) }
+        val comment = newComment(command, member, feed, parent)
+        warnIfParentInOtherFeed(feed, parent, member)
         val savedComment = feedCommentRepository.save(comment)
 
         activityEventPublisher.publish(ActivityEvent(member.id.value, ActivityType.COMMENT_CREATE))
-        publishCommentNotification(feed, member, savedComment)
+        publishCommentNotification(feed, member, savedComment, parent)
 
         return feedCommentResultReader.readOne(savedComment, member.id.value)
     }
 
-    private fun publishCommentNotification(feed: Feed, member: Member, savedComment: FeedComment) {
+    private fun newComment(command: CreateFeedCommentCommand, member: Member, feed: Feed, parent: FeedComment?) =
+        FeedComment.create(
+            content = command.content,
+            feedId = parent?.feedId ?: feed.requireId(),
+            memberPk = member.id.value,
+            parentCommentId = parent?.requireId()
+        )
+
+    private fun warnIfParentInOtherFeed(feed: Feed, parent: FeedComment?, member: Member) {
+        if (parent == null || parent.feedId == feed.requireId()) return
+        log.warn(
+            CROSS_FEED_PARENT_REPLY,
+            feed.requireId().value,
+            parent.requireId().value,
+            parent.feedId.value,
+            member.id.value
+        )
+    }
+
+    private fun publishCommentNotification(
+        feed: Feed,
+        member: Member,
+        savedComment: FeedComment,
+        parent: FeedComment?
+    ) {
         val nickname = member.nickname ?: return
-        val parentId = savedComment.parentCommentId
-        val parent = parentId?.let { feedCommentRepository.findById(it) }
-        if (parentId != null && !isTopLevelCommentOf(parent, feed)) return
+        if (parent != null && !isTopLevelCommentOf(parent, feed)) return
         val event = FeedCommentedEvent(
             feedId = feed.requireId().value,
             feedAuthorPk = feed.memberPk,
@@ -62,6 +81,13 @@ class CreateFeedCommentUseCaseImpl(
         notificationEventPublisher.publish(event)
     }
 
-    private fun isTopLevelCommentOf(parent: FeedComment?, feed: Feed): Boolean =
-        parent != null && parent.parentCommentId == null && parent.feedId == feed.requireId()
+    private fun isTopLevelCommentOf(parent: FeedComment, feed: Feed): Boolean =
+        parent.parentCommentId == null && parent.feedId == feed.requireId()
+
+    companion object {
+        private val log = LoggerFactory.getLogger(CreateFeedCommentUseCaseImpl::class.java)
+        private const val CROSS_FEED_PARENT_REPLY =
+            "다른 피드의 댓글을 부모로 한 답글을 부모 댓글의 피드에 저장합니다: " +
+                "feedId={}, parentCommentId={}, parentFeedId={}, memberId={}"
+    }
 }

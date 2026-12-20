@@ -11,7 +11,6 @@ import com.example.mykku.feed.domain.vo.FeedCommentId
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
-import org.slf4j.LoggerFactory
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.repository.findByIdOrNull
@@ -24,13 +23,10 @@ class FeedCommentRepositoryAdapter(
     private val memberJpaRepository: MemberJpaRepository
 ) : FeedCommentRepository {
 
-    private val log = LoggerFactory.getLogger(FeedCommentRepositoryAdapter::class.java)
-
     override fun save(feedComment: FeedComment): FeedComment {
         check(feedComment.id == null) { "이미 저장된 피드 댓글은 update로 수정합니다: ${feedComment.id?.value}" }
         val memberPk = checkNotNull(feedComment.memberPk) { "작성자 없는 피드 댓글은 새로 저장할 수 없습니다" }
         val parentComment = feedComment.parentCommentId?.let { feedCommentJpaRepository.findByIdOrNull(it.value) }
-        warnIfParentInOtherFeed(feedComment.feedId, parentComment, memberPk)
         val jpaEntity = FeedCommentJpaEntity.fromDomain(
             feedComment = feedComment,
             feed = feedJpaRepository.getReferenceById(feedComment.feedId.value),
@@ -46,13 +42,6 @@ class FeedCommentRepositoryAdapter(
             ?: throw IllegalStateException("수정할 피드 댓글 행이 없습니다: $id")
         jpaEntity.updateContent(feedComment.content, feedComment.updatedAt)
         return feedCommentJpaRepository.save(jpaEntity).toDomain()
-    }
-
-    private fun warnIfParentInOtherFeed(feedId: FeedId, parentComment: FeedCommentJpaEntity?, memberPk: Long) {
-        val parent = parentComment ?: return
-        val parentFeedId = parent.feed.id
-        if (parentFeedId == feedId.value) return
-        log.warn(CROSS_FEED_PARENT_REPLY, feedId.value, parent.id, parentFeedId, memberPk)
     }
 
     override fun findById(id: FeedCommentId): FeedComment? {
@@ -148,10 +137,5 @@ class FeedCommentRepositoryAdapter(
             parentId = parentIds[parentId]
         }
         return depth
-    }
-
-    private companion object {
-        const val CROSS_FEED_PARENT_REPLY =
-            "다른 피드의 댓글을 부모로 한 답글을 저장합니다: feedId={}, parentCommentId={}, parentFeedId={}, memberId={}"
     }
 }

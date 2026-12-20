@@ -27,9 +27,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
-import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
-import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
@@ -97,23 +95,24 @@ class CreateFeedCommentNotificationPublishTest {
     }
 
     @Test
-    fun `다른 피드의 댓글을 부모로 준 답글은 경로 피드에 보이지 않으므로 이벤트를 내지 않는다`() {
-        stubCreation(savedParentId = PARENT_ID)
+    fun `다른 피드의 댓글을 부모로 준 답글은 부모 댓글의 피드에 저장하고 요청한 피드와 달라 이벤트를 내지 않는다 (BUG-03)`() {
+        stubCreation(savedParentId = PARENT_ID, savedFeedId = OTHER_FEED_ID)
         stubParent(comment(PARENT_ID, feedId = OTHER_FEED_ID, parentId = null, authorId = PARENT_AUTHOR_ID))
 
         useCase.execute(command(parentCommentId = PARENT_ID), member())
 
+        verify(feedCommentRepository).save(argThat { parentCommentId == FeedCommentId.of(PARENT_ID) })
         verifyNoInteractions(notificationEventPublisher)
     }
 
     @Test
-    fun `없는 부모 id를 주어 최상위로 저장되면 부모를 다시 읽지 않고 최상위 댓글로 이벤트를 낸다`() {
+    fun `없는 부모 id를 주면 부모를 한 번만 읽고 경로 피드의 최상위 댓글로 저장해 최상위 댓글로 이벤트를 낸다`() {
         stubCreation(savedParentId = null)
 
         useCase.execute(command(parentCommentId = MISSING_PARENT_ID), member())
 
-        verify(feedCommentRepository).save(argThat { feedId == FeedId(FEED_ID) && memberPk == MEMBER_PK })
-        verify(feedCommentRepository, never()).findById(any())
+        verify(feedCommentRepository).findById(FeedCommentId.of(MISSING_PARENT_ID))
+        verify(feedCommentRepository).save(argThat { feedId == FeedId(FEED_ID) && parentCommentId == null })
         verify(notificationEventPublisher).publish(event(parentAuthorId = null))
     }
 
@@ -149,10 +148,10 @@ class CreateFeedCommentNotificationPublishTest {
         verifyNoInteractions(feedCommentRepository, notificationEventPublisher)
     }
 
-    private fun stubCreation(savedParentId: Long?) {
-        val saved = comment(SAVED_ID, feedId = FEED_ID, parentId = savedParentId, authorId = MEMBER_PK)
+    private fun stubCreation(savedParentId: Long?, savedFeedId: Long = FEED_ID) {
+        val saved = comment(SAVED_ID, feedId = savedFeedId, parentId = savedParentId, authorId = MEMBER_PK)
         whenever(feedRepository.findByIdOrThrow(FeedId.of(FEED_ID))).thenReturn(feed())
-        whenever(feedCommentRepository.save(argThat { feedId == FeedId(FEED_ID) && memberPk == MEMBER_PK }))
+        whenever(feedCommentRepository.save(argThat { feedId == FeedId(savedFeedId) && memberPk == MEMBER_PK }))
             .thenReturn(saved)
         whenever(feedCommentResultReader.readOne(saved, MEMBER_PK)).thenReturn(result())
     }

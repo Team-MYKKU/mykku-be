@@ -4,10 +4,10 @@ import ch.qos.logback.classic.Level
 import com.example.mykku.contract.header.HeaderSummary
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageJpaRepository
-import com.example.mykku.feed.adapter.output.persistence.FeedCommentRepositoryAdapter
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.feed.application.dto.CreateFeedCommentCommand
 import com.example.mykku.feed.application.port.input.CreateFeedCommentUseCase
+import com.example.mykku.feed.application.usecase.CreateFeedCommentUseCaseImpl
 import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.application.port.output.MemberRepository
@@ -140,11 +140,11 @@ class FeedCommentNotificationControllerTest : CommunityNotificationControllerTes
     }
 
     @Test
-    fun `다른 피드의 댓글을 부모로 준 답글은 경로 피드와 부모 피드 작성자 모두에게 알림을 만들지 않고 WARN 한 줄을 남긴다`() {
+    fun `다른 피드의 댓글을 부모로 준 답글은 부모 피드에 저장되지만 경로 피드와 부모 피드 작성자 모두에게 알림을 만들지 않고 WARN 한 줄을 남긴다`() {
         val parentFeed = saveFeed(other, "부모 피드")
         val parent = saveComment(parentFeed, other)
 
-        val warnings = LogCapture(FeedCommentRepositoryAdapter::class.java).use { capture ->
+        val warnings = LogCapture(CreateFeedCommentUseCaseImpl::class.java).use { capture ->
             assertNothingCreated(CommunityNotificationLogs.during { commentOk(actor, feed, REPLY, parent.id) })
             capture.messages(Level.WARN)
         }

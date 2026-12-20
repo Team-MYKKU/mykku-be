@@ -9,6 +9,7 @@ import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEn
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.repository.FeedCommentJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
+import com.example.mykku.feed.application.usecase.CreateFeedCommentUseCaseImpl
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.util.LogCapture
 import io.restassured.RestAssured
@@ -43,23 +44,36 @@ class FeedCommentCrossFeedReplyLogControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("다른 피드의 댓글을 부모로 준 답글을 만들면 200이고, 경로 피드·부모 댓글·부모 피드·회원 PK만 담은 스택 없는 WARN 한 줄을 남긴다")
+    @DisplayName("다른 피드의 댓글을 부모로 준 답글을 만들면 200이고 부모 피드에 저장하며, 경로 피드·부모 댓글·부모 피드·회원 PK만 담은 스택 없는 WARN 한 줄을 남긴다")
     fun `다른 피드 댓글을 부모로 준 답글 작성은 id만 담은 WARN 한 줄을 남긴다`() {
         val parent = saveComment(otherFeed, null)
 
-        val events = capturingAdapterLog { assertThat(postComment(parent.id)).isEqualTo(200) }
+        val events = capturingCommentLogs { assertThat(postComment(parent.id)).isEqualTo(200) }
 
-        assertThat(events.map { it.level }).containsExactly(Level.WARN)
+        assertThat(events.map { it.loggerName to it.level })
+            .containsExactly(CreateFeedCommentUseCaseImpl::class.java.name to Level.WARN)
         assertThat(events.single().formattedMessage).isEqualTo(
-            "다른 피드의 댓글을 부모로 한 답글을 저장합니다: feedId=${pathFeed.id}, parentCommentId=${parent.id}, " +
-                "parentFeedId=${otherFeed.id}, memberId=${author.id}"
+            "다른 피드의 댓글을 부모로 한 답글을 부모 댓글의 피드에 저장합니다: feedId=${pathFeed.id}, " +
+                "parentCommentId=${parent.id}, parentFeedId=${otherFeed.id}, memberId=${author.id}"
         )
         assertThat(events.single().throwableProxy).isNull()
+        assertThat(feedCommentJpaRepository.findAll().map { it.feed.id }).containsOnly(otherFeed.id)
+    }
+
+    @Test
+    @DisplayName("다른 피드 댓글을 부모로 줘도 내용이 1000자를 넘으면 400 FD105이고 저장도 WARN도 없다")
+    fun `교차 부모라도 FD105면 로그를 남기지 않는다`() {
+        val parent = saveComment(otherFeed, null)
+
+        val events = capturingCommentLogs { assertThat(postComment(parent.id, TOO_LONG_CONTENT)).isEqualTo(400) }
+
+        assertThat(events).isEmpty()
+        assertThat(feedCommentJpaRepository.findAll().map { it.id }).containsExactly(parent.id)
     }
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(QuietParent::class)
-    @DisplayName("부모 없음·같은 피드 댓글·없는 댓글 id로 작성하면 200이고 어댑터 로그를 남기지 않는다")
+    @DisplayName("부모 없음·같은 피드 댓글·없는 댓글 id로 작성하면 200이고 유스케이스·어댑터 로그를 남기지 않는다")
     fun `다른 피드 부모가 아닌 작성은 로그를 남기지 않는다`(quietParent: QuietParent) {
         val parentId = when (quietParent) {
             QuietParent.NONE -> null
@@ -67,25 +81,27 @@ class FeedCommentCrossFeedReplyLogControllerTest : BaseControllerTest() {
             QuietParent.MISSING -> MISSING_COMMENT_ID
         }
 
-        val events = capturingAdapterLog { assertThat(postComment(parentId)).isEqualTo(200) }
+        val events = capturingCommentLogs { assertThat(postComment(parentId)).isEqualTo(200) }
 
         assertThat(events).isEmpty()
     }
 
     @Test
-    @DisplayName("이미 저장된, 다른 피드 댓글을 부모로 둔 답글을 작성자가 수정하면 200이고 어댑터 로그를 남기지 않는다")
+    @DisplayName("이미 저장된, 다른 피드 댓글을 부모로 둔 답글을 작성자가 수정하면 200이고 유스케이스·어댑터 로그를 남기지 않는다")
     fun `다른 피드 부모 답글 수정은 로그를 남기지 않는다`() {
         val reply = saveComment(pathFeed, saveComment(otherFeed, null))
 
-        val events = capturingAdapterLog { assertThat(putComment(reply.id!!)).isEqualTo(200) }
+        val events = capturingCommentLogs { assertThat(putComment(reply.id!!)).isEqualTo(200) }
 
         assertThat(events).isEmpty()
     }
 
-    private fun capturingAdapterLog(action: () -> Unit): List<ILoggingEvent> =
-        LogCapture(FeedCommentRepositoryAdapter::class.java).use { logs ->
-            action()
-            listOf(Level.ERROR, Level.WARN, Level.INFO).flatMap { logs.events(it) }
+    private fun capturingCommentLogs(action: () -> Unit): List<ILoggingEvent> =
+        LogCapture(CreateFeedCommentUseCaseImpl::class.java).use { useCase ->
+            LogCapture(FeedCommentRepositoryAdapter::class.java).use { adapter ->
+                action()
+                listOf(useCase, adapter).flatMap { logs -> LEVELS.flatMap { logs.events(it) } }
+            }
         }
 
     private fun saveFeed(board: BoardJpaEntity, title: String): FeedJpaEntity =
@@ -96,11 +112,11 @@ class FeedCommentCrossFeedReplyLogControllerTest : BaseControllerTest() {
             FeedCommentJpaEntity(content = "기존 댓글", feed = feed, member = author, parentComment = parent)
         )
 
-    private fun postComment(parentId: Long?): Int =
+    private fun postComment(parentId: Long?, content: String = "새 댓글"): Int =
         RestAssured.given()
             .headers(createAuthHeaders(author.id))
             .contentType(ContentType.JSON)
-            .body(mapOf("content" to "새 댓글", "parentCommentId" to parentId))
+            .body(mapOf("content" to content, "parentCommentId" to parentId))
             .`when`()
             .post("/api/v1/feeds/{feedId}/comments", pathFeed.id)
             .statusCode
@@ -118,5 +134,7 @@ class FeedCommentCrossFeedReplyLogControllerTest : BaseControllerTest() {
 
     companion object {
         private const val MISSING_COMMENT_ID = 999_999L
+        private val LEVELS = listOf(Level.ERROR, Level.WARN, Level.INFO)
+        private val TOO_LONG_CONTENT = "가".repeat(1001)
     }
 }
