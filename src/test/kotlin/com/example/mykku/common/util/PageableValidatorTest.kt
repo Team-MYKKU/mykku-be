@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
@@ -74,6 +75,33 @@ class PageableValidatorTest {
         val pageable = PageableValidator.validateAndCreate(0, 5, "id", Sort.Direction.ASC)
 
         assertThat(pageable).isEqualTo(PageRequest.of(0, 5, Sort.by(Sort.Direction.ASC, "id")))
+    }
+
+    @ParameterizedTest(name = "page={0}, size={1}")
+    @CsvSource("2147483,1000", "2147483647,1", "1073741823,2")
+    fun `page×size가 Int 최대값 이하면 그대로 만든다`(page: Int, size: Int) {
+        val pageable = PageableValidator.validateAndCreate(page, size)
+        val sorted = PageableValidator.validateAndCreate(page, size, "createdAt")
+
+        assertThat(pageable).isEqualTo(PageRequest.of(page, size))
+        assertThat(sorted.offset).isEqualTo(page.toLong() * size).isLessThanOrEqualTo(Int.MAX_VALUE.toLong())
+    }
+
+    @ParameterizedTest(name = "page={0}, size={1}")
+    @CsvSource("2147484,1000", "1073741824,2", "2147483647,2", "8388608,256", "4294968,1000", "16777216,256")
+    fun `page×size가 Int 최대값을 넘으면 두 오버로드 모두 INVALID_PAGE_NUMBER로 거부한다 (BUG-11)`(page: Int, size: Int) {
+        val unsorted = assertThrows<CommonException> { PageableValidator.validateAndCreate(page, size) }
+        val sorted = assertThrows<CommonException> { PageableValidator.validateAndCreate(page, size, "createdAt") }
+
+        assertThat(listOf(unsorted, sorted).map { it.errorCode }).containsOnly(CommonErrorCode.INVALID_PAGE_NUMBER)
+    }
+
+    @ParameterizedTest(name = "page={0}, size={1}")
+    @CsvSource("2147484,1001", "2147483647,0")
+    fun `page×size가 넘어도 size가 범위 밖이면 INVALID_PAGE_SIZE가 먼저다`(page: Int, size: Int) {
+        val exception = assertThrows<CommonException> { PageableValidator.validateAndCreate(page, size) }
+
+        assertThat(exception.errorCode).isEqualTo(CommonErrorCode.INVALID_PAGE_SIZE)
     }
 
     @Test
