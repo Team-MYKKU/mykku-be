@@ -59,5 +59,5 @@ interface EventJpaRepository : JpaRepository<EventJpaEntity, Long> {
         countQuery = "SELECT COUNT(*) $PARTICIPATED_EVENTS",
         nativeQuery = true
     )
-    fun findParticipatedByMemberId(@Param("memberId") memberId: Long, pageable: Pageable): Page<EventJpaEntity>
+    fun findParticipatedByMemberPk(@Param("memberId") memberPk: Long, pageable: Pageable): Page<EventJpaEntity>
 }

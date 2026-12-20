@@ -40,8 +40,8 @@ class MemberEventDocumentTest : BaseDocumentTest() {
                 MyParticipatedEventResult(
                     id = 2L,
                     title = "두 번째 이벤트",
-                    startedAt = LocalDateTime.of(2030, 1, 1, 0, 0, 0),
-                    expiredAt = LocalDateTime.of(2030, 11, 30, 23, 59, 59),
+                    startedAt = LocalDateTime.of(2026, 11, 1, 0, 0, 0),
+                    expiredAt = LocalDateTime.of(2026, 11, 30, 23, 59, 59),
                     status = EventStatusType.ACTIVE,
                     thumbnailUrl = "https://example.com/thumbnail2.jpg",
                     winnerStatus = EventWinnerStatus.PENDING
@@ -49,8 +49,8 @@ class MemberEventDocumentTest : BaseDocumentTest() {
                 MyParticipatedEventResult(
                     id = 3L,
                     title = "세 번째 이벤트",
-                    startedAt = LocalDateTime.of(2029, 3, 1, 0, 0, 0),
-                    expiredAt = LocalDateTime.of(2029, 3, 31, 23, 59, 59),
+                    startedAt = LocalDateTime.of(2026, 3, 1, 0, 0, 0),
+                    expiredAt = LocalDateTime.of(2026, 3, 31, 23, 59, 59),
                     status = EventStatusType.WINNER_SELECTED,
                     thumbnailUrl = "https://example.com/thumbnail3.jpg",
                     winnerStatus = EventWinnerStatus.LOST
@@ -86,10 +86,11 @@ class MemberEventDocumentTest : BaseDocumentTest() {
                             fieldWithPath("data").type(JsonFieldType.OBJECT).description("응답 데이터"),
                             fieldWithPath("data.content[]").type(JsonFieldType.ARRAY)
                                 .description(
-                                    "이벤트 목록. 출석·응모·당첨 기록 중 하나라도 있는 이벤트를 한 번씩 담음 " +
-                                        "(구글폼은 제출 기록이 없어 당첨자로 지정될 때만 들어감). " +
-                                        "참여 시각(마지막 출석·응모·당첨자 지정 시각 중 가장 늦은 시각) 최신순, " +
-                                        "같으면 이벤트 ID 오름차순"
+                                    "이벤트 목록. 출석·응모·당첨자 지정 기록 중 하나라도 있는 이벤트를 한 번씩 담음 " +
+                                        "(구글폼은 제출 기록이 없어 당첨자로 지정될 때만 들어감, " +
+                                        "예전에 앱 밖에서 직접 넣은 참여 기록이 남은 회원은 그 이벤트도 들어감). " +
+                                        "참여 시각(마지막 출석 시각·응모 시각·당첨자로 지정된 시각 중 가장 늦은 시각, " +
+                                        "계속 당첨자면 처음 지정된 시각) 최신순, 같으면 이벤트 ID 오름차순"
                                 ),
                             fieldWithPath("data.content[].id").type(JsonFieldType.NUMBER).description("이벤트 ID"),
                             fieldWithPath("data.content[].title").type(JsonFieldType.STRING).description("이벤트 제목"),

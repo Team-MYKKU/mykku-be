@@ -59,17 +59,20 @@ class MemberEventParticipationSourcesControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("여러 날 출석한 이벤트는 한 건이고, 첫 출석이 아니라 마지막 출석 시각으로 다른 이벤트와 정렬된다")
+    @DisplayName(
+        "여러 날 출석한 이벤트는 한 건이고, 첫 출석이 아니라 마지막 출석 시각으로 다른 이벤트와 정렬되며 " +
+            "꽉 찬 첫 쪽의 totalElements는 기록 5행이 아니라 이벤트 3개다"
+    )
     fun `여러 날 출석`() {
         val member = member("attender")
-        val attendedThrice = saveInProgressEvent(EventType.ATTENDANCE)
-        val entered = saveInProgressEvent(EventType.ENTRY)
         val attendedOnce = saveInProgressEvent(EventType.ATTENDANCE)
+        val entered = saveInProgressEvent(EventType.ENTRY)
+        val attendedThrice = saveInProgressEvent(EventType.ATTENDANCE)
         listOf(1L, 3L, 5L).forEach { insertAttendance(attendedThrice, member, day = it) }
         insertEntry(entered, member, day = 4)
         insertAttendance(attendedOnce, member, day = 2)
 
-        val data = myEvents(member)
+        val data = myEvents(member, size = 3)
 
         assertThat(idsOf(data)).containsExactly(attendedThrice.id, entered.id, attendedOnce.id)
         assertThat(data["totalElements"]).isEqualTo(3)
@@ -94,27 +97,19 @@ class MemberEventParticipationSourcesControllerTest : BaseControllerTest() {
 
     @Test
     @DisplayName(
-        "한 이벤트에 출석·응모·당첨 기록이 겹쳐도 한 건이고, 세 기록 중 가장 늦은 시각으로 정렬하며 " +
-            "totalElements는 기록 수가 아니라 이벤트 수다"
+        "한 이벤트에 출석·응모·당첨 기록이 겹쳐도 한 건이고, 가장 늦은 기록이 출석·응모·당첨 중 무엇이든 " +
+            "그 시각으로 정렬하며 totalElements는 기록 9행이 아니라 이벤트 4개다"
     )
     fun `기록이 겹친 이벤트`() {
         val member = member("overlap")
-        val latestByAttendance = saveInProgressEvent(EventType.ATTENDANCE)
-        val latestByDesignation = saveInProgressEvent(EventType.ENTRY)
-        val latestByEntry = saveInProgressEvent(EventType.ENTRY)
-        insertParticipation(latestByAttendance, member, day = 1)
-        insertAttendance(latestByAttendance, member, day = 7)
-        insertParticipation(latestByDesignation, member, day = 6)
-        insertEntry(latestByDesignation, member, day = 2)
-        insertEntry(latestByEntry, member, day = 5)
-        insertParticipation(latestByEntry, member, day = 3)
-        insertAttendance(latestByEntry, member, day = 4)
+        val (latestByAttendance, latestByDesignation, latestByEntry, attendanceOnly) = saveOverlappingRecords(member)
 
-        val data = myEvents(member, size = 2)
+        val first = myEvents(member, size = 2)
+        val second = myEvents(member, page = 1, size = 2)
 
-        assertThat(idsOf(data)).containsExactly(latestByAttendance.id, latestByDesignation.id)
-        assertThat(data["totalElements"]).isEqualTo(3)
-        assertThat(idsOf(myEvents(member, page = 1, size = 2))).containsExactly(latestByEntry.id)
+        assertThat(idsOf(first) + idsOf(second))
+            .containsExactly(latestByEntry.id, latestByAttendance.id, latestByDesignation.id, attendanceOnly.id)
+        assertThat(first["totalElements"]).isEqualTo(4)
     }
 
     @Test
@@ -138,6 +133,26 @@ class MemberEventParticipationSourcesControllerTest : BaseControllerTest() {
         assertThat(rowsOf(kept)).containsExactly(row(event, "WINNER_SELECTED", "WON"))
         assertThat(rowsOf(droppedEntrant)).containsExactly(row(event, "WINNER_SELECTED", "LOST"))
         assertThat(myEvents(droppedOutsider)).isEqualTo(onePage())
+    }
+
+    @Test
+    @DisplayName(
+        "재지정에서 빠진 응모자의 그 이벤트 참여 시각은 당첨자로 지정된 시각에서 응모 시각으로 돌아가, " +
+            "응모 뒤에 출석한 이벤트보다 뒤로 간다"
+    )
+    fun `재지정에서 빠진 응모자의 참여 시각`() {
+        val kept = member("kept")
+        val dropped = member("dropped")
+        val (entered, attended) = saveEnteredThenAttended(dropped)
+        putWinners(entered, kept, dropped)
+        val beforeReselection = rowsOf(dropped)
+
+        putWinners(entered, kept)
+
+        assertThat(beforeReselection)
+            .containsExactly(row(entered, "WINNER_SELECTED", "WON"), row(attended, "ACTIVE", "PENDING"))
+        assertThat(rowsOf(dropped))
+            .containsExactly(row(attended, "ACTIVE", "PENDING"), row(entered, "WINNER_SELECTED", "LOST"))
     }
 
     @Test
@@ -169,7 +184,8 @@ class MemberEventParticipationSourcesControllerTest : BaseControllerTest() {
         enter(othersEntry, other)
         insertParticipation(othersDesignation, other, day = 1)
 
-        assertThat(myEvents(viewer)).isEqualTo(onePage(item(shared, status = "ACTIVE", winnerStatus = "PENDING")))
+        assertThat(myEvents(viewer, size = 1))
+            .isEqualTo(onePage(item(shared, status = "ACTIVE", winnerStatus = "PENDING"), size = 1))
         assertThat(idsOf(myEvents(other)))
             .containsExactlyInAnyOrder(shared.id, othersAttendance.id, othersEntry.id, othersDesignation.id)
     }
@@ -177,7 +193,8 @@ class MemberEventParticipationSourcesControllerTest : BaseControllerTest() {
     @Test
     @DisplayName(
         "여러 기록에 걸친 이벤트 5개를 size 2로 나누면 참여 시각 최신순으로 page 0·1·2에 나뉘고, " +
-            "totalElements는 기록 8행이 아니라 이벤트 5개, 마지막 쪽에서만 isLast다"
+            "totalElements는 기록 8행이 아니라 이벤트 5개이며, isLast는 page 0·1에서 false, " +
+            "마지막 쪽(page 2)과 그 너머(page 3)에서 true다"
     )
     fun `여러 기록에 걸친 이벤트 페이징`() {
         val member = member("pager")
@@ -210,7 +227,8 @@ class MemberEventParticipationSourcesControllerTest : BaseControllerTest() {
         withdraw(leaver)
 
         assertThat(memberlessRowCount()).isEqualTo(3)
-        assertThat(myEvents(viewer)).isEqualTo(onePage(item(shared, status = "ACTIVE", winnerStatus = "PENDING")))
+        assertThat(myEvents(viewer, size = 1))
+            .isEqualTo(onePage(item(shared, status = "ACTIVE", winnerStatus = "PENDING"), size = 1))
     }
 
     @Test
@@ -240,6 +258,29 @@ class MemberEventParticipationSourcesControllerTest : BaseControllerTest() {
                 googleFormUrl = FORM_URL.takeIf { type == EventType.GOOGLE_FORM }
             )
         )
+    }
+
+    private fun saveOverlappingRecords(member: MemberJpaEntity): List<EventJpaEntity> {
+        val events = (1..4).map { saveInProgressEvent(EventType.ATTENDANCE) }
+        insertParticipation(events[0], member, day = 1)
+        insertAttendance(events[0], member, day = 8)
+        insertParticipation(events[1], member, day = 7)
+        insertEntry(events[1], member, day = 4)
+        insertAttendance(events[1], member, day = 5)
+        insertEntry(events[2], member, day = 9)
+        insertParticipation(events[2], member, day = 2)
+        insertAttendance(events[2], member, day = 3)
+        insertAttendance(events[3], member, day = 6)
+        return events
+    }
+
+    private fun saveEnteredThenAttended(member: MemberJpaEntity): Pair<EventJpaEntity, EventJpaEntity> {
+        val entered = saveInProgressEvent(EventType.ENTRY)
+        val attended = saveInProgressEvent(EventType.ATTENDANCE)
+        insertEntry(entered, member, day = 1)
+        insertAttendance(attended, member, day = 5)
+        endEvent(entered)
+        return entered to attended
     }
 
     private fun endEvent(event: EventJpaEntity) {
@@ -343,10 +384,10 @@ class MemberEventParticipationSourcesControllerTest : BaseControllerTest() {
         "winnerStatus" to winnerStatus
     )
 
-    private fun onePage(vararg items: Map<String, Any?>): Map<String, Any?> = mapOf(
+    private fun onePage(vararg items: Map<String, Any?>, size: Int = 20): Map<String, Any?> = mapOf(
         "content" to items.toList(),
         "page" to 0,
-        "size" to 20,
+        "size" to size,
         "totalElements" to items.size,
         "totalPages" to if (items.isEmpty()) 0 else 1,
         "isLast" to true

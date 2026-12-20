@@ -47,7 +47,7 @@ class EventRepositoryAdapter(
     }
 
     override fun findParticipatedByMemberPk(memberPk: Long, pageable: Pageable): Page<Event> {
-        return eventJpaRepository.findParticipatedByMemberId(memberPk, pageable).map { it.toDomain() }
+        return eventJpaRepository.findParticipatedByMemberPk(memberPk, pageable).map { it.toDomain() }
     }
 
     override fun findWithPagination(

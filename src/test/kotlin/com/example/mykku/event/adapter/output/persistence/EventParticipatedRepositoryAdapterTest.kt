@@ -104,24 +104,13 @@ class EventParticipatedRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Test
-    @DisplayName("돌려주는 이벤트는 findById로 읽은 이벤트와 모든 필드가 같다")
+    @DisplayName("돌려주는 이벤트는 영속성 컨텍스트를 비운 뒤 findById로 다시 읽은 이벤트와 모든 필드가 같다")
     fun `도메인 변환`() {
-        val event = eventJpaRepository.save(
-            EventJpaEntity(
-                title = "구글폼 이벤트",
-                subTitle = "부제목",
-                description = "설명",
-                startedAt = LocalDateTime.of(2026, 3, 1, 10, 0, 0, 120_000_000),
-                expiredAt = LocalDateTime.of(2026, 3, 31, 23, 59, 59),
-                status = EventStatusType.WINNER_SELECTED,
-                thumbnailUrl = "https://example.com/form.jpg",
-                type = EventType.GOOGLE_FORM,
-                googleFormUrl = "https://forms.gle/abc123"
-            )
-        )
+        val event = saveFormEvent()
         insertParticipation(event, member.id, day = 1)
 
         val found = find(member.id, PageRequest.of(0, 10)).content.single()
+        flushAndClear()
 
         assertThat(found).usingRecursiveComparison().isEqualTo(eventRepository.findById(EventId(event.id!!)))
     }
@@ -133,6 +122,20 @@ class EventParticipatedRepositoryAdapterTest : BaseRepositoryTest() {
 
     private fun idsOf(page: Page<Event>): List<Long> =
         page.content.map { it.id.value }
+
+    private fun saveFormEvent(): EventJpaEntity = eventJpaRepository.save(
+        EventJpaEntity(
+            title = "구글폼 이벤트",
+            subTitle = "부제목",
+            description = "설명",
+            startedAt = LocalDateTime.of(2026, 3, 1, 10, 0, 0, 120_000_000),
+            expiredAt = LocalDateTime.of(2026, 3, 31, 23, 59, 59),
+            status = EventStatusType.WINNER_SELECTED,
+            thumbnailUrl = "https://example.com/form.jpg",
+            type = EventType.GOOGLE_FORM,
+            googleFormUrl = "https://forms.gle/abc123"
+        )
+    )
 
     private fun saveEvent(title: String): EventJpaEntity = eventJpaRepository.save(
         EventJpaEntity(

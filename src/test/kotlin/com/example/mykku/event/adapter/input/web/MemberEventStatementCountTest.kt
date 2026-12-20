@@ -40,9 +40,7 @@ class MemberEventStatementCountTest : BaseControllerTest() {
             "이벤트 6개·기록 18행인 쪽도 이벤트 1개인 쪽과 같다"
     )
     fun `요청당 SQL 수`() {
-        val idle = member("idle")
-        val single = member("single")
-        val many = member("many")
+        val (idle, single, many) = listOf("idle", "single", "many").map { member(it) }
         saveRecords(single, eventCount = 1)
         saveRecords(many, eventCount = 6)
 
