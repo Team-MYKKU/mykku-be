@@ -1,5 +1,6 @@
 package com.example.mykku.contest.domain.entity
 
+import com.example.mykku.common.domain.TextColumnPolicy
 import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.time.DomainClock
@@ -50,6 +51,7 @@ class Contest private constructor(
     fun update(content: ContestContent, thumbnailUrl: String?, tagsChanged: Boolean) {
         validatePeriod(content.startedAt, content.expiredAt)
         validateEditable(content, tagsChanged)
+        TextColumnPolicy.requireWithinMaxBytes(content.description, "설명")
         title = content.title
         subTitle = content.subTitle
         description = content.description
@@ -108,6 +110,7 @@ class Contest private constructor(
             thumbnailUrl: String,
             visibility: ContentVisibility
         ): Contest {
+            TextColumnPolicy.requireWithinMaxBytes(description, "설명")
             val now = DomainClock.now()
             return Contest(
                 id = ContestId(0),

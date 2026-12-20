@@ -13,7 +13,7 @@ import java.time.LocalDateTime
 data class EventUpdateRequest(
     @field:NotBlank(message = "제목은 필수입니다")
     @field:Size(max = 255, message = "제목은 255자 이하여야 합니다")
-    val title: String,
+    val title: String?,
 
     @field:Size(max = 255, message = "부제목은 255자 이하여야 합니다")
     val subTitle: String?,
@@ -22,11 +22,11 @@ data class EventUpdateRequest(
 
     @field:NotNull(message = "시작일은 필수입니다")
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss", fallbackPatterns = ["yyyy-MM-dd'T'HH:mm"])
-    val startedAt: LocalDateTime,
+    val startedAt: LocalDateTime?,
 
     @field:NotNull(message = "종료일은 필수입니다")
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss", fallbackPatterns = ["yyyy-MM-dd'T'HH:mm"])
-    val expiredAt: LocalDateTime,
+    val expiredAt: LocalDateTime?,
 
     val thumbnailImage: MultipartFile? = null,
 
@@ -42,11 +42,11 @@ data class EventUpdateRequest(
 
     fun toContent(): EventContent {
         return EventContent(
-            title = title,
+            title = title!!,
             subTitle = subTitle.blankToNull(),
             description = description.blankToNull(),
-            startedAt = startedAt,
-            expiredAt = expiredAt,
+            startedAt = startedAt!!,
+            expiredAt = expiredAt!!,
             googleFormUrl = GoogleFormUrl.normalize(googleFormUrl)
         )
     }

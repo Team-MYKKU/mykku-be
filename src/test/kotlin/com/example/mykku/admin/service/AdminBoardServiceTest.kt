@@ -58,7 +58,7 @@ class AdminBoardServiceTest {
         whenever(imageUploadService.uploadImage(any(), any()))
             .thenReturn(ImageUploadResult(url = logoUrl, width = 100, height = 100))
         whenever(createBoardUseCase.execute(any()))
-            .thenReturn(BoardResult(id = 1L, title = request.title, logo = logoUrl))
+            .thenReturn(BoardResult(id = 1L, title = "테스트 게시판", logo = logoUrl))
 
         adminBoardService.create(request)
 
@@ -73,7 +73,7 @@ class AdminBoardServiceTest {
         whenever(imageUploadService.uploadImage(any(), any()))
             .thenReturn(ImageUploadResult(url = logoUrl, width = 100, height = 100))
         whenever(createBoardUseCase.execute(any()))
-            .thenReturn(BoardResult(id = 1L, title = request.title, logo = logoUrl))
+            .thenReturn(BoardResult(id = 1L, title = "테스트 게시판", logo = logoUrl))
 
         adminBoardService.create(request)
 

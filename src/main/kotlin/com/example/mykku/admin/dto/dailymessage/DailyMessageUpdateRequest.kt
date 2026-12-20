@@ -1,9 +1,11 @@
 package com.example.mykku.admin.dto.dailymessage
 
+import com.example.mykku.common.web.NonEmptyLocalDateDeserializer
 import com.example.mykku.dailymessage.application.dto.UpdateDailyMessageCommand
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
+import tools.jackson.databind.annotation.JsonDeserialize
 import java.time.LocalDate
 
 data class DailyMessageUpdateRequest(
@@ -16,9 +18,10 @@ data class DailyMessageUpdateRequest(
     val content: String,
 
     @field:NotNull(message = "날짜는 필수입니다")
-    val date: LocalDate
+    @JsonDeserialize(using = NonEmptyLocalDateDeserializer::class)
+    val date: LocalDate?
 ) {
     fun toCommand(id: Long): UpdateDailyMessageCommand {
-        return UpdateDailyMessageCommand(id = id, title = title, content = content, date = date)
+        return UpdateDailyMessageCommand(id = id, title = title, content = content, date = date!!)
     }
 }

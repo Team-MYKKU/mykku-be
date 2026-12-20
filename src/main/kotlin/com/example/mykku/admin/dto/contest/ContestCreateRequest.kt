@@ -11,7 +11,7 @@ import java.time.LocalDateTime
 data class ContestCreateRequest(
     @field:NotBlank(message = "제목은 필수입니다")
     @field:Size(max = 255, message = "제목은 255자 이하여야 합니다")
-    val title: String,
+    val title: String?,
 
     @field:Size(max = 255, message = "부제목은 255자 이하여야 합니다")
     val subTitle: String?,
@@ -20,13 +20,14 @@ data class ContestCreateRequest(
 
     @field:NotNull(message = "시작일은 필수입니다")
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss", fallbackPatterns = ["yyyy-MM-dd'T'HH:mm"])
-    val startedAt: LocalDateTime,
+    val startedAt: LocalDateTime?,
 
     @field:NotNull(message = "종료일은 필수입니다")
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss", fallbackPatterns = ["yyyy-MM-dd'T'HH:mm"])
-    val expiredAt: LocalDateTime,
+    val expiredAt: LocalDateTime?,
 
-    val thumbnailImage: MultipartFile,
+    @field:NotNull(message = "썸네일 이미지는 필수입니다")
+    val thumbnailImage: MultipartFile?,
 
     val images: List<MultipartFile>?,
 

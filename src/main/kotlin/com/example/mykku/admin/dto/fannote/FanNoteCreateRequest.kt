@@ -10,7 +10,7 @@ import java.time.LocalDate
 data class FanNoteCreateRequest(
     @field:NotBlank(message = "제목은 필수입니다")
     @field:Size(max = 100, message = "제목은 100자 이하여야 합니다")
-    val title: String,
+    val title: String?,
 
     @field:Size(max = 200, message = "부제목은 200자 이하여야 합니다")
     val subtitle: String?,
@@ -19,7 +19,7 @@ data class FanNoteCreateRequest(
 
     @field:NotNull(message = "제작일은 필수입니다")
     @DateTimeFormat(pattern = "yyyy-MM-dd")
-    val productionDate: LocalDate,
+    val productionDate: LocalDate?,
 
     val coverImage: MultipartFile?,
 

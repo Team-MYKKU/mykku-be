@@ -43,11 +43,11 @@ class AdminEventService(
     @Transactional
     fun create(request: EventCreateRequest): CreateEventResult {
         val googleFormUrl = validateAndNormalizeGoogleFormUrl(request.type, request.googleFormUrl)
-        Event.validatePeriod(request.startedAt, request.expiredAt)
+        Event.validatePeriod(request.startedAt!!, request.expiredAt!!)
         validateImageCount(request.images?.size ?: 0)
 
         val uploadResult = imageUploadService.uploadEntityImages(
-            request.thumbnailImage.toUploadFile(),
+            request.thumbnailImage!!.toUploadFile(),
             request.images?.toUploadFiles(),
             EVENT_IMAGE_PATH
         )
@@ -69,11 +69,11 @@ class AdminEventService(
         googleFormUrl: String?
     ): CreateEventCommand {
         return CreateEventCommand(
-            title = request.title,
+            title = request.title!!,
             subTitle = request.subTitle,
             description = request.description,
-            startedAt = request.startedAt,
-            expiredAt = request.expiredAt,
+            startedAt = request.startedAt!!,
+            expiredAt = request.expiredAt!!,
             thumbnailUrl = uploadResult.thumbnailUrl,
             images = uploadResult.imageUrls.mapIndexed { index, url ->
                 EventImageCommand(url = url, orderIndex = index)
@@ -86,7 +86,7 @@ class AdminEventService(
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     fun update(eventId: Long, request: EventUpdateRequest) {
-        Event.validatePeriod(request.startedAt, request.expiredAt)
+        Event.validatePeriod(request.startedAt!!, request.expiredAt!!)
         validateImageCount(request.keepImageUrls.orEmpty().size + request.newImageCount)
         val upload = imageUploadService.uploadEntityImagesForUpdate(
             request.thumbnailImage?.toUploadFile(),

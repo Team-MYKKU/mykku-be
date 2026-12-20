@@ -139,6 +139,7 @@ class ExceptionHandlerStructureTest : BaseControllerTest() {
             BaseExceptionHandler LOWEST applies=all (OptimisticLockingFailureException) ErrorResponse
             BaseExceptionHandler LOWEST applies=all (PessimisticLockingFailureException,QueryTimeoutException) ErrorResponse
             BaseExceptionHandler LOWEST applies=all (RedisException) ErrorResponse
+            BaseExceptionHandler LOWEST applies=all (TextTooLongException) ErrorResponse
             BlockExceptionHandler HIGHEST applies=all (BlockException) ErrorResponse
             BoardExceptionHandler HIGHEST applies=all (BoardException) ErrorResponse
             BoardExceptionHandler HIGHEST applies=all (BoardOrderMismatchException) ErrorResponse

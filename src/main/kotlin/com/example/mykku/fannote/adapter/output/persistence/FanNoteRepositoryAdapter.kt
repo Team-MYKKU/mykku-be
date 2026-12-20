@@ -5,8 +5,14 @@ import com.example.mykku.fannote.adapter.output.persistence.repository.FanNoteJp
 import com.example.mykku.fannote.application.port.output.FanNoteRepository
 import com.example.mykku.fannote.domain.entity.FanNote
 import com.example.mykku.fannote.domain.vo.FanNoteId
+import org.springframework.dao.InvalidDataAccessApiUsageException
+import org.springframework.data.core.PropertyPath
+import org.springframework.data.core.PropertyReferenceException
 import org.springframework.data.domain.Page
+import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
+import org.springframework.data.domain.Sort
+import org.springframework.data.jpa.repository.query.QueryUtils
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
 
@@ -32,7 +38,7 @@ class FanNoteRepositoryAdapter(
     }
 
     override fun findAll(pageable: Pageable): Page<FanNote> {
-        return fanNoteJpaRepository.findAll(pageable)
+        return fanNoteJpaRepository.findAll(withApplicableSort(pageable))
             .map { it.toDomain() }
     }
 
@@ -42,5 +48,27 @@ class FanNoteRepositoryAdapter(
 
     override fun deleteById(id: FanNoteId) {
         fanNoteJpaRepository.deleteById(id.value)
+    }
+
+    private fun withApplicableSort(pageable: Pageable): Pageable {
+        if (pageable.sort.all(::isApplicable)) return pageable
+        return PageRequest.of(pageable.pageNumber, pageable.pageSize, ADMIN_LIST_DEFAULT_SORT)
+    }
+
+    private fun isApplicable(order: Sort.Order): Boolean = try {
+        QueryUtils.checkSortExpression(order)
+        !PropertyPath.from(order.property, FanNoteJpaEntity::class.java).hasNext()
+    } catch (e: InvalidDataAccessApiUsageException) {
+        false
+    } catch (e: PropertyReferenceException) {
+        false
+    } catch (e: IllegalStateException) {
+        false
+    } catch (e: IllegalArgumentException) {
+        false
+    }
+
+    private companion object {
+        val ADMIN_LIST_DEFAULT_SORT: Sort = Sort.by(Sort.Direction.DESC, "createdAt")
     }
 }

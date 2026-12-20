@@ -1,8 +1,9 @@
 ## POST /admin/api/v1/boards consumes=multipart/form-data model:form valid
-title kotlin=title type=String default=none
+title kotlin=title type=String? default=none
   @NotBlank(message="제목은 필수입니다")
   @Size(max=16, message="제목은 최대 16자입니다", min=0)
-logo kotlin=logo type=file default=none
+logo kotlin=logo type=file? default=none
+  @NotNull(message="로고는 필수입니다")
 
 ## PUT /admin/api/v1/boards/order body:json valid
 boardIds kotlin=boardIds type=List<Long?>? default=null jackson-required=false
@@ -11,7 +12,7 @@ boardIdsWithoutNull (생성자 밖 프로퍼티: 검증 전용)
   @AssertTrue(message="boardIds에 빈 값(null)이 있습니다")
 
 ## PUT /admin/api/v1/boards/{boardId} consumes=multipart/form-data model:form valid
-title kotlin=title type=String default=none
+title kotlin=title type=String? default=none
   @NotBlank(message="제목은 필수입니다")
   @Size(max=16, message="제목은 최대 16자입니다", min=0)
 logo kotlin=logo type=file? default=null
@@ -45,31 +46,32 @@ feedId (생성자 밖 프로퍼티: setter type=Long)
   @NotNull(message="feedId는 필수입니다")
 
 ## POST /admin/api/v1/contests consumes=multipart/form-data model:form valid
-title kotlin=title type=String default=none
+title kotlin=title type=String? default=none
   @NotBlank(message="제목은 필수입니다")
   @Size(max=255, message="제목은 255자 이하여야 합니다", min=0)
 subTitle kotlin=subTitle type=String? default=none
   @Size(max=255, message="부제목은 255자 이하여야 합니다", min=0)
 description kotlin=description type=String? default=none
-startedAt kotlin=startedAt type=LocalDateTime default=none @DateTimeFormat(fallbackPatterns=["yyyy-MM-dd'T'HH:mm"], iso=NONE, pattern="yyyy-MM-dd'T'HH:mm:ss", style="SS")
+startedAt kotlin=startedAt type=LocalDateTime? default=none @DateTimeFormat(fallbackPatterns=["yyyy-MM-dd'T'HH:mm"], iso=NONE, pattern="yyyy-MM-dd'T'HH:mm:ss", style="SS")
   @NotNull(message="시작일은 필수입니다")
-expiredAt kotlin=expiredAt type=LocalDateTime default=none @DateTimeFormat(fallbackPatterns=["yyyy-MM-dd'T'HH:mm"], iso=NONE, pattern="yyyy-MM-dd'T'HH:mm:ss", style="SS")
+expiredAt kotlin=expiredAt type=LocalDateTime? default=none @DateTimeFormat(fallbackPatterns=["yyyy-MM-dd'T'HH:mm"], iso=NONE, pattern="yyyy-MM-dd'T'HH:mm:ss", style="SS")
   @NotNull(message="종료일은 필수입니다")
-thumbnailImage kotlin=thumbnailImage type=file default=none
+thumbnailImage kotlin=thumbnailImage type=file? default=none
+  @NotNull(message="썸네일 이미지는 필수입니다")
 images kotlin=images type=List<file>? default=none
 tags kotlin=tags type=List<String>? default=none
 visibility kotlin=visibility type=enum[PRIVATE,TESTER_ONLY,PUBLIC] default=PUBLIC
 
 ## PUT /admin/api/v1/contests/{contestId} consumes=multipart/form-data model:form valid
-title kotlin=title type=String default=none
+title kotlin=title type=String? default=none
   @NotBlank(message="제목은 필수입니다")
   @Size(max=255, message="제목은 255자 이하여야 합니다", min=0)
 subTitle kotlin=subTitle type=String? default=none
   @Size(max=255, message="부제목은 255자 이하여야 합니다", min=0)
 description kotlin=description type=String? default=none
-startedAt kotlin=startedAt type=LocalDateTime default=none @DateTimeFormat(fallbackPatterns=["yyyy-MM-dd'T'HH:mm"], iso=NONE, pattern="yyyy-MM-dd'T'HH:mm:ss", style="SS")
+startedAt kotlin=startedAt type=LocalDateTime? default=none @DateTimeFormat(fallbackPatterns=["yyyy-MM-dd'T'HH:mm"], iso=NONE, pattern="yyyy-MM-dd'T'HH:mm:ss", style="SS")
   @NotNull(message="시작일은 필수입니다")
-expiredAt kotlin=expiredAt type=LocalDateTime default=none @DateTimeFormat(fallbackPatterns=["yyyy-MM-dd'T'HH:mm"], iso=NONE, pattern="yyyy-MM-dd'T'HH:mm:ss", style="SS")
+expiredAt kotlin=expiredAt type=LocalDateTime? default=none @DateTimeFormat(fallbackPatterns=["yyyy-MM-dd'T'HH:mm"], iso=NONE, pattern="yyyy-MM-dd'T'HH:mm:ss", style="SS")
   @NotNull(message="종료일은 필수입니다")
 thumbnailImage kotlin=thumbnailImage type=file? default=null
 keepImageUrls kotlin=keepImageUrls type=List<String>? default=none
@@ -87,7 +89,7 @@ title kotlin=title type=String default=none jackson-required=true
   @Size(max=255, message="제목은 최대 255자까지 가능합니다", min=0)
 content kotlin=content type=String default=none jackson-required=true
   @NotBlank(message="본문은 필수입니다")
-announcedAt kotlin=announcedAt type=LocalDate default=none jackson-required=true @DateTimeFormat(fallbackPatterns=[], iso=NONE, pattern="yyyy-MM-dd", style="SS")
+announcedAt kotlin=announcedAt type=LocalDate? default=none jackson-required=false @DateTimeFormat(fallbackPatterns=[], iso=NONE, pattern="yyyy-MM-dd", style="SS")
   @NotNull(message="발표일은 필수입니다")
 
 ## POST /admin/api/v1/contests/{contestId}/winners body:json valid
@@ -110,7 +112,7 @@ title kotlin=title type=String default=none jackson-required=true
 content kotlin=content type=String default=none jackson-required=true
   @NotBlank(message="내용은 필수입니다")
   @Size(max=42, message="내용은 최대 42자까지 입력 가능합니다", min=0)
-date kotlin=date type=LocalDate default=none jackson-required=true
+date kotlin=date type=LocalDate? default=none jackson-required=false
   @NotNull(message="날짜는 필수입니다")
 
 ## PUT /admin/api/v1/dailymessages/{id} body:json valid
@@ -120,36 +122,37 @@ title kotlin=title type=String default=none jackson-required=true
 content kotlin=content type=String default=none jackson-required=true
   @NotBlank(message="내용은 필수입니다")
   @Size(max=42, message="내용은 최대 42자까지 입력 가능합니다", min=0)
-date kotlin=date type=LocalDate default=none jackson-required=true
+date kotlin=date type=LocalDate? default=none jackson-required=false
   @NotNull(message="날짜는 필수입니다")
 
 ## POST /admin/api/v1/events consumes=multipart/form-data model:form valid
-title kotlin=title type=String default=none
+title kotlin=title type=String? default=none
   @NotBlank(message="제목은 필수입니다")
   @Size(max=255, message="제목은 255자 이하여야 합니다", min=0)
 subTitle kotlin=subTitle type=String? default=none
   @Size(max=255, message="부제목은 255자 이하여야 합니다", min=0)
 description kotlin=description type=String? default=none
-startedAt kotlin=startedAt type=LocalDateTime default=none @DateTimeFormat(fallbackPatterns=["yyyy-MM-dd'T'HH:mm"], iso=NONE, pattern="yyyy-MM-dd'T'HH:mm:ss", style="SS")
+startedAt kotlin=startedAt type=LocalDateTime? default=none @DateTimeFormat(fallbackPatterns=["yyyy-MM-dd'T'HH:mm"], iso=NONE, pattern="yyyy-MM-dd'T'HH:mm:ss", style="SS")
   @NotNull(message="시작일은 필수입니다")
-expiredAt kotlin=expiredAt type=LocalDateTime default=none @DateTimeFormat(fallbackPatterns=["yyyy-MM-dd'T'HH:mm"], iso=NONE, pattern="yyyy-MM-dd'T'HH:mm:ss", style="SS")
+expiredAt kotlin=expiredAt type=LocalDateTime? default=none @DateTimeFormat(fallbackPatterns=["yyyy-MM-dd'T'HH:mm"], iso=NONE, pattern="yyyy-MM-dd'T'HH:mm:ss", style="SS")
   @NotNull(message="종료일은 필수입니다")
-thumbnailImage kotlin=thumbnailImage type=file default=none
+thumbnailImage kotlin=thumbnailImage type=file? default=none
+  @NotNull(message="썸네일 이미지는 필수입니다")
 images kotlin=images type=List<file>? default=none
 type kotlin=type type=enum[GENERAL,ATTENDANCE,GOOGLE_FORM,ENTRY] default=GENERAL
 googleFormUrl kotlin=googleFormUrl type=String? default=null
 visibility kotlin=visibility type=enum[PRIVATE,TESTER_ONLY,PUBLIC] default=PUBLIC
 
 ## PUT /admin/api/v1/events/{eventId} consumes=multipart/form-data model:form valid
-title kotlin=title type=String default=none
+title kotlin=title type=String? default=none
   @NotBlank(message="제목은 필수입니다")
   @Size(max=255, message="제목은 255자 이하여야 합니다", min=0)
 subTitle kotlin=subTitle type=String? default=none
   @Size(max=255, message="부제목은 255자 이하여야 합니다", min=0)
 description kotlin=description type=String? default=none
-startedAt kotlin=startedAt type=LocalDateTime default=none @DateTimeFormat(fallbackPatterns=["yyyy-MM-dd'T'HH:mm"], iso=NONE, pattern="yyyy-MM-dd'T'HH:mm:ss", style="SS")
+startedAt kotlin=startedAt type=LocalDateTime? default=none @DateTimeFormat(fallbackPatterns=["yyyy-MM-dd'T'HH:mm"], iso=NONE, pattern="yyyy-MM-dd'T'HH:mm:ss", style="SS")
   @NotNull(message="시작일은 필수입니다")
-expiredAt kotlin=expiredAt type=LocalDateTime default=none @DateTimeFormat(fallbackPatterns=["yyyy-MM-dd'T'HH:mm"], iso=NONE, pattern="yyyy-MM-dd'T'HH:mm:ss", style="SS")
+expiredAt kotlin=expiredAt type=LocalDateTime? default=none @DateTimeFormat(fallbackPatterns=["yyyy-MM-dd'T'HH:mm"], iso=NONE, pattern="yyyy-MM-dd'T'HH:mm:ss", style="SS")
   @NotNull(message="종료일은 필수입니다")
 thumbnailImage kotlin=thumbnailImage type=file? default=null
 keepImageUrls kotlin=keepImageUrls type=List<String>? default=none
@@ -172,34 +175,34 @@ title kotlin=title type=String default=none jackson-required=true
   @Size(max=255, message="제목은 최대 255자까지 가능합니다", min=0)
 content kotlin=content type=String default=none jackson-required=true
   @NotBlank(message="본문은 필수입니다")
-announcedAt kotlin=announcedAt type=LocalDate default=none jackson-required=true @DateTimeFormat(fallbackPatterns=[], iso=NONE, pattern="yyyy-MM-dd", style="SS")
+announcedAt kotlin=announcedAt type=LocalDate? default=none jackson-required=false @DateTimeFormat(fallbackPatterns=[], iso=NONE, pattern="yyyy-MM-dd", style="SS")
   @NotNull(message="발표일은 필수입니다")
 
 ## PUT /admin/api/v1/events/{eventId}/winners body:json valid
-memberIds kotlin=memberIds type=List<String> default=none jackson-required=true
+memberIds kotlin=memberIds type=List<String?> default=none jackson-required=true
   @Size(max=1000, message="당첨자는 한 번에 최대 1000명까지 지정할 수 있습니다", min=0)
 dryRun kotlin=dryRun type=Boolean default=false jackson-required=false
 
 ## POST /admin/api/v1/fannotes consumes=multipart/form-data model:form valid
-title kotlin=title type=String default=none
+title kotlin=title type=String? default=none
   @NotBlank(message="제목은 필수입니다")
   @Size(max=100, message="제목은 100자 이하여야 합니다", min=0)
 subtitle kotlin=subtitle type=String? default=none
   @Size(max=200, message="부제목은 200자 이하여야 합니다", min=0)
 content kotlin=content type=String? default=none
-productionDate kotlin=productionDate type=LocalDate default=none @DateTimeFormat(fallbackPatterns=[], iso=NONE, pattern="yyyy-MM-dd", style="SS")
+productionDate kotlin=productionDate type=LocalDate? default=none @DateTimeFormat(fallbackPatterns=[], iso=NONE, pattern="yyyy-MM-dd", style="SS")
   @NotNull(message="제작일은 필수입니다")
 coverImage kotlin=coverImage type=file? default=none
 pageImages kotlin=pageImages type=List<file>? default=none
 
 ## PUT /admin/api/v1/fannotes/{id} consumes=multipart/form-data model:form valid
-title kotlin=title type=String default=none
+title kotlin=title type=String? default=none
   @NotBlank(message="제목은 필수입니다")
   @Size(max=100, message="제목은 100자 이하여야 합니다", min=0)
 subtitle kotlin=subtitle type=String? default=none
   @Size(max=200, message="부제목은 200자 이하여야 합니다", min=0)
 content kotlin=content type=String? default=none
-productionDate kotlin=productionDate type=LocalDate default=none @DateTimeFormat(fallbackPatterns=[], iso=NONE, pattern="yyyy-MM-dd", style="SS")
+productionDate kotlin=productionDate type=LocalDate? default=none @DateTimeFormat(fallbackPatterns=[], iso=NONE, pattern="yyyy-MM-dd", style="SS")
   @NotNull(message="제작일은 필수입니다")
 coverImage kotlin=coverImage type=file? default=null
 removeCoverImage kotlin=removeCoverImage type=Boolean default=false

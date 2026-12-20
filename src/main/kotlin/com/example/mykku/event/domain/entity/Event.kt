@@ -1,5 +1,6 @@
 package com.example.mykku.event.domain.entity
 
+import com.example.mykku.common.domain.TextColumnPolicy
 import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.time.DomainClock
@@ -60,6 +61,7 @@ class Event private constructor(
         validatePeriod(content.startedAt, content.expiredAt)
         validatePeriodEditable(content.startedAt, content.expiredAt)
         validateTypeSetting(type, content.googleFormUrl)
+        TextColumnPolicy.requireWithinMaxBytes(content.description, "설명")
         title = content.title
         subTitle = content.subTitle
         description = content.description
@@ -147,6 +149,7 @@ class Event private constructor(
             visibility: ContentVisibility
         ): Event {
             validateTypeSetting(type, googleFormUrl)
+            TextColumnPolicy.requireWithinMaxBytes(description, "설명")
             return Event(
                 id = EventId(0),
                 type = type,

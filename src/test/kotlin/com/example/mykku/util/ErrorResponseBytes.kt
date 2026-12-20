@@ -8,12 +8,12 @@ import java.nio.charset.StandardCharsets.UTF_8
 
 object ErrorResponseBytes {
 
-    fun of(errorCode: DomainErrorCode): String =
-        Jackson2Mappers.PLAIN.writeValueAsString(mapOf("code" to errorCode.code, "message" to errorCode.message))
+    fun of(errorCode: DomainErrorCode, message: String = errorCode.message): String =
+        Jackson2Mappers.PLAIN.writeValueAsString(mapOf("code" to errorCode.code, "message" to message))
 
-    fun assertExact(response: Response, errorCode: DomainErrorCode) {
+    fun assertExact(response: Response, errorCode: DomainErrorCode, message: String = errorCode.message) {
         assertThat(response.statusCode).isEqualTo(errorCode.status.value())
         assertThat(response.contentType).isEqualTo(MediaType.APPLICATION_JSON_VALUE)
-        assertThat(String(response.asByteArray(), UTF_8)).isEqualTo(of(errorCode))
+        assertThat(String(response.asByteArray(), UTF_8)).isEqualTo(of(errorCode, message))
     }
 }

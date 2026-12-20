@@ -53,10 +53,10 @@ class AdminFanNoteService(
         upload: FanNoteImagesUploadResult
     ): CreateFanNoteCommand {
         return CreateFanNoteCommand(
-            title = request.title,
+            title = request.title!!,
             subtitle = request.subtitle,
             content = request.content,
-            productionDate = request.productionDate,
+            productionDate = request.productionDate!!,
             coverImageUrl = upload.coverImageUrl,
             pageImageUrls = upload.pageImageUrls
         )
@@ -84,10 +84,10 @@ class AdminFanNoteService(
     ): UpdateFanNoteCommand {
         return UpdateFanNoteCommand(
             fanNoteId = id,
-            title = request.title,
+            title = request.title!!,
             subtitle = request.subtitle.blankToNull(),
             content = request.content.blankToNull(),
-            productionDate = request.productionDate,
+            productionDate = request.productionDate!!,
             newCoverImageUrl = upload.coverImageUrl,
             removeCoverImage = request.removeCoverImage,
             keepPageImageUrls = request.keepPageImageUrls.orEmpty(),
