@@ -19,6 +19,8 @@
 
 관리자 콘테스트·이벤트 생성·수정의 `description`, 덕질노트 생성·수정의 `content`, 당첨 공지 저장의 `content`가 끝의 공백 문자(스페이스·탭·줄바꿈·CR·VT·FF)를 빼고 UTF-8 65,535바이트를 넘으면 C101이고, `message`는 "설명은 UTF-8 65535바이트 이하여야 합니다"("내용은 …", "본문은 …")처럼 그 칸의 길이 메시지입니다.
 
+관리자 데일리 메시지·덕질노트 목록 화면(`GET /admin/dailymessage`, `GET /admin/fannote`)은 page × size가 2,147,483,647을 넘어도 C103이 아니라 지금은 500 C402입니다. 데일리 메시지 목록의 C104는 size가 1보다 작을 때만이고 상한은 없습니다.
+
 관리자 고정 글 지정·해제 API(`PUT·DELETE /admin/api/v1/boards/{boardId}/pinned-feed`)가 화면이 본 고정 글(`expectedPinnedFeedId`·`expectedFeedId`)과 지금 고정 글이 달라 거절하는 409 C301의 `message`는 "화면을 연 뒤 이 게시판의 고정 글이 바뀌었습니다. 새로고침해 지금 고정 글을 확인하세요"입니다. 코드 목록의 C301 `message`는 그대로입니다.
 
 관리자 공식 계정 글 작성·수정 API(`POST /admin/api/v1/boards/{boardId}/feeds`, `PATCH /admin/api/v1/feeds/{feedId}`)의 AD101은 공식 계정을 쓸 수 없는 이유마다 `message`가 다릅니다(설정 없음·회원 없음·아이디 다름·프로필 미완성, [ADMIN_API.md](ADMIN_API.md) 참고). 코드 목록(`/api/error-codes`)의 AD101 `message`는 그대로 "잘못된 요청입니다"입니다.

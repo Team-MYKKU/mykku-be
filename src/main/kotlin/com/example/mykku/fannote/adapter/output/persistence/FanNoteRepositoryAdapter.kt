@@ -56,7 +56,7 @@ class FanNoteRepositoryAdapter(
 
     private fun withApplicableSort(pageable: Pageable): Pageable {
         if (pageable.sort.all(::isApplicable)) return pageable
-        return PageRequest.of(pageable.pageNumber, pageable.pageSize, DEFAULT_SORT)
+        return PageRequest.of(pageable.pageNumber, pageable.pageSize, ADMIN_LIST_DEFAULT_SORT)
     }
 
     private fun isApplicable(order: Sort.Order): Boolean = try {
@@ -67,6 +67,6 @@ class FanNoteRepositoryAdapter(
     }
 
     private companion object {
-        val DEFAULT_SORT: Sort = Sort.by(Sort.Direction.DESC, "createdAt")
+        val ADMIN_LIST_DEFAULT_SORT: Sort = Sort.by(Sort.Direction.DESC, "createdAt")
     }
 }
