@@ -511,9 +511,10 @@ class FeedDocumentTest : BaseDocumentTest() {
                             fieldWithPath("data.tags[].title").type(JsonFieldType.STRING).description("태그 제목"),
                             fieldWithPath("data.tags[].isContest").type(JsonFieldType.BOOLEAN)
                                 .description(
-                                    "콘테스트 태그 여부 (true: 태그 제목이 어떤 콘테스트의 태그와 정확히 일치함. " +
+                                    "콘테스트 태그 여부 (true: 태그 제목이 관리자가 공개한 어떤 콘테스트의 태그와 정확히 일치함. " +
                                         "진행 중·마감·수상자 선정 완료 등 콘테스트 상태와 관계없이 판단하며 " +
-                                        "이 피드가 해당 콘테스트에 참여했는지를 뜻하지 않음, false: 일반 태그)"
+                                        "이 피드가 해당 콘테스트에 참여했는지를 뜻하지 않음. " +
+                                        "비공개·테스터만 콘테스트는 테스터에게도 false, false: 일반 태그)"
                                 ),
                             fieldWithPath("data.likeCount").type(JsonFieldType.NUMBER).description("좋아요 수"),
                             fieldWithPath("data.commentCount").type(JsonFieldType.NUMBER)
@@ -769,9 +770,10 @@ class FeedDocumentTest : BaseDocumentTest() {
                             fieldWithPath("data.tags[].title").type(JsonFieldType.STRING).description("태그 제목"),
                             fieldWithPath("data.tags[].isContest").type(JsonFieldType.BOOLEAN)
                                 .description(
-                                    "콘테스트 태그 여부 (true: 태그 제목이 어떤 콘테스트의 태그와 정확히 일치함. " +
+                                    "콘테스트 태그 여부 (true: 태그 제목이 관리자가 공개한 어떤 콘테스트의 태그와 정확히 일치함. " +
                                         "진행 중·마감·수상자 선정 완료 등 콘테스트 상태와 관계없이 판단하며 " +
-                                        "이 피드가 해당 콘테스트에 참여했는지를 뜻하지 않음, false: 일반 태그)"
+                                        "이 피드가 해당 콘테스트에 참여했는지를 뜻하지 않음. " +
+                                        "비공개·테스터만 콘테스트는 테스터에게도 false, false: 일반 태그)"
                                 ),
                             fieldWithPath("data.likeCount").type(JsonFieldType.NUMBER).description("좋아요 수"),
                             fieldWithPath("data.commentCount").type(JsonFieldType.NUMBER)

@@ -105,8 +105,8 @@ class ContestWinnerDocumentTest : BaseDocumentTest() {
                             fieldWithPath("data").type(JsonFieldType.OBJECT).description("응답 데이터"),
                             fieldWithPath("data.contests[]").type(JsonFieldType.ARRAY)
                                 .description(
-                                    "콘테스트 목록 (status가 WINNER_SELECTED이고 수상자가 1명 이상인 콘테스트만, " +
-                                        "순서 보장 없음, 해당 콘테스트가 없으면 빈 배열)"
+                                    "콘테스트 목록 (status가 WINNER_SELECTED이고 수상자가 1명 이상이며 관리자가 공개한 " +
+                                        "콘테스트만, 콘테스트 ID 오름차순, 해당 콘테스트가 없으면 빈 배열)"
                                 ),
                             fieldWithPath("data.contests[].contestId").type(JsonFieldType.NUMBER)
                                 .description("콘테스트 ID"),

@@ -95,7 +95,7 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
       - 아래 '골든 변경'·'기능 PR' 규칙(승인된 규약 변경만 갱신 모드)을 따른다
     - 응답에 나가는 enum은 쓰지 않는 상수(예: `ContestStatusType.ALL`·`WINNER_SELECTING`)도 지우지 않는다
     - 별도 web enum 미러는 두지 않는다. API 값과 도메인 값을 다르게 가져가야 할 때만 web enum을 만들고 Command·Query로 바꿀 때 exhaustive `when`으로 대응시킨다
-    - `common/domain/vo`의 API enum(`ContentVisibility`: 이벤트·콘테스트 공개 상태)도 같은 규칙이다. 상수를 바꾸면 이벤트·콘테스트 어드민 골든(`admin.txt`·`request.txt`·`response.txt`)과 `event.visibility`·`contest.visibility` 컬럼 길이(VARCHAR(20))를 함께 본다. 숫자 입력이 선언 순서를 따르므로 순서(0 `PRIVATE`, 1 `TESTER_ONLY`, 2 `PUBLIC`)를 바꾸지 않는다
+    - `common/domain/vo`의 API enum(`ContentVisibility`: 이벤트·콘테스트 공개 상태)도 같은 규칙이다. 상수를 바꾸면 이벤트·콘테스트 어드민 골든(`request.txt`의 생성 폼·PATCH, `response.txt`의 PATCH)과 `event.visibility`·`contest.visibility` 컬럼 길이(VARCHAR(20))를 함께 보고, 지우거나 이름을 바꾸면 아래 'Enum 컬럼 상수 삭제' 데이터 마이그레이션 규칙도 따른다. 숫자 입력이 선언 순서를 따르므로 순서(0 `PRIVATE`, 1 `TESTER_ONLY`, 2 `PUBLIC`)를 바꾸지 않는다
 - **본인 리소스 경로**: 로그인한 회원 본인의 목록·상태를 돌려주는 새 API는 `/api/v1/members/me/<리소스>` 아래에 두고, 컨트롤러는 그 리소스 도메인의 `adapter/input/web/`에 둔다(예: `contest/adapter/input/web/MemberContestController` → `/api/v1/members/me/contests`). 기존 경로는 바꾸지 않고, 별칭·새 버전 경로는 D9 결정 전에는 더하지 않는다.
 - **관리자 전용 DTO 위치**: 어드민 화면·API만 쓰는 Request·Response DTO는 `admin/dto/<도메인>/`에 둔다
   - 예: `admin/dto/contest/SetContestWinnersRequest.kt`, `admin/dto/event/CreateEventResponse.kt`

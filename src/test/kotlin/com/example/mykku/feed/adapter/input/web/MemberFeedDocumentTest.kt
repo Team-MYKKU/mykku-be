@@ -147,8 +147,9 @@ class MemberFeedDocumentTest : BaseDocumentTest() {
                             fieldWithPath("data.feeds[].tags[].title").type(JsonFieldType.STRING).description("태그 제목"),
                             fieldWithPath("data.feeds[].tags[].isContest").type(JsonFieldType.BOOLEAN)
                                 .description(
-                                    "콘테스트 태그 여부 (true: 태그 제목이 콘테스트에 등록된 태그와 일치, " +
-                                        "콘테스트 진행·종료 여부와 무관 / false: 일반 태그)"
+                                    "콘테스트 태그 여부 (true: 태그 제목이 관리자가 공개한 콘테스트에 등록된 태그와 일치, " +
+                                        "콘테스트 진행·종료 여부와 무관, 비공개·테스터만 콘테스트는 테스터에게도 false / " +
+                                        "false: 일반 태그)"
                                 ),
                             fieldWithPath("data.feeds[].likeCount").type(JsonFieldType.NUMBER).description("좋아요 수"),
                             fieldWithPath("data.feeds[].isLiked").type(JsonFieldType.BOOLEAN)
