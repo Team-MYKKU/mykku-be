@@ -1,0 +1,283 @@
+package com.example.mykku.admin.adapter.input.web
+
+import com.example.mykku.BaseControllerTest
+import com.example.mykku.common.exception.CommonErrorCode
+import com.example.mykku.common.exception.DomainErrorCode
+import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
+import com.example.mykku.contest.adapter.output.persistence.repository.ContestJpaRepository
+import com.example.mykku.contest.domain.vo.ContestStatusType
+import com.example.mykku.contest.exception.ContestErrorCode
+import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
+import com.example.mykku.event.adapter.output.persistence.repository.EventJpaRepository
+import com.example.mykku.event.exception.EventErrorCode
+import com.example.mykku.fannote.adapter.output.persistence.entity.FanNoteJpaEntity
+import com.example.mykku.fannote.adapter.output.persistence.repository.FanNoteJpaRepository
+import com.example.mykku.fannote.exception.FanNoteErrorCode
+import com.example.mykku.util.ErrorResponseBytes
+import com.example.mykku.util.Jackson2Mappers
+import com.example.mykku.util.MultipartParts.image
+import com.example.mykku.util.MultipartParts.text
+import io.restassured.RestAssured
+import io.restassured.http.ContentType
+import io.restassured.response.Response
+import io.restassured.specification.MultiPartSpecification
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.JdbcTemplate
+import java.nio.charset.StandardCharsets.UTF_8
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+@DisplayName(
+    "어드민 TEXT 칸 길이 - 끝 공백 문자를 뺀 UTF-8이 65535바이트를 넘으면 409 C302 대신 400 C101 길이 메시지이고, " +
+        "다른 검사의 우선순위와 지금 저장되는 값은 그대로다 (READ-01)"
+)
+class AdminTextColumnLimitControllerTest : BaseControllerTest() {
+
+    @Autowired
+    private lateinit var contestJpaRepository: ContestJpaRepository
+
+    @Autowired
+    private lateinit var eventJpaRepository: EventJpaRepository
+
+    @Autowired
+    private lateinit var fanNoteJpaRepository: FanNoteJpaRepository
+
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
+
+    private lateinit var adminSessionId: String
+
+    @BeforeEach
+    fun setUp() {
+        adminSessionId = getAdminSessionId()
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(Target::class)
+    fun `끝 공백이 아닌 문자로 65535바이트를 넘으면 400 C101 길이 메시지이고 저장된 값이 그대로다`(target: Target) {
+        val id = prepare(target)
+        val before = stored(target, id)
+
+        NON_BLANK_EXCESS.forEach { text ->
+            val response = send(target, id, text)
+
+            assertThat(response.statusCode).isEqualTo(400)
+            assertThat(body(response)).isEqualTo("""{"code":"C101","message":"${target.message}"}""")
+            assertThat(stored(target, id)).isEqualTo(before)
+        }
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(Target::class)
+    fun `UTF-8로 딱 65535바이트면 지금처럼 200이고 그대로 저장된다`(target: Target) {
+        val id = prepare(target)
+
+        assertThat(send(target, id, LIMIT_TEXT).statusCode).isEqualTo(200)
+        assertThat(stored(target, id)).isEqualTo(LIMIT_TEXT)
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(Target::class)
+    fun `65535바이트를 넘는 부분이 끝 공백 문자뿐이면 지금처럼 200이고 65535바이트로 잘려 저장된다`(target: Target) {
+        val id = prepare(target)
+
+        assertThat(send(target, id, LIMIT_TEXT + TRAILING_BLANKS).statusCode).isEqualTo(200)
+        assertThat(stored(target, id)).isEqualTo(LIMIT_TEXT)
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = Target::class, names = ["CONTEST_UPDATE", "EVENT_UPDATE", "FAN_NOTE_UPDATE"])
+    fun `수정에서 공백 문자만으로 된 긴 값은 지금처럼 비운 값(null)으로 200이다`(target: Target) {
+        val id = prepare(target)
+
+        assertThat(send(target, id, "\n".repeat(MAX_BYTES + 1)).statusCode).isEqualTo(200)
+        assertThat(stored(target, id)).isNull()
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = Target::class, names = ["CONTEST_CREATE", "EVENT_CREATE", "FAN_NOTE_CREATE"])
+    fun `생성에서 공백 문자만으로 된 긴 값은 지금처럼 200이고 65535바이트로 잘려 저장된다`(target: Target) {
+        assertThat(send(target, null, " \n".repeat(MAX_BYTES)).statusCode).isEqualTo(200)
+        assertThat(stored(target, null)).isEqualTo(" \n".repeat(MAX_BYTES).take(MAX_BYTES))
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = Target::class, names = ["CONTEST_CREATE", "CONTEST_UPDATE", "EVENT_CREATE", "EVENT_UPDATE"])
+    fun `기간이 틀리면 길이를 넘어도 지금처럼 기간 에러가 먼저다`(target: Target) {
+        val id = prepare(target)
+        val period = mapOf("startedAt" to "2099-02-01T00:00:00", "expiredAt" to "2099-01-01T00:00:00")
+
+        val response = sendMultipart(target, id, OVER_LIMIT_TEXT, period)
+
+        val expected = if (target.table == "contest") ContestErrorCode.INVALID_CONTEST_PERIOD
+        else EventErrorCode.INVALID_EVENT_PERIOD
+        ErrorResponseBytes.assertExact(response, expected)
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(value = Target::class, names = ["CONTEST_CREATE", "EVENT_CREATE", "FAN_NOTE_CREATE"])
+    fun `제목이 비었으면 길이를 넘어도 지금처럼 제목 메시지 하나만 낸다`(target: Target) {
+        val response = sendMultipart(target, null, OVER_LIMIT_TEXT, mapOf("title" to ""))
+
+        assertThat(response.statusCode).isEqualTo(400)
+        assertThat(body(response)).isEqualTo("""{"code":"C101","message":"제목은 필수입니다"}""")
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(
+        value = Target::class,
+        names = ["CONTEST_CREATE", "EVENT_CREATE", "FAN_NOTE_CREATE"],
+        mode = EnumSource.Mode.EXCLUDE
+    )
+    fun `없는 대상을 고치면 길이를 넘어도 지금처럼 404가 먼저다`(target: Target) {
+        ErrorResponseBytes.assertExact(send(target, MISSING_ID, OVER_LIMIT_TEXT), target.notFound!!)
+    }
+
+    @Test
+    fun `생성 실패 때 올린 이미지는 지금처럼 모두 보상 삭제한다`() {
+        val response = send(Target.CONTEST_CREATE, null, OVER_LIMIT_TEXT)
+
+        assertThat(response.statusCode).isEqualTo(400)
+        assertThat(awaitDeletedImageUrls()).containsExactlyInAnyOrderElementsOf(testImageUploadService.uploadedUrls)
+        assertThat(testImageUploadService.uploadedUrls).isNotEmpty()
+    }
+
+    private fun prepare(target: Target): Long? = when (target) {
+        Target.CONTEST_UPDATE -> saveContest(ContestStatusType.ACTIVE, FUTURE).id
+        Target.EVENT_UPDATE -> saveEvent().id
+        Target.FAN_NOTE_UPDATE -> fanNoteJpaRepository.save(
+            FanNoteJpaEntity(title = "노트", content = ORIGINAL, productionDate = DATE)
+        ).id
+        Target.CONTEST_ANNOUNCEMENT -> saveContest(ContestStatusType.WINNER_SELECTED, PAST).id
+        Target.EVENT_ANNOUNCEMENT -> saveEvent().id
+        else -> null
+    }
+
+    private fun send(target: Target, id: Long?, text: String): Response =
+        if (target.json) sendJson(target, id!!, text) else sendMultipart(target, id, text, emptyMap())
+
+    private fun sendJson(target: Target, id: Long, text: String): Response {
+        val body = Jackson2Mappers.PLAIN.writeValueAsString(
+            mapOf("title" to "당첨 공지", "content" to text, "announcedAt" to "2026-02-01")
+        )
+        return RestAssured.given().sessionId(adminSessionId).contentType(ContentType.JSON).body(body)
+            .request(target.method, target.pathFor(id))
+    }
+
+    private fun sendMultipart(target: Target, id: Long?, text: String, overrides: Map<String, String>): Response {
+        val texts = target.texts + overrides + (target.field to text)
+        var spec = RestAssured.given().sessionId(adminSessionId).contentType("multipart/form-data")
+        texts.forEach { (name, value) -> spec = spec.multiPart(text(name, value)) }
+        target.files.forEach { spec = spec.multiPart(image(it)) }
+        return spec.request(target.method, target.pathFor(id))
+    }
+
+    private fun stored(target: Target, id: Long?): String? {
+        val column = "SELECT ${target.field} FROM ${target.table}"
+        val rows = if (id == null || target.json) jdbcTemplate.queryForList(column, String::class.java)
+        else jdbcTemplate.queryForList("$column WHERE id = ?", String::class.java, id)
+        return rows.singleOrNull()
+    }
+
+    private fun saveContest(status: ContestStatusType, expiredAt: LocalDateTime): ContestJpaEntity =
+        contestJpaRepository.save(
+            ContestJpaEntity(
+                title = "길이 콘테스트", description = ORIGINAL, startedAt = expiredAt.minusDays(30),
+                expiredAt = expiredAt, status = status, thumbnailUrl = THUMBNAIL_URL
+            )
+        )
+
+    private fun saveEvent(): EventJpaEntity = eventJpaRepository.save(
+        EventJpaEntity(
+            title = "길이 이벤트", description = ORIGINAL, startedAt = PAST.minusDays(30), expiredAt = PAST,
+            thumbnailUrl = THUMBNAIL_URL
+        )
+    )
+
+    private fun body(response: Response): String = String(response.asByteArray(), UTF_8)
+
+    enum class Target(
+        val method: String,
+        val path: String,
+        val table: String,
+        val field: String,
+        val message: String,
+        val texts: Map<String, String> = emptyMap(),
+        val files: List<String> = emptyList(),
+        val notFound: DomainErrorCode? = null
+    ) {
+        CONTEST_CREATE(
+            "POST", CONTESTS, "contest", "description", DESCRIPTION_MESSAGE, PERIOD + TAGS, listOf("thumbnailImage")
+        ),
+        CONTEST_UPDATE(
+            "PUT", "$CONTESTS/{id}", "contest", "description", DESCRIPTION_MESSAGE, PERIOD + TAGS + KEEP_IMAGES,
+            notFound = ContestErrorCode.CONTEST_NOT_FOUND
+        ),
+        EVENT_CREATE("POST", EVENTS, "event", "description", DESCRIPTION_MESSAGE, PERIOD, listOf("thumbnailImage")),
+        EVENT_UPDATE(
+            "PUT", "$EVENTS/{id}", "event", "description", DESCRIPTION_MESSAGE, PERIOD + KEEP_IMAGES,
+            notFound = EventErrorCode.EVENT_NOT_FOUND
+        ),
+        FAN_NOTE_CREATE("POST", FAN_NOTES, "fan_note", "content", CONTENT_MESSAGE, FAN_NOTE),
+        FAN_NOTE_UPDATE(
+            "PUT", "$FAN_NOTES/{id}", "fan_note", "content", CONTENT_MESSAGE, FAN_NOTE + KEEP_PAGES,
+            notFound = FanNoteErrorCode.FAN_NOTE_NOT_FOUND
+        ),
+        CONTEST_ANNOUNCEMENT(
+            "PUT", "$CONTESTS/{id}/winner-announcement", "contest_winner_announcement", "content", BODY_MESSAGE,
+            notFound = ContestErrorCode.CONTEST_NOT_FOUND
+        ),
+        EVENT_ANNOUNCEMENT(
+            "PUT", "$EVENTS/{id}/winner-announcement", "event_winner_announcement", "content", BODY_MESSAGE,
+            notFound = EventErrorCode.EVENT_NOT_FOUND
+        );
+
+        val json: Boolean get() = table.endsWith("announcement")
+
+        fun pathFor(id: Long?): String = path.replace("{id}", id.toString())
+    }
+
+    companion object {
+        private const val CONTESTS = "/admin/api/v1/contests"
+        private const val EVENTS = "/admin/api/v1/events"
+        private const val FAN_NOTES = "/admin/api/v1/fannotes"
+        private const val MAX_BYTES = 65_535
+        private const val MISSING_ID = 999_999L
+        private const val ORIGINAL = "원래 값"
+        private const val THUMBNAIL_URL = "https://test-bucket.s3.amazonaws.com/images/thumbnail.jpg"
+        private const val DESCRIPTION_MESSAGE = "설명은 UTF-8 65535바이트 이하여야 합니다"
+        private const val CONTENT_MESSAGE = "내용은 UTF-8 65535바이트 이하여야 합니다"
+        private const val BODY_MESSAGE = "본문은 UTF-8 65535바이트 이하여야 합니다"
+        private const val TRAILING_BLANKS = " \t\n\r\u000B\u000C "
+        private const val NO_BREAK_SPACE = "\u00A0"
+        private const val IDEOGRAPHIC_SPACE = "\u3000"
+        private const val NUL = "\u0000"
+        private val LIMIT_TEXT = "가".repeat(MAX_BYTES / 3)
+        private val OVER_LIMIT_TEXT = LIMIT_TEXT + "나"
+        private val NON_BLANK_EXCESS = listOf(
+            "a".repeat(MAX_BYTES) + "b",
+            LIMIT_TEXT + NO_BREAK_SPACE,
+            LIMIT_TEXT + IDEOGRAPHIC_SPACE,
+            LIMIT_TEXT + NUL,
+            "a".repeat(MAX_BYTES - 1) + " b"
+        )
+        private val DATE: LocalDate = LocalDate.of(2026, 1, 1)
+        private val PAST: LocalDateTime = LocalDateTime.of(2026, 1, 31, 23, 59, 59)
+        private val FUTURE: LocalDateTime = LocalDateTime.of(2099, 1, 31, 23, 59, 59)
+        private val PERIOD = mapOf(
+            "title" to "길이 제목",
+            "startedAt" to "2099-01-01T00:00:00",
+            "expiredAt" to "2099-01-31T00:00:00"
+        )
+        private val TAGS = mapOf("tags" to "덕질")
+        private val KEEP_IMAGES = mapOf("_keepImageUrls" to "on")
+        private val KEEP_PAGES = mapOf("_keepPageImageUrls" to "on")
+        private val FAN_NOTE = mapOf("title" to "노트", "productionDate" to "2026-01-01")
+    }
+}
