@@ -4,8 +4,8 @@ import com.example.mykku.admin.dto.feed.OfficialAccountStatus
 import com.example.mykku.admin.exception.OfficialAccountProblem
 import com.example.mykku.admin.service.AdminOfficialAccount
 import com.example.mykku.board.application.dto.BoardResult
+import com.example.mykku.board.application.dto.GetBoardQuery
 import com.example.mykku.board.application.port.input.GetBoardUseCase
-import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.feed.application.dto.AdminFeedAuthorResult
 import com.example.mykku.feed.application.dto.AdminFeedDetailResult
 import com.example.mykku.feed.application.dto.AdminFeedEditBoard
@@ -43,7 +43,7 @@ class AdminBoardFeedViewControllerFormTest {
     @DisplayName("작성 화면은 feed-form에 게시판·공식 계정 상태·create 모드를 넘긴다(미설정이어도 화면은 열린다)")
     fun `작성 화면 모델`() {
         val notConfigured = OfficialAccountStatus(null, null, null, null, OfficialAccountProblem.NOT_CONFIGURED)
-        whenever(getBoardUseCase.getBoard(BoardId.of(BOARD_ID))).thenReturn(BOARD)
+        whenever(getBoardUseCase.execute(GetBoardQuery(BOARD_ID))).thenReturn(BOARD)
         whenever(adminOfficialAccount.status()).thenReturn(notConfigured)
         val model = ExtendedModelMap()
 

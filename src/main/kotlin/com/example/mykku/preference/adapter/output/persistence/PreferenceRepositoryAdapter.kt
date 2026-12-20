@@ -1,7 +1,7 @@
 package com.example.mykku.preference.adapter.output.persistence
 
-import com.example.mykku.member.adapter.output.persistence.MemberJpaRepository
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
 import com.example.mykku.preference.application.port.output.PreferenceRepository
 import com.example.mykku.preference.domain.entity.MemberPreference
 import com.example.mykku.preference.domain.vo.PreferenceCategory
@@ -13,28 +13,28 @@ abstract class PreferenceRepositoryAdapter<T : Enum<T>, E : Any>(
     private val memberJpaRepository: MemberJpaRepository
 ) : PreferenceRepository<T> {
 
-    protected abstract fun findEntitiesByMemberId(memberId: Long): List<E>
-    protected abstract fun deleteEntitiesByMemberId(memberId: Long)
+    protected abstract fun findEntitiesByMemberId(memberPk: Long): List<E>
+    protected abstract fun deleteEntitiesByMemberId(memberPk: Long)
     protected abstract fun toEntity(preference: MemberPreference<T>, member: MemberJpaEntity): E
     protected abstract fun toDomain(entity: E): MemberPreference<T>
 
     override fun saveAll(preferences: List<MemberPreference<T>>): List<MemberPreference<T>> {
         if (preferences.isEmpty()) return emptyList()
 
-        val memberId = preferences.first().memberId
-        require(preferences.all { it.memberId == memberId }) { "Preferences must belong to one member: $memberId" }
-        val member = memberJpaRepository.findById(memberId).orElseThrow {
-            IllegalArgumentException("Member not found: $memberId")
+        val memberPk = preferences.first().memberPk
+        require(preferences.all { it.memberPk == memberPk }) { "Preferences must belong to one member: $memberPk" }
+        val member = memberJpaRepository.findById(memberPk).orElseThrow {
+            IllegalArgumentException("Member not found: $memberPk")
         }
 
         val entities = preferences.map { toEntity(it, member) }
         return jpaRepository.saveAll(entities).map { toDomain(it) }
     }
 
-    override fun findByMemberId(memberId: Long): List<MemberPreference<T>> =
-        findEntitiesByMemberId(memberId).map { toDomain(it) }
+    override fun findByMemberId(memberPk: Long): List<MemberPreference<T>> =
+        findEntitiesByMemberId(memberPk).map { toDomain(it) }
 
-    override fun deleteByMemberId(memberId: Long) {
-        deleteEntitiesByMemberId(memberId)
+    override fun deleteByMemberId(memberPk: Long) {
+        deleteEntitiesByMemberId(memberPk)
     }
 }

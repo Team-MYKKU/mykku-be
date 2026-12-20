@@ -13,8 +13,8 @@ import com.example.mykku.feed.domain.entity.FeedComment
 import com.example.mykku.feed.domain.vo.FeedCommentId
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.image.ImageCleanupPort
-import com.example.mykku.like.application.port.output.LikeFeedCommentPort
-import com.example.mykku.like.application.port.output.LikeFeedPort
+import com.example.mykku.like.application.port.output.LikeFeedCommentRepository
+import com.example.mykku.like.application.port.output.LikeFeedRepository
 import org.springframework.stereotype.Component
 
 @Component
@@ -24,8 +24,8 @@ class FeedCascadeDeleter(
     private val feedImageRepository: FeedImageRepository,
     private val feedTagRepository: FeedTagRepository,
     private val feedCommentRepository: FeedCommentRepository,
-    private val likeFeedPort: LikeFeedPort,
-    private val likeFeedCommentPort: LikeFeedCommentPort,
+    private val likeFeedRepository: LikeFeedRepository,
+    private val likeFeedCommentRepository: LikeFeedCommentRepository,
     private val feedContestParticipationPort: FeedContestParticipationPort,
     private val imageCleanupPort: ImageCleanupPort
 ) {
@@ -33,9 +33,9 @@ class FeedCascadeDeleter(
     fun deleteFeed(feed: Feed) {
         val feedId = feed.requireId()
         val images = feedImageRepository.findRefsByFeedId(feedId)
-        val commentLikeIds = likeFeedCommentPort.findIdsByFeedId(feedId.value)
+        val commentLikeIds = likeFeedCommentRepository.findIdsByFeedId(feedId.value)
         val comments = feedCommentRepository.findAllByFeedId(feedId)
-        likeFeedCommentPort.deleteAllByIdsExactly(commentLikeIds)
+        likeFeedCommentRepository.deleteAllByIdsExactly(commentLikeIds)
         feedCommentRepository.deleteAllRepliesFirst(comments)
         deleteChildRows(feedId, images)
         boardRepository.clearPinnedFeed(feedId.value)
@@ -48,15 +48,15 @@ class FeedCascadeDeleter(
             feedCommentRepository.findByParentCommentIds(parentIds.map { FeedCommentId.of(it) })
                 .map { it.requireId().value }
         }
-        likeFeedCommentPort.deleteAllByFeedCommentIdIn(levels.flatten())
+        likeFeedCommentRepository.deleteAllByFeedCommentIdIn(levels.flatten())
         levels.forEach { ids -> feedCommentRepository.deleteAllByIds(ids.map { FeedCommentId.of(it) }) }
     }
 
     private fun deleteChildRows(feedId: FeedId, images: List<FeedImageRef>) {
-        val likeIds = likeFeedPort.findIdsByFeedId(feedId.value)
+        val likeIds = likeFeedRepository.findIdsByFeedId(feedId.value)
         val contestRecords = feedContestParticipationPort.findRecordsByFeedId(feedId.value)
         val tagIds = feedTagRepository.findIdsByFeedId(feedId)
-        likeFeedPort.deleteAllByIdsExactly(likeIds)
+        likeFeedRepository.deleteAllByIdsExactly(likeIds)
         feedContestParticipationPort.deleteRecords(contestRecords)
         feedTagRepository.deleteAllByIdsExactly(tagIds)
         feedImageRepository.deleteAllByIdsExactly(images.map { it.id })

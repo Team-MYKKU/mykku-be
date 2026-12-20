@@ -12,8 +12,8 @@ import com.example.mykku.contest.adapter.output.persistence.repository.ContestPa
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestWinnerJpaRepository
 import com.example.mykku.contest.domain.vo.ContestStatusType
 import com.example.mykku.contest.exception.ContestErrorCode
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import io.restassured.RestAssured
 import io.restassured.http.ContentType
@@ -162,7 +162,8 @@ class AdminContestApiControllerTest : BaseControllerTest() {
     fun `setWinners - 관리자가 복수의 수상자를 선정한다`() {
         val adminSessionId = getAdminSessionId()
         val member1 = createAndSaveMember(nickname = "회원1", memberId = "member1")
-        val member2 = createAndSaveMember(nickname = "회원2", email = "test2@example.com", socialId = "12346", memberId = "member2")
+        val member2 =
+            createAndSaveMember(nickname = "회원2", email = "test2@example.com", socialId = "12346", memberId = "member2")
         val board = createAndSaveBoard()
         val contest = createAndSaveContest()
         val feed1 = createAndSaveFeed(member1, board, title = "피드1")

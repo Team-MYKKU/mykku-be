@@ -1,8 +1,8 @@
 package com.example.mykku.dailymessage.adapter.input.web
 
 import com.example.mykku.auth.config.CurrentMember
-import com.example.mykku.comment.adapter.input.web.dto.CommentPageResponse
-import com.example.mykku.comment.adapter.input.web.dto.CommentResponse
+import com.example.mykku.comment.adapter.input.web.CommentPageResponse
+import com.example.mykku.comment.adapter.input.web.CommentResponse
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.common.util.PageableValidator
 import com.example.mykku.dailymessage.application.port.input.CreateDailyMessageCommentUseCase
@@ -61,7 +61,7 @@ class DailyMessageCommentController(
     ): ResponseEntity<ApiResponse<CommentResponse>> {
         val command = request.toCommand(
             dailyMessageId = dailyMessageId,
-            memberId = member.id.value
+            memberPk = member.id.value
         )
         val result = createCommentUseCase.execute(command)
 

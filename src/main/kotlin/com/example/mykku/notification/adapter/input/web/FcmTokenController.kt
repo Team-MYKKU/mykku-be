@@ -28,7 +28,7 @@ class FcmTokenController(
         @RequestBody @Valid request: RegisterFcmTokenRequest
     ): ResponseEntity<ApiResponse<FcmTokenResponse>> {
         val command = RegisterFcmTokenCommand(
-            memberId = member.id.value,
+            memberPk = member.id.value,
             token = request.token,
             deviceId = request.deviceId,
             deviceType = request.deviceType

@@ -1,8 +1,8 @@
 package com.example.mykku.notification.adapter.output.event
 
 import com.example.mykku.BaseControllerTest
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.notification.support.CommunityApi
 import com.example.mykku.notification.support.CommunityNotificationLogs
 import org.assertj.core.api.Assertions.assertThat

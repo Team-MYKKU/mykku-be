@@ -20,7 +20,7 @@ class MemberBlockRepositoryAdapterTest : BaseRepositoryTest() {
         blockerId: Long,
         blockedId: Long
     ): MemberBlock {
-        return MemberBlock.create(blockerId = blockerId, blockedId = blockedId)
+        return MemberBlock.create(blockerPk = blockerId, blockedPk = blockedId)
     }
 
     @Nested
@@ -38,8 +38,8 @@ class MemberBlockRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(savedMemberBlock.id).isNotNull
             assertThat(savedMemberBlock.id!!.value).isGreaterThan(0)
-            assertThat(savedMemberBlock.blockerId).isEqualTo(blocker.id)
-            assertThat(savedMemberBlock.blockedId).isEqualTo(blocked.id)
+            assertThat(savedMemberBlock.blockerPk).isEqualTo(blocker.id)
+            assertThat(savedMemberBlock.blockedPk).isEqualTo(blocked.id)
         }
     }
 
@@ -92,7 +92,8 @@ class MemberBlockRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(page.content).hasSize(3)
             assertThat(page.totalElements).isEqualTo(3)
-            assertThat(page.content.map { it.blockedId }).containsExactlyInAnyOrder(blocked1.id, blocked2.id, blocked3.id)
+            assertThat(page.content.map { it.blockedPk })
+                .containsExactlyInAnyOrder(blocked1.id, blocked2.id, blocked3.id)
         }
 
         @Test
@@ -110,7 +111,8 @@ class MemberBlockRepositoryAdapterTest : BaseRepositoryTest() {
         fun findAllByBlockerIdWithPaging() {
             val blocker = createAndSaveMember(memberId = "pg_blker1", email = "pg_blker1@test.com", socialId = "pg_s1")
             for (i in 1..5) {
-                val blocked = createAndSaveMember(memberId = "pg_blked$i", email = "pg_blked$i@test.com", socialId = "pg_sb$i")
+                val blocked =
+                    createAndSaveMember(memberId = "pg_blked$i", email = "pg_blked$i@test.com", socialId = "pg_sb$i")
                 memberBlockRepository.save(createMemberBlock(blockerId = blocker.id, blockedId = blocked.id))
             }
 
@@ -130,11 +132,16 @@ class MemberBlockRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("차단자 ID로 피차단자 ID 목록을 반환한다")
         fun findBlockedIdsByBlockerId() {
-            val blocker1 = createAndSaveMember(memberId = "fbd_blker1", email = "fbd_blker1@test.com", socialId = "fbd_s1")
-            val blocker2 = createAndSaveMember(memberId = "fbd_blker2", email = "fbd_blker2@test.com", socialId = "fbd_s2")
-            val blocked1 = createAndSaveMember(memberId = "fbd_blked1", email = "fbd_blked1@test.com", socialId = "fbd_s3")
-            val blocked2 = createAndSaveMember(memberId = "fbd_blked2", email = "fbd_blked2@test.com", socialId = "fbd_s4")
-            val blocked3 = createAndSaveMember(memberId = "fbd_blked3", email = "fbd_blked3@test.com", socialId = "fbd_s5")
+            val blocker1 =
+                createAndSaveMember(memberId = "fbd_blker1", email = "fbd_blker1@test.com", socialId = "fbd_s1")
+            val blocker2 =
+                createAndSaveMember(memberId = "fbd_blker2", email = "fbd_blker2@test.com", socialId = "fbd_s2")
+            val blocked1 =
+                createAndSaveMember(memberId = "fbd_blked1", email = "fbd_blked1@test.com", socialId = "fbd_s3")
+            val blocked2 =
+                createAndSaveMember(memberId = "fbd_blked2", email = "fbd_blked2@test.com", socialId = "fbd_s4")
+            val blocked3 =
+                createAndSaveMember(memberId = "fbd_blked3", email = "fbd_blked3@test.com", socialId = "fbd_s5")
 
             memberBlockRepository.save(createMemberBlock(blockerId = blocker1.id, blockedId = blocked1.id))
             memberBlockRepository.save(createMemberBlock(blockerId = blocker1.id, blockedId = blocked2.id))
@@ -162,11 +169,16 @@ class MemberBlockRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("피차단자 ID로 차단자 ID 목록을 반환한다")
         fun findBlockerIdsByBlockedId() {
-            val blocker1 = createAndSaveMember(memberId = "fbr_blker1", email = "fbr_blker1@test.com", socialId = "fbr_s1")
-            val blocker2 = createAndSaveMember(memberId = "fbr_blker2", email = "fbr_blker2@test.com", socialId = "fbr_s2")
-            val blocker3 = createAndSaveMember(memberId = "fbr_blker3", email = "fbr_blker3@test.com", socialId = "fbr_s3")
-            val blocked1 = createAndSaveMember(memberId = "fbr_blked1", email = "fbr_blked1@test.com", socialId = "fbr_s4")
-            val blocked2 = createAndSaveMember(memberId = "fbr_blked2", email = "fbr_blked2@test.com", socialId = "fbr_s5")
+            val blocker1 =
+                createAndSaveMember(memberId = "fbr_blker1", email = "fbr_blker1@test.com", socialId = "fbr_s1")
+            val blocker2 =
+                createAndSaveMember(memberId = "fbr_blker2", email = "fbr_blker2@test.com", socialId = "fbr_s2")
+            val blocker3 =
+                createAndSaveMember(memberId = "fbr_blker3", email = "fbr_blker3@test.com", socialId = "fbr_s3")
+            val blocked1 =
+                createAndSaveMember(memberId = "fbr_blked1", email = "fbr_blked1@test.com", socialId = "fbr_s4")
+            val blocked2 =
+                createAndSaveMember(memberId = "fbr_blked2", email = "fbr_blked2@test.com", socialId = "fbr_s5")
 
             memberBlockRepository.save(createMemberBlock(blockerId = blocker1.id, blockedId = blocked1.id))
             memberBlockRepository.save(createMemberBlock(blockerId = blocker2.id, blockedId = blocked1.id))
@@ -194,8 +206,10 @@ class MemberBlockRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("차단자와 피차단자 ID로 삭제하면 조회되지 않는다")
         fun deleteByBlockerIdAndBlockedId() {
-            val blocker = createAndSaveMember(memberId = "dbb_blker1", email = "dbb_blker1@test.com", socialId = "dbb_s1")
-            val blocked = createAndSaveMember(memberId = "dbb_blked1", email = "dbb_blked1@test.com", socialId = "dbb_s2")
+            val blocker =
+                createAndSaveMember(memberId = "dbb_blker1", email = "dbb_blker1@test.com", socialId = "dbb_s1")
+            val blocked =
+                createAndSaveMember(memberId = "dbb_blked1", email = "dbb_blked1@test.com", socialId = "dbb_s2")
 
             memberBlockRepository.save(createMemberBlock(blockerId = blocker.id, blockedId = blocked.id))
 

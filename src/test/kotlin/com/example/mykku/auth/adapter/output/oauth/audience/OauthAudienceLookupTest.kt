@@ -167,7 +167,8 @@ class OauthAudienceLookupTest {
 
     @Test
     fun `기본 설정의 확인 호출용 RestClient는 연결 3초·읽기 5초다`() {
-        val factory = requestFactoryOf(OauthAudienceLookup(OauthAudienceProperties(), Jackson2CompatibleDefaults.jsonMapper()))
+        val factory =
+            requestFactoryOf(OauthAudienceLookup(OauthAudienceProperties(), Jackson2CompatibleDefaults.jsonMapper()))
         val httpClient = ReflectionTestUtils.getField(factory, "httpClient") as HttpClient
 
         assertThat(ReflectionTestUtils.getField(factory, "readTimeout")).isEqualTo(Duration.ofSeconds(5))

@@ -3,6 +3,7 @@ package com.example.mykku.feed.adapter.output.persistence
 import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.feed.application.port.output.FeedImageRef
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.domain.entity.FeedImage
@@ -150,11 +151,17 @@ class FeedImageRepositoryAdapterTest : BaseRepositoryTest() {
             val feedId1 = FeedId.of(feed.id!!)
             val feedId2 = FeedId.of(feed2.id!!)
             feedImageRepository.saveAll(
-                listOf(FeedImage.create(url = "http://example.com/image1.jpg", width = 800, height = 600, feedId = feedId1)),
+                listOf(
+                    FeedImage.create(url = "http://example.com/image1.jpg", width = 800, height = 600, feedId = feedId1)
+                ),
                 feedId1
             )
             feedImageRepository.saveAll(
-                listOf(FeedImage.create(url = "http://example.com/image2.jpg", width = 1024, height = 768, feedId = feedId2)),
+                listOf(
+                    FeedImage.create(
+                        url = "http://example.com/image2.jpg", width = 1024, height = 768, feedId = feedId2
+                    )
+                ),
                 feedId2
             )
 
@@ -176,7 +183,9 @@ class FeedImageRepositoryAdapterTest : BaseRepositoryTest() {
         fun `여러 피드 이미지 조회 - 일부 존재하지 않는 피드`() {
             val feedId = FeedId.of(feed.id!!)
             feedImageRepository.saveAll(
-                listOf(FeedImage.create(url = "http://example.com/image.jpg", width = 800, height = 600, feedId = feedId)),
+                listOf(
+                    FeedImage.create(url = "http://example.com/image.jpg", width = 800, height = 600, feedId = feedId)
+                ),
                 feedId
             )
 
@@ -269,7 +278,9 @@ class FeedImageRepositoryAdapterTest : BaseRepositoryTest() {
             val savedImages = feedImageRepository.saveAll(
                 listOf(
                     FeedImage.create(url = "http://example.com/image1.jpg", width = 800, height = 600, feedId = feedId),
-                    FeedImage.create(url = "http://example.com/image2.jpg", width = 1024, height = 768, feedId = feedId),
+                    FeedImage.create(
+                        url = "http://example.com/image2.jpg", width = 1024, height = 768, feedId = feedId
+                    ),
                     FeedImage.create(url = "http://example.com/image3.jpg", width = 640, height = 480, feedId = feedId)
                 ),
                 feedId
@@ -305,11 +316,17 @@ class FeedImageRepositoryAdapterTest : BaseRepositoryTest() {
             val feedId1 = FeedId.of(feed.id!!)
             val feedId2 = FeedId.of(feed2.id!!)
             val images1 = feedImageRepository.saveAll(
-                listOf(FeedImage.create(url = "http://example.com/image1.jpg", width = 800, height = 600, feedId = feedId1)),
+                listOf(
+                    FeedImage.create(url = "http://example.com/image1.jpg", width = 800, height = 600, feedId = feedId1)
+                ),
                 feedId1
             )
             val images2 = feedImageRepository.saveAll(
-                listOf(FeedImage.create(url = "http://example.com/image2.jpg", width = 1024, height = 768, feedId = feedId2)),
+                listOf(
+                    FeedImage.create(
+                        url = "http://example.com/image2.jpg", width = 1024, height = 768, feedId = feedId2
+                    )
+                ),
                 feedId2
             )
 
@@ -359,7 +376,9 @@ class FeedImageRepositoryAdapterTest : BaseRepositoryTest() {
             val savedImages = feedImageRepository.saveAll(
                 listOf(
                     FeedImage.create(url = "http://example.com/image1.jpg", width = 800, height = 600, feedId = feedId),
-                    FeedImage.create(url = "http://example.com/image2.jpg", width = 1024, height = 768, feedId = feedId),
+                    FeedImage.create(
+                        url = "http://example.com/image2.jpg", width = 1024, height = 768, feedId = feedId
+                    ),
                     FeedImage.create(url = "http://example.com/image3.jpg", width = 640, height = 480, feedId = feedId)
                 ),
                 feedId

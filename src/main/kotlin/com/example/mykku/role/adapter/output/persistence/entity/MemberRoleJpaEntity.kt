@@ -37,7 +37,7 @@ class MemberRoleJpaEntity(
     fun toDomain(): MemberRole {
         return MemberRole.reconstitute(
             id = MemberRoleId.of(requirePersistedId(id, "MemberRoleJpaEntity")),
-            memberId = memberId,
+            memberPk = memberId,
             roleId = RoleId.of(requirePersistedId(role.id, "RoleJpaEntity")),
             checkedAt = checkedAt,
             createdAt = createdAt,

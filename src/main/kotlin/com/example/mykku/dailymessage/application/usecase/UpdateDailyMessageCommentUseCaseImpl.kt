@@ -20,12 +20,12 @@ class UpdateDailyMessageCommentUseCaseImpl(
         val comment = dailyMessageCommentRepository.findById(DailyMessageCommentId.of(command.commentId))
             ?: throw DailyMessageException.dailyMessageCommentNotFound()
 
-        if (!comment.isOwnedBy(command.memberId)) {
+        if (!comment.isOwnedBy(command.memberPk)) {
             throw DailyMessageException.commentForbiddenAccess()
         }
 
         val updated = comment.updateContent(command.content)
         dailyMessageCommentRepository.save(updated)
-        return dailyMessageCommentResultReader.readOne(updated, command.memberId)
+        return dailyMessageCommentResultReader.readOne(updated, command.memberPk)
     }
 }

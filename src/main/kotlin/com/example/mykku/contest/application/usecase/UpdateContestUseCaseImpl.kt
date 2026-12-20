@@ -29,8 +29,18 @@ class UpdateContestUseCaseImpl(
             ?: throw ContestException.contestNotFound()
         val tags = ContestTag.normalizeAndValidate(command.tags)
         val currentTags = contestTagRepository.findByContestIds(listOf(contest.id)).map { it.title }
+        val replacement = planImageReplacement(contest, command)
+        val previousThumbnailUrl = contest.thumbnailUrl
+        contest.update(command.content, command.thumbnailUrl, tagsChanged = currentTags.toSet() != tags.toSet())
+        contestRepository.save(contest)
+        replaceImages(contest, replacement.orderedUrls)
+        replaceTags(contest, currentTags, tags)
+        logReplacedImages(contest, previousThumbnailUrl, replacement.removedUrls)
+    }
+
+    private fun planImageReplacement(contest: Contest, command: UpdateContestCommand): OrderedImageReplacement {
         val existingUrls = contestImageRepository.findByContestIds(listOf(contest.id)).map { it.url }
-        val replacement = OrderedImageReplacement.of(
+        return OrderedImageReplacement.of(
             existingUrls = existingUrls,
             keepUrls = command.keepImageUrls,
             newUrls = command.newImageUrls,
@@ -38,12 +48,6 @@ class UpdateContestUseCaseImpl(
             invalidKeepUrls = { ContestException.invalidKeepImageUrls() },
             limitExceeded = { ContestException.contestImageLimitExceeded() }
         )
-        val previousThumbnailUrl = contest.thumbnailUrl
-        contest.update(command.content, command.thumbnailUrl, tagsChanged = currentTags.toSet() != tags.toSet())
-        contestRepository.save(contest)
-        replaceImages(contest, replacement.orderedUrls)
-        replaceTags(contest, currentTags, tags)
-        logReplacedImages(contest, previousThumbnailUrl, replacement.removedUrls)
     }
 
     private fun replaceImages(contest: Contest, urls: List<String>) {

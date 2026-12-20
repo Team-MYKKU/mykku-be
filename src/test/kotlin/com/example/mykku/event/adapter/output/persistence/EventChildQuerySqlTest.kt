@@ -15,6 +15,7 @@ import com.example.mykku.event.adapter.output.persistence.repository.EventJpaRep
 import com.example.mykku.event.adapter.output.persistence.repository.EventParticipationJpaRepository
 import com.example.mykku.event.adapter.output.persistence.repository.EventWinnerAnnouncementJpaRepository
 import com.example.mykku.event.adapter.output.persistence.repository.EventWinnerJpaRepository
+import com.example.mykku.event.application.dto.GetMyParticipatedEventsQuery
 import com.example.mykku.event.application.port.input.GetMyParticipatedEventsUseCase
 import com.example.mykku.event.application.port.output.EventImageRepository
 import com.example.mykku.event.application.port.output.EventParticipationRepository
@@ -188,7 +189,7 @@ class EventChildQuerySqlTest : BaseRepositoryTest() {
     @DisplayName("내 참여 이벤트 조회는 회원을 먼저 읽고, 참여 목록·COUNT, 당첨 순으로 읽는다")
     fun `내 참여 이벤트 - 회원 확인 뒤 참여와 당첨을 읽는다`() {
         val sql = captureSql {
-            val result = getMyParticipatedEventsUseCase.execute(m1.id!!, 0, 1)
+            val result = getMyParticipatedEventsUseCase.execute(firstEventOf(m1.id!!))
             assertThat(result.totalElements).isEqualTo(2)
         }
 
@@ -205,7 +206,7 @@ class EventChildQuerySqlTest : BaseRepositoryTest() {
     @DisplayName("없는 회원이면 참여 목록을 읽기 전에 MB001을 던진다")
     fun `내 참여 이벤트 - 없는 회원이면 MB001이다`() {
         val sql = captureSql {
-            assertThatThrownBy { getMyParticipatedEventsUseCase.execute(999_999L, 0, 1) }
+            assertThatThrownBy { getMyParticipatedEventsUseCase.execute(firstEventOf(999_999L)) }
                 .isInstanceOf(MemberException::class.java)
                 .extracting("errorCode")
                 .isEqualTo(MemberErrorCode.MEMBER_NOT_FOUND)
@@ -225,6 +226,8 @@ class EventChildQuerySqlTest : BaseRepositoryTest() {
     )
 
     private fun ids() = listOf(EventId(e1.id!!), EventId(e2.id!!))
+
+    private fun firstEventOf(memberPk: Long) = GetMyParticipatedEventsQuery(memberPk, PageRequest.of(0, 1))
 
     private fun countRows(table: String): Int =
         jdbcTemplate.queryForObject("SELECT COUNT(*) FROM $table", Int::class.java)!!

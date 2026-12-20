@@ -112,7 +112,7 @@ class CreateFeedCommentNotificationPublishTest {
 
         useCase.execute(command(parentCommentId = MISSING_PARENT_ID), member())
 
-        verify(feedCommentRepository).save(argThat { feedId == FeedId(FEED_ID) && memberId == MEMBER_PK })
+        verify(feedCommentRepository).save(argThat { feedId == FeedId(FEED_ID) && memberPk == MEMBER_PK })
         verify(feedCommentRepository, never()).findById(any())
         verify(notificationEventPublisher).publish(event(parentAuthorId = null))
     }
@@ -152,7 +152,7 @@ class CreateFeedCommentNotificationPublishTest {
     private fun stubCreation(savedParentId: Long?) {
         val saved = comment(SAVED_ID, feedId = FEED_ID, parentId = savedParentId, authorId = MEMBER_PK)
         whenever(feedRepository.findByIdOrThrow(FeedId.of(FEED_ID))).thenReturn(feed())
-        whenever(feedCommentRepository.save(argThat { feedId == FeedId(FEED_ID) && memberId == MEMBER_PK }))
+        whenever(feedCommentRepository.save(argThat { feedId == FeedId(FEED_ID) && memberPk == MEMBER_PK }))
             .thenReturn(saved)
         whenever(feedCommentResultReader.readOne(saved, MEMBER_PK)).thenReturn(result())
     }
@@ -169,13 +169,13 @@ class CreateFeedCommentNotificationPublishTest {
 
     private fun feed(): Feed = Feed.reconstitute(
         id = FEED_ID, title = "제목", content = FEED_CONTENT, likeCount = 0, commentCount = 0, boardId = 1L,
-        memberId = FEED_AUTHOR_ID, createdAt = NOW, updatedAt = NOW
+        memberPk = FEED_AUTHOR_ID, createdAt = NOW, updatedAt = NOW
     )
 
     private fun comment(id: Long, feedId: Long, parentId: Long?, authorId: Long?): FeedComment =
         FeedComment.reconstitute(
             id = id, content = SAVED_CONTENT, likeCount = 0, feedId = feedId, parentCommentId = parentId,
-            memberId = authorId, createdAt = NOW, updatedAt = NOW
+            memberPk = authorId, createdAt = NOW, updatedAt = NOW
         )
 
     private fun result(): CommentResult = CommentResult(

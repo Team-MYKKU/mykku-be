@@ -5,7 +5,7 @@ import com.example.mykku.report.domain.vo.ReportStatus
 import com.example.mykku.report.domain.vo.ReportTargetType
 
 data class CreateReportCommand(
-    val reporterId: Long,
+    val reporterPk: Long,
     val targetType: ReportTargetType,
     val targetId: Long,
     val reason: ReportReason,

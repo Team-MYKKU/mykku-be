@@ -9,6 +9,7 @@ import com.example.mykku.admin.dto.event.SetEventWinnersResponse
 import com.example.mykku.admin.service.AdminEventService
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.event.adapter.input.web.EventWinnerAnnouncementResponse
+import com.example.mykku.event.application.dto.DeleteEventCommand
 import com.example.mykku.event.application.port.input.DeleteEventUseCase
 import com.example.mykku.event.application.port.input.SetEventWinnersUseCase
 import com.example.mykku.event.application.port.input.UpsertEventWinnerAnnouncementUseCase
@@ -84,7 +85,7 @@ class AdminEventApiController(
 
     @DeleteMapping("/{eventId}")
     fun delete(@PathVariable eventId: Long): ResponseEntity<ApiResponse<Nothing?>> {
-        deleteEventUseCase.execute(eventId)
+        deleteEventUseCase.execute(DeleteEventCommand(eventId))
         return ResponseEntity.ok(ApiResponse(message = "이벤트가 삭제되었습니다", data = null))
     }
 }

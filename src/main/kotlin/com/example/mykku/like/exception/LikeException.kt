@@ -19,7 +19,9 @@ class LikeException(
         fun likeFeedCommentNotFound(): LikeException = LikeException(LikeErrorCode.LIKE_FEED_COMMENT_NOT_FOUND)
         fun likeFeedCommentAlreadyLiked(): LikeException = LikeException(LikeErrorCode.LIKE_FEED_COMMENT_ALREADY_LIKED)
 
-        fun likeDailyMessageCommentNotFound(): LikeException = LikeException(LikeErrorCode.LIKE_DAILY_MESSAGE_COMMENT_NOT_FOUND)
-        fun likeDailyMessageCommentAlreadyLiked(): LikeException = LikeException(LikeErrorCode.LIKE_DAILY_MESSAGE_COMMENT_ALREADY_LIKED)
+        fun likeDailyMessageCommentNotFound(): LikeException =
+            LikeException(LikeErrorCode.LIKE_DAILY_MESSAGE_COMMENT_NOT_FOUND)
+        fun likeDailyMessageCommentAlreadyLiked(): LikeException =
+            LikeException(LikeErrorCode.LIKE_DAILY_MESSAGE_COMMENT_ALREADY_LIKED)
     }
 }

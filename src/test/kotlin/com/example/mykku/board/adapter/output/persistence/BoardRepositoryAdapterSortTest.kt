@@ -1,5 +1,6 @@
 package com.example.mykku.board.adapter.output.persistence
 
+import com.example.mykku.board.adapter.output.persistence.repository.BoardJpaRepository
 import org.junit.jupiter.api.DisplayName
 import com.example.mykku.board.domain.vo.BoardId
 import org.junit.jupiter.api.Test
