@@ -27,3 +27,12 @@ data class SearchMembersQuery(
     val page: Int,
     val size: Int
 )
+
+data class ChangeTesterCommand(
+    val memberPk: Long,
+    val isTester: Boolean
+)
+
+data class ListTestersQuery(
+    val limit: Int
+)

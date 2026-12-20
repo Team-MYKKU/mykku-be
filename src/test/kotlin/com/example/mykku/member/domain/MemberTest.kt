@@ -432,6 +432,32 @@ class MemberTest {
         }
     }
 
+    @Nested
+    @DisplayName("테스터 표시")
+    inner class Tester {
+
+        @Test
+        @DisplayName("이메일·소셜 가입 팩토리로 만든 회원은 테스터가 아니다")
+        fun `가입 팩토리는 테스터가 아니다`() {
+            assertThat(Member.createEmailMember(email = "test@example.com", password = "encoded").isTester).isFalse()
+            assertThat(createSocialMember().isTester).isFalse()
+        }
+
+        @Test
+        @DisplayName("복원할 때 테스터 값을 주지 않으면 거짓이고, 참을 주면 참이다")
+        fun `복원 테스터 값`() {
+            assertThat(createMemberWith("testuser1", "닉네임").isTester).isFalse()
+
+            val tester = Member.reconstitute(
+                id = 1L, memberId = "tester1", nickname = "테스터", roleId = null, profileImage = "",
+                provider = SocialProvider.GOOGLE, socialId = "google-1", email = "t@example.com", password = null,
+                emailVerified = true, createdAt = LocalDateTime.now(), isTester = true
+            )
+
+            assertThat(tester.isTester).isTrue()
+        }
+    }
+
     private fun reconstitutedEmailMember(): Member {
         return Member.reconstitute(
             id = 1L,

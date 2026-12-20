@@ -18,7 +18,8 @@ class Member private constructor(
     val email: String,
     password: String?,
     emailVerified: Boolean,
-    val createdAt: LocalDateTime
+    val createdAt: LocalDateTime,
+    val isTester: Boolean
 ) {
     var memberId: String? = memberId
         private set
@@ -84,7 +85,8 @@ class Member private constructor(
                 email = email,
                 password = password,
                 emailVerified = false,
-                createdAt = now
+                createdAt = now,
+                isTester = false
             )
         }
 
@@ -106,7 +108,8 @@ class Member private constructor(
                 email = email,
                 password = null,
                 emailVerified = true,
-                createdAt = now
+                createdAt = now,
+                isTester = false
             )
         }
 
@@ -121,7 +124,8 @@ class Member private constructor(
             email: String,
             password: String?,
             emailVerified: Boolean,
-            createdAt: LocalDateTime
+            createdAt: LocalDateTime,
+            isTester: Boolean = false
         ): Member {
             return Member(
                 id = MemberPk.of(id),
@@ -134,7 +138,8 @@ class Member private constructor(
                 email = email,
                 password = password,
                 emailVerified = emailVerified,
-                createdAt = createdAt
+                createdAt = createdAt,
+                isTester = isTester
             )
         }
 
