@@ -53,8 +53,12 @@ class NotificationControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("알림 목록 조회 - 정상 케이스")
     fun `getNotifications - 정상적으로 알림 목록을 조회한다`() {
-        val sender = createAndSaveMember(memberId = "sender", nickname = "Sender", email = "sender@example.com", socialId = "sender1")
-        val receiver = createAndSaveMember(memberId = "receiver", nickname = "Receiver", email = "receiver@example.com", socialId = "receiver1")
+        val sender = createAndSaveMember(
+            memberId = "sender", nickname = "Sender", email = "sender@example.com", socialId = "sender1"
+        )
+        val receiver = createAndSaveMember(
+            memberId = "receiver", nickname = "Receiver", email = "receiver@example.com", socialId = "receiver1"
+        )
 
         createNotification(
             type = NotificationType.FEED_LIKE,
@@ -98,7 +102,8 @@ class NotificationControllerTest : BaseControllerTest() {
     @DisplayName("읽지 않은 알림 목록 조회 - 정상 케이스")
     fun `getUnreadNotifications - 읽지 않은 알림만 조회한다`() {
         val sender = createAndSaveMember(memberId = "sender", email = "sender@example.com", socialId = "sender1")
-        val receiver = createAndSaveMember(memberId = "receiver", email = "receiver@example.com", socialId = "receiver1")
+        val receiver =
+            createAndSaveMember(memberId = "receiver", email = "receiver@example.com", socialId = "receiver1")
 
         val readNotification = NotificationJpaEntity(
             type = NotificationType.FEED_LIKE,
@@ -134,7 +139,8 @@ class NotificationControllerTest : BaseControllerTest() {
     @DisplayName("읽지 않은 알림 개수 조회 - 정상 케이스")
     fun `getUnreadCount - 읽지 않은 알림 개수를 조회한다`() {
         val sender = createAndSaveMember(memberId = "sender", email = "sender@example.com", socialId = "sender1")
-        val receiver = createAndSaveMember(memberId = "receiver", email = "receiver@example.com", socialId = "receiver1")
+        val receiver =
+            createAndSaveMember(memberId = "receiver", email = "receiver@example.com", socialId = "receiver1")
 
         createNotification(
             type = NotificationType.FEED_LIKE,
@@ -166,7 +172,8 @@ class NotificationControllerTest : BaseControllerTest() {
     @DisplayName("알림 읽음 처리 - 정상 케이스")
     fun `markAsRead - 알림을 읽음 처리한다`() {
         val sender = createAndSaveMember(memberId = "sender", email = "sender@example.com", socialId = "sender1")
-        val receiver = createAndSaveMember(memberId = "receiver", email = "receiver@example.com", socialId = "receiver1")
+        val receiver =
+            createAndSaveMember(memberId = "receiver", email = "receiver@example.com", socialId = "receiver1")
 
         val notification = createNotification(
             type = NotificationType.FEED_LIKE,
@@ -193,7 +200,8 @@ class NotificationControllerTest : BaseControllerTest() {
     @DisplayName("알림 읽음 처리 - 권한 없음")
     fun `markAsRead - 다른 사용자의 알림은 읽음 처리할 수 없다`() {
         val sender = createAndSaveMember(memberId = "sender", email = "sender@example.com", socialId = "sender1")
-        val receiver = createAndSaveMember(memberId = "receiver", email = "receiver@example.com", socialId = "receiver1")
+        val receiver =
+            createAndSaveMember(memberId = "receiver", email = "receiver@example.com", socialId = "receiver1")
         val other = createAndSaveMember(memberId = "other", email = "other@example.com", socialId = "other")
 
         val notification = createNotification(
@@ -220,7 +228,8 @@ class NotificationControllerTest : BaseControllerTest() {
     @DisplayName("모든 알림 읽음 처리 - 정상 케이스")
     fun `markAllAsRead - 모든 읽지 않은 알림을 읽음 처리한다`() {
         val sender = createAndSaveMember(memberId = "sender", email = "sender@example.com", socialId = "sender1")
-        val receiver = createAndSaveMember(memberId = "receiver", email = "receiver@example.com", socialId = "receiver1")
+        val receiver =
+            createAndSaveMember(memberId = "receiver", email = "receiver@example.com", socialId = "receiver1")
 
         val first = createNotification(
             type = NotificationType.FEED_LIKE,
@@ -256,7 +265,8 @@ class NotificationControllerTest : BaseControllerTest() {
     @DisplayName("알림 삭제 - 정상 케이스")
     fun `deleteNotification - 알림을 삭제한다`() {
         val sender = createAndSaveMember(memberId = "sender", email = "sender@example.com", socialId = "sender1")
-        val receiver = createAndSaveMember(memberId = "receiver", email = "receiver@example.com", socialId = "receiver1")
+        val receiver =
+            createAndSaveMember(memberId = "receiver", email = "receiver@example.com", socialId = "receiver1")
 
         val notification = createNotification(
             type = NotificationType.FEED_LIKE,
@@ -282,7 +292,8 @@ class NotificationControllerTest : BaseControllerTest() {
     @DisplayName("알림 삭제 - 권한 없음")
     fun `deleteNotification - 다른 사용자의 알림은 삭제할 수 없다`() {
         val sender = createAndSaveMember(memberId = "sender", email = "sender@example.com", socialId = "sender1")
-        val receiver = createAndSaveMember(memberId = "receiver", email = "receiver@example.com", socialId = "receiver1")
+        val receiver =
+            createAndSaveMember(memberId = "receiver", email = "receiver@example.com", socialId = "receiver1")
         val other = createAndSaveMember(memberId = "other", email = "other@example.com", socialId = "other")
 
         val notification = createNotification(

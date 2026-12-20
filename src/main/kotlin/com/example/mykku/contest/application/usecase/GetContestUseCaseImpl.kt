@@ -2,6 +2,7 @@ package com.example.mykku.contest.application.usecase
 
 import com.example.mykku.contest.application.dto.ContestDetailResult
 import com.example.mykku.contest.application.dto.ContestImageResult
+import com.example.mykku.contest.application.dto.GetContestQuery
 import com.example.mykku.contest.application.port.input.GetContestUseCase
 import com.example.mykku.contest.application.port.output.ContestImageRepository
 import com.example.mykku.contest.application.port.output.ContestRepository
@@ -25,8 +26,8 @@ class GetContestUseCaseImpl(
 ) : GetContestUseCase {
 
     @Transactional(readOnly = true)
-    override fun execute(contestId: Long): ContestDetailResult {
-        val contest = contestRepository.findById(ContestId.of(contestId))
+    override fun execute(query: GetContestQuery): ContestDetailResult {
+        val contest = contestRepository.findById(ContestId.of(query.contestId))
             ?: throw ContestException.contestNotFound()
 
         val images = contestImageRepository.findByContestIds(listOf(contest.id))

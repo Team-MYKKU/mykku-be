@@ -29,19 +29,19 @@ class CreateDailyMessageCommentUseCaseImpl(
 ) : CreateDailyMessageCommentUseCase {
 
     override fun execute(command: CreateDailyMessageCommentCommand): CommentResult {
-        validateProfileCompleted(command.memberId)
+        validateProfileCompleted(command.memberPk)
         validateDailyMessageExists(command.dailyMessageId)
         validateParentCommentExists(command)
 
         val savedComment = dailyMessageCommentRepository.save(newComment(command))
 
-        activityEventPublisher.publish(ActivityEvent(command.memberId, ActivityType.COMMENT_CREATE))
+        activityEventPublisher.publish(ActivityEvent(command.memberPk, ActivityType.COMMENT_CREATE))
 
-        return dailyMessageCommentResultReader.readOne(savedComment, command.memberId)
+        return dailyMessageCommentResultReader.readOne(savedComment, command.memberPk)
     }
 
-    private fun validateProfileCompleted(memberId: Long) {
-        val member = memberRepository.findById(MemberPk.of(memberId))
+    private fun validateProfileCompleted(memberPk: Long) {
+        val member = memberRepository.findById(MemberPk.of(memberPk))
             ?: throw MemberException.memberNotFound()
         member.requireProfileCompleted()
     }
@@ -67,7 +67,7 @@ class CreateDailyMessageCommentUseCaseImpl(
     private fun newComment(command: CreateDailyMessageCommentCommand): DailyMessageComment {
         return DailyMessageComment.create(
             dailyMessageId = DailyMessageId.of(command.dailyMessageId),
-            memberId = command.memberId,
+            memberPk = command.memberPk,
             content = command.content,
             parentCommentId = command.parentCommentId?.let(DailyMessageCommentId::of)
         )

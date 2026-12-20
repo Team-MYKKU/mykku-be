@@ -12,7 +12,7 @@ class ListBoardsUseCaseImpl(
 ) : ListBoardsUseCase {
 
     @Transactional(readOnly = true)
-    override fun listBoards(): List<BoardResult> {
+    override fun execute(): List<BoardResult> {
         return boardRepository.findAll().map { BoardResult.from(it) }
     }
 }

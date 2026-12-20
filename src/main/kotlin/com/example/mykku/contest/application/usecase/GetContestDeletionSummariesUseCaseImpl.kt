@@ -1,6 +1,7 @@
 package com.example.mykku.contest.application.usecase
 
 import com.example.mykku.contest.application.dto.ContestDeletionSummaryResult
+import com.example.mykku.contest.application.dto.GetContestDeletionSummariesQuery
 import com.example.mykku.contest.application.port.input.GetContestDeletionSummariesUseCase
 import com.example.mykku.contest.application.port.output.ContestParticipationRepository
 import com.example.mykku.contest.application.port.output.ContestWinnerRepository
@@ -15,11 +16,11 @@ class GetContestDeletionSummariesUseCaseImpl(
 ) : GetContestDeletionSummariesUseCase {
 
     @Transactional(readOnly = true)
-    override fun execute(contestIds: List<Long>): Map<Long, ContestDeletionSummaryResult> {
-        val ids = contestIds.map { ContestId.of(it) }
+    override fun execute(query: GetContestDeletionSummariesQuery): Map<Long, ContestDeletionSummaryResult> {
+        val ids = query.contestIds.map { ContestId.of(it) }
         val participationCounts = contestParticipationRepository.countByContestIds(ids)
         val winnerCounts = contestWinnerRepository.countByContestIds(ids)
-        return contestIds.associateWith {
+        return query.contestIds.associateWith {
             ContestDeletionSummaryResult(participationCounts[it] ?: 0, winnerCounts[it] ?: 0)
         }
     }

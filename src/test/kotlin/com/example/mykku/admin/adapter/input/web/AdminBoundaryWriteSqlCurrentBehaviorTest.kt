@@ -13,8 +13,8 @@ import com.example.mykku.fannote.adapter.output.persistence.entity.FanNotePageJp
 import com.example.mykku.fannote.adapter.output.persistence.repository.FanNoteJpaRepository
 import com.example.mykku.fannote.adapter.output.persistence.repository.FanNotePageJpaRepository
 import com.example.mykku.fannote.exception.FanNoteErrorCode
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.role.adapter.output.persistence.entity.MemberRoleJpaEntity
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import com.example.mykku.role.adapter.output.persistence.repository.MemberRoleJpaRepository
@@ -316,9 +316,9 @@ class AdminBoundaryWriteSqlCurrentBehaviorTest : BaseControllerTest() {
             "select feed", "select board", "select board", "update board", "update feed", "select board", "delete board"
         )
         val DELETE_DELETE_SQL = arrayOf(
-            "select feed", "select board", "select feed", "select feed_image", "select feed_comment",
+            "select feed", "select board", "select feed", "select feed_image", "select like_feed_comment",
             "select feed_comment", "select like_feed", "select contest_participation", "select feed_tag",
-            "select feed_image", "update board", "delete feed", "delete board"
+            "update board", "delete feed", "delete board"
         )
     }
 }

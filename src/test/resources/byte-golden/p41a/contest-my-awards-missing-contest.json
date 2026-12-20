@@ -1,0 +1,1 @@
+{"message":"내 수상 콘테스트 목록을 성공적으로 조회했습니다.","data":{"content":[{"contestId":1,"contestTitle":"","thumbnailUrl":"","winnerRank":1,"awardTitle":"1위 상","acceptanceSpeech":"1위 소감","feedId":1,"feedTitle":"수상 피드","feedImageUrl":"https://test-bucket.s3.amazonaws.com/feed-images/awarded.jpg"}],"page":0,"size":20,"totalElements":1,"totalPages":1,"isLast":true}}

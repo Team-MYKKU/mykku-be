@@ -74,7 +74,7 @@ class DailyMessageSaveFallbackCurrentBehaviorTest : BaseRepositoryTest() {
         DailyMessageComment.reconstitute(
             id = DailyMessageCommentId.of(MISSING_ID),
             dailyMessageId = dailyMessageId,
-            memberId = memberId,
+            memberPk = memberId,
             content = "없는 댓글",
             likeCount = 0,
             parentCommentId = null,

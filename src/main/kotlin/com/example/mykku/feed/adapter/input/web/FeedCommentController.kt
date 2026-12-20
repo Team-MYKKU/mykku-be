@@ -1,12 +1,10 @@
 package com.example.mykku.feed.adapter.input.web
 
 import com.example.mykku.auth.config.CurrentMember
-import com.example.mykku.comment.adapter.input.web.dto.CommentPageResponse
-import com.example.mykku.comment.adapter.input.web.dto.CommentResponse
+import com.example.mykku.comment.adapter.input.web.CommentPageResponse
+import com.example.mykku.comment.adapter.input.web.CommentResponse
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.common.util.PageableValidator
-import com.example.mykku.feed.adapter.input.web.dto.CreateFeedCommentRequest
-import com.example.mykku.feed.adapter.input.web.dto.UpdateFeedCommentRequest
 import com.example.mykku.feed.application.dto.CreateFeedCommentCommand
 import com.example.mykku.feed.application.dto.DeleteFeedCommentCommand
 import com.example.mykku.feed.application.dto.GetFeedCommentsQuery
@@ -43,18 +41,7 @@ class FeedCommentController(
         @RequestParam(defaultValue = "20") size: Int,
         @CurrentMember(required = false) member: Member?
     ): ResponseEntity<ApiResponse<CommentPageResponse>> {
-        val pageable = PageableValidator.validateAndCreate(
-            page,
-            size,
-            "createdAt",
-            Sort.Direction.DESC
-        )
-
-        val query = GetFeedCommentsQuery(
-            feedId = feedId,
-            memberId = member?.id?.value,
-            pageable = pageable
-        )
+        val query = getFeedCommentsQuery(feedId, page, size, member)
 
         val result = getFeedCommentsUseCase.execute(query)
 
@@ -63,6 +50,21 @@ class FeedCommentController(
                 message = "댓글 목록을 성공적으로 조회했습니다.",
                 data = CommentPageResponse.from(result)
             )
+        )
+    }
+
+    private fun getFeedCommentsQuery(feedId: Long, page: Int, size: Int, member: Member?): GetFeedCommentsQuery {
+        val pageable = PageableValidator.validateAndCreate(
+            page,
+            size,
+            "createdAt",
+            Sort.Direction.DESC
+        )
+
+        return GetFeedCommentsQuery(
+            feedId = feedId,
+            memberPk = member?.id?.value,
+            pageable = pageable
         )
     }
 

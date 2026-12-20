@@ -37,7 +37,8 @@ class MemberRoleRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(first).isTrue()
             assertThat(second).isFalse()
-            assertThat(memberRoleRepository.findByMemberIdWithRole(member.id).map { it.memberRole.roleId }).containsExactly(roleId)
+            assertThat(memberRoleRepository.findByMemberIdWithRole(member.id).map { it.memberRole.roleId })
+                .containsExactly(roleId)
         }
     }
 
@@ -57,7 +58,7 @@ class MemberRoleRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(foundMemberRole).isNotNull
             assertThat(foundMemberRole!!.id).isEqualTo(savedMemberRole.id)
-            assertThat(foundMemberRole.memberId).isEqualTo(savedMemberRole.memberId)
+            assertThat(foundMemberRole.memberPk).isEqualTo(savedMemberRole.memberPk)
             assertThat(foundMemberRole.roleId).isEqualTo(savedMemberRole.roleId)
         }
 
@@ -148,7 +149,7 @@ class MemberRoleRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(found).isNotNull
             assertThat(found!!.id).isEqualTo(saved.id)
-            assertThat(found.memberId).isEqualTo(member.id)
+            assertThat(found.memberPk).isEqualTo(member.id)
             assertThat(found.roleId).isEqualTo(RoleId(role.id!!))
         }
 

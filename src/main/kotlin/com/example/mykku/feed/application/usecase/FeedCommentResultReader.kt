@@ -12,11 +12,11 @@ class FeedCommentResultReader(
     private val feedCommentTreeSource: FeedCommentTreeSource,
     private val feedBlockFilterPort: FeedBlockFilterPort
 ) {
-    fun readAll(comments: List<FeedComment>, viewerId: Long?, hiddenMemberIds: Set<Long>): List<CommentResult> =
-        commentResultReader.readAll(comments.map { it.toSnapshot() }, viewerId, hiddenMemberIds, feedCommentTreeSource)
+    fun readAll(comments: List<FeedComment>, viewerPk: Long?, hiddenMemberPks: Set<Long>): List<CommentResult> =
+        commentResultReader.readAll(comments.map { it.toSnapshot() }, viewerPk, hiddenMemberPks, feedCommentTreeSource)
 
-    fun readOne(comment: FeedComment, viewerId: Long?): CommentResult {
-        val hiddenMemberIds = feedBlockFilterPort.getHiddenMemberIds(viewerId)
-        return commentResultReader.readOne(comment.toSnapshot(), viewerId, hiddenMemberIds, feedCommentTreeSource)
+    fun readOne(comment: FeedComment, viewerPk: Long?): CommentResult {
+        val hiddenMemberPks = feedBlockFilterPort.getHiddenMemberIds(viewerPk)
+        return commentResultReader.readOne(comment.toSnapshot(), viewerPk, hiddenMemberPks, feedCommentTreeSource)
     }
 }
