@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.MethodSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
@@ -30,7 +31,8 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 @DisplayName(
-    "어드민 입력 검증 - multipart 필수 값·JSON 날짜를 빼거나 비우면 400 C101이고 message는 그 필드의 메시지다 (READ-01)"
+    "어드민 입력 검증 - multipart 필수 값을 빼거나 비우고 JSON 날짜를 빼거나 null로 보내면 400 C101 필드 메시지이고, " +
+        "JSON 날짜 형식 오류(빈 배열·빈 문자열 포함)는 기본 문구다 (READ-01)"
 )
 class AdminRequiredFieldMessageControllerTest : BaseControllerTest() {
 
@@ -117,6 +119,19 @@ class AdminRequiredFieldMessageControllerTest : BaseControllerTest() {
 
         assertBody(response, 400, invalidInput(CommonErrorCode.INVALID_INPUT.message))
         assertThat(rows(case.form.table)).isEqualTo(before)
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(JsonForm::class)
+    fun `JSON 날짜 키가 두 번 오고 앞 값이 빈 배열이면 뒤 값이 날짜여도 400 C101 기본 문구이고 저장하지 않는다`(form: JsonForm) {
+        val id = saveJsonTarget(form)
+        val before = rows(form.table)
+        val body = form.body("[],\"${form.dateField}\":\"2026-02-01\"")
+
+        val response = json(form.method, form.path.replace("{id}", id.toString()), body)
+
+        assertBody(response, 400, invalidInput(CommonErrorCode.INVALID_INPUT.message))
+        assertThat(rows(form.table)).isEqualTo(before)
     }
 
     private fun multipart(method: String, path: String, parts: Collection<MultiPartSpecification>): Response {

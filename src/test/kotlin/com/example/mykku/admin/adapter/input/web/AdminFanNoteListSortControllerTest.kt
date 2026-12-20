@@ -19,7 +19,7 @@ import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-@DisplayName("어드민 덕질노트 목록 - 엔티티에 없는 정렬은 500 대신 sort 없는 목록과 같은 기본 정렬(createdAt 내림차순) 200이다 (BUG-42)")
+@DisplayName("어드민 덕질노트 목록 - JPA가 적용할 수 없는 정렬은 500 대신 sort 없는 목록과 같은 기본 정렬(createdAt 내림차순) 200이다 (BUG-42)")
 class AdminFanNoteListSortControllerTest : BaseControllerTest() {
 
     @Autowired
@@ -44,7 +44,7 @@ class AdminFanNoteListSortControllerTest : BaseControllerTest() {
     @ValueSource(
         strings = [
             "foo", "foo,desc", "createdAt,foo", "TITLE", "ID", "productiondate", "created_at", "_title", ".title",
-            "pages", "class", "createdAt.year", "createdAtYear", "createdAt_year", "title.bytes", "title.empty"
+            "pages", "class", "Class", "createdAt.year", "createdAtYear", "createdAt_year", "title.bytes", "title.empty"
         ]
     )
     fun `없는 속성이나 값 속성의 하위 경로로 정렬하면 sort 없이 부른 목록과 같은 순서로 200이다`(sort: String) {

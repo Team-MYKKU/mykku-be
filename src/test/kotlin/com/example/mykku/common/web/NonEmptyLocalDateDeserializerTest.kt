@@ -23,6 +23,8 @@ class NonEmptyLocalDateDeserializerTest {
         val date: LocalDate?
     )
 
+    data class PlainDateRequest(val date: LocalDate?)
+
     data class PatternDateRequest(
         @JsonFormat(pattern = "yyyy/MM/dd")
         @JsonDeserialize(using = NonEmptyLocalDateDeserializer::class)
@@ -38,6 +40,8 @@ class NonEmptyLocalDateDeserializerTest {
     @ParameterizedTest(name = "date={0}")
     @ValueSource(strings = ["[]", "\"\"", "\" \"", "\"\\t\"", "\"\\u0000\""])
     fun `기본 해석이 null로 푸는 빈 배열·빈 문자열은 형식 오류로 거절한다`(json: String) {
+        assertThat(mapper.readValue("""{"date":$json}""", PlainDateRequest::class.java).date).isNull()
+
         assertThrows<MismatchedInputException> { read("""{"date":$json}""") }
     }
 
