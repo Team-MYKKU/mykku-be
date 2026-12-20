@@ -11,6 +11,7 @@ import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntit
 import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.util.ErrorResponseBytes
 import io.restassured.RestAssured
+import io.restassured.http.ContentType
 import io.restassured.response.Response
 import io.restassured.specification.RequestSpecification
 import org.assertj.core.api.Assertions.assertThat
@@ -184,6 +185,35 @@ class EventVisibilityLeakControllerTest : BaseControllerTest() {
             assertError(incompleteResponse, MemberErrorCode.PROFILE_NOT_COMPLETED)
             assertThat(post(general, "/api/v1/events/$inProgress/attendance").statusCode).isEqualTo(200)
         }
+
+        @Test
+        @DisplayName("응모도 숨긴 이벤트는 유형이 틀려도(EV108), 시작 전이어도(EV102), 프로필이 미완성이어도(MB201) EV001이고 행이 없다")
+        fun `숨긴 이벤트 응모는 다른 에러보다 EV001이 먼저다`() {
+            val generalType = saveEvent("일반 유형", EventType.GENERAL, visibility = PRIVATE)
+            val notStarted = saveEvent("시작 전", EventType.ENTRY, visibility = TESTER_ONLY, startsInDays = 2)
+            val inProgress = saveEvent("진행 중", EventType.ENTRY, visibility = TESTER_ONLY)
+            val incomplete = createAndSaveEmailMember(email = "incomplete@example.com", password = "encoded")
+
+            assertNotFound(post(general, "/api/v1/events/$generalType/entry"))
+            assertNotFound(post(general, "/api/v1/events/$notStarted/entry"))
+            assertNotFound(post(incomplete, "/api/v1/events/$inProgress/entry"))
+            assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM event_entry", Int::class.java)).isZero()
+        }
+
+        @Test
+        @DisplayName("공개 이벤트의 응모 에러 순서는 지금 그대로다(EV108 → EV102 → MB201 → EV301)")
+        fun `공개 이벤트의 응모 에러 순서`() {
+            val generalType = saveEvent("일반 유형", EventType.GENERAL, visibility = PUBLIC)
+            val notStarted = saveEvent("시작 전", EventType.ENTRY, visibility = PUBLIC, startsInDays = 2)
+            val inProgress = saveEvent("진행 중", EventType.ENTRY, visibility = PUBLIC)
+            val incomplete = createAndSaveEmailMember(email = "incomplete@example.com", password = "encoded")
+
+            assertError(post(general, "/api/v1/events/$generalType/entry"), EventErrorCode.EVENT_TYPE_MISMATCH)
+            assertError(post(general, "/api/v1/events/$notStarted/entry"), EventErrorCode.EVENT_NOT_ACTIVE)
+            assertError(post(incomplete, "/api/v1/events/$inProgress/entry"), MemberErrorCode.PROFILE_NOT_COMPLETED)
+            assertThat(post(general, "/api/v1/events/$inProgress/entry").statusCode).isEqualTo(200)
+            assertError(post(general, "/api/v1/events/$inProgress/entry"), EventErrorCode.ALREADY_PARTICIPATED)
+        }
     }
 
     @Nested
@@ -205,6 +235,16 @@ class EventVisibilityLeakControllerTest : BaseControllerTest() {
             assertError(notAnnouncedForTester, EventErrorCode.WINNER_NOT_ANNOUNCED)
             val publicForGeneral = get(general, "/api/v1/events/$publicNotAnnounced/my-winner-status")
             assertError(publicForGeneral, EventErrorCode.WINNER_NOT_ANNOUNCED)
+        }
+
+        @Test
+        @DisplayName("내 당첨 상태 - 비공개 이벤트는 테스터에게도 발표 여부와 관계없이 404 EV001이다")
+        fun `내 당첨 상태 비공개는 테스터도 404`() {
+            val selected = saveEvent("비공개 발표함", visibility = PRIVATE, status = EventStatusType.WINNER_SELECTED)
+            val notAnnounced = saveEvent("비공개 발표 전", visibility = PRIVATE)
+
+            assertNotFound(get(tester, "/api/v1/events/$selected/my-winner-status"))
+            assertNotFound(get(tester, "/api/v1/events/$notAnnounced/my-winner-status"))
         }
 
         @Test
@@ -275,6 +315,20 @@ class EventVisibilityLeakControllerTest : BaseControllerTest() {
             val winnersHtml = admin(session).get("/admin/event/$private/winners").then().statusCode(200)
                 .extract().asString()
             assertThat(winnersHtml).contains(ANNOUNCEMENT_TITLE)
+        }
+
+        @Test
+        @DisplayName("비공개 응모 이벤트도 어드민 응모자 화면은 200이고, 마감 뒤 추첨도 200이다")
+        fun `어드민 응모자·추첨`() {
+            val session = getAdminSessionId()
+            val private = saveEvent("비공개 응모 이벤트", EventType.ENTRY, active = false, visibility = PRIVATE)
+
+            admin(session).get("/admin/event/$private/entrants").then().statusCode(200)
+            val draw = admin(session).contentType(ContentType.JSON).body("""{"count":1}""")
+                .post("/admin/api/v1/events/$private/entrants/draw")
+
+            assertThat(draw.statusCode).`as`(draw.asString()).isEqualTo(200)
+            assertThat(draw.jsonPath().getLong("data.eventId")).isEqualTo(private)
         }
     }
 

@@ -27,16 +27,17 @@ class NoticeStatementCountTest : BaseControllerTest() {
     @Test
     @DisplayName(
         "목록은 덜 찬 첫 쪽 1문장(count 생략)·꽉 찬 쪽 2문장·마지막 쪽 너머 2문장이고, 상세는 보이든 안 보이든 1문장이며, " +
-            "유효 토큰은 회원 조회 1문장이 더해지고 테스터 토큰도 같다"
+            "유효 토큰은 회원 조회 1문장이 더해지고 테스터 토큰도 같다(테스터 목록 꽉 찬 쪽·테스터만 공지 상세 포함)"
     )
     fun `요청당 SQL 수`() {
         val id = (1L..3L).map { save(PAST.plusDays(it)) }.first()
+        val testerOnly = save(publishedAt = null, status = NoticeStatus.TESTER_ONLY)
         val token = getBearerToken(createAndSaveMember().id!!)
         val tester = createAndSaveMember(memberId = "tester01", email = "tester@example.com", socialId = "tester")
         markTester(tester.id)
 
         val actual = anonymousStatements(id) + tokenStatements(id, "유효", token) +
-            tokenStatements(id, "테스터", getBearerToken(tester.id))
+            tokenStatements(id, "테스터", getBearerToken(tester.id)) + testerStatements(testerOnly, tester.id)
 
         assertThat(actual).containsExactlyInAnyOrderEntriesOf(EXPECTED)
     }
@@ -54,6 +55,12 @@ class NoticeStatementCountTest : BaseControllerTest() {
         "상세 $label 토큰" to statements("$LIST_PATH/$id", authorization = token)
     )
 
+    private fun testerStatements(testerOnly: Long, testerPk: Long): Map<String, Long> = linkedMapOf(
+        "목록 테스터 꽉 찬 첫 쪽" to statements(LIST_PATH, mapOf("size" to "2"), getBearerToken(testerPk)),
+        "상세 테스터만 공지 테스터 토큰" to statements("$LIST_PATH/$testerOnly", authorization = getBearerToken(testerPk)),
+        "상세 테스터만 공지 비로그인" to statements("$LIST_PATH/$testerOnly", status = 404)
+    )
+
     private fun statements(
         path: String,
         query: Map<String, String> = emptyMap(),
@@ -65,9 +72,9 @@ class NoticeStatementCountTest : BaseControllerTest() {
         assertThat(spec.get(path).statusCode).`as`(path).isEqualTo(status)
     }
 
-    private fun save(publishedAt: LocalDateTime): Long {
+    private fun save(publishedAt: LocalDateTime?, status: NoticeStatus = NoticeStatus.PUBLISHED): Long {
         val entity = NoticeJpaEntity(
-            title = "공지", content = "본문", status = NoticeStatus.PUBLISHED, isPinned = false,
+            title = "공지", content = "본문", status = status, isPinned = false,
             publishedAt = publishedAt, createdAt = SEED_TIME, updatedAt = SEED_TIME
         )
         return noticeJpaRepository.save(entity).id!!
@@ -85,7 +92,10 @@ class NoticeStatementCountTest : BaseControllerTest() {
             "상세" to 1L,
             "상세 유효 토큰" to 2L,
             "상세 테스터 토큰" to 2L,
-            "상세 안 보임" to 1L
+            "상세 안 보임" to 1L,
+            "목록 테스터 꽉 찬 첫 쪽" to 3L,
+            "상세 테스터만 공지 테스터 토큰" to 2L,
+            "상세 테스터만 공지 비로그인" to 1L
         )
     }
 }

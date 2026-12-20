@@ -16,7 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import java.time.LocalDateTime
 
-@DisplayName("콘테스트 공개 상태와 요청당 SQL 수 - 쪽이 덜 찼는지·꽉 찼는지가 같으면 숨긴 콘테스트 유무·보는 범위와 관계없이 같다")
+@DisplayName("콘테스트 공개 상태와 요청당 SQL 수 - 기준 커밋과 같은 수이고, 숨긴 콘테스트 유무·보는 범위와 관계없이 같다")
 class ContestVisibilityStatementCountTest : BaseControllerTest() {
 
     @Autowired
@@ -41,7 +41,7 @@ class ContestVisibilityStatementCountTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("C1 목록 - 꽉 찬 첫 쪽은 덜 찬 첫 쪽보다 COUNT 한 문장만 많고, 숨긴 콘테스트가 생겨도 범위마다 같다")
+    @DisplayName("C1 목록 - 덜 찬 첫 쪽 3문장·꽉 찬 첫 쪽 4문장(기준 커밋 d692221c에서 잰 값)이고, 숨긴 콘테스트가 생겨도 범위마다 같다")
     fun `목록 문장 수`() {
         repeat(2) { saveContest(PUBLIC, general) }
         val before = listOf(statements(general, LIST, 20), statements(general, LIST, 1))
@@ -49,12 +49,12 @@ class ContestVisibilityStatementCountTest : BaseControllerTest() {
 
         val after = listOf(general, tester).map { listOf(statements(it, LIST, 20), statements(it, LIST, 1)) }
 
-        assertThat(before[1] - before[0]).isEqualTo(1)
+        assertThat(before).containsExactly(3L, 4L)
         assertThat(after).containsOnly(before)
     }
 
     @Test
-    @DisplayName("C7 내 수상 - 꽉 찬 첫 쪽은 COUNT 한 문장만 많고, 콘테스트 조인으로 문장이 늘지 않으며 범위마다 같다")
+    @DisplayName("C7 내 수상 - 덜 찬 첫 쪽 6문장·꽉 찬 첫 쪽 7문장(기준 커밋 d692221c에서 잰 값)이고, 콘테스트 조인으로 늘지 않으며 범위마다 같다")
     fun `내 수상 문장 수`() {
         listOf(general, tester).forEach { member -> repeat(2) { saveContest(PUBLIC, member) } }
         val before = listOf(statements(general, MY_AWARDS, 20), statements(general, MY_AWARDS, 1))
@@ -62,7 +62,7 @@ class ContestVisibilityStatementCountTest : BaseControllerTest() {
 
         val after = listOf(general, tester).map { listOf(statements(it, MY_AWARDS, 20), statements(it, MY_AWARDS, 1)) }
 
-        assertThat(before[1] - before[0]).isEqualTo(1)
+        assertThat(before).containsExactly(6L, 7L)
         assertThat(after).containsOnly(before)
     }
 

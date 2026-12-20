@@ -117,6 +117,16 @@ class ContestVisibilityLeakControllerTest : BaseControllerTest() {
             assertError(get(tester, "/api/v1/contests/$notAnnounced/my-winner-status"), WINNER_NOT_ANNOUNCED)
             assertError(get(general, "/api/v1/contests/$public/my-winner-status"), WINNER_NOT_ANNOUNCED)
         }
+
+        @Test
+        @DisplayName("내 수상 여부 - 비공개 콘테스트는 테스터에게도 발표 여부와 관계없이 404 CN001이다")
+        fun `내 수상 여부 비공개는 테스터도 404`() {
+            val selected = saveContest("비공개 발표함", PRIVATE, status = ContestStatusType.WINNER_SELECTED)
+            val notAnnounced = saveContest("비공개 발표 전", PRIVATE)
+
+            assertNotFound(get(tester, "/api/v1/contests/$selected/my-winner-status"))
+            assertNotFound(get(tester, "/api/v1/contests/$notAnnounced/my-winner-status"))
+        }
     }
 
     @Nested

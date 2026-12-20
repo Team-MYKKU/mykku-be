@@ -43,12 +43,12 @@ class ContestVisibilityMyListsControllerTest : BaseControllerTest() {
     inner class MyAwards {
 
         private lateinit var wins: Map<String, Win>
+        private lateinit var testerWins: Map<String, Win>
 
         @BeforeEach
         fun seed() {
-            wins = WIN_ROWS.mapIndexed { minute, (name, visibility) -> name to saveWin(general, visibility, minute) }
-                .toMap()
-            WIN_ROWS.forEachIndexed { minute, (_, visibility) -> saveWin(tester, visibility, minute) }
+            wins = saveWins(general)
+            testerWins = saveWins(tester)
         }
 
         @Test
@@ -65,12 +65,13 @@ class ContestVisibilityMyListsControllerTest : BaseControllerTest() {
         }
 
         @Test
-        @DisplayName("수상 피드 - 일반 회원은 공개 콘테스트 수상 피드만 받는다")
+        @DisplayName("수상 피드 - 일반 회원은 공개 콘테스트 수상 피드만, 테스터는 테스터만 콘테스트 수상 피드도 받고 비공개는 둘 다 빠진다")
         fun `수상 피드`() {
             val feedIds = page(general, "$MY_AWARDS/feeds").getList("data.feeds.id", Long::class.java)
+            val testerFeedIds = page(tester, "$MY_AWARDS/feeds").getList("data.feeds.id", Long::class.java)
 
-            val publicFeeds = listOf("p1", "p2", "p3").map { wins.getValue(it).feedId }
-            assertThat(feedIds).containsExactlyInAnyOrderElementsOf(publicFeeds)
+            assertThat(feedIds).containsExactlyInAnyOrderElementsOf(feeds(wins, "p1", "p2", "p3"))
+            assertThat(testerFeedIds).containsExactlyInAnyOrderElementsOf(feeds(testerWins, "p1", "p2", "tester", "p3"))
         }
 
         @Test
@@ -82,10 +83,17 @@ class ContestVisibilityMyListsControllerTest : BaseControllerTest() {
 
             assertThat(preview).containsExactlyElementsOf(contests("p3", "p2", "p1"))
                 .doesNotContain(newestHidden.contestId)
-            assertThat(previewIds(tester)).hasSize(3)
+            assertThat(previewIds(tester))
+                .containsExactlyElementsOf(listOf("p3", "tester", "p2").map { testerWins.getValue(it).contestId })
         }
 
         private fun contests(vararg names: String): List<Long> = names.map { wins.getValue(it).contestId }
+
+        private fun feeds(source: Map<String, Win>, vararg names: String): List<Long> =
+            names.map { source.getValue(it).feedId }
+
+        private fun saveWins(member: MemberJpaEntity): Map<String, Win> =
+            WIN_ROWS.mapIndexed { minute, (name, visibility) -> name to saveWin(member, visibility, minute) }.toMap()
 
         private fun previewIds(member: MemberJpaEntity): List<Long> =
             page(member, "$MY_AWARDS/preview").getList("data.contestId", Long::class.java)

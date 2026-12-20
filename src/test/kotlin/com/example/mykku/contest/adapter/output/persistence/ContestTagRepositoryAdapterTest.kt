@@ -8,6 +8,8 @@ import com.example.mykku.contest.domain.entity.ContestTag
 import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.exception.ContestErrorCode
 import com.example.mykku.contest.exception.ContestException
+import com.example.mykku.util.HibernateStatisticsDelta
+import jakarta.persistence.EntityManagerFactory
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -26,6 +28,9 @@ class ContestTagRepositoryAdapterTest : BaseRepositoryTest() {
 
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
+
+    @Autowired
+    private lateinit var entityManagerFactory: EntityManagerFactory
 
     @Nested
     @DisplayName("saveAll 메서드")
@@ -154,7 +159,11 @@ class ContestTagRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("빈 제목 목록으로 조회하면 SQL 없이 빈 집합을 반환한다")
         fun findPublicContestTagTitlesInEmpty() {
-            assertThat(contestTagRepository.findPublicContestTagTitlesIn(emptyList())).isEmpty()
+            val statements = HibernateStatisticsDelta(entityManagerFactory).statements {
+                assertThat(contestTagRepository.findPublicContestTagTitlesIn(emptyList())).isEmpty()
+            }
+
+            assertThat(statements).isZero()
         }
 
         @Test
@@ -185,6 +194,20 @@ class ContestTagRepositoryAdapterTest : BaseRepositoryTest() {
             flushAndClear()
 
             assertThat(contestTagRepository.findPublicContestTagTitlesIn(listOf("숨김태그"))).isEmpty()
+        }
+
+        @Test
+        @DisplayName("같은 제목이 숨긴 콘테스트와 공개 콘테스트에 함께 있으면 공개 쪽 때문에 참이다")
+        fun findPublicContestTagTitlesInMixed() {
+            val hidden = createAndSaveContest()
+            val public = createAndSaveContest()
+            listOf(hidden, public).forEach {
+                contestTagRepository.saveAll(listOf(ContestTag.create("함께태그", ContestId(it.id!!))))
+            }
+            jdbcTemplate.update("UPDATE contest SET visibility = 'TESTER_ONLY' WHERE id = ?", hidden.id)
+            flushAndClear()
+
+            assertThat(contestTagRepository.findPublicContestTagTitlesIn(listOf("함께태그"))).containsExactly("함께태그")
         }
     }
 

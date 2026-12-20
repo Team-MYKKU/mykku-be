@@ -366,11 +366,8 @@ class ContestRepositoryAdapterTest : BaseRepositoryTest() {
             createAndSaveContest(title = "진행중", expiredAt = now.plusDays(7), status = ContestStatusType.ACTIVE)
 
             val page = contestRepository.findWithPagination(
-                filter = ContestListFilter.PENDING_SELECTION,
-                sortType = ContestSortType.LATEST,
-                pageable = PageRequest.of(0, 10),
-                currentTime = now,
-                scope = ViewerScope.ADMIN
+                filter = ContestListFilter.PENDING_SELECTION, sortType = ContestSortType.LATEST,
+                pageable = PageRequest.of(0, 10), currentTime = now, scope = ViewerScope.ADMIN
             )
 
             assertThat(page.content.map { it.title }).containsExactlyInAnyOrder("만료만 됨", "지금 만료")
