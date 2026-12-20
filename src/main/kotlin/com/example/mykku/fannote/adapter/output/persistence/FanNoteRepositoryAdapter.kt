@@ -5,7 +5,6 @@ import com.example.mykku.fannote.adapter.output.persistence.repository.FanNoteJp
 import com.example.mykku.fannote.application.port.output.FanNoteRepository
 import com.example.mykku.fannote.domain.entity.FanNote
 import com.example.mykku.fannote.domain.vo.FanNoteId
-import jakarta.persistence.EntityManager
 import org.springframework.data.core.PropertyPath
 import org.springframework.data.core.PropertyReferenceException
 import org.springframework.data.domain.Page
@@ -17,13 +16,8 @@ import org.springframework.stereotype.Component
 
 @Component
 class FanNoteRepositoryAdapter(
-    private val fanNoteJpaRepository: FanNoteJpaRepository,
-    private val entityManager: EntityManager
+    private val fanNoteJpaRepository: FanNoteJpaRepository
 ) : FanNoteRepository {
-
-    private val sortableAttributes: Set<String> by lazy {
-        entityManager.metamodel.entity(FanNoteJpaEntity::class.java).attributes.map { it.name }.toSet()
-    }
 
     override fun save(fanNote: FanNote): FanNote {
         if (fanNote.id.value == 0L) {
@@ -60,8 +54,7 @@ class FanNoteRepositoryAdapter(
     }
 
     private fun isApplicable(order: Sort.Order): Boolean = try {
-        val path = PropertyPath.from(order.property, FanNoteJpaEntity::class.java)
-        !path.hasNext() && path.segment in sortableAttributes
+        !PropertyPath.from(order.property, FanNoteJpaEntity::class.java).hasNext()
     } catch (e: PropertyReferenceException) {
         false
     }
