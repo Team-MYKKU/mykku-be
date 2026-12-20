@@ -478,6 +478,18 @@ optional | lowercase-bearer | GET /api/v1/feeds/9301/comments | = none
 optional | double-space | GET /api/v1/feeds/9301/comments | = none
 optional | refresh-token | GET /api/v1/feeds/9301/comments | = none
 optional | withdrawn-member | GET /api/v1/feeds/9301/comments | = none
+optional | none | GET /api/v1/notices | 200 application/json {"message":"공지사항 목록을 성공적으로 조회했습니다.","data":{"content":[],"page":0,"size":20,"totalElements":0,"totalPages":0,"isLast":true}}
+optional | bearer-x | GET /api/v1/notices | = none
+optional | lowercase-bearer | GET /api/v1/notices | = none
+optional | double-space | GET /api/v1/notices | = none
+optional | refresh-token | GET /api/v1/notices | = none
+optional | withdrawn-member | GET /api/v1/notices | = none
+optional | none | GET /api/v1/notices/999999 | 404 application/json {"code":"NT001","message":"공지사항을 찾을 수 없습니다"}
+optional | bearer-x | GET /api/v1/notices/999999 | = none
+optional | lowercase-bearer | GET /api/v1/notices/999999 | = none
+optional | double-space | GET /api/v1/notices/999999 | = none
+optional | refresh-token | GET /api/v1/notices/999999 | = none
+optional | withdrawn-member | GET /api/v1/notices/999999 | = none
 optional | none | GET /api/v1/search/feeds?keyword=nomatch | 200 application/json {"message":"피드 검색 결과를 성공적으로 조회했습니다.","data":{"boards":[]}}
 optional | bearer-x | GET /api/v1/search/feeds?keyword=nomatch | = none
 optional | lowercase-bearer | GET /api/v1/search/feeds?keyword=nomatch | = none

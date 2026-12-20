@@ -29,5 +29,6 @@ class ChangeNoticeStatusUseCaseImpl(
     private fun change(id: NoticeId, status: NoticeStatus, now: LocalDateTime): Int = when (status) {
         NoticeStatus.PUBLISHED -> noticeRepository.publish(id, now)
         NoticeStatus.DRAFT -> noticeRepository.unpublish(id, now)
+        NoticeStatus.TESTER_ONLY -> noticeRepository.shareWithTesters(id, now)
     }
 }

@@ -1,0 +1,4 @@
+### GET /api/v1/contests/my-awards/preview [회원 1] 수상 101=T0 102~104=T1 105=T2, 최대 3개 (snapshot-ties-my-award-feeds.sql)
+전체: 105, 102, 103
+중복(전체): 없음
+누락(전체): 101, 104

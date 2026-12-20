@@ -1,17 +1,17 @@
 package com.example.mykku.contest.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.contest.application.dto.ContestDetailResult
 import com.example.mykku.contest.application.dto.ContestImageResult
 import com.example.mykku.contest.application.dto.ContestListResult
 import com.example.mykku.contest.application.dto.PagedContestsResult
 import com.example.mykku.contest.domain.vo.ContestStatusType
 import com.example.mykku.contest.domain.vo.ContestWinnerStatus
-import com.example.mykku.docs.ApiRequestConfig
-import com.example.mykku.docs.RestDocumentationResponse
 import com.example.mykku.contest.exception.ContestErrorCode
 import com.example.mykku.contest.exception.ContestException
-import java.time.LocalDateTime
+import com.example.mykku.docs.ApiRequestConfig
+import com.example.mykku.docs.RestDocumentationResponse
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -24,6 +24,7 @@ import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import java.time.LocalDateTime
 
 class ContestDocumentTest : BaseDocumentTest() {
 
@@ -69,7 +70,8 @@ class ContestDocumentTest : BaseDocumentTest() {
                     thumbnailUrl = "https://example.com/thumbnail1.jpg",
                     tags = listOf("디자인", "개발"),
                     winnerStatus = ContestWinnerStatus.PENDING,
-                    winnerRank = null
+                    winnerRank = null,
+                    visibility = ContentVisibility.PUBLIC
                 ),
                 ContestListResult(
                     id = 2L,
@@ -82,7 +84,8 @@ class ContestDocumentTest : BaseDocumentTest() {
                     thumbnailUrl = "https://example.com/thumbnail2.jpg",
                     tags = listOf("기획"),
                     winnerStatus = ContestWinnerStatus.PENDING,
-                    winnerRank = null
+                    winnerRank = null,
+                    visibility = ContentVisibility.PUBLIC
                 )
             )
 

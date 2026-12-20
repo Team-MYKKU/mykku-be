@@ -2,6 +2,7 @@ package com.example.mykku.event.adapter.output.persistence.entity
 
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
 import com.example.mykku.common.domain.requirePersistedId
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.event.domain.entity.Event
 import com.example.mykku.event.domain.vo.EventId
 import com.example.mykku.event.domain.vo.EventStatusType
@@ -50,7 +51,11 @@ class EventJpaEntity(
     var type: EventType = EventType.GENERAL,
 
     @Column(name = "google_form_url", length = 500)
-    var googleFormUrl: String? = null
+    var googleFormUrl: String? = null,
+
+    @Column(name = "visibility", length = 20, nullable = false, updatable = false)
+    @Enumerated(EnumType.STRING)
+    val visibility: ContentVisibility = ContentVisibility.PUBLIC
 ) : BaseJpaEntity() {
 
     fun toDomain(): Event {
@@ -66,7 +71,8 @@ class EventJpaEntity(
             googleFormUrl = googleFormUrl,
             status = status,
             createdAt = createdAt,
-            updatedAt = updatedAt
+            updatedAt = updatedAt,
+            visibility = visibility
         )
     }
 
@@ -93,7 +99,8 @@ class EventJpaEntity(
                 status = event.status,
                 thumbnailUrl = event.thumbnailUrl,
                 type = event.type,
-                googleFormUrl = event.googleFormUrl
+                googleFormUrl = event.googleFormUrl,
+                visibility = event.visibility
             )
         }
     }

@@ -38,7 +38,8 @@ data class MemberSearchItemResult(
     val email: String?,
     val provider: SocialProvider?,
     val profileComplete: Boolean,
-    val createdAt: LocalDateTime
+    val createdAt: LocalDateTime,
+    val isTester: Boolean
 ) {
     companion object {
         fun from(member: Member): MemberSearchItemResult {
@@ -49,7 +50,26 @@ data class MemberSearchItemResult(
                 email = if (member.hasPlaceholderEmail) null else member.email,
                 provider = member.provider,
                 profileComplete = member.isProfileComplete,
-                createdAt = member.createdAt
+                createdAt = member.createdAt,
+                isTester = member.isTester
+            )
+        }
+    }
+}
+
+data class TesterResult(
+    val id: Long,
+    val memberId: String?,
+    val nickname: String?,
+    val isTester: Boolean
+) {
+    companion object {
+        fun from(member: Member): TesterResult {
+            return TesterResult(
+                id = member.id.value,
+                memberId = member.memberId,
+                nickname = member.nickname,
+                isTester = member.isTester
             )
         }
     }

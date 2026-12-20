@@ -24,6 +24,7 @@ class GetEventGoogleFormUseCaseImpl(
     override fun execute(query: GetEventGoogleFormQuery, member: Member): EventGoogleFormResult {
         val now = KstTime.now(clock)
         val event = eventRepository.findById(EventId.of(query.eventId)) ?: throw EventException.eventNotFound()
+        event.requireVisibleTo(member.viewerScope())
         event.requireType(EventType.GOOGLE_FORM)
         event.requireInProgress(now)
         member.requireProfileCompleted()

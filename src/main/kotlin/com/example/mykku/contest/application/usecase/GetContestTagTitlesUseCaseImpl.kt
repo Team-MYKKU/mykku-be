@@ -12,5 +12,5 @@ class GetContestTagTitlesUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun execute(titles: Collection<String>): Set<String> =
-        contestTagRepository.findAllByTitleIn(titles).map { it.title }.toSet()
+        contestTagRepository.findPublicContestTagTitlesIn(titles)
 }

@@ -29,6 +29,15 @@ interface MemberJpaRepository : JpaRepository<MemberJpaEntity, Long> {
     fun assignRoleIfAbsent(memberId: Long, roleId: Long, now: LocalDateTime): Int
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(
+        value = "UPDATE member SET is_tester = :isTester, updated_at = :now WHERE id = :memberId",
+        nativeQuery = true
+    )
+    fun updateTester(memberId: Long, isTester: Boolean, now: LocalDateTime): Int
+
+    fun findAllByIsTesterTrueOrderByIdAsc(pageable: Pageable): List<MemberJpaEntity>
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE MemberJpaEntity m SET m.password = :password, m.updatedAt = :updatedAt WHERE m.id = :memberId")
     fun updatePassword(
         @Param("memberId") memberId: Long,

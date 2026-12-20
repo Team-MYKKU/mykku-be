@@ -1,6 +1,7 @@
 package com.example.mykku.event.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
 import com.example.mykku.event.adapter.output.persistence.entity.EventParticipationJpaEntity
 import com.example.mykku.event.adapter.output.persistence.entity.EventWinnerJpaEntity
@@ -160,7 +161,7 @@ class EventWinnerRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("findByMemberId 메서드")
+    @DisplayName("findByMemberIdAndEventVisibilityIn 메서드(공개 이벤트만)")
     inner class FindByMemberIdTest {
 
         @Test
@@ -172,7 +173,7 @@ class EventWinnerRepositoryAdapterTest : BaseRepositoryTest() {
             createAndSaveWinner(event1, createAndSaveParticipation(event1, member))
             createAndSaveWinner(event2, createAndSaveParticipation(event2, member))
 
-            val page = eventWinnerRepository.findByMemberId(member.id, PageRequest.of(0, 10))
+            val page = findVisibleWins(member.id, PageRequest.of(0, 10))
 
             assertThat(page.content).hasSize(2)
             assertThat(page.totalElements).isEqualTo(2)
@@ -183,7 +184,7 @@ class EventWinnerRepositoryAdapterTest : BaseRepositoryTest() {
         fun findByMemberIdExcludesOtherMembersLatestFirst() {
             val awards = createMixedAwards()
 
-            val page = eventWinnerRepository.findByMemberId(awards.member.id, PageRequest.of(0, 10))
+            val page = findVisibleWins(awards.member.id, PageRequest.of(0, 10))
 
             assertThat(page.content.map { it.id.value }).containsExactlyElementsOf(awards.memberWinIdsLatestFirst())
             assertThat(page.content.map { it.createdAt }).containsExactly(wonAt(4), wonAt(2), wonAt(1))
@@ -195,7 +196,7 @@ class EventWinnerRepositoryAdapterTest : BaseRepositoryTest() {
         fun findByMemberIdOnePerPage() {
             val awards = createMixedAwards()
 
-            val pages = (0..2).map { eventWinnerRepository.findByMemberId(awards.member.id, PageRequest.of(it, 1)) }
+            val pages = (0..2).map { findVisibleWins(awards.member.id, PageRequest.of(it, 1)) }
 
             assertThat(pages.map { page -> page.content.map { it.id.value } })
                 .containsExactlyElementsOf(awards.memberWinIdsLatestFirst().map { listOf(it) })
@@ -325,7 +326,11 @@ class EventWinnerRepositoryAdapterTest : BaseRepositoryTest() {
         fun memberWinIdsLatestFirst(): List<Long> = memberWinsLatestFirst.map { it.id!! }
     }
 
+    private fun findVisibleWins(memberPk: Long, pageable: PageRequest) =
+        eventWinnerRepository.findByMemberIdAndEventVisibilityIn(memberPk, PUBLIC_ONLY, pageable)
+
     private companion object {
+        val PUBLIC_ONLY = setOf(ContentVisibility.PUBLIC)
         val BASE_TIME: LocalDateTime = LocalDateTime.of(2026, 2, 1, 9, 0)
         const val UPDATE_WON_AT = "UPDATE event_winner SET created_at = ? WHERE id = ?"
         const val MISSING_ID = 999_999L

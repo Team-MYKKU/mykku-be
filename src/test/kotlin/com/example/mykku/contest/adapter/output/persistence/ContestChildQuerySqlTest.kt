@@ -5,6 +5,7 @@ import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestImageJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestParticipationJpaEntity
@@ -143,18 +144,21 @@ class ContestChildQuerySqlTest : BaseRepositoryTest() {
     }
 
     @Test
-    @DisplayName("내 참여 콘테스트 목록은 contest를 조인해 참여 시각 내림차순으로 읽고 COUNT를 실행한다")
+    @DisplayName("내 참여 콘테스트 목록은 contest를 조인해 보이는 공개 상태만 참여 시각 내림차순으로 읽고, COUNT는 contest를 왼쪽 조인해 센다")
     fun `participation findContestsByMemberId`() {
         val sql = captureSql {
-            assertThat(participationRepository.findContestsByMemberId(m1.id!!, PAGE).totalElements).isEqualTo(2)
+            val page = participationRepository.findContestsByMemberIdAndVisibilityIn(m1.id!!, VISIBLE, PAGE)
+            assertThat(page.totalElements).isEqualTo(2)
         }
 
         assertThat(onlyChildSql(sql, "contest_participation")).containsExactly(
             "select c1_0.id,c1_0.created_at,c1_0.description,c1_0.expired_at,c1_0.started_at,c1_0.status," +
-                "c1_0.sub_title,c1_0.thumbnail_url,c1_0.title,c1_0.updated_at from contest_participation cpje1_0 " +
-                "join contest c1_0 on c1_0.id=cpje1_0.contest_id where cpje1_0.member_id=? " +
-                "order by cpje1_0.created_at desc limit ?",
-            "select count(*) from contest_participation cpje1_0 where cpje1_0.member_id=?"
+                "c1_0.sub_title,c1_0.thumbnail_url,c1_0.title,c1_0.updated_at,c1_0.visibility " +
+                "from contest_participation cpje1_0 join contest c1_0 on c1_0.id=cpje1_0.contest_id " +
+                "where cpje1_0.member_id=? and c1_0.visibility in (?) order by cpje1_0.created_at desc limit ?",
+            "select count(cpje1_0.id) from contest_participation cpje1_0 left join contest c1_0 " +
+                "on c1_0.id=cpje1_0.contest_id where cpje1_0.member_id=? " +
+                "and (c1_0.visibility is null or c1_0.visibility in (?))"
         )
     }
 
@@ -319,6 +323,7 @@ class ContestChildQuerySqlTest : BaseRepositoryTest() {
     }
 
     private companion object {
+        val VISIBLE = ViewerScope.GENERAL.visibilities
         val WS = Regex("\\s+")
         val PRIMARY_TABLE = Regex("^(?:select .*? from|update|delete from) (\\w+)")
         val PAGE: PageRequest = PageRequest.of(0, 1)

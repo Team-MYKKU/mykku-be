@@ -20,9 +20,11 @@ class GetMyWinnerStatusUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun execute(query: GetMyWinnerStatusQuery): MyWinnerStatusResult {
+        val scope = query.scope.requireViewer()
         val contestId = ContestId.of(query.contestId)
         val contest = contestRepository.findById(contestId)
             ?: throw ContestException.contestNotFound()
+        contest.requireVisibleTo(scope)
 
         if (contest.status != ContestStatusType.WINNER_SELECTED) {
             throw ContestException.winnerNotAnnounced()

@@ -1,9 +1,10 @@
 package com.example.mykku.admin.service
 
-import com.example.mykku.common.web.toUploadFile
-import com.example.mykku.common.web.toUploadFiles
 import com.example.mykku.admin.dto.event.EventCreateRequest
 import com.example.mykku.admin.dto.event.EventUpdateRequest
+import com.example.mykku.common.domain.vo.ViewerScope
+import com.example.mykku.common.web.toUploadFile
+import com.example.mykku.common.web.toUploadFiles
 import com.example.mykku.event.application.dto.CreateEventCommand
 import com.example.mykku.event.application.dto.CreateEventResult
 import com.example.mykku.event.application.dto.EventImageCommand
@@ -78,7 +79,8 @@ class AdminEventService(
                 EventImageCommand(url = url, orderIndex = index)
             },
             type = request.type,
-            googleFormUrl = googleFormUrl
+            googleFormUrl = googleFormUrl,
+            visibility = request.visibility
         )
     }
 
@@ -121,7 +123,8 @@ class AdminEventService(
             filter = filter,
             sortType = EventSortType.LATEST,
             page = page,
-            size = size
+            size = size,
+            scope = ViewerScope.ADMIN
         )
         return listEventsUseCase.execute(query)
     }

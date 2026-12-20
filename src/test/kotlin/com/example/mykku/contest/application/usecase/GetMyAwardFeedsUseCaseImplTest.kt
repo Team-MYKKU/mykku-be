@@ -1,5 +1,7 @@
 package com.example.mykku.contest.application.usecase
 
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contest.application.dto.GetMyAwardFeedsQuery
 import com.example.mykku.contest.application.port.output.AwardFeedPort
 import com.example.mykku.contest.application.port.output.ContestParticipationRepository
@@ -42,9 +44,10 @@ class GetMyAwardFeedsUseCaseImplTest {
     @Test
     @DisplayName("수상이 없으면 참여·피드를 읽지 않고 totalPages=0, hasPrevious=false로 끝난다")
     fun `수상 없음`() {
-        whenever(contestWinnerRepository.findByMemberId(MEMBER_ID)).thenReturn(emptyList())
+        whenever(contestWinnerRepository.findAllByMemberIdAndContestVisibilityIn(MEMBER_ID, PUBLIC_ONLY))
+            .thenReturn(emptyList())
 
-        val result = useCase.execute(GetMyAwardFeedsQuery(MEMBER_ID, PageRequest.of(3, 20)))
+        val result = useCase.execute(GetMyAwardFeedsQuery(MEMBER_ID, PageRequest.of(3, 20), ViewerScope.GENERAL))
 
         assertThat(result).isEqualTo(PagedFeedsResult(emptyList(), 3, 0, 0, 20, hasNext = false, hasPrevious = false))
         verifyNoInteractions(contestParticipationRepository, awardFeedPort)
@@ -54,7 +57,8 @@ class GetMyAwardFeedsUseCaseImplTest {
     @DisplayName("수상 참여의 피드 ID를 처음 나온 순서로 중복 없이 넘기고 결과를 그대로 돌려준다")
     fun `수상 피드 ID 위임`() {
         val pageable = PageRequest.of(0, 20)
-        whenever(contestWinnerRepository.findByMemberId(MEMBER_ID)).thenReturn(listOf(winner(1, 11), winner(2, 12)))
+        whenever(contestWinnerRepository.findAllByMemberIdAndContestVisibilityIn(MEMBER_ID, PUBLIC_ONLY))
+            .thenReturn(listOf(winner(1, 11), winner(2, 12)))
         val participationIds = listOf(ContestParticipationId(11), ContestParticipationId(12))
         whenever(contestParticipationRepository.findAllByIdIn(participationIds)).thenReturn(
             listOf(participation(11, 5), participation(12, 3), participation(13, 5))
@@ -62,7 +66,7 @@ class GetMyAwardFeedsUseCaseImplTest {
         val expected = mock<PagedFeedsResult>()
         whenever(awardFeedPort.findPagedFeeds(listOf(5L, 3L), MEMBER_ID, pageable)).thenReturn(expected)
 
-        assertThat(useCase.execute(GetMyAwardFeedsQuery(MEMBER_ID, pageable))).isSameAs(expected)
+        assertThat(useCase.execute(GetMyAwardFeedsQuery(MEMBER_ID, pageable, ViewerScope.GENERAL))).isSameAs(expected)
     }
 
     private fun winner(id: Long, participationId: Long): ContestWinner = ContestWinner.reconstitute(
@@ -73,6 +77,7 @@ class GetMyAwardFeedsUseCaseImplTest {
         ContestParticipation.reconstitute(ContestParticipationId(id), ContestId(1), feedId, MEMBER_ID, BASE, BASE)
 
     private companion object {
+        val PUBLIC_ONLY = setOf(ContentVisibility.PUBLIC)
         const val MEMBER_ID = 7L
         val BASE: LocalDateTime = LocalDateTime.of(2026, 1, 1, 0, 0)
     }

@@ -20,7 +20,9 @@ class GetMyAwardEventsUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun execute(query: GetMyAwardEventsQuery): PagedMyAwardEventsResult {
-        val winnerPage = eventWinnerRepository.findByMemberId(query.memberPk, query.pageable)
+        val visibilities = query.scope.requireViewer().visibilities
+        val winnerPage =
+            eventWinnerRepository.findByMemberIdAndEventVisibilityIn(query.memberPk, visibilities, query.pageable)
 
         val eventIds = winnerPage.content.map { it.eventId }.distinct()
         val eventsMap = eventRepository.findAllByIds(eventIds).associateBy { it.id.value }

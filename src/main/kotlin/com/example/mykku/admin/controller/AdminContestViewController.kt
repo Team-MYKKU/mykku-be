@@ -1,6 +1,8 @@
 package com.example.mykku.admin.controller
 
 import com.example.mykku.admin.service.AdminContestService
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contest.application.dto.ContestWinnerAnnouncementResult
 import com.example.mykku.contest.application.dto.GetContestDeletionSummariesQuery
 import com.example.mykku.contest.application.dto.GetContestForEditQuery
@@ -39,6 +41,7 @@ class AdminContestViewController(
     ): String {
         val contests = adminContestService.findAll(page, size, status)
         model.addAttribute("contests", contests)
+        model.addAttribute("visibilityById", contests.content.associate { it.id to it.visibility })
         val query = GetContestDeletionSummariesQuery(contests.content.map { it.id })
         val deletionSummaries = getContestDeletionSummariesUseCase.execute(query)
         model.addAttribute("deletionSummaries", deletionSummaries)
@@ -47,13 +50,16 @@ class AdminContestViewController(
     }
 
     @GetMapping("/create")
-    fun createPage(): String {
+    fun createPage(model: Model): String {
+        model.addAttribute("visibilityOptions", ContentVisibility.entries)
         return "admin/contest/create"
     }
 
     @GetMapping("/{contestId}/edit")
     fun editPage(@PathVariable contestId: Long, model: Model): String {
-        model.addAttribute("contest", getContestForEditUseCase.execute(GetContestForEditQuery(contestId)))
+        val contest = getContestForEditUseCase.execute(GetContestForEditQuery(contestId))
+        model.addAttribute("contest", contest)
+        model.addAttribute("contestVisibility", contest.visibility)
         return "admin/contest/edit"
     }
 
@@ -74,7 +80,7 @@ class AdminContestViewController(
 
     private fun findAnnouncement(contestId: Long): ContestWinnerAnnouncementResult? {
         return try {
-            getContestWinnerAnnouncementUseCase.execute(GetContestWinnerAnnouncementQuery(contestId))
+            getContestWinnerAnnouncementUseCase.execute(GetContestWinnerAnnouncementQuery(contestId, ViewerScope.ADMIN))
         } catch (e: ContestException) {
             if (e.errorCode != ContestErrorCode.WINNER_ANNOUNCEMENT_NOT_FOUND) throw e
             null

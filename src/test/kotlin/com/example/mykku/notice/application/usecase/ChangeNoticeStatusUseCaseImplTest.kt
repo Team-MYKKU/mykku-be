@@ -83,6 +83,7 @@ class ChangeNoticeStatusUseCaseImplTest {
         when (status) {
             NoticeStatus.PUBLISHED -> whenever(noticeRepository.publish(ID, KST_MICROS)).thenReturn(0)
             NoticeStatus.DRAFT -> whenever(noticeRepository.unpublish(ID, KST_MICROS)).thenReturn(0)
+            NoticeStatus.TESTER_ONLY -> whenever(noticeRepository.shareWithTesters(ID, KST_MICROS)).thenReturn(0)
         }
 
         val exception = assertThrows<NoticeException> { execute(status) }
@@ -100,6 +101,20 @@ class ChangeNoticeStatusUseCaseImplTest {
         val exception = assertThrows<NoticeException> { execute(NoticeStatus.PUBLISHED) }
 
         assertThat(exception.errorCode).isEqualTo(NoticeErrorCode.NOTICE_NOT_FOUND)
+    }
+
+    @Test
+    @DisplayName("TESTER_ONLY를 요청하면 테스터 공유 쿼리만 부르고 다시 읽은 공지를 돌려준다(게시 시각은 건드리지 않는다)")
+    fun `테스터만 요청은 shareWithTesters`() {
+        whenever(noticeRepository.shareWithTesters(ID, KST_MICROS)).thenReturn(1)
+        whenever(noticeRepository.findById(ID)).thenReturn(stored(status = NoticeStatus.TESTER_ONLY))
+
+        val result = execute(NoticeStatus.TESTER_ONLY)
+
+        assertThat(result.status).isEqualTo(NoticeStatus.TESTER_ONLY)
+        verify(noticeRepository).shareWithTesters(ID, KST_MICROS)
+        verify(noticeRepository).findById(ID)
+        verifyNoMoreInteractions(noticeRepository)
     }
 
     private fun execute(status: NoticeStatus) =

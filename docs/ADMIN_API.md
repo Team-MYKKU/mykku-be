@@ -82,17 +82,18 @@
 
 ## 공지사항 — `/admin/api/v1/notices`
 
-앱 공지사항을 쓰는 API다. 게시판 글·이벤트와 콘테스트의 당첨자 발표 공지와는 별개다. 어드민 화면은 `/admin/notice`(목록)·`/admin/notice/create`(작성)·`/admin/notice/{noticeId}/edit`(수정)이다. 앱은 인증 없는 공개 API `GET /api/v1/notices`(목록)·`GET /api/v1/notices/{noticeId}`(상세)로 읽는다(API 문서 '공지사항 API').
+앱 공지사항을 쓰는 API다. 게시판 글·이벤트와 콘테스트의 당첨자 발표 공지와는 별개다. 어드민 화면은 `/admin/notice`(목록)·`/admin/notice/create`(작성)·`/admin/notice/{noticeId}/edit`(수정)이다. 앱은 선택 인증 API `GET /api/v1/notices`(목록)·`GET /api/v1/notices/{noticeId}`(상세)로 읽는다(API 문서 '공지사항 API'). 토큰이 없어도 읽을 수 있고, 테스터 회원의 토큰이면 테스터만 공지도 보인다.
 
-- 상태는 `DRAFT`(비공개)·`PUBLISHED`(게시) 두 값이다. `publishedAt`은 처음 게시한 시각(KST, 마이크로초까지)이다. 비공개로 내려도 지우지 않고 다시 게시해도 바꾸지 않으며, 한 번도 게시하지 않은 공지는 `null`이다.
+- 상태는 `DRAFT`(비공개)·`PUBLISHED`(게시)·`TESTER_ONLY`(테스터만) 세 값이다. `publishedAt`은 처음 일반 게시한 시각(KST, 마이크로초까지)이다. 비공개·테스터만으로 내려도 지우지 않고 다시 게시해도 바꾸지 않으며, 한 번도 일반 게시하지 않은 공지는 `null`이다(테스터만으로 공유해도 채우지 않는다).
+- `TESTER_ONLY` 공지는 테스터로 지정한 회원(아래 '테스터 지정·해제')의 토큰을 보낸 앱 요청에만 보인다. 게시 시각 조건은 `PUBLISHED`와 같다(`publishedAt`이 있으면 지금 이하일 때). 앱 응답의 `publishedAt`은 `publishedAt`이 없으면 작성 시각이다. 어드민 고정 공지 수(경고)는 일반 회원 기준이라 테스터만 공지를 세지 않는다.
 - 앱에 보이는 공지는 `PUBLISHED`이고 `publishedAt`이 지금(KST) 이하인 공지다. 앱 목록은 고정 공지를 먼저, 그다음 `publishedAt` 최신순(같으면 id가 큰 순)으로 준다. 어드민 목록 화면은 그중 고정 공지 수를 보여 주고 3개를 넘으면 경고만 띄운다. 서버는 고정 수를 막지 않는다.
-- `PUBLISHED`로 두는 순간 앱 공지 API에 보인다. 공개 API라 로그인하지 않아도 읽을 수 있으므로 준비하는 공지와 시험 공지는 `DRAFT`로 둔다.
+- `PUBLISHED`로 두는 순간 앱 공지 API에 보인다. 로그인하지 않아도 읽을 수 있으므로 준비하는 공지는 `DRAFT`, 앱에서 시험해 볼 공지는 `TESTER_ONLY`로 둔다.
 - 응답 `data`는 `id`·`title`·`content`·`status`·`isPinned`·`publishedAt`·`createdAt`·`updatedAt` 순서다. 작성·수정·전환 모두 저장한 뒤 DB에서 다시 읽은 값(시각은 마이크로초까지)이다.
 
 ### 작성 — `POST /admin/api/v1/notices`
 
 - JSON `{"title": "…", "content": "…", "isPinned": true, "status": "DRAFT"}`다. 200이고 `message`는 `공지사항이 생성되었습니다`다.
-- `status`가 `PUBLISHED`면 `publishedAt`이 지금 시각이 되고 바로 앱에 보인다. `DRAFT`면 `publishedAt`은 `null`이다.
+- `status`가 `PUBLISHED`면 `publishedAt`이 지금 시각이 되고 바로 앱에 보인다. `DRAFT`·`TESTER_ONLY`면 `publishedAt`은 `null`이다. `TESTER_ONLY`는 바로 테스터에게만 보인다.
 
 ### 수정 — `PUT /admin/api/v1/notices/{noticeId}`
 
@@ -101,9 +102,9 @@
 
 ### 게시 상태 전환 — `PATCH /admin/api/v1/notices/{noticeId}/status`
 
-- JSON `{"status": "PUBLISHED"}`(또는 `"DRAFT"`)다. 200이고 `message`는 `공지사항 게시 상태가 변경되었습니다`다.
-- `DRAFT` → `PUBLISHED`: 게시한 적이 없으면 `publishedAt`이 지금 시각이 되고, 있으면 그 값 그대로다.
-- `PUBLISHED` → `DRAFT`: `publishedAt`은 그대로 남는다.
+- JSON `{"status": "PUBLISHED"}`(또는 `"DRAFT"`·`"TESTER_ONLY"`)다. 200이고 `message`는 `공지사항 게시 상태가 변경되었습니다`다.
+- `DRAFT`·`TESTER_ONLY` → `PUBLISHED`: 게시한 적이 없으면 `publishedAt`이 지금 시각이 되고, 있으면 그 값 그대로다.
+- `PUBLISHED` → `DRAFT`·`TESTER_ONLY`, `TESTER_ONLY` → `DRAFT`, `DRAFT` → `TESTER_ONLY`: `publishedAt`은 그대로 남는다. 일반 게시한 공지를 테스터만으로 바꾸면 일반 회원에게서 바로 사라진다.
 - 지금과 같은 상태를 보내도 200이고 상태·`publishedAt`은 그대로다. `updatedAt`만 지금 시각으로 바뀐다.
 
 ### 삭제 — `DELETE /admin/api/v1/notices/{noticeId}`
@@ -120,7 +121,8 @@
   - `isPinned`를 `pinned`처럼 다른 이름으로 보내면 그 키는 무시되고 `isPinned`가 없으므로 `고정 여부는 필수입니다`다.
 - `title`·`content` 키가 없거나 `null`, 요청 본문이 비었거나 JSON 형식이 틀림, 모르는 `status`·소문자(`draft`), Jackson이 바꿀 수 없는 타입(예: `isPinned`에 `"yes"`)은 검증 전에 막혀 400 C101 기본 문구 `입력값이 올바르지 않습니다`다.
 - Jackson이 바꿀 수 있는 값은 막지 않는다. 예: `"title":1`은 문자열 `"1"`로 받아 저장된다(`wire/jackson/deserialize.txt`의 '숫자 1 → String').
-- `status`에 숫자를 보내면 상수 순서(0 `DRAFT`, 1 `PUBLISHED`)로 받는다(Jackson 전역 설정). 그래서 상수 순서를 바꾸지 않는다.
+- `status`에 숫자(또는 숫자 문자열 `"2"`)를 보내면 상수 순서(0 `DRAFT`, 1 `PUBLISHED`, 2 `TESTER_ONLY`)로 받는다(Jackson 전역 설정). 그래서 상수 순서를 바꾸지 않는다. 2는 2026-12-20 `TESTER_ONLY`를 더하기 전에는 400 C101이었다. 3 이상은 400 C101이다.
+- 같은 숫자라도 이벤트·콘테스트 공개 상태(`visibility`)와 뜻이 다르다. 공지 2는 테스터만이고 공개 상태 2는 공개다.
 - 없는 공지(0·음수 id 포함, 처리 중 다른 요청이 지운 공지)는 404 NT001 `공지사항을 찾을 수 없습니다`다. 본문이 틀렸으면 없는 id여도 400 C101이 먼저다.
 - 숫자가 아닌 id는 400 C106, JSON이 아닌 Content-Type(text/plain·폼·multipart)은 415 C203(M1~M3)이다. 어드민 세션이 없으면 본문 형식을 보기 전에 401 AD202다.
 
@@ -129,6 +131,41 @@
 - 수정·게시·비공개·삭제는 각각 자기 컬럼만 바꾸는 조건부 UPDATE·DELETE 한 문장이다. 수정과 게시 전환이 겹쳐도 서로 덮어쓰지 않는다.
 - 같은 항목을 두 요청이 바꾸면 나중에 커밋한 쪽이 남는다. 두 게시 요청이 겹쳐도 `publishedAt`은 먼저 정해진 값을 지킨다.
 - 화면을 오래 열어 둔 관리자가 저장하면 그 사이 다른 관리자의 수정을 덮어쓴다. 수정 화면의 마지막 수정 시각을 확인하고 저장한다.
+
+## 이벤트·콘테스트 공개 상태 — `visibility`
+
+이벤트·콘테스트마다 공개 상태가 있다. 값은 `PRIVATE`(비공개)·`TESTER_ONLY`(테스터만)·`PUBLIC`(공개)이고 2026-12-20 배포 전에 있던 이벤트·콘테스트는 모두 `PUBLIC`이다.
+
+- 앱 노출: `PUBLIC`은 모두에게, `TESTER_ONLY`는 테스터로 지정한 회원(아래)에게만, `PRIVATE`은 아무에게도 보이지 않는다. 숨긴 이벤트·콘테스트는 앱의 목록·개수·내 참여·내 당첨/수상에서 빠지고, ID로 부르면 없는 것과 같은 404(EV001·CN001)다. 출석·응모·구글폼과 피드 작성의 콘테스트 자동 참여도 막힌다. 당첨자·수상작·발표 공지처럼 인증 없는 조회는 토큰을 읽지 않아 테스터에게도 숨긴다.
+- 피드 태그의 `isContest`는 `PUBLIC` 콘테스트의 태그만 센다. 콘테스트를 숨긴 동안 그 태그로 쓴 피드는 나중에 공개해도 참여로 잡히지 않는다(참여는 피드 작성 순간에만 기록).
+- 어드민 화면과 어드민 API는 공개 상태와 관계없이 모두 보인다. 당첨자·응모자·참여자 지정·추첨·발표도 공개 상태와 관계없다.
+- 공개 상태 변경(JSON `PATCH`)은 숫자를 상수 순서(0 `PRIVATE`, 1 `TESTER_ONLY`, 2 `PUBLIC`)로 받는다. 공지 `status`의 숫자와 뜻이 다르다(위 '검증과 실패'). 생성 폼(multipart)은 상수 이름만 받고 숫자는 400 C101이다.
+
+### 생성 폼 필드 — `POST /admin/api/v1/events`·`POST /admin/api/v1/contests`
+
+- multipart 폼에 `visibility`를 상수 이름(`PRIVATE`·`TESTER_ONLY`·`PUBLIC`)으로 넣는다. 보내지 않거나 빈 값이면 `PUBLIC`이다(이 필드가 생기기 전 의미). 모르는 값·소문자·숫자는 400 C101이고 이미지를 올리지 않는다.
+- 생성과 공개 상태가 한 트랜잭션에 저장되므로 공개 노출 구간이 없다. 새 화면은 '비공개'를 미리 골라 보낸다.
+- 수정 `PUT`에는 이 필드가 없다. 수정은 공개 상태를 바꾸지 않는다.
+
+### 공개 상태 변경 — `PATCH /admin/api/v1/events/{eventId}/visibility`·`PATCH /admin/api/v1/contests/{contestId}/visibility`
+
+- JSON `{"visibility": "TESTER_ONLY"}`다. 200이고 `message`는 `이벤트 공개 상태가 변경되었습니다`(콘테스트는 `콘테스트 공개 상태가 변경되었습니다`), `data`는 `{"id": 12, "visibility": "TESTER_ONLY"}`다. 같은 값으로 바꿔도 200이다.
+- `visibility`가 없거나 `null`이면 400 C101 `공개 상태는 필수입니다`, 모르는 값·소문자·숫자 3 이상·빈 본문은 400 C101 기본 문구다. 없는 id(0·음수 포함)는 404 EV001·CN001이다.
+- 공개 상태와 수정 시각(`updated_at`)만 바꾸는 UPDATE 한 문장이다. 이벤트·콘테스트 수정, 당첨자 지정의 저장은 공개 상태 컬럼을 쓰지 않으므로 겹쳐도 서로 덮어쓰지 않는다. 바꾸면 커밋 뒤 INFO 로그 한 줄(`admin change event visibility eventId=… visibility=…`, 콘테스트도 같은 꼴)을 남긴다.
+- 테스터만 → 공개: 테스터가 남긴 출석·응모·참여·당첨 기록과 발표 공지가 그대로 공개된다. 시험용 이벤트·콘테스트는 공개하지 말고 지운다. 공개할 것은 공개 직전에 만들거나 새로 만든다.
+- 공개 → 숨김: 참여·당첨한 일반 회원에게서도 사라진다. 기록은 지우지 않으므로 다시 공개하면 돌아온다. 활동 수·칭호는 되돌리지 않는다.
+- 숨김으로 만든 뒤 공개한 이벤트·콘테스트는 앱 목록에서 그 사이 만든 공개 콘텐츠보다 뒤에 놓인다(목록은 등록일시 정렬).
+
+## 테스터 지정·해제 — `PUT·DELETE /admin/api/v1/members/{memberId}/tester`
+
+경로의 `{memberId}`는 칭호 부여와 같이 **회원 DB PK(숫자)** 다. 본문이 없다.
+
+- 지정 `PUT`은 200 `{"message": "테스터로 지정했습니다", "data": {"memberId": "tester01", "nickname": "테스터", "isTester": true}}`, 해제 `DELETE`는 `message` `테스터 지정을 해제했습니다`, `isTester: false`다. 응답에 회원 PK는 없다. 이미 그 상태여도 200이다(멱등).
+- 없는 회원은 404 MB001, 숫자가 아닌 경로는 400 C106이다. 프로필을 아직 정하지 않은 회원도 지정할 수 있다(`memberId`·`nickname`이 `null`).
+- 테스터 여부는 요청마다 DB에서 읽으므로 그 회원의 다음 앱 요청부터 반영된다. 다시 로그인할 필요가 없다. 탈퇴하면 지정도 함께 사라지고 다시 가입한 회원은 테스터가 아니다.
+- 커밋 뒤 서버 INFO 로그 `admin change tester memberPk={회원 PK} isTester={true|false}`를 남긴다.
+- 테스터 목록은 회원 목록 화면(`/admin/member`) 위 '테스터' 패널에 회원 PK 오름차순 최대 100명까지 보인다. 행마다 테스터 배지가 있다.
+- 운영 규칙: 전용 테스트 계정만 지정한다. 테스트 콘텐츠로 받은 칭호·활동 수는 해제해도 남고, 그 칭호가 대표 칭호가 되면 그 계정의 공개 피드·댓글에서 일반 회원에게 보인다. 커뮤니티 알림 받는 회원 허용 목록과는 별개다.
 
 ## 목록 화면의 page·size·정렬과 신고 상세 id
 

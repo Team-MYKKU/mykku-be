@@ -1,5 +1,7 @@
 package com.example.mykku.contest.adapter.output.persistence
 
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestJpaRepository
 import com.example.mykku.contest.application.port.output.ContestRepository
@@ -8,14 +10,16 @@ import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.domain.vo.ContestListFilter
 import com.example.mykku.contest.domain.vo.ContestSortType
 import com.example.mykku.contest.domain.vo.ContestStatusType
-import java.time.LocalDateTime
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Repository
+import java.time.Clock
+import java.time.LocalDateTime
 
 @Repository
 class ContestRepositoryAdapter(
+    private val clock: Clock,
     private val contestJpaRepository: ContestJpaRepository
 ) : ContestRepository {
 
@@ -41,13 +45,24 @@ class ContestRepositoryAdapter(
             .map { it.toDomain() }
     }
 
-    override fun findByStatus(status: ContestStatusType): List<Contest> {
-        return contestJpaRepository.findByStatus(status)
+    override fun findByStatusAndVisibilityInOrderByIdAsc(
+        status: ContestStatusType,
+        visibilities: Set<ContentVisibility>
+    ): List<Contest> {
+        return contestJpaRepository.findByStatusAndVisibilityInOrderByIdAsc(status, visibilities)
             .map { it.toDomain() }
     }
 
-    override fun findByStatusAndExpiredAtAfter(status: ContestStatusType, dateTime: LocalDateTime): List<Contest> {
-        return contestJpaRepository.findByStatusAndExpiredAtAfter(status, dateTime)
+    override fun updateVisibility(id: ContestId, visibility: ContentVisibility): Boolean {
+        return contestJpaRepository.updateVisibility(id.value, visibility.name, LocalDateTime.now(clock)) == 1
+    }
+
+    override fun findByStatusAndExpiredAtAfterAndVisibilityIn(
+        status: ContestStatusType,
+        dateTime: LocalDateTime,
+        visibilities: Set<ContentVisibility>
+    ): List<Contest> {
+        return contestJpaRepository.findByStatusAndExpiredAtAfterAndVisibilityIn(status, dateTime, visibilities)
             .map { it.toDomain() }
     }
 
@@ -55,9 +70,54 @@ class ContestRepositoryAdapter(
         filter: ContestListFilter,
         sortType: ContestSortType,
         pageable: Pageable,
-        currentTime: LocalDateTime
+        currentTime: LocalDateTime,
+        scope: ViewerScope
     ): Page<Contest> {
-        val page = when (filter) {
+        val page = when (scope) {
+            ViewerScope.ADMIN -> findAll(filter, sortType, pageable, currentTime)
+            else -> findVisible(filter, sortType, pageable, currentTime, scope.visibilities)
+        }
+        return page.map { it.toDomain() }
+    }
+
+    private fun findVisible(
+        filter: ContestListFilter,
+        sortType: ContestSortType,
+        pageable: Pageable,
+        currentTime: LocalDateTime,
+        visibilities: Set<ContentVisibility>
+    ): Page<ContestJpaEntity> {
+        return when (filter) {
+            ContestListFilter.ALL -> contestJpaRepository.findByVisibilityInOrderByCreatedAtDesc(visibilities, pageable)
+            ContestListFilter.ACTIVE -> findVisibleActiveContests(sortType, currentTime, visibilities, pageable)
+            ContestListFilter.EXPIRED -> contestJpaRepository
+                .findByExpiredAtLessThanEqualAndVisibilityInOrderByCreatedAtDesc(currentTime, visibilities, pageable)
+            ContestListFilter.PENDING_SELECTION, ContestListFilter.WINNER_SELECTED ->
+                throw IllegalStateException("어드민 전용 목록 필터는 어드민 보는 범위로만 부릅니다: $filter")
+        }
+    }
+
+    private fun findVisibleActiveContests(
+        sortType: ContestSortType,
+        currentTime: LocalDateTime,
+        visibilities: Set<ContentVisibility>,
+        pageable: Pageable
+    ): Page<ContestJpaEntity> {
+        return when (sortType) {
+            ContestSortType.LATEST, ContestSortType.POPULAR -> contestJpaRepository
+                .findByExpiredAtAfterAndVisibilityInOrderByCreatedAtDesc(currentTime, visibilities, pageable)
+            ContestSortType.OLDEST -> contestJpaRepository
+                .findByExpiredAtAfterAndVisibilityInOrderByCreatedAtAsc(currentTime, visibilities, pageable)
+        }
+    }
+
+    private fun findAll(
+        filter: ContestListFilter,
+        sortType: ContestSortType,
+        pageable: Pageable,
+        currentTime: LocalDateTime
+    ): Page<ContestJpaEntity> {
+        return when (filter) {
             ContestListFilter.ALL -> contestJpaRepository.findAllByOrderByCreatedAtDesc(pageable)
             ContestListFilter.ACTIVE -> findActiveContests(sortType, currentTime, pageable)
             ContestListFilter.EXPIRED ->
@@ -67,7 +127,6 @@ class ContestRepositoryAdapter(
             ContestListFilter.WINNER_SELECTED ->
                 contestJpaRepository.findByStatusOrderByCreatedAtDesc(WINNER_SELECTED, pageable)
         }
-        return page.map { it.toDomain() }
     }
 
     private fun findActiveContests(

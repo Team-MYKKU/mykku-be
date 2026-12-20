@@ -19,13 +19,17 @@ object MatrixFixtures {
         "fanNoteId" to "9501"
     )
 
+    private val ABSENT_PARENT_IDS = mapOf(
+        "noticeId" to ABSENT_ID
+    )
+
     private val QUERY_VALUES = mapOf(
         "date" to "2001-01-01",
         "keyword" to "nomatch"
     )
 
-    fun parentId(pathVariable: String): String =
-        PARENT_IDS[pathVariable] ?: error("부모 픽스처가 없는 경로 변수입니다: $pathVariable")
+    fun parentId(pathVariable: String): String = PARENT_IDS[pathVariable] ?: ABSENT_PARENT_IDS[pathVariable]
+        ?: error("부모 픽스처가 없는 경로 변수입니다: $pathVariable")
 
     fun queryValue(name: String): String =
         QUERY_VALUES[name] ?: error("필수 쿼리 파라미터의 예시 값이 없습니다: $name")

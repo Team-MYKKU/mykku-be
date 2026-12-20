@@ -1,5 +1,7 @@
 package com.example.mykku.event.adapter.output.persistence
 
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
 import com.example.mykku.event.adapter.output.persistence.repository.EventJpaRepository
 import com.example.mykku.event.application.port.output.EventRepository
@@ -9,14 +11,16 @@ import com.example.mykku.event.domain.vo.EventListFilter
 import com.example.mykku.event.domain.vo.EventSortType
 import com.example.mykku.event.domain.vo.EventStatusType
 import com.example.mykku.event.domain.vo.EventType
-import java.time.LocalDateTime
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Repository
+import java.time.Clock
+import java.time.LocalDateTime
 
 @Repository
 class EventRepositoryAdapter(
+    private val clock: Clock,
     private val eventJpaRepository: EventJpaRepository
 ) : EventRepository {
 
@@ -46,17 +50,71 @@ class EventRepositoryAdapter(
         return eventJpaRepository.findTypesByIdIn(ids.map { it.value }).associate { it.getId() to it.getType() }
     }
 
-    override fun findParticipatedByMemberPk(memberPk: Long, pageable: Pageable): Page<Event> {
-        return eventJpaRepository.findParticipatedByMemberPk(memberPk, pageable).map { it.toDomain() }
+    override fun findParticipatedByMemberPk(
+        memberPk: Long,
+        visibilities: Set<ContentVisibility>,
+        pageable: Pageable
+    ): Page<Event> {
+        val names = visibilities.map { it.name }
+        return eventJpaRepository.findParticipatedByMemberPk(memberPk, names, pageable).map { it.toDomain() }
+    }
+
+    override fun updateVisibility(id: EventId, visibility: ContentVisibility): Boolean {
+        return eventJpaRepository.updateVisibility(id.value, visibility.name, LocalDateTime.now(clock)) == 1
     }
 
     override fun findWithPagination(
         filter: EventListFilter,
         sortType: EventSortType,
         pageable: Pageable,
-        currentTime: LocalDateTime
+        currentTime: LocalDateTime,
+        scope: ViewerScope
     ): Page<Event> {
-        val page = when (filter) {
+        val page = when (scope) {
+            ViewerScope.ADMIN -> findAll(filter, sortType, pageable, currentTime)
+            else -> findVisible(filter, sortType, pageable, currentTime, scope.visibilities)
+        }
+        return page.map { it.toDomain() }
+    }
+
+    private fun findVisible(
+        filter: EventListFilter,
+        sortType: EventSortType,
+        pageable: Pageable,
+        currentTime: LocalDateTime,
+        visibilities: Set<ContentVisibility>
+    ): Page<EventJpaEntity> {
+        return when (filter) {
+            EventListFilter.ALL -> eventJpaRepository.findByVisibilityInOrderByCreatedAtDesc(visibilities, pageable)
+            EventListFilter.ACTIVE -> findVisibleActiveEvents(sortType, currentTime, visibilities, pageable)
+            EventListFilter.EXPIRED -> eventJpaRepository
+                .findByExpiredAtLessThanEqualAndVisibilityInOrderByCreatedAtDesc(currentTime, visibilities, pageable)
+            EventListFilter.PENDING_SELECTION, EventListFilter.WINNER_SELECTED ->
+                throw IllegalStateException("어드민 전용 목록 필터는 어드민 보는 범위로만 부릅니다: $filter")
+        }
+    }
+
+    private fun findVisibleActiveEvents(
+        sortType: EventSortType,
+        currentTime: LocalDateTime,
+        visibilities: Set<ContentVisibility>,
+        pageable: Pageable
+    ): Page<EventJpaEntity> {
+        return when (sortType) {
+            EventSortType.LATEST, EventSortType.POPULAR -> eventJpaRepository
+                .findByExpiredAtAfterAndVisibilityInOrderByCreatedAtDesc(currentTime, visibilities, pageable)
+            EventSortType.OLDEST -> eventJpaRepository
+                .findByExpiredAtAfterAndVisibilityInOrderByCreatedAtAsc(currentTime, visibilities, pageable)
+        }
+    }
+
+    private fun findAll(
+        filter: EventListFilter,
+        sortType: EventSortType,
+        pageable: Pageable,
+        currentTime: LocalDateTime
+    ): Page<EventJpaEntity> {
+        return when (filter) {
             EventListFilter.ALL -> eventJpaRepository.findAllByOrderByCreatedAtDesc(pageable)
             EventListFilter.ACTIVE -> findActiveEvents(sortType, currentTime, pageable)
             EventListFilter.EXPIRED ->
@@ -66,7 +124,6 @@ class EventRepositoryAdapter(
             EventListFilter.WINNER_SELECTED ->
                 eventJpaRepository.findByStatusOrderByCreatedAtDesc(WINNER_SELECTED, pageable)
         }
-        return page.map { it.toDomain() }
     }
 
     private fun findActiveEvents(

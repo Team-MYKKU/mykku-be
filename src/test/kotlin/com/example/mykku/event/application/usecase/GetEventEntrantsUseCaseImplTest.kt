@@ -1,5 +1,6 @@
 package com.example.mykku.event.application.usecase
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.event.application.dto.EventEntrantItem
 import com.example.mykku.event.application.dto.EventEntrantResult
 import com.example.mykku.event.application.dto.EventEntrantsResult
@@ -138,7 +139,8 @@ class GetEventEntrantsUseCaseImplTest {
             googleFormUrl = "https://forms.gle/abc123".takeIf { type == EventType.GOOGLE_FORM },
             status = EventStatusType.ACTIVE,
             createdAt = LocalDateTime.parse(PERIOD_START),
-            updatedAt = LocalDateTime.parse(PERIOD_START)
+            updatedAt = LocalDateTime.parse(PERIOD_START),
+            visibility = ContentVisibility.PUBLIC
         )
     }
 

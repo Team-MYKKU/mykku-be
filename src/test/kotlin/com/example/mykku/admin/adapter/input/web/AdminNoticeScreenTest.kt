@@ -23,7 +23,7 @@ class AdminNoticeScreenTest : BaseAdminScreenTest() {
     }
 
     @Test
-    @DisplayName("목록 - id 내림차순 행마다 상태·고정 배지, 게시 시각(없으면 -)·작성 시각과 상태에 맞는 전환 버튼이 있고 공지사항 메뉴만 활성이다")
+    @DisplayName("목록 - id 내림차순 행마다 상태·고정 배지, 게시 시각(없으면 -)·작성 시각과 지금 상태를 뺀 두 전환 버튼이 있고 공지사항 메뉴만 활성이다")
     fun `목록 - 행과 배지`() {
         val draft = saveNotice("비공개 초안", status = NoticeStatus.DRAFT, publishedAt = null, pinned = false).id!!
         val published = saveNotice("게시 공지").id!!
@@ -32,14 +32,26 @@ class AdminNoticeScreenTest : BaseAdminScreenTest() {
         val html = renderScreen(sessionId, "/admin/notice")
 
         assertThat(ROW_ID.findAll(html).map { it.groupValues[1].toLong() }.toList()).containsExactly(published, draft)
-        assertThat(rowOf(html, published)).contains("게시 중", "pinned-badge")
-            .contains("data-target-status=\"DRAFT\"", ">비공개로</button>", "href=\"/admin/notice/$published/edit\"")
-        assertThat(rowOf(html, draft)).contains("비공개", "data-target-status=\"PUBLISHED\"", ">게시</button>")
-            .doesNotContain("pinned-badge", "게시 중")
+        assertThat(rowOf(html, published)).contains("게시 중", "pinned-badge", "href=\"/admin/notice/$published/edit\"")
+        assertThat(targets(rowOf(html, published))).containsExactly("TESTER_ONLY" to "테스터만", "DRAFT" to "비공개로")
+        assertThat(rowOf(html, draft)).contains("비공개").doesNotContain("pinned-badge", "게시 중")
+        assertThat(targets(rowOf(html, draft))).containsExactly("PUBLISHED" to "게시", "TESTER_ONLY" to "테스터만")
         assertThat(timeCells(html, published)).containsExactly("2026-12-01 10:00", "2026-11-30 08:15")
         assertThat(timeCells(html, draft).first()).isEqualTo("-")
         assertThat(html).contains("총 2건")
         assertThat(ACTIVE_MENU.findAll(html).map { it.groupValues[1] }.toList()).containsExactly("/admin/notice")
+    }
+
+    @Test
+    @DisplayName("목록 - 테스터만 공지는 '테스터만' 배지와 게시·비공개 버튼이고, 게시한 적 없으면 게시 시각이 -다")
+    fun `목록 - 테스터만 공지`() {
+        val tester = saveNotice("테스터 공지", status = NoticeStatus.TESTER_ONLY, publishedAt = null, pinned = false).id!!
+
+        val row = rowOf(renderScreen(sessionId, "/admin/notice"), tester)
+
+        assertThat(row).contains("status-badge\">테스터만<").doesNotContain("게시 중", "pinned-badge")
+        assertThat(targets(row)).containsExactly("PUBLISHED" to "게시", "DRAFT" to "비공개로")
+        assertThat(PUBLISHED_AT_CELL.find(row)!!.groupValues[1]).isEqualTo("-")
     }
 
     @Test
@@ -57,8 +69,10 @@ class AdminNoticeScreenTest : BaseAdminScreenTest() {
     fun `목록 - 보이는 고정 수와 경고`() {
         repeat(3) { saveNotice("고정 $it") }
         saveNotice("비공개 고정", status = NoticeStatus.DRAFT, publishedAt = null)
+        saveNotice("테스터만 고정", status = NoticeStatus.TESTER_ONLY, publishedAt = NOTICE_PUBLISHED_AT)
         insertFuturePinned()
         assertThat(renderScreen(sessionId, "/admin/notice")).contains("id=\"visible-pinned-count\">3개<")
+            .contains("게시 중인 고정 공지만 셉니다(테스터만 공지 제외).")
             .doesNotContain("id=\"pinned-warning\"")
 
         saveNotice("넷째 고정")
@@ -93,14 +107,16 @@ class AdminNoticeScreenTest : BaseAdminScreenTest() {
     }
 
     @Test
-    @DisplayName("작성 화면 - 속성 없는 noticeForm에 제목 100자·본문 10,000자 상한, 고정 체크와 비공개 저장·게시 저장 버튼이 있다")
+    @DisplayName("작성 화면 - 속성 없는 noticeForm에 제목 100자·본문 10,000자 상한, 고정 체크와 비공개 저장·테스터에게만 저장·게시 저장 버튼이 있다")
     fun `작성 화면`() {
         val html = renderScreen(sessionId, "/admin/notice/create")
 
         assertThat(html).contains("<form id=\"noticeForm\">", "id=\"notice-title\" maxlength=\"100\"")
             .contains("id=\"notice-content\" rows=\"14\" maxlength=\"10000\"", "id=\"notice-pinned\"")
             .contains("id=\"save-draft-button\" data-status=\"DRAFT\"")
+            .contains("id=\"save-tester-button\" data-status=\"TESTER_ONLY\"")
             .contains("id=\"save-publish-button\" data-status=\"PUBLISHED\"")
+            .contains("SAVED_TEXTS.hasOwnProperty(button.dataset.status) ? button.dataset.status : 'DRAFT'")
     }
 
     @Test
@@ -112,11 +128,24 @@ class AdminNoticeScreenTest : BaseAdminScreenTest() {
         val html = renderScreen(sessionId, "/admin/notice/${notice.id}/edit")
 
         assertThat(html).contains("id=\"notice-title\" maxlength=\"100\" value=\"점검 안내\"", "checked=\"checked\"")
-            .contains("id=\"notice-status-badge\">게시 중<", "data-target-status=\"DRAFT\"", ">비공개로 내리기</button>")
+            .contains("id=\"notice-status-badge\">게시 중<")
             .contains("id=\"notice-published-at\">2026-12-01 10:00:00<")
             .contains("id=\"notice-created-at\">2026-11-30 08:15:00<", "id=\"notice-updated-at\">2026-12-05 11:22:33<")
             .contains("const noticeId = ${notice.id};", "<form id=\"edit-form\">", "id=\"submit-button\"")
         assertThat(TEXTAREA.find(html)!!.groupValues[1]).isEqualTo("\n\n첫 줄은 비었다\n둘째 줄")
+        assertThat(editTargets(html)).containsExactly("TESTER_ONLY" to "테스터에게만 보이기", "DRAFT" to "비공개로 내리기")
+    }
+
+    @Test
+    @DisplayName("수정 화면 - 게시한 적 없는 테스터만 공지는 '테스터만' 배지와 '게시한 적 없음', 게시·비공개 버튼이고 안내에 게시 시각 규칙이 있다")
+    fun `수정 화면 - 테스터만`() {
+        val notice = saveNotice("테스터 공지", status = NoticeStatus.TESTER_ONLY, publishedAt = null, pinned = false)
+
+        val html = renderScreen(sessionId, "/admin/notice/${notice.id}/edit")
+
+        assertThat(html).contains("id=\"notice-status-badge\">테스터만<", "id=\"notice-published-at\">게시한 적 없음<")
+            .contains("테스터만 상태에서는 게시 시각이 정해지지 않습니다.")
+        assertThat(editTargets(html)).containsExactly("PUBLISHED" to "게시하기", "DRAFT" to "비공개로 내리기")
     }
 
     @Test
@@ -126,9 +155,9 @@ class AdminNoticeScreenTest : BaseAdminScreenTest() {
 
         val html = renderScreen(sessionId, "/admin/notice/${notice.id}/edit")
 
-        assertThat(html).contains("id=\"notice-published-at\">게시한 적 없음<", ">게시하기</button>")
-            .contains("data-target-status=\"PUBLISHED\"", "id=\"notice-status-badge\">비공개<")
+        assertThat(html).contains("id=\"notice-published-at\">게시한 적 없음<", "id=\"notice-status-badge\">비공개<")
             .doesNotContain("checked=\"checked\"")
+        assertThat(editTargets(html)).containsExactly("PUBLISHED" to "게시하기", "TESTER_ONLY" to "테스터에게만 보이기")
     }
 
     @Test
@@ -179,6 +208,12 @@ class AdminNoticeScreenTest : BaseAdminScreenTest() {
         return listOf(PUBLISHED_AT_CELL, CREATED_AT_CELL).map { it.find(row)!!.groupValues[1] }
     }
 
+    private fun targets(row: String): List<Pair<String, String>> =
+        LIST_TARGET.findAll(row).map { it.groupValues[1] to it.groupValues[2] }.toList()
+
+    private fun editTargets(html: String): List<Pair<String, String>> =
+        EDIT_TARGET.findAll(html).map { it.groupValues[1] to it.groupValues[2] }.toList()
+
     private fun rowOf(html: String, noticeId: Long): String {
         val start = html.indexOf("data-notice-row=\"$noticeId\"")
         return html.substring(start, html.indexOf("</tr>", start))
@@ -195,5 +230,7 @@ class AdminNoticeScreenTest : BaseAdminScreenTest() {
         val CREATED_AT_CELL = Regex("class=\"notice-created-at text-nowrap\">([^<]*)</td>")
         val PAGE_NUMBER = Regex(">(\\d+)</a>")
         val TEXTAREA = Regex("<textarea[^>]*id=\"notice-content\"[^>]*>([\\s\\S]*?)</textarea>")
+        val LIST_TARGET = Regex("class=\"[^\"]*change-status\"[^>]*data-target-status=\"([A-Z_]+)\">([^<]+)</button>")
+        val EDIT_TARGET = Regex("change-status-button\"\\s+data-target-status=\"([A-Z_]+)\">([^<]+)</button>")
     }
 }

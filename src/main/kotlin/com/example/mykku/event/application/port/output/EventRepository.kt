@@ -1,5 +1,7 @@
 package com.example.mykku.event.application.port.output
 
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.event.domain.entity.Event
 import com.example.mykku.event.domain.vo.EventId
 import com.example.mykku.event.domain.vo.EventListFilter
@@ -14,12 +16,18 @@ interface EventRepository {
     fun findById(id: EventId): Event?
     fun findAllByIds(ids: List<EventId>): List<Event>
     fun findTypesByIds(ids: List<EventId>): Map<Long, EventType>
-    fun findParticipatedByMemberPk(memberPk: Long, pageable: Pageable): Page<Event>
+    fun findParticipatedByMemberPk(
+        memberPk: Long,
+        visibilities: Set<ContentVisibility>,
+        pageable: Pageable
+    ): Page<Event>
     fun findWithPagination(
         filter: EventListFilter,
         sortType: EventSortType,
         pageable: Pageable,
-        currentTime: LocalDateTime
+        currentTime: LocalDateTime,
+        scope: ViewerScope
     ): Page<Event>
+    fun updateVisibility(id: EventId, visibility: ContentVisibility): Boolean
     fun deleteById(id: EventId)
 }

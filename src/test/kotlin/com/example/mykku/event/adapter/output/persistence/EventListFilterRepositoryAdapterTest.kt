@@ -1,6 +1,7 @@
 package com.example.mykku.event.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
 import com.example.mykku.event.adapter.output.persistence.repository.EventJpaRepository
 import com.example.mykku.event.application.port.output.EventRepository
@@ -144,14 +145,16 @@ class EventListFilterRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     private fun find(filter: EventListFilter, sortType: EventSortType): List<Event> {
-        return eventRepository.findWithPagination(filter, sortType, PageRequest.of(0, 100), CURRENT_TIME).content
+        return eventRepository.findWithPagination(filter, sortType, PageRequest.of(0, 100), CURRENT_TIME, ADMIN).content
     }
 
     private fun totalOf(filter: EventListFilter, sortType: EventSortType): Long {
-        return eventRepository.findWithPagination(filter, sortType, PageRequest.of(0, 1), CURRENT_TIME).totalElements
+        val page = eventRepository.findWithPagination(filter, sortType, PageRequest.of(0, 1), CURRENT_TIME, ADMIN)
+        return page.totalElements
     }
 
     private companion object {
+        val ADMIN = ViewerScope.ADMIN
         val CURRENT_TIME: LocalDateTime = LocalDateTime.of(2026, 6, 1, 12, 0, 0)
         val BASE_CREATED_AT: LocalDateTime = LocalDateTime.of(2026, 1, 1, 9, 0)
         const val UPDATE_CREATED_AT = "UPDATE event SET created_at = ? WHERE id = ?"

@@ -1,5 +1,6 @@
 package com.example.mykku.event.application.usecase
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.event.application.dto.AttendEventCommand
 import com.example.mykku.event.application.dto.AttendanceStatusResult
 import com.example.mykku.event.application.dto.MyEventStatusResult
@@ -329,7 +330,8 @@ class AttendEventUseCaseImplTest {
             googleFormUrl = null,
             status = EventStatusType.ACTIVE,
             createdAt = LocalDateTime.parse(startedAt),
-            updatedAt = LocalDateTime.parse(startedAt)
+            updatedAt = LocalDateTime.parse(startedAt),
+            visibility = ContentVisibility.PUBLIC
         )
     }
 

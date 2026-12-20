@@ -1,5 +1,6 @@
 package com.example.mykku.contest.application.dto
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.contest.domain.vo.ContestStatusType
 import com.example.mykku.contest.domain.vo.ContestWinnerStatus
 import org.springframework.data.domain.Page
@@ -35,7 +36,8 @@ data class ContestListResult(
     val thumbnailUrl: String,
     val tags: List<String>,
     val winnerStatus: ContestWinnerStatus,
-    val winnerRank: Int?
+    val winnerRank: Int?,
+    val visibility: ContentVisibility
 )
 
 data class PagedContestsResult(
@@ -245,7 +247,13 @@ data class ContestEditResult(
     val status: ContestStatusType,
     val thumbnailUrl: String,
     val imageUrls: List<String>,
-    val tags: List<String>
+    val tags: List<String>,
+    val visibility: ContentVisibility
+)
+
+data class ContestVisibilityResult(
+    val id: Long,
+    val visibility: ContentVisibility
 )
 
 data class FeedContestRecordsResult(

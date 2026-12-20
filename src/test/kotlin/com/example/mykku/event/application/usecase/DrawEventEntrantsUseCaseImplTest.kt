@@ -2,6 +2,7 @@ package com.example.mykku.event.application.usecase
 
 import ch.qos.logback.classic.Level
 import ch.qos.logback.classic.Logger
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.event.application.dto.DrawEventEntrantsQuery
 import com.example.mykku.event.application.dto.DrawEventEntrantsResult
 import com.example.mykku.event.application.dto.DrawnEntrantResult
@@ -418,7 +419,8 @@ class DrawEventEntrantsUseCaseImplTest {
             googleFormUrl = FORM_URL.takeIf { type == EventType.GOOGLE_FORM },
             status = status,
             createdAt = LocalDateTime.parse(PERIOD_START),
-            updatedAt = LocalDateTime.parse(PERIOD_START)
+            updatedAt = LocalDateTime.parse(PERIOD_START),
+            visibility = ContentVisibility.PUBLIC
         )
     }
 

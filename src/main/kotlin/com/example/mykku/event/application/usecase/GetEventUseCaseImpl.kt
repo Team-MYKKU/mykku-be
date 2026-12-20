@@ -26,8 +26,10 @@ class GetEventUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun execute(query: GetEventQuery): EventDetailResult {
+        val scope = query.scope.requireViewer()
         val event = eventRepository.findById(EventId.of(query.eventId))
             ?: throw EventException.eventNotFound()
+        event.requireVisibleTo(scope)
 
         val images = eventImageRepository.findByEventIds(listOf(event.id))
         val isWinner = eventWinnerRepository.findByEventIdAndMemberId(event.id, query.memberPk) != null

@@ -1,9 +1,11 @@
 package com.example.mykku.notice.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.DocumentFixtureTime
 import com.example.mykku.docs.RestDocumentationResponse
+import com.example.mykku.notice.application.dto.GetVisibleNoticeQuery
 import com.example.mykku.notice.application.dto.ListVisibleNoticesQuery
 import com.example.mykku.notice.application.dto.NoticeDetailResult
 import com.example.mykku.notice.application.dto.NoticeSummaryResult
@@ -13,9 +15,11 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.whenever
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.data.domain.PageRequest
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
 import org.springframework.restdocs.mockmvc.RestDocumentationResultHandler
 import org.springframework.restdocs.payload.FieldDescriptor
@@ -25,6 +29,13 @@ import org.springframework.restdocs.request.RequestDocumentation.parameterWithNa
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class NoticeDocumentTest : BaseDocumentTest() {
+
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
+
+    private fun markTestMemberAsTester() {
+        jdbcTemplate.update("UPDATE member SET is_tester = TRUE WHERE id = ?", testMember.id)
+    }
 
     @Nested
     @DisplayName("공지사항 목록 조회")
@@ -39,7 +50,7 @@ class NoticeDocumentTest : BaseDocumentTest() {
 
         @Test
         fun `성공`() {
-            whenever(listVisibleNoticesUseCase.execute(ListVisibleNoticesQuery(PageRequest.of(0, 20)))).thenReturn(PAGE)
+            whenever(listVisibleNoticesUseCase.execute(FIRST_PAGE_GENERAL)).thenReturn(PAGE)
 
             val documentFilter = document("notice/list", 200)
                 .request(request().applyConfig(apiConfig))
@@ -54,6 +65,23 @@ class NoticeDocumentTest : BaseDocumentTest() {
             )
                 .andDo(documentFilter)
                 .andExpect(status().`is`(200))
+        }
+
+        @Test
+        fun `테스터`() {
+            markTestMemberAsTester()
+            whenever(listVisibleNoticesUseCase.execute(FIRST_PAGE_TESTER)).thenReturn(TESTER_PAGE)
+
+            val documentFilter = document("notice/list", "tester")
+                .request(request().applyConfig(apiConfig.copy(headerDescriptors = OPTIONAL_AUTH_HEADER_DESCRIPTOR)))
+                .response(response().responseBodyField(*LIST_FIELDS))
+                .build()
+
+            mockMvc.perform(
+                get("/api/v1/notices").header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                    .queryParam("page", "0").queryParam("size", "20")
+            ).andDo(documentFilter).andExpect(status().`is`(200))
         }
     }
 
@@ -70,7 +98,7 @@ class NoticeDocumentTest : BaseDocumentTest() {
 
         @Test
         fun `성공`() {
-            whenever(getVisibleNoticeUseCase.execute(PINNED_ID)).thenReturn(DETAIL)
+            whenever(getVisibleNoticeUseCase.execute(GetVisibleNoticeQuery(PINNED_ID, GENERAL))).thenReturn(DETAIL)
 
             val documentFilter = document("notice/detail", 200)
                 .request(request().applyConfig(apiConfig))
@@ -82,7 +110,8 @@ class NoticeDocumentTest : BaseDocumentTest() {
 
         @Test
         fun `보이지 않는 공지`() {
-            whenever(getVisibleNoticeUseCase.execute(MISSING_ID)).thenThrow(NoticeException.noticeNotFound())
+            whenever(getVisibleNoticeUseCase.execute(GetVisibleNoticeQuery(MISSING_ID, GENERAL)))
+                .thenThrow(NoticeException.noticeNotFound())
 
             val documentFilter = document("notice/detail", "NOTICE_NOT_FOUND")
                 .request(request().applyConfig(apiConfig))
@@ -90,6 +119,23 @@ class NoticeDocumentTest : BaseDocumentTest() {
                 .build()
 
             getNotice(documentFilter, MISSING_ID, 404)
+        }
+
+        @Test
+        fun `테스터`() {
+            markTestMemberAsTester()
+            whenever(getVisibleNoticeUseCase.execute(GetVisibleNoticeQuery(TESTER_ID, ViewerScope.TESTER)))
+                .thenReturn(TESTER_DETAIL)
+
+            val documentFilter = document("notice/detail", "tester")
+                .request(request().applyConfig(apiConfig.copy(headerDescriptors = OPTIONAL_AUTH_HEADER_DESCRIPTOR)))
+                .response(response().responseBodyField(*DETAIL_FIELDS))
+                .build()
+
+            mockMvc.perform(
+                get("/api/v1/notices/{noticeId}", TESTER_ID).header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            ).andDo(documentFilter).andExpect(status().`is`(200))
         }
 
         private fun getNotice(documentFilter: RestDocumentationResultHandler, noticeId: Long, expectedStatus: Int) {
@@ -103,6 +149,9 @@ class NoticeDocumentTest : BaseDocumentTest() {
     }
 
     private companion object {
+        val GENERAL = ViewerScope.GENERAL
+        val FIRST_PAGE_GENERAL = ListVisibleNoticesQuery(PageRequest.of(0, 20), GENERAL)
+        val FIRST_PAGE_TESTER = ListVisibleNoticesQuery(PageRequest.of(0, 20), ViewerScope.TESTER)
         const val PINNED_ID = 12L
         const val NORMAL_ID = 15L
         const val MISSING_ID = 999L
@@ -119,6 +168,31 @@ class NoticeDocumentTest : BaseDocumentTest() {
             totalElements = 2,
             totalPages = 1,
             isLast = true
+        )
+
+        const val TESTER_ID = 16L
+        const val TESTER_TITLE = "[TEST] 출석 이벤트 공지 미리보기"
+        val TESTER_PUBLISHED_AT = DocumentFixtureTime.NOW_SECONDS.minusDays(1)
+
+        val TESTER_PAGE = PagedNoticesResult(
+            content = listOf(
+                NoticeSummaryResult(PINNED_ID, PINNED_TITLE, true, PINNED_PUBLISHED_AT),
+                NoticeSummaryResult(NORMAL_ID, "1.3.0 업데이트 안내", false, DocumentFixtureTime.NOW_MICROS),
+                NoticeSummaryResult(TESTER_ID, TESTER_TITLE, false, TESTER_PUBLISHED_AT)
+            ),
+            page = 0,
+            size = 20,
+            totalElements = 3,
+            totalPages = 1,
+            isLast = true
+        )
+
+        val TESTER_DETAIL = NoticeDetailResult(
+            id = TESTER_ID,
+            title = TESTER_TITLE,
+            content = "테스터에게만 보이는 공지입니다.\n공개 전 문구와 화면을 확인해 주세요.",
+            isPinned = false,
+            publishedAt = TESTER_PUBLISHED_AT
         )
 
         val DETAIL = NoticeDetailResult(

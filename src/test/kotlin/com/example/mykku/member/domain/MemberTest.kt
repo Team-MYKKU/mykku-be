@@ -1,11 +1,11 @@
 package com.example.mykku.member.domain
 
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.member.exception.MemberException
 import com.example.mykku.member.policy.MemberLimits
-import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import java.time.LocalDateTime
 
 @DisplayName("Member 도메인 엔티티 테스트")
 class MemberTest {
@@ -429,6 +430,34 @@ class MemberTest {
             assertThat(member.memberId).isEqualTo("testuser1")
             assertThat(member.roleId).isEqualTo(1L)
             assertThat(member.emailVerified).isTrue()
+        }
+    }
+
+    @Nested
+    @DisplayName("테스터 표시")
+    inner class Tester {
+
+        @Test
+        @DisplayName("이메일·소셜 가입 팩토리로 만든 회원은 테스터가 아니다")
+        fun `가입 팩토리는 테스터가 아니다`() {
+            assertThat(Member.createEmailMember(email = "test@example.com", password = "encoded").isTester).isFalse()
+            assertThat(createSocialMember().isTester).isFalse()
+        }
+
+        @Test
+        @DisplayName("복원할 때 테스터 값을 주지 않으면 거짓이고, 참을 주면 참이다")
+        fun `복원 테스터 값`() {
+            assertThat(createMemberWith("testuser1", "닉네임").isTester).isFalse()
+
+            val tester = Member.reconstitute(
+                id = 1L, memberId = "tester1", nickname = "테스터", roleId = null, profileImage = "",
+                provider = SocialProvider.GOOGLE, socialId = "google-1", email = "t@example.com", password = null,
+                emailVerified = true, createdAt = LocalDateTime.now(), isTester = true
+            )
+
+            assertThat(tester.isTester).isTrue()
+            assertThat(tester.viewerScope()).isEqualTo(ViewerScope.TESTER)
+            assertThat(createMemberWith("general1", "닉네임").viewerScope()).isEqualTo(ViewerScope.GENERAL)
         }
     }
 

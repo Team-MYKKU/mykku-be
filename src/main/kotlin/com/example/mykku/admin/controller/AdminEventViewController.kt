@@ -1,6 +1,8 @@
 package com.example.mykku.admin.controller
 
 import com.example.mykku.admin.service.AdminEventService
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.event.application.dto.EventWinnerAnnouncementResult
 import com.example.mykku.event.application.dto.GetEventDeletionSummariesQuery
 import com.example.mykku.event.application.dto.GetEventForEditQuery
@@ -49,6 +51,7 @@ class AdminEventViewController(
         model.addAttribute("attendanceCountById", deletionSummaries.mapValues { it.value.attendanceCount })
         model.addAttribute("entryCountById", deletionSummaries.mapValues { it.value.entryCount })
         model.addAttribute("eventTypeById", getEventTypesByIdsUseCase.execute(GetEventTypesByIdsQuery(eventIds)))
+        model.addAttribute("visibilityById", events.content.associate { it.id to it.visibility })
         model.addAttribute("currentStatus", status)
         return "admin/event/list"
     }
@@ -56,12 +59,15 @@ class AdminEventViewController(
     @GetMapping("/create")
     fun createPage(model: Model): String {
         model.addAttribute("eventTypes", AdminEventService.creatableTypes())
+        model.addAttribute("visibilityOptions", ContentVisibility.entries)
         return "admin/event/create"
     }
 
     @GetMapping("/{eventId}/edit")
     fun editPage(@PathVariable eventId: Long, model: Model): String {
-        model.addAttribute("event", getEventForEditUseCase.execute(GetEventForEditQuery(eventId)))
+        val event = getEventForEditUseCase.execute(GetEventForEditQuery(eventId))
+        model.addAttribute("event", event)
+        model.addAttribute("eventVisibility", event.visibility)
         return "admin/event/edit"
     }
 
@@ -77,7 +83,7 @@ class AdminEventViewController(
 
     private fun findAnnouncement(eventId: Long): EventWinnerAnnouncementResult? {
         return try {
-            getEventWinnerAnnouncementUseCase.execute(GetEventWinnerAnnouncementQuery(eventId))
+            getEventWinnerAnnouncementUseCase.execute(GetEventWinnerAnnouncementQuery(eventId, ViewerScope.ADMIN))
         } catch (e: EventException) {
             if (e.errorCode != EventErrorCode.WINNER_ANNOUNCEMENT_NOT_FOUND) throw e
             null

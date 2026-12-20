@@ -1,5 +1,6 @@
 package com.example.mykku.contest.application.usecase
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.contest.application.dto.GetMyAwardFeedsQuery
 import com.example.mykku.contest.application.port.input.GetMyAwardFeedsUseCase
 import com.example.mykku.contest.application.port.output.AwardFeedPort
@@ -18,13 +19,13 @@ class GetMyAwardFeedsUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun execute(query: GetMyAwardFeedsQuery): PagedFeedsResult {
-        val feedIds = getAwardFeedIds(query.memberPk)
+        val feedIds = getAwardFeedIds(query.memberPk, query.scope.requireViewer().visibilities)
         if (feedIds.isEmpty()) return emptyPagedResult(query)
         return awardFeedPort.findPagedFeeds(feedIds, query.memberPk, query.pageable)
     }
 
-    private fun getAwardFeedIds(memberPk: Long): List<Long> {
-        val winners = contestWinnerRepository.findByMemberId(memberPk)
+    private fun getAwardFeedIds(memberPk: Long, visibilities: Set<ContentVisibility>): List<Long> {
+        val winners = contestWinnerRepository.findAllByMemberIdAndContestVisibilityIn(memberPk, visibilities)
         if (winners.isEmpty()) return emptyList()
 
         val participationIds = winners.map { it.participationId }

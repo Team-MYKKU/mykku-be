@@ -50,7 +50,10 @@ class MemberJpaEntity(
     var password: String? = null,
 
     @Column(name = "email_verified")
-    var emailVerified: Boolean = false
+    var emailVerified: Boolean = false,
+
+    @Column(name = "is_tester", insertable = false, updatable = false)
+    val isTester: Boolean = false
 ) : BaseJpaEntity() {
 
     fun toDomain(): Member {
@@ -65,7 +68,8 @@ class MemberJpaEntity(
             email = this.email,
             password = this.password,
             emailVerified = this.emailVerified,
-            createdAt = this.createdAt
+            createdAt = this.createdAt,
+            isTester = this.isTester
         )
     }
 

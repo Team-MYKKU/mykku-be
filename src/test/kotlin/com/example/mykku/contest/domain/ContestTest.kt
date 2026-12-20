@@ -1,5 +1,6 @@
 package com.example.mykku.contest.domain
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.contest.domain.entity.Contest
 import com.example.mykku.contest.domain.vo.ContestContent
 import com.example.mykku.contest.domain.vo.ContestId
@@ -7,13 +8,13 @@ import com.example.mykku.contest.domain.vo.ContestStatusType
 import com.example.mykku.contest.exception.ContestErrorCode
 import com.example.mykku.contest.exception.ContestException
 import com.example.mykku.contest.policy.ContestLimits
-import java.time.LocalDateTime
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatCode
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import java.time.LocalDateTime
 
 @DisplayName("Contest 도메인 엔티티 테스트")
 class ContestTest {
@@ -34,7 +35,8 @@ class ContestTest {
                 description = "콘테스트 설명",
                 startedAt = startedAt,
                 expiredAt = expiredAt,
-                thumbnailUrl = "https://example.com/thumbnail.jpg"
+                thumbnailUrl = "https://example.com/thumbnail.jpg",
+                visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(contest.id.value).isEqualTo(0L)
@@ -62,7 +64,8 @@ class ContestTest {
                 description = null,
                 startedAt = LocalDateTime.now().plusDays(1),
                 expiredAt = LocalDateTime.now().plusDays(7),
-                thumbnailUrl = "https://example.com/thumbnail.jpg"
+                thumbnailUrl = "https://example.com/thumbnail.jpg",
+                visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(contest.description).isNull()
@@ -117,7 +120,7 @@ class ContestTest {
                 thumbnailUrl = "https://example.com/thumbnail.jpg",
                 status = ContestStatusType.WINNER_SELECTED,
                 createdAt = now,
-                updatedAt = now
+                updatedAt = now, visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(contest.id.value).isEqualTo(1L)
@@ -140,7 +143,7 @@ class ContestTest {
                 thumbnailUrl = "https://example.com/thumbnail.jpg",
                 status = ContestStatusType.ACTIVE,
                 createdAt = now,
-                updatedAt = now
+                updatedAt = now, visibility = ContentVisibility.PUBLIC
             )
 
             val winnerSelectedContest = Contest.reconstitute(
@@ -153,7 +156,7 @@ class ContestTest {
                 thumbnailUrl = "https://example.com/thumbnail.jpg",
                 status = ContestStatusType.WINNER_SELECTED,
                 createdAt = now,
-                updatedAt = now
+                updatedAt = now, visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(activeContest.status).isEqualTo(ContestStatusType.ACTIVE)
@@ -300,7 +303,8 @@ class ContestTest {
             description = "콘테스트 설명",
             startedAt = LocalDateTime.now().plusDays(1),
             expiredAt = LocalDateTime.now().plusDays(7),
-            thumbnailUrl = "https://example.com/thumbnail.jpg"
+            thumbnailUrl = "https://example.com/thumbnail.jpg",
+            visibility = ContentVisibility.PUBLIC
         )
     }
 
@@ -311,7 +315,8 @@ class ContestTest {
             description = "콘테스트 설명",
             startedAt = LocalDateTime.now().minusDays(1),
             expiredAt = expiredAt,
-            thumbnailUrl = "https://example.com/thumbnail.jpg"
+            thumbnailUrl = "https://example.com/thumbnail.jpg",
+            visibility = ContentVisibility.PUBLIC
         )
     }
 }

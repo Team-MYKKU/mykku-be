@@ -1,5 +1,7 @@
 package com.example.mykku.contest.application.dto
 
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contest.domain.vo.ContestContent
 import com.example.mykku.contest.domain.vo.ContestListFilter
 import com.example.mykku.contest.domain.vo.ContestSortType
@@ -15,7 +17,8 @@ data class CreateContestCommand(
     val expiredAt: LocalDateTime,
     val thumbnailUrl: String,
     val images: List<ContestImageCommand>,
-    val tags: List<String>
+    val tags: List<String>,
+    val visibility: ContentVisibility
 )
 
 data class ContestImageCommand(
@@ -27,7 +30,8 @@ data class ContestListQuery(
     val filter: ContestListFilter,
     val sortType: ContestSortType,
     val page: Int,
-    val size: Int
+    val size: Int,
+    val scope: ViewerScope
 )
 
 data class GetContestParticipantsQuery(
@@ -56,26 +60,31 @@ data class UpdateAcceptanceSpeechCommand(
 
 data class GetMyWinnerStatusQuery(
     val contestId: Long,
-    val memberPk: Long
+    val memberPk: Long,
+    val scope: ViewerScope
 )
 
 data class GetMyParticipatedContestsQuery(
     val memberPk: Long,
-    val pageable: Pageable
+    val pageable: Pageable,
+    val scope: ViewerScope
 )
 
 data class GetMyAwardsQuery(
     val memberPk: Long,
-    val pageable: Pageable
+    val pageable: Pageable,
+    val scope: ViewerScope
 )
 
 data class GetMyAwardFeedsQuery(
     val memberPk: Long,
-    val pageable: Pageable
+    val pageable: Pageable,
+    val scope: ViewerScope
 )
 
 data class GetMyAwardsPreviewQuery(
-    val memberPk: Long
+    val memberPk: Long,
+    val scope: ViewerScope
 )
 
 data class UpsertContestWinnerAnnouncementCommand(
@@ -94,10 +103,20 @@ data class UpdateContestCommand(
     val tags: List<String>
 )
 
+data class GetContestWinnersListQuery(
+    val scope: ViewerScope
+)
+
+data class ChangeContestVisibilityCommand(
+    val contestId: Long,
+    val visibility: ContentVisibility
+)
+
 data class RecordContestParticipationCommand(
     val memberPk: Long,
     val feedId: Long,
-    val feedTagTitles: List<String>
+    val feedTagTitles: List<String>,
+    val scope: ViewerScope
 )
 
 data class DeleteFeedContestRecordsCommand(
@@ -106,7 +125,8 @@ data class DeleteFeedContestRecordsCommand(
 )
 
 data class GetContestQuery(
-    val contestId: Long
+    val contestId: Long,
+    val scope: ViewerScope
 )
 
 data class GetContestForEditQuery(
@@ -118,11 +138,13 @@ data class GetContestDeletionSummariesQuery(
 )
 
 data class GetContestWinnerDetailQuery(
-    val contestId: Long
+    val contestId: Long,
+    val scope: ViewerScope
 )
 
 data class GetContestWinnerAnnouncementQuery(
-    val contestId: Long
+    val contestId: Long,
+    val scope: ViewerScope
 )
 
 data class DeleteContestCommand(

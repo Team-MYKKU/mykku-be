@@ -4,6 +4,8 @@ import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.board.adapter.output.persistence.repository.BoardJpaRepository
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.adapter.output.persistence.repository.MemberJpaRepository
+import com.example.mykku.member.application.port.output.MemberRepository
+import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.role.adapter.output.persistence.entity.MemberRoleJpaEntity
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
@@ -11,6 +13,7 @@ import com.example.mykku.role.adapter.output.persistence.repository.MemberRoleJp
 import com.example.mykku.role.adapter.output.persistence.repository.RoleJpaRepository
 import com.example.mykku.role.domain.entity.MemberRole
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.transaction.support.TransactionTemplate
 
 abstract class BaseFixtureTest {
 
@@ -25,6 +28,19 @@ abstract class BaseFixtureTest {
 
     @Autowired
     private lateinit var fixtureMemberRoleJpaRepository: MemberRoleJpaRepository
+
+    @Autowired
+    private lateinit var fixtureMemberRepository: MemberRepository
+
+    @Autowired
+    private lateinit var fixtureTransactionTemplate: TransactionTemplate
+
+    protected fun markTester(memberPk: Long) {
+        fixtureTransactionTemplate.executeWithoutResult {
+            val updated = fixtureMemberRepository.updateTester(MemberPk.of(memberPk), true)
+            check(updated) { "테스터로 지정할 회원이 없습니다: $memberPk" }
+        }
+    }
 
     protected fun saveMemberRole(memberId: Long, role: RoleJpaEntity): MemberRole =
         fixtureMemberRoleJpaRepository.save(MemberRoleJpaEntity(memberId = memberId, role = role)).toDomain()

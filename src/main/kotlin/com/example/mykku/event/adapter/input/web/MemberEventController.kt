@@ -25,7 +25,7 @@ class MemberEventController(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<PagedMyParticipatedEventsResponse>> {
         val pageable = PageableValidator.validateAndCreate(page, size)
-        val query = GetMyParticipatedEventsQuery(memberPk = member.id.value, pageable = pageable)
+        val query = GetMyParticipatedEventsQuery(member.id.value, pageable, member.viewerScope())
         val result = getMyParticipatedEventsUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(

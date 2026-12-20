@@ -7,6 +7,7 @@ import com.example.mykku.event.application.port.input.GetEventWinnersUseCase
 import com.example.mykku.event.application.port.output.EventParticipationRepository
 import com.example.mykku.event.application.port.output.EventRepository
 import com.example.mykku.event.application.port.output.EventWinnerRepository
+import com.example.mykku.event.domain.entity.Event
 import com.example.mykku.event.domain.entity.EventParticipation
 import com.example.mykku.event.domain.entity.EventWinner
 import com.example.mykku.event.domain.vo.EventId
@@ -27,8 +28,7 @@ class GetEventWinnersUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun execute(query: GetEventWinnersQuery): EventWinnersResult {
-        val event = eventRepository.findById(EventId.of(query.eventId))
-            ?: throw EventException.eventNotFound()
+        val event = findVisibleEvent(query)
 
         val winners = eventWinnerRepository.findByEventId(event.id)
         if (winners.isEmpty()) {
@@ -42,6 +42,13 @@ class GetEventWinnersUseCaseImpl(
 
         val winnerResults = winners.map { toEventWinnerResult(it, participationsMap, membersMap) }
         return EventWinnersResult(event.id.value, event.title, winnerResults)
+    }
+
+    private fun findVisibleEvent(query: GetEventWinnersQuery): Event {
+        val scope = query.scope.requireViewer()
+        val event = eventRepository.findById(EventId.of(query.eventId)) ?: throw EventException.eventNotFound()
+        event.requireVisibleTo(scope)
+        return event
     }
 
     private fun toEventWinnerResult(

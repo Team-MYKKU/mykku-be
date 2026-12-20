@@ -1,5 +1,6 @@
 package com.example.mykku.event.application.dto
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.event.domain.vo.EventStatusType
 import com.example.mykku.event.domain.vo.EventType
 import com.example.mykku.event.domain.vo.EventWinnerEntryStatus
@@ -33,7 +34,8 @@ data class EventListResult(
     val startedAt: LocalDateTime,
     val expiredAt: LocalDateTime,
     val status: EventStatusType,
-    val thumbnailUrl: String
+    val thumbnailUrl: String,
+    val visibility: ContentVisibility
 )
 
 data class PagedEventsResult(
@@ -183,10 +185,16 @@ data class EventEditResult(
     val thumbnailUrl: String,
     val imageUrls: List<String>,
     val type: EventType,
-    val googleFormUrl: String?
+    val googleFormUrl: String?,
+    val visibility: ContentVisibility
 )
 
 data class EventGoogleFormResult(
     val eventId: Long,
     val googleFormUrl: String
+)
+
+data class EventVisibilityResult(
+    val id: Long,
+    val visibility: ContentVisibility
 )

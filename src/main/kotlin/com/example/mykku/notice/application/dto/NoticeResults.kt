@@ -111,8 +111,13 @@ data class NoticeDetailResult(
                 title = notice.title,
                 content = notice.content,
                 isPinned = notice.isPinned,
-                publishedAt = checkNotNull(notice.publishedAt) { "보이는 공지는 게시 시각이 있어야 합니다: ${notice.id}" }
+                publishedAt = displayedPublishedAt(notice)
             )
+        }
+
+        private fun displayedPublishedAt(notice: Notice): LocalDateTime {
+            if (notice.status == NoticeStatus.TESTER_ONLY) return notice.publishedAt ?: notice.createdAt
+            return checkNotNull(notice.publishedAt) { "보이는 공지는 게시 시각이 있어야 합니다: ${notice.id}" }
         }
     }
 }

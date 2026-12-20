@@ -29,8 +29,10 @@ class GetMyEventStatusUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun execute(query: GetMyEventStatusQuery): MyEventStatusResult {
+        val scope = query.scope.requireViewer()
         val now = KstTime.now(clock)
         val event = eventRepository.findById(EventId.of(query.eventId)) ?: throw EventException.eventNotFound()
+        event.requireVisibleTo(scope)
         return when (event.type) {
             EventType.GENERAL, EventType.GOOGLE_FORM -> statusWithoutParticipation(event, now)
             EventType.ATTENDANCE -> attendanceStatus(event, query.memberPk, now)

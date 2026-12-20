@@ -1,5 +1,6 @@
 package com.example.mykku.admin.dto.event
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.event.domain.vo.EventType
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
@@ -33,5 +34,7 @@ data class EventCreateRequest(
 
     val type: EventType = EventType.GENERAL,
 
-    val googleFormUrl: String? = null
+    val googleFormUrl: String? = null,
+
+    val visibility: ContentVisibility = ContentVisibility.PUBLIC
 )

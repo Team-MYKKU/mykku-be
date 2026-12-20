@@ -1,6 +1,8 @@
 package com.example.mykku.contest.application.usecase
 
 import ch.qos.logback.classic.Level
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contest.application.dto.ContestParticipantsResult
 import com.example.mykku.contest.application.dto.ContestWinnerDetailResult
 import com.example.mykku.contest.application.dto.CurrentContestWinnerResult
@@ -212,7 +214,7 @@ class ContestMissingReferenceWarnLogTest {
         LogCapture(type).use { logs -> block() to logs.messages(Level.WARN) }
 
     private fun givenMyAwards(contests: List<Contest>, participations: List<ContestParticipation>, feeds: List<Feed>) {
-        whenever(contestWinnerRepository.findByMemberId(MEMBER_PK, PAGEABLE))
+        whenever(contestWinnerRepository.findByMemberIdAndContestVisibilityIn(MEMBER_PK, PUBLIC_ONLY, PAGEABLE))
             .thenReturn(PageImpl(listOf(WINNER), PAGEABLE, 1))
         whenever(contestRepository.findAllByIds(any())).thenReturn(contests)
         whenever(contestParticipationRepository.findAllByIdIn(any())).thenReturn(participations)
@@ -250,7 +252,7 @@ class ContestMissingReferenceWarnLogTest {
             contestWinnerRepository, contestRepository, contestParticipationRepository, feedRepository,
             feedImageRepository
         )
-        return useCase.execute(GetMyAwardsQuery(MEMBER_PK, PAGEABLE)).content
+        return useCase.execute(GetMyAwardsQuery(MEMBER_PK, PAGEABLE, ViewerScope.GENERAL)).content
     }
 
     private fun winnerDetail(): ContestWinnerDetailResult {
@@ -258,7 +260,7 @@ class ContestMissingReferenceWarnLogTest {
             contestRepository, contestWinnerRepository, contestParticipationRepository, feedRepository,
             feedImageRepository, memberRepository
         )
-        return useCase.execute(GetContestWinnerDetailQuery(CONTEST))
+        return useCase.execute(GetContestWinnerDetailQuery(CONTEST, ViewerScope.GENERAL))
     }
 
     private fun participants(): ContestParticipantsResult {
@@ -279,6 +281,7 @@ class ContestMissingReferenceWarnLogTest {
     }
 
     private companion object {
+        val PUBLIC_ONLY = setOf(ContentVisibility.PUBLIC)
         const val MEMBER_PK = 5L
         const val CONTEST = 1L
         const val PARTICIPATION_ID = 2L
@@ -293,7 +296,8 @@ class ContestMissingReferenceWarnLogTest {
             Clock.fixed(AT.plusMonths(1).atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault())
         val CONTEST_ROW: Contest = Contest.reconstitute(
             ContestId.of(CONTEST), "콘", null, null, AT, AT.plusDays(10), THUMB, ContestStatusType.WINNER_SELECTED,
-            AT, AT
+            AT, AT,
+            visibility = ContentVisibility.PUBLIC
         )
         val PARTICIPATION: ContestParticipation = participation(MEMBER_PK)
         val WITHDRAWN_PARTICIPATION: ContestParticipation = participation(null)

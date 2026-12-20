@@ -4,7 +4,7 @@
 이벤트 상세 화면에서 어떤 참여 버튼을 어떤 상태로 그릴지 알려 줍니다. 유형(`type`), 참여 가능 여부(`isInProgress`), 내 출석 현황(`attendance`), 내 응모 상태(`entry`)를 한 번에 줍니다. <<event-detail,이벤트 상세 조회>>와 함께(병렬로) 부르세요. 상세 조회 응답에는 유형이 없습니다.
 
 * *인증 필요*: 토큰이 없거나 유효하지 않으면(만료 포함) 401 `AU201` (<<overview-common-errors,공통 에러>> 참고). 숫자가 아닌 `eventId` 는 토큰이 없어도 400 `C106` 입니다.
-* *모든 이벤트에서 조회*: 유형·기간과 관계없이(시작 전·종료 뒤 포함) 200 입니다. 아이디·닉네임을 설정하지 않은 회원도 조회할 수 있습니다. 이 API만의 에러는 존재하지 않는 이벤트(404 `EV001`)뿐이고, 조회는 아무것도 기록하지 않습니다.
+* *모든 이벤트에서 조회*: 유형·기간과 관계없이(시작 전·종료 뒤 포함) 200 입니다. 아이디·닉네임을 설정하지 않은 회원도 조회할 수 있습니다. 이 API만의 에러는 존재하지 않거나 보는 회원에게 공개되지 않은 이벤트(404 `EV001`)뿐이고, 조회는 아무것도 기록하지 않습니다.
 * *유형별 응답*
 ** `ATTENDANCE`: `attendance` 에 내 출석 현황이 있고 `entry` 는 `null` 입니다. 버튼은 `attendance.isAttendable` 로 열고, 누르면 <<event-type-attendance,출석체크>>를 부릅니다.
 ** `GOOGLE_FORM`: `attendance` · `entry` 가 모두 `null` 입니다(<<event-type-my-status-general>>). 버튼은 `isInProgress` 로 열고, 누르면 <<event-type-google-form,구글폼 링크 조회>>를 부릅니다. `isInProgress` 는 아이디·닉네임 설정 여부를 보지 않으므로 미설정 회원은 링크 조회가 403 `MB201` 입니다.
@@ -35,7 +35,7 @@ include::{snippets}/event-type/my-status/entry/http-response.adoc[]
 [[event-type-my-status-error]]
 ==== 에러 응답
 
-.`EVENT_NOT_FOUND` · 404 · EV001 — 존재하지 않는 이벤트 ID (0 이하 포함)
+.`EVENT_NOT_FOUND` · 404 · EV001 — 존재하지 않는 이벤트 ID (0 이하 포함), 공개되지 않은 이벤트
 [%collapsible]
 ====
 include::{snippets}/event-type/my-status/EVENT_NOT_FOUND/http-response.adoc[]
@@ -54,7 +54,8 @@ include::{snippets}/event-type/my-status/EVENT_NOT_FOUND/http-response.adoc[]
 * *응답*: 출석한 뒤의 내 이벤트 상태입니다. 이 응답 모양(`eventId`, `type`, `isInProgress`, `attendance`, `entry`)은 <<event-type-my-status,내 이벤트 상태 조회>>와 같은 공통 상태 응답이니, 출석한 뒤에는 이 응답으로 화면을 갱신합니다. 출석 성공 응답에서 `attendance` 와 기간 날짜는 항상 있고, `attendance.hasAttendedToday` 는 항상 `true`, `attendance.isAttendable` 은 항상 `false`, `entry` 는 항상 `null` 입니다. 같은 모양을 쓰는 다른 API에서는 유형·기간에 따라 `attendance`, 기간 날짜(`periodStartDate` · `periodEndDate`), `entry` 가 `null` 일 수 있으니 앱 모델에서는 모두 null 가능으로 둡니다.
 * *총·연속 일수*: 총 일수는 출석할 수 있는 날짜(`periodStartDate` ~ `periodEndDate`) 안의 출석 날짜 수이고, 빠진 날이 있어도 줄지 않습니다. 연속 일수는 오늘부터 하루씩 거꾸로 끊김 없이 이어진 출석 날짜 수이며, 하루라도 빠지면 다시 1부터 셉니다. 관리자가 기간을 바꾸면 바뀐 기간 안의 날짜만 다시 셉니다.
 * *드문 경합*: 처리 중에 이벤트가 삭제되거나 회원이 탈퇴하면 409 `C302` 입니다. 같은 회원의 출석 요청이 동시에 처리되다가 먼저 처리하던 요청이 실패하거나 락 대기가 길어지는 아주 드문 경우 409 `C301` 이 올 수 있습니다. 잠시 뒤 다시 시도하면 됩니다(이미 기록됐다면 `EV304`). 기록됐는지는 <<event-type-my-status,내 이벤트 상태 조회>>로 확인할 수 있습니다.
-* *검증 순서*: 경로 변수 형식(C106) → 인증(AU201) → 이벤트 존재(EV001) → 유형(EV108) → 출석 가능 기간(EV102) → 프로필(MB201) → 오늘 출석 여부(EV304) 순서로 확인하며, 가장 먼저 걸린 에러 하나만 반환됩니다.
+* *공개 상태*: 보는 회원에게 공개되지 않은 이벤트(비공개, 테스터가 아닌 회원에게 테스터만)는 유형·기간·프로필과 관계없이 404 `EV001` 이고 출석을 기록하지 않습니다.
+* *검증 순서*: 경로 변수 형식(C106) → 인증(AU201) → 이벤트 존재·공개(EV001) → 유형(EV108) → 출석 가능 기간(EV102) → 프로필(MB201) → 오늘 출석 여부(EV304) 순서로 확인하며, 가장 먼저 걸린 에러 하나만 반환됩니다.
 * 출석한 이벤트는 <<member-events,내가 참여한 이벤트 목록>>에 나옵니다. 여러 날 출석해도 한 번만 나오며, 당첨자를 정하기 전에는 `winnerStatus` 가 `PENDING`, 정한 뒤에는 당첨자면 `WON`, 아니면 `LOST` 입니다.
 
 operation::event-type/attendance/200[snippets='http-request,request-headers,path-parameters,http-response,response-fields']
@@ -62,7 +63,7 @@ operation::event-type/attendance/200[snippets='http-request,request-headers,path
 [[event-type-attendance-error]]
 ==== 에러 응답
 
-.`EVENT_NOT_FOUND` · 404 · EV001 — 존재하지 않는 이벤트 ID (0 이하 포함)
+.`EVENT_NOT_FOUND` · 404 · EV001 — 존재하지 않는 이벤트 ID (0 이하 포함), 공개되지 않은 이벤트
 [%collapsible]
 ====
 include::{snippets}/event-type/attendance/EVENT_NOT_FOUND/http-response.adoc[]
@@ -109,14 +110,15 @@ include::{snippets}/event-type/attendance/DATA_INTEGRITY_VIOLATION/http-response
 * *링크*: 관리자가 등록한 https 응답 링크(`docs.google.com/forms/…/viewform` 또는 `forms.gle/…`)를 그대로 줍니다. 미리 채우기 쿼리(`?usp=pp_url&entry.…`)가 있으면 그대로 붙어 있습니다. 구글 로그인이 필요한 폼(응답 1회 제한 등)은 웹뷰에서 열리지 않을 수 있습니다.
 * *제출 기록 없음*: 서버는 폼 제출 여부를 알 수 없어 기록하지 않습니다. 링크 조회도 아무것도 기록하지 않으므로 여러 번 불러도 됩니다. 폼에 앱 아이디(<<member-get-my-profile,내 프로필 조회>>의 `memberId`)를 적게 하고, 운영자가 그 아이디로 당첨자를 정합니다. 그래서 폼을 제출한 뒤 당첨자 발표 전에 아이디를 바꾸면 당첨 연결이 어긋날 수 있습니다. 링크를 조회하거나 폼을 제출해도 <<member-events,내가 참여한 이벤트 목록>>에는 나오지 않고, 운영자가 당첨자로 정하면 나옵니다.
 * *드문 서버 오류*: 구글폼 유형인데 링크가 저장돼 있지 않은 데이터 오류면 500 `C402` (<<overview-common-errors,공통 에러>>)입니다.
-* *검증 순서*: 경로 변수 형식(C106) → 인증(AU201) → 이벤트 존재(EV001) → 유형(EV108) → 참여 가능 기간(EV102) → 프로필(MB201) 순서로 확인하며, 가장 먼저 걸린 에러 하나만 반환됩니다.
+* *공개 상태*: 보는 회원에게 공개되지 않은 이벤트(비공개, 테스터가 아닌 회원에게 테스터만)는 유형·기간·프로필과 관계없이 404 `EV001` 이고 링크를 주지 않습니다.
+* *검증 순서*: 경로 변수 형식(C106) → 인증(AU201) → 이벤트 존재·공개(EV001) → 유형(EV108) → 참여 가능 기간(EV102) → 프로필(MB201) 순서로 확인하며, 가장 먼저 걸린 에러 하나만 반환됩니다.
 
 operation::event-type/google-form/200[snippets='http-request,request-headers,path-parameters,http-response,response-fields']
 
 [[event-type-google-form-error]]
 ==== 에러 응답
 
-.`EVENT_NOT_FOUND` · 404 · EV001 — 존재하지 않는 이벤트 ID (0 이하 포함)
+.`EVENT_NOT_FOUND` · 404 · EV001 — 존재하지 않는 이벤트 ID (0 이하 포함), 공개되지 않은 이벤트
 [%collapsible]
 ====
 include::{snippets}/event-type/google-form/EVENT_NOT_FOUND/http-response.adoc[]
@@ -153,7 +155,8 @@ include::{snippets}/event-type/google-form/PROFILE_NOT_COMPLETED/http-response.a
 * *추가 입력 없음*: 응모할 때 연락처 같은 추가 입력은 받지 않습니다.
 * *당첨*: 응모만으로는 당첨되지 않습니다. 관리자가 이벤트가 끝난 뒤 당첨자를 정하면 <<event-winner-list,당첨자 목록>>, <<event-winner-my-status,내 당첨 여부>>, <<event-winner-my-awards,내 당첨 이벤트 목록>>에 나옵니다. 발표 공지는 <<event-winner-announcement,당첨자 발표 공지>>로 봅니다. 당첨자는 보통 응모자 중에서 정하지만, 응모하지 않은 회원이 당첨자로 저장될 수도 있습니다. 그때는 <<event-type-my-status,내 이벤트 상태 조회>>의 `entry.hasEntered` 가 `false` 여도 <<event-winner-my-status,내 당첨 여부>>의 `isWinner` 는 `true` 이므로, 당첨 표시는 당첨 API로 판단하세요.
 * *드문 경합*: 처리 중에 이벤트가 삭제되거나 회원이 탈퇴하면 409 `C302` 입니다. 같은 회원의 응모 요청이 동시에 처리되다가 먼저 처리하던 요청이 실패하거나 락 대기가 길어지는 아주 드문 경우 409 `C301` 이 올 수 있습니다. 잠시 뒤 다시 시도하면 됩니다(이미 기록됐다면 `EV301`). 기록됐는지는 <<event-type-my-status,내 이벤트 상태 조회>>로 확인할 수 있습니다.
-* *검증 순서*: 경로 변수 형식(C106) → 인증(AU201) → 이벤트 존재(EV001) → 유형(EV108) → 응모 가능 기간(EV102) → 프로필(MB201) → 응모 여부(EV301) 순서로 확인하며, 가장 먼저 걸린 에러 하나만 반환됩니다.
+* *공개 상태*: 보는 회원에게 공개되지 않은 이벤트(비공개, 테스터가 아닌 회원에게 테스터만)는 유형·기간·프로필과 관계없이 404 `EV001` 이고 응모를 기록하지 않습니다.
+* *검증 순서*: 경로 변수 형식(C106) → 인증(AU201) → 이벤트 존재·공개(EV001) → 유형(EV108) → 응모 가능 기간(EV102) → 프로필(MB201) → 응모 여부(EV301) 순서로 확인하며, 가장 먼저 걸린 에러 하나만 반환됩니다.
 * 응모한 이벤트는 <<member-events,내가 참여한 이벤트 목록>>에 나옵니다. 당첨자를 정하기 전에는 `winnerStatus` 가 `PENDING`, 정한 뒤에는 당첨자면 `WON`, 아니면 `LOST` 이고, 당첨자를 다시 정할 때 빠져도 응모 기록이 남아 있어 목록에서 사라지지 않고 `LOST` 가 됩니다.
 
 operation::event-type/entry/200[snippets='http-request,request-headers,path-parameters,http-response,response-fields']
@@ -161,7 +164,7 @@ operation::event-type/entry/200[snippets='http-request,request-headers,path-para
 [[event-type-entry-error]]
 ==== 에러 응답
 
-.`EVENT_NOT_FOUND` · 404 · EV001 — 존재하지 않는 이벤트 ID (0 이하 포함)
+.`EVENT_NOT_FOUND` · 404 · EV001 — 존재하지 않는 이벤트 ID (0 이하 포함), 공개되지 않은 이벤트
 [%collapsible]
 ====
 include::{snippets}/event-type/entry/EVENT_NOT_FOUND/http-response.adoc[]

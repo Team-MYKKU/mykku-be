@@ -45,7 +45,8 @@ class CreateEventUseCaseImpl(
             expiredAt = command.expiredAt,
             thumbnailUrl = command.thumbnailUrl,
             type = command.type,
-            googleFormUrl = command.googleFormUrl
+            googleFormUrl = command.googleFormUrl,
+            visibility = command.visibility
         )
         return eventRepository.save(event)
     }

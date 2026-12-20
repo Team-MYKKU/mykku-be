@@ -1,0 +1,16 @@
+[source,http,options="nowrap"]
+----
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "message" : "공지사항을 성공적으로 조회했습니다.",
+  "data" : {
+    "id" : 16,
+    "title" : "[TEST] 출석 이벤트 공지 미리보기",
+    "content" : "테스터에게만 보이는 공지입니다.\n공개 전 문구와 화면을 확인해 주세요.",
+    "isPinned" : false,
+    "publishedAt" : "2026-11-23T15:52:36"
+  }
+}
+----

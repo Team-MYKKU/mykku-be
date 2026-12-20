@@ -1,5 +1,6 @@
 package com.example.mykku.contest.application.usecase
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.contest.application.dto.SetContestWinnersCommand
 import com.example.mykku.contest.application.dto.WinnerSelectionCommand
 import com.example.mykku.contest.application.port.output.ContestParticipationRepository
@@ -119,7 +120,8 @@ class SetContestWinnersUseCaseImplTest {
             thumbnailUrl = "https://example.com/thumbnail.jpg",
             status = ContestStatusType.ACTIVE,
             createdAt = EXPIRED_AT.minusDays(31),
-            updatedAt = EXPIRED_AT.minusDays(31)
+            updatedAt = EXPIRED_AT.minusDays(31),
+            visibility = ContentVisibility.PUBLIC
         )
     }
 

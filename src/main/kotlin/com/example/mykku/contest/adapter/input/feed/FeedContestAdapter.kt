@@ -1,5 +1,6 @@
 package com.example.mykku.contest.adapter.input.feed
 
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contest.application.dto.DeleteFeedContestRecordsCommand
 import com.example.mykku.contest.application.dto.RecordContestParticipationCommand
 import com.example.mykku.contest.application.port.input.DeleteFeedContestRecordsUseCase
@@ -22,8 +23,14 @@ class FeedContestAdapter(
     override fun findContestTagTitles(titles: Collection<String>): Set<String> =
         getContestTagTitlesUseCase.execute(titles)
 
-    override fun recordParticipation(memberPk: Long, feedId: Long, feedTagTitles: List<String>) {
-        recordContestParticipationUseCase.execute(RecordContestParticipationCommand(memberPk, feedId, feedTagTitles))
+    override fun recordParticipation(
+        memberPk: Long,
+        feedId: Long,
+        feedTagTitles: List<String>,
+        authorScope: ViewerScope
+    ) {
+        val command = RecordContestParticipationCommand(memberPk, feedId, feedTagTitles, authorScope)
+        recordContestParticipationUseCase.execute(command)
     }
 
     override fun findRecordsByFeedId(feedId: Long): FeedContestRecords {

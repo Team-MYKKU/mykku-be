@@ -114,6 +114,13 @@ $ object non-null
 $.message string non-null
 $.data null nullable
 
+## PATCH /admin/api/v1/contests/{contestId}/visibility
+$ object non-null
+$.message string non-null
+$.data object non-null
+$.data.id integer non-null
+$.data.visibility string non-null enum=[PRIVATE,TESTER_ONLY,PUBLIC]
+
 ## PUT /admin/api/v1/contests/{contestId}/winner-announcement
 $ object non-null
 $.message string non-null
@@ -201,6 +208,13 @@ $.data.winners array non-null
 $.data.winners[] object non-null
 $.data.winners[].memberId string non-null
 $.data.winners[].nickname string non-null
+
+## PATCH /admin/api/v1/events/{eventId}/visibility
+$ object non-null
+$.message string non-null
+$.data object non-null
+$.data.id integer non-null
+$.data.visibility string non-null enum=[PRIVATE,TESTER_ONLY,PUBLIC]
 
 ## PUT /admin/api/v1/events/{eventId}/winner-announcement
 $ object non-null
@@ -298,6 +312,22 @@ $.data.likeCount integer non-null
 $.data.isLiked boolean non-null
 $.data.commentCount integer non-null
 
+## DELETE /admin/api/v1/members/{memberId}/tester
+$ object non-null
+$.message string non-null
+$.data object non-null
+$.data.memberId string nullable
+$.data.nickname string nullable
+$.data.isTester boolean non-null
+
+## PUT /admin/api/v1/members/{memberId}/tester
+$ object non-null
+$.message string non-null
+$.data object non-null
+$.data.memberId string nullable
+$.data.nickname string nullable
+$.data.isTester boolean non-null
+
 ## POST /admin/api/v1/notices
 $ object non-null
 $.message string non-null
@@ -305,7 +335,7 @@ $.data object non-null
 $.data.id integer non-null
 $.data.title string non-null
 $.data.content string non-null
-$.data.status string non-null enum=[DRAFT,PUBLISHED]
+$.data.status string non-null enum=[DRAFT,PUBLISHED,TESTER_ONLY]
 $.data.isPinned boolean non-null
 $.data.publishedAt string nullable format=date-time java=LocalDateTime
 $.data.createdAt string non-null format=date-time java=LocalDateTime
@@ -323,7 +353,7 @@ $.data object non-null
 $.data.id integer non-null
 $.data.title string non-null
 $.data.content string non-null
-$.data.status string non-null enum=[DRAFT,PUBLISHED]
+$.data.status string non-null enum=[DRAFT,PUBLISHED,TESTER_ONLY]
 $.data.isPinned boolean non-null
 $.data.publishedAt string nullable format=date-time java=LocalDateTime
 $.data.createdAt string non-null format=date-time java=LocalDateTime
@@ -336,7 +366,7 @@ $.data object non-null
 $.data.id integer non-null
 $.data.title string non-null
 $.data.content string non-null
-$.data.status string non-null enum=[DRAFT,PUBLISHED]
+$.data.status string non-null enum=[DRAFT,PUBLISHED,TESTER_ONLY]
 $.data.isPinned boolean non-null
 $.data.publishedAt string nullable format=date-time java=LocalDateTime
 $.data.createdAt string non-null format=date-time java=LocalDateTime

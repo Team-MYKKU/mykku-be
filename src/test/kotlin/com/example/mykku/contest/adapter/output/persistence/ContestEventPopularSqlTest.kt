@@ -5,6 +5,7 @@ import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contest.application.port.output.ContestRepository
 import com.example.mykku.contest.domain.vo.ContestListFilter
 import com.example.mykku.contest.domain.vo.ContestSortType
@@ -40,10 +41,10 @@ class ContestEventPopularSqlTest : BaseRepositoryTest() {
         repeat(2) { createAndSaveContest(expiredAt = NOW.plusDays(1)) }
         flushAndClear()
         val popular = captureSql {
-            contestRepository.findWithPagination(ContestListFilter.ACTIVE, ContestSortType.POPULAR, PAGE, NOW)
+            contestRepository.findWithPagination(ContestListFilter.ACTIVE, ContestSortType.POPULAR, PAGE, NOW, GENERAL)
         }
         val latest = captureSql {
-            contestRepository.findWithPagination(ContestListFilter.ACTIVE, ContestSortType.LATEST, PAGE, NOW)
+            contestRepository.findWithPagination(ContestListFilter.ACTIVE, ContestSortType.LATEST, PAGE, NOW, GENERAL)
         }
 
         assertThat(popular).allMatch { CONTEST_TABLE.containsMatchIn(it) }
@@ -57,10 +58,10 @@ class ContestEventPopularSqlTest : BaseRepositoryTest() {
         repeat(2) { saveActiveEvent() }
         flushAndClear()
         val popular = captureSql {
-            eventRepository.findWithPagination(EventListFilter.ACTIVE, EventSortType.POPULAR, PAGE, NOW)
+            eventRepository.findWithPagination(EventListFilter.ACTIVE, EventSortType.POPULAR, PAGE, NOW, GENERAL)
         }
         val latest = captureSql {
-            eventRepository.findWithPagination(EventListFilter.ACTIVE, EventSortType.LATEST, PAGE, NOW)
+            eventRepository.findWithPagination(EventListFilter.ACTIVE, EventSortType.LATEST, PAGE, NOW, GENERAL)
         }
 
         assertThat(popular).allMatch { EVENT_TABLE.containsMatchIn(it) }
@@ -98,6 +99,7 @@ class ContestEventPopularSqlTest : BaseRepositoryTest() {
     }
 
     private companion object {
+        val GENERAL = ViewerScope.GENERAL
         const val SQL_LOGGER = "org.hibernate.SQL"
         val NORMALIZE = Regex("\\s+")
         val CONTEST_TABLE = Regex("\\bfrom contest\\b")

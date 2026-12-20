@@ -28,9 +28,10 @@ class RecordContestParticipationUseCaseImpl(
 
     @Transactional
     override fun execute(command: RecordContestParticipationCommand) {
-        val activeContests = contestRepository.findByStatusAndExpiredAtAfter(
+        val activeContests = contestRepository.findByStatusAndExpiredAtAfterAndVisibilityIn(
             ContestStatusType.ACTIVE,
-            LocalDateTime.now(clock)
+            LocalDateTime.now(clock),
+            command.scope.requireViewer().visibilities
         )
         if (activeContests.isEmpty()) return
 

@@ -41,7 +41,8 @@ class GetContestForEditUseCaseImpl(
             status = contest.resolveStatus(LocalDateTime.now(clock)),
             thumbnailUrl = contest.thumbnailUrl,
             imageUrls = contestImageRepository.findByContestIds(ids).sortedBy { it.orderIndex }.map { it.url },
-            tags = contestTagRepository.findByContestIds(ids).sortedBy { it.id.value }.map { it.title }
+            tags = contestTagRepository.findByContestIds(ids).sortedBy { it.id.value }.map { it.title },
+            visibility = contest.visibility
         )
     }
 }

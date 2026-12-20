@@ -6,6 +6,6 @@ import com.example.mykku.contest.domain.vo.ContestId
 interface ContestTagRepository {
     fun saveAll(contestTags: List<ContestTag>): List<ContestTag>
     fun findByContestIds(contestIds: List<ContestId>): List<ContestTag>
-    fun findAllByTitleIn(titles: Collection<String>): List<ContestTag>
+    fun findPublicContestTagTitlesIn(titles: Collection<String>): Set<String>
     fun deleteAllByContestId(contestId: ContestId)
 }

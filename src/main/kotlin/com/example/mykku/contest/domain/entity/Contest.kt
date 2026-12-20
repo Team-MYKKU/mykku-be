@@ -1,6 +1,8 @@
 package com.example.mykku.contest.domain.entity
 
 import com.example.mykku.common.domain.TextColumnPolicy
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.time.DomainClock
 import com.example.mykku.contest.domain.vo.ContestContent
 import com.example.mykku.contest.domain.vo.ContestId
@@ -19,7 +21,8 @@ class Contest private constructor(
     thumbnailUrl: String,
     private var _status: ContestStatusType,
     val createdAt: LocalDateTime,
-    updatedAt: LocalDateTime
+    updatedAt: LocalDateTime,
+    val visibility: ContentVisibility
 ) {
     var title: String = title
         private set
@@ -83,6 +86,10 @@ class Contest private constructor(
     /** 마감 시각이 now보다 뒤가 아니면 종료다(expiredAt == now도 종료). status는 보지 않는다. */
     fun isExpired(now: LocalDateTime): Boolean = !expiredAt.isAfter(now)
 
+    fun requireVisibleTo(scope: ViewerScope) {
+        if (!scope.canSee(visibility)) throw ContestException.contestNotFound()
+    }
+
     fun requireExpired(now: LocalDateTime) {
         if (!isExpired(now)) throw ContestException.contestNotExpired()
     }
@@ -100,7 +107,8 @@ class Contest private constructor(
             description: String?,
             startedAt: LocalDateTime,
             expiredAt: LocalDateTime,
-            thumbnailUrl: String
+            thumbnailUrl: String,
+            visibility: ContentVisibility
         ): Contest {
             TextColumnPolicy.requireWithinMaxBytes(description, "설명")
             val now = DomainClock.now()
@@ -114,7 +122,8 @@ class Contest private constructor(
                 thumbnailUrl = thumbnailUrl,
                 _status = ContestStatusType.ACTIVE,
                 createdAt = now,
-                updatedAt = now
+                updatedAt = now,
+                visibility = visibility
             )
         }
 
@@ -128,7 +137,8 @@ class Contest private constructor(
             thumbnailUrl: String,
             status: ContestStatusType,
             createdAt: LocalDateTime,
-            updatedAt: LocalDateTime
+            updatedAt: LocalDateTime,
+            visibility: ContentVisibility
         ): Contest {
             return Contest(
                 id = id,
@@ -140,7 +150,8 @@ class Contest private constructor(
                 thumbnailUrl = thumbnailUrl,
                 _status = status,
                 createdAt = createdAt,
-                updatedAt = updatedAt
+                updatedAt = updatedAt,
+                visibility = visibility
             )
         }
     }

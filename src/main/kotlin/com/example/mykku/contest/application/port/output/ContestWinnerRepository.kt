@@ -1,5 +1,6 @@
 package com.example.mykku.contest.application.port.output
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.contest.domain.entity.ContestWinner
 import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.domain.vo.ContestParticipationId
@@ -15,8 +16,15 @@ interface ContestWinnerRepository {
     fun findByContestId(contestId: ContestId): List<ContestWinner>
     fun findByContestIdAndMemberId(contestId: ContestId, memberPk: Long): ContestWinner?
     fun findByContestIds(contestIds: List<ContestId>): List<ContestWinner>
-    fun findByMemberId(memberPk: Long, pageable: Pageable): Page<ContestWinner>
-    fun findByMemberId(memberPk: Long): List<ContestWinner>
+    fun findByMemberIdAndContestVisibilityIn(
+        memberPk: Long,
+        visibilities: Set<ContentVisibility>,
+        pageable: Pageable
+    ): Page<ContestWinner>
+    fun findAllByMemberIdAndContestVisibilityIn(
+        memberPk: Long,
+        visibilities: Set<ContentVisibility>
+    ): List<ContestWinner>
     fun findByMemberIdAndContestIds(memberPk: Long, contestIds: List<ContestId>): List<ContestWinner>
     fun findByParticipationIds(participationIds: List<ContestParticipationId>): List<ContestWinner>
     fun deleteAllByParticipationIds(participationIds: List<ContestParticipationId>)

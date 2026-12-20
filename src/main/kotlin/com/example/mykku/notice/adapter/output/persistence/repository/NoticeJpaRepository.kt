@@ -12,6 +12,12 @@ import org.springframework.data.repository.query.Param
 import org.springframework.stereotype.Repository
 import java.time.LocalDateTime
 
+private const val VISIBLE_TO_TESTERS = """
+    (n.status = com.example.mykku.notice.domain.vo.NoticeStatus.PUBLISHED AND n.publishedAt <= :now)
+    OR (n.status = com.example.mykku.notice.domain.vo.NoticeStatus.TESTER_ONLY
+        AND (n.publishedAt IS NULL OR n.publishedAt <= :now))
+"""
+
 @Repository
 interface NoticeJpaRepository : JpaRepository<NoticeJpaEntity, Long> {
 
@@ -54,6 +60,17 @@ interface NoticeJpaRepository : JpaRepository<NoticeJpaEntity, Long> {
         """
     )
     fun unpublish(@Param("id") id: Long, @Param("now") now: LocalDateTime): Int
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(
+        """
+        UPDATE NoticeJpaEntity n
+        SET n.status = com.example.mykku.notice.domain.vo.NoticeStatus.TESTER_ONLY,
+            n.updatedAt = GREATEST(n.updatedAt, :now)
+        WHERE n.id = :id
+        """
+    )
+    fun shareWithTesters(@Param("id") id: Long, @Param("now") now: LocalDateTime): Int
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("DELETE FROM NoticeJpaEntity n WHERE n.id = :id")
@@ -108,4 +125,20 @@ interface NoticeJpaRepository : JpaRepository<NoticeJpaEntity, Long> {
         """
     )
     fun findVisibleById(@Param("id") id: Long, @Param("now") now: LocalDateTime): NoticeJpaEntity?
+
+    @Query(
+        value = """
+        SELECT new com.example.mykku.notice.application.dto.NoticeSummaryResult(
+            n.id, n.title, n.isPinned, COALESCE(n.publishedAt, n.createdAt)
+        )
+        FROM NoticeJpaEntity n
+        WHERE $VISIBLE_TO_TESTERS
+        ORDER BY n.isPinned DESC, COALESCE(n.publishedAt, n.createdAt) DESC, n.id DESC
+        """,
+        countQuery = "SELECT COUNT(n) FROM NoticeJpaEntity n WHERE $VISIBLE_TO_TESTERS"
+    )
+    fun findVisibleToTesters(@Param("now") now: LocalDateTime, pageable: Pageable): Page<NoticeSummaryResult>
+
+    @Query("SELECT n FROM NoticeJpaEntity n WHERE n.id = :id AND ($VISIBLE_TO_TESTERS)")
+    fun findVisibleToTestersById(@Param("id") id: Long, @Param("now") now: LocalDateTime): NoticeJpaEntity?
 }

@@ -1,6 +1,7 @@
 package com.example.mykku.contest.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestParticipationJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.repository.ContestParticipationJpaRepository
@@ -219,8 +220,9 @@ class ContestParticipationRepositoryAdapterTest : BaseRepositoryTest() {
             createAndSaveParticipation(contest1, member, feed1)
             createAndSaveParticipation(contest2, member, feed2)
 
-            val page = contestParticipationRepository.findContestsByMemberId(
+            val page = contestParticipationRepository.findContestsByMemberIdAndVisibilityIn(
                 member.id,
+                VISIBLE,
                 PageRequest.of(0, 10)
             )
 
@@ -230,8 +232,9 @@ class ContestParticipationRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("존재하지 않는 회원 ID로 조회하면 빈 페이지를 반환한다")
         fun findContestsByMemberIdNotFound() {
-            val page = contestParticipationRepository.findContestsByMemberId(
+            val page = contestParticipationRepository.findContestsByMemberIdAndVisibilityIn(
                 999999L,
+                VISIBLE,
                 PageRequest.of(0, 10)
             )
 
@@ -250,7 +253,8 @@ class ContestParticipationRepositoryAdapterTest : BaseRepositoryTest() {
             listOf(shared, othersOnly).forEach { saveParticipation(it, otherMember) }
             flushAndClear()
 
-            val page = contestParticipationRepository.findContestsByMemberId(member.id, PageRequest.of(0, 10))
+            val page = contestParticipationRepository
+                .findContestsByMemberIdAndVisibilityIn(member.id, VISIBLE, PageRequest.of(0, 10))
 
             assertThat(page.content.map { it.id.value }).containsExactlyInAnyOrder(shared.id!!, mine.id!!)
             assertThat(page.totalElements).isEqualTo(2)
@@ -356,5 +360,9 @@ class ContestParticipationRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(counts).isEqualTo(mapOf(threeEntries.id!! to 3, oneEntry.id!! to 1))
         }
+    }
+
+    private companion object {
+        val VISIBLE = ViewerScope.GENERAL.visibilities
     }
 }

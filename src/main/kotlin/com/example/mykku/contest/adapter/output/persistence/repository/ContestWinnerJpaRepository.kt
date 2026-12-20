@@ -1,6 +1,7 @@
 package com.example.mykku.contest.adapter.output.persistence.repository
 
 import com.example.mykku.common.adapter.persistence.IdCountRow
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestWinnerJpaEntity
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -29,22 +30,26 @@ interface ContestWinnerJpaRepository : JpaRepository<ContestWinnerJpaEntity, Lon
     @Query(
         "SELECT w FROM ContestWinnerJpaEntity w " +
         "JOIN w.participation p " +
-        "WHERE p.member.id = :memberId " +
+        "LEFT JOIN w.contest c " +
+        "WHERE p.member.id = :memberId AND (c.visibility IS NULL OR c.visibility IN :visibilities) " +
         "ORDER BY w.createdAt DESC"
     )
-    fun findByMemberId(
+    fun findByMemberIdAndContestVisibilityIn(
         @Param("memberId") memberId: Long,
+        @Param("visibilities") visibilities: Collection<ContentVisibility>,
         pageable: Pageable
     ): Page<ContestWinnerJpaEntity>
 
     @Query(
         "SELECT w FROM ContestWinnerJpaEntity w " +
         "JOIN w.participation p " +
-        "WHERE p.member.id = :memberId " +
+        "LEFT JOIN w.contest c " +
+        "WHERE p.member.id = :memberId AND (c.visibility IS NULL OR c.visibility IN :visibilities) " +
         "ORDER BY w.createdAt DESC"
     )
-    fun findAllByMemberId(
-        @Param("memberId") memberId: Long
+    fun findAllByMemberIdAndContestVisibilityIn(
+        @Param("memberId") memberId: Long,
+        @Param("visibilities") visibilities: Collection<ContentVisibility>
     ): List<ContestWinnerJpaEntity>
 
     @Query(

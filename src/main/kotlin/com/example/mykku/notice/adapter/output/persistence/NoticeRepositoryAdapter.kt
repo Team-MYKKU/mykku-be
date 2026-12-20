@@ -47,6 +47,10 @@ class NoticeRepositoryAdapter(
         return noticeJpaRepository.unpublish(id.value, now)
     }
 
+    override fun shareWithTesters(id: NoticeId, now: LocalDateTime): Int {
+        return noticeJpaRepository.shareWithTesters(id.value, now)
+    }
+
     override fun deleteById(id: NoticeId): Int {
         return noticeJpaRepository.deleteNotice(id.value)
     }
@@ -65,5 +69,13 @@ class NoticeRepositoryAdapter(
 
     override fun findVisibleById(id: NoticeId, now: LocalDateTime): Notice? {
         return noticeJpaRepository.findVisibleById(id.value, now)?.toDomain()
+    }
+
+    override fun findVisibleToTesters(now: LocalDateTime, pageable: Pageable): Page<NoticeSummaryResult> {
+        return noticeJpaRepository.findVisibleToTesters(now, pageable)
+    }
+
+    override fun findVisibleToTestersById(id: NoticeId, now: LocalDateTime): Notice? {
+        return noticeJpaRepository.findVisibleToTestersById(id.value, now)?.toDomain()
     }
 }

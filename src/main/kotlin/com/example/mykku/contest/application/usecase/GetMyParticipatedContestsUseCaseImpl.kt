@@ -27,7 +27,9 @@ class GetMyParticipatedContestsUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun execute(query: GetMyParticipatedContestsQuery): PagedContestsResult {
-        val contestPage = contestParticipationRepository.findContestsByMemberId(query.memberPk, query.pageable)
+        val visibilities = query.scope.requireViewer().visibilities
+        val contestPage = contestParticipationRepository
+            .findContestsByMemberIdAndVisibilityIn(query.memberPk, visibilities, query.pageable)
         val contestIds = contestPage.content.map { it.id }
         val tagsByContestId = contestTagRepository.findByContestIds(contestIds)
             .groupBy { it.contestId.value }
@@ -58,7 +60,8 @@ class GetMyParticipatedContestsUseCaseImpl(
             thumbnailUrl = contest.thumbnailUrl,
             tags = tagsByContestId[contest.id.value].orEmpty().map { it.title },
             winnerStatus = resolveWinnerStatus(contest, winner),
-            winnerRank = winner?.winnerRank
+            winnerRank = winner?.winnerRank,
+            visibility = contest.visibility
         )
     }
 

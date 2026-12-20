@@ -1,5 +1,6 @@
 package com.example.mykku.event.application.usecase
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.event.application.dto.CreateEventCommand
 import com.example.mykku.event.application.port.output.EventImageRepository
 import com.example.mykku.event.application.port.output.EventRepository
@@ -72,7 +73,8 @@ class CreateEventUseCaseImplTest {
             thumbnailUrl = "https://example.com/thumbnail.jpg",
             images = emptyList(),
             type = type,
-            googleFormUrl = googleFormUrl
+            googleFormUrl = googleFormUrl,
+            visibility = ContentVisibility.TESTER_ONLY
         )
     }
 

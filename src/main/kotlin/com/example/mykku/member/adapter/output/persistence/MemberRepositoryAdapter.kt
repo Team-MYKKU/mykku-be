@@ -10,6 +10,7 @@ import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import com.example.mykku.role.adapter.output.persistence.repository.RoleJpaRepository
 import org.springframework.data.domain.Page
+import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Pageable
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Repository
@@ -54,6 +55,14 @@ class MemberRepositoryAdapter(
 
     override fun updatePassword(id: MemberPk, encodedPassword: String): Boolean {
         return memberJpaRepository.updatePassword(id.value, encodedPassword, LocalDateTime.now(clock)) == 1
+    }
+
+    override fun updateTester(id: MemberPk, isTester: Boolean): Boolean {
+        return memberJpaRepository.updateTester(id.value, isTester, LocalDateTime.now(clock)) == 1
+    }
+
+    override fun findTesters(limit: Int): List<Member> {
+        return memberJpaRepository.findAllByIsTesterTrueOrderByIdAsc(PageRequest.of(0, limit)).map { it.toDomain() }
     }
 
     override fun findById(id: MemberPk): Member? {

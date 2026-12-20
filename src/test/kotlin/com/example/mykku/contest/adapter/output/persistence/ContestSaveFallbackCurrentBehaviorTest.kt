@@ -1,6 +1,7 @@
 package com.example.mykku.contest.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.common.exception.BaseExceptionHandler
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.exception.ErrorResponse
@@ -64,7 +65,8 @@ class ContestSaveFallbackCurrentBehaviorTest : BaseRepositoryTest() {
             thumbnailUrl = "https://cdn.example.com/thumb.png",
             status = ContestStatusType.ACTIVE,
             createdAt = STAMP,
-            updatedAt = STAMP
+            updatedAt = STAMP,
+            visibility = ContentVisibility.PUBLIC
         )
 
     private companion object {

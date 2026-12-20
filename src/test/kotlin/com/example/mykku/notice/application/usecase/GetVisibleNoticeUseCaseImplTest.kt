@@ -1,5 +1,7 @@
 package com.example.mykku.notice.application.usecase
 
+import com.example.mykku.common.domain.vo.ViewerScope
+import com.example.mykku.notice.application.dto.GetVisibleNoticeQuery
 import com.example.mykku.notice.application.dto.NoticeDetailResult
 import com.example.mykku.notice.application.port.output.NoticeRepository
 import com.example.mykku.notice.application.usecase.NoticeUseCaseFixtures.CREATED_AT
@@ -8,6 +10,7 @@ import com.example.mykku.notice.application.usecase.NoticeUseCaseFixtures.INSTAN
 import com.example.mykku.notice.application.usecase.NoticeUseCaseFixtures.KST_MICROS
 import com.example.mykku.notice.application.usecase.NoticeUseCaseFixtures.NOTICE_ID
 import com.example.mykku.notice.application.usecase.NoticeUseCaseFixtures.stored
+import com.example.mykku.notice.domain.vo.NoticeStatus
 import com.example.mykku.notice.exception.NoticeErrorCode
 import com.example.mykku.notice.exception.NoticeException
 import com.example.mykku.util.DefaultTimeZone
@@ -36,7 +39,7 @@ class GetVisibleNoticeUseCaseImplTest {
         val clock = TickingClock(INSTANT)
         whenever(noticeRepository.findVisibleById(ID, KST_MICROS)).thenReturn(stored())
 
-        val result = GetVisibleNoticeUseCaseImpl(clock, noticeRepository).execute(NOTICE_ID)
+        val result = GetVisibleNoticeUseCaseImpl(clock, noticeRepository).execute(GENERAL_QUERY)
 
         assertThat(result).isEqualTo(NoticeDetailResult(NOTICE_ID, "제목", "본문", true, CREATED_AT))
         assertThat(clock.reads).isEqualTo(1)
@@ -50,7 +53,7 @@ class GetVisibleNoticeUseCaseImplTest {
         whenever(noticeRepository.findVisibleById(ID, KST_MICROS)).thenReturn(null)
         val useCase = GetVisibleNoticeUseCaseImpl(TickingClock(INSTANT), noticeRepository)
 
-        val exception = assertThrows<NoticeException> { useCase.execute(NOTICE_ID) }
+        val exception = assertThrows<NoticeException> { useCase.execute(GENERAL_QUERY) }
 
         assertThat(exception.errorCode).isEqualTo(NoticeErrorCode.NOTICE_NOT_FOUND)
         verify(noticeRepository).findVisibleById(ID, KST_MICROS)
@@ -63,7 +66,45 @@ class GetVisibleNoticeUseCaseImplTest {
         whenever(noticeRepository.findVisibleById(ID, KST_MICROS)).thenReturn(stored(publishedAt = null))
         val useCase = GetVisibleNoticeUseCaseImpl(TickingClock(INSTANT), noticeRepository)
 
-        assertThrows<IllegalStateException> { useCase.execute(NOTICE_ID) }
+        assertThrows<IllegalStateException> { useCase.execute(GENERAL_QUERY) }
+    }
+
+    @Test
+    @DisplayName("테스터 범위는 테스터 상세 쿼리로 읽고, 게시한 적 없는 테스터만 공지의 게시 시각은 작성 시각이다")
+    fun `테스터 범위 상세`() {
+        val never = stored(status = NoticeStatus.TESTER_ONLY, publishedAt = null)
+        whenever(noticeRepository.findVisibleToTestersById(ID, KST_MICROS)).thenReturn(never)
+        val useCase = GetVisibleNoticeUseCaseImpl(TickingClock(INSTANT), noticeRepository)
+
+        val result = useCase.execute(GetVisibleNoticeQuery(NOTICE_ID, ViewerScope.TESTER))
+
+        assertThat(result.publishedAt).isEqualTo(CREATED_AT)
+        verify(noticeRepository).findVisibleToTestersById(ID, KST_MICROS)
+        verifyNoMoreInteractions(noticeRepository)
+    }
+
+    @Test
+    @DisplayName("공개했던 테스터만 공지는 처음 공개한 시각을 그대로 보인다")
+    fun `공개했던 테스터만 공지`() {
+        val shared = stored(status = NoticeStatus.TESTER_ONLY, publishedAt = KST_MICROS)
+        whenever(noticeRepository.findVisibleToTestersById(ID, KST_MICROS)).thenReturn(shared)
+        val useCase = GetVisibleNoticeUseCaseImpl(TickingClock(INSTANT), noticeRepository)
+
+        val result = useCase.execute(GetVisibleNoticeQuery(NOTICE_ID, ViewerScope.TESTER))
+
+        assertThat(result.publishedAt).isEqualTo(KST_MICROS)
+    }
+
+    @Test
+    @DisplayName("어드민 범위로 부르면 공지를 읽기 전에 IllegalStateException이다(앱 전용 포트)")
+    fun `어드민 범위는 거부`() {
+        val useCase = GetVisibleNoticeUseCaseImpl(TickingClock(INSTANT), noticeRepository)
+
+        val query = GetVisibleNoticeQuery(NOTICE_ID, ViewerScope.ADMIN)
+
+        assertThrows<IllegalStateException> { useCase.execute(query) }
+
+        verifyNoMoreInteractions(noticeRepository)
     }
 
     @Test
@@ -72,9 +113,13 @@ class GetVisibleNoticeUseCaseImplTest {
         whenever(noticeRepository.findVisibleById(ID, KST_MICROS)).thenReturn(stored())
         val useCase = GetVisibleNoticeUseCaseImpl(TickingClock(INSTANT), noticeRepository)
 
-        val result = DefaultTimeZone.with("UTC") { useCase.execute(NOTICE_ID) }
+        val result = DefaultTimeZone.with("UTC") { useCase.execute(GENERAL_QUERY) }
 
         assertThat(result.id).isEqualTo(NOTICE_ID)
         verify(noticeRepository).findVisibleById(ID, KST_MICROS)
+    }
+
+    private companion object {
+        val GENERAL_QUERY = GetVisibleNoticeQuery(NOTICE_ID, ViewerScope.GENERAL)
     }
 }

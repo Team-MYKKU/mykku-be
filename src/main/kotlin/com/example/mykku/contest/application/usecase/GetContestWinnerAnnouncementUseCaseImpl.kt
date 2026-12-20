@@ -20,6 +20,7 @@ class GetContestWinnerAnnouncementUseCaseImpl(
     override fun execute(query: GetContestWinnerAnnouncementQuery): ContestWinnerAnnouncementResult {
         val contest = contestRepository.findById(ContestId.of(query.contestId))
             ?: throw ContestException.contestNotFound()
+        contest.requireVisibleTo(query.scope)
 
         val announcement = contestWinnerAnnouncementRepository.findByContestId(contest.id)
             ?: throw ContestException.winnerAnnouncementNotFound()

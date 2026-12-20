@@ -14,9 +14,12 @@ interface NoticeRepository {
     fun updateContent(id: NoticeId, title: String, content: String, isPinned: Boolean, now: LocalDateTime): Int
     fun publish(id: NoticeId, now: LocalDateTime): Int
     fun unpublish(id: NoticeId, now: LocalDateTime): Int
+    fun shareWithTesters(id: NoticeId, now: LocalDateTime): Int
     fun deleteById(id: NoticeId): Int
     fun findAllForAdmin(pageable: Pageable): Page<AdminNoticeSummaryResult>
     fun countVisiblePinned(now: LocalDateTime): Long
     fun findVisible(now: LocalDateTime, pageable: Pageable): Page<NoticeSummaryResult>
     fun findVisibleById(id: NoticeId, now: LocalDateTime): Notice?
+    fun findVisibleToTesters(now: LocalDateTime, pageable: Pageable): Page<NoticeSummaryResult>
+    fun findVisibleToTestersById(id: NoticeId, now: LocalDateTime): Notice?
 }

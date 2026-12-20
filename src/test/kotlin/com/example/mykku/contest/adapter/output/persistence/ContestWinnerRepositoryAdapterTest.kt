@@ -1,6 +1,7 @@
 package com.example.mykku.contest.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestParticipationJpaEntity
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestWinnerJpaEntity
@@ -529,10 +530,13 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
             newestFirst = listOf(newest, middle, oldest)
         }
 
+        private fun findVisiblePage(pageable: PageRequest) =
+            contestWinnerRepository.findByMemberIdAndContestVisibilityIn(member.id, PUBLIC_ONLY, pageable)
+
         @Test
         @DisplayName("정렬 없는 첫 페이지(크기 2)는 다른 회원 수상 없이 그 회원의 수상을 선정 시각(created_at) 내림차순으로 2건 담는다")
         fun `회원 수상 페이지 조회 - 첫 페이지는 최신 수상 2건이다`() {
-            val page = contestWinnerRepository.findByMemberId(member.id, PageRequest.of(0, 2))
+            val page = findVisiblePage(PageRequest.of(0, 2))
 
             assertThat(page.content.map { it.id.value }).containsExactlyElementsOf(newestFirst.take(2))
             assertThat(page.number).isEqualTo(0)
@@ -545,7 +549,7 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("정렬 없는 두 번째 페이지(크기 2)에는 그 회원의 가장 오래된 수상 1건만 남고 마지막 페이지다")
         fun `회원 수상 페이지 조회 - 마지막 페이지는 가장 오래된 수상이다`() {
-            val page = contestWinnerRepository.findByMemberId(member.id, PageRequest.of(1, 2))
+            val page = findVisiblePage(PageRequest.of(1, 2))
 
             assertThat(page.content.map { it.id.value }).containsExactly(newestFirst.last())
             assertThat(page.number).isEqualTo(1)
@@ -557,7 +561,7 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("페이지 없이 조회하면 다른 회원의 수상은 빼고 그 회원의 수상 전체를 선정 시각 내림차순으로 돌려준다")
         fun `회원 수상 전체 조회 - 그 회원의 수상만 최신순으로 돌려준다`() {
-            val winners = contestWinnerRepository.findByMemberId(member.id)
+            val winners = contestWinnerRepository.findAllByMemberIdAndContestVisibilityIn(member.id, PUBLIC_ONLY)
 
             assertThat(winners.map { it.id.value }).containsExactlyElementsOf(newestFirst)
         }
@@ -594,6 +598,7 @@ class ContestWinnerRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     private companion object {
+        val PUBLIC_ONLY = setOf(ContentVisibility.PUBLIC)
         val SELECTED_CONTEST_STARTED_AT: LocalDateTime = LocalDateTime.of(2026, 10, 1, 0, 0)
         val SELECTED_CONTEST_EXPIRED_AT: LocalDateTime = LocalDateTime.of(2026, 10, 15, 0, 0)
         val AWARDED_AT: LocalDateTime = LocalDateTime.of(2026, 11, 1, 12, 0)
