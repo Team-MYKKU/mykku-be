@@ -123,8 +123,8 @@ class AdminReportProcessApiControllerTest : BaseControllerTest() {
     private fun saveReport(targetId: Long, status: ReportStatus, processedAt: LocalDateTime?): Long =
         reportJpaRepository.save(
             ReportJpaEntity(
-                reporterId = reporter.id, targetType = ReportTargetType.FEED, targetId = targetId,
-                targetMemberId = author.id, reason = ReportReason.SPAM, detail = DETAIL,
+                reporterPk = reporter.id, targetType = ReportTargetType.FEED, targetId = targetId,
+                targetMemberPk = author.id, reason = ReportReason.SPAM, detail = DETAIL,
                 status = status, processedAt = processedAt
             )
         ).id!!
@@ -237,10 +237,10 @@ class AdminReportProcessApiControllerTest : BaseControllerTest() {
 
         fun withProcessedAt(report: Report, processedAt: LocalDateTime): Report = Report.reconstitute(
             id = checkNotNull(report.id),
-            reporterId = report.reporterId,
+            reporterPk = report.reporterPk,
             targetType = report.targetType,
             targetId = report.targetId,
-            targetMemberId = report.targetMemberId,
+            targetMemberPk = report.targetMemberPk,
             reason = report.reason,
             detail = report.detail,
             status = report.status,

@@ -178,8 +178,8 @@ class FcmPushNotificationAdapterTest {
     private fun command(): CreateNotificationCommand =
         CreateNotificationCommand(
             type = NotificationType.FEED_LIKE,
-            senderId = 9L,
-            receiverId = RECEIVER_ID,
+            senderPk = 9L,
+            receiverPk = RECEIVER_ID,
             content = CONTENT,
             relatedResourceId = 42L,
             relatedResourceType = "FEED"

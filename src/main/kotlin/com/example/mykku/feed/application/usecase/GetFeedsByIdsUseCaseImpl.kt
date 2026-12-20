@@ -21,7 +21,7 @@ class GetFeedsByIdsUseCaseImpl(
         val pageable = query.pageable
 
         return PagedFeedsResult(
-            feeds = feedResultAssembler.assemble(pageOf(sortedFeeds, pageable), query.viewerId),
+            feeds = feedResultAssembler.assemble(pageOf(sortedFeeds, pageable), query.viewerPk),
             currentPage = pageable.pageNumber,
             totalPages = totalPagesOf(sortedFeeds.size, pageable.pageSize),
             totalElements = sortedFeeds.size.toLong(),

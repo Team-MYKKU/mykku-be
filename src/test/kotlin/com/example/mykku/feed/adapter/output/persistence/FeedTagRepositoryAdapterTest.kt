@@ -3,6 +3,7 @@ package com.example.mykku.feed.adapter.output.persistence
 import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.feed.application.port.output.FeedTagRepository
 import com.example.mykku.feed.domain.entity.FeedTag
 import com.example.mykku.feed.domain.vo.FeedId
@@ -208,6 +209,41 @@ class FeedTagRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(foundTags).hasSize(1)
             assertThat(foundTags[0].feedId).isEqualTo(feedId1)
+        }
+    }
+
+    @Nested
+    @DisplayName("findIdsByFeedId·deleteAllByIdsExactly 메서드")
+    inner class FindIdsByFeedIdAndDeleteAllByIdsExactly {
+
+        @Test
+        @DisplayName("피드의 태그 id만 읽어 그 id로 지우고 다른 피드의 태그는 남긴다")
+        fun `피드 태그 id로 삭제 - 정상 케이스`() {
+            val feed2 = feedJpaRepository.save(
+                FeedJpaEntity(title = "피드 2", content = "내용 2", board = board, member = member)
+            )
+            val feedId1 = FeedId.of(feed.id!!)
+            val feedId2 = FeedId.of(feed2.id!!)
+            val saved = feedTagRepository.saveAll(listOf("태그1", "태그2").map { FeedTag.create(it, feedId1) }, feedId1)
+            feedTagRepository.saveAll(listOf(FeedTag.create(title = "남는태그", feedId = feedId2)), feedId2)
+
+            val ids = feedTagRepository.findIdsByFeedId(feedId1)
+            feedTagRepository.deleteAllByIdsExactly(ids)
+
+            assertThat(ids).containsExactlyInAnyOrderElementsOf(saved.map { it.requireId().value })
+            assertThat(feedTagRepository.findByFeedId(feedId1)).isEmpty()
+            assertThat(feedTagRepository.findByFeedId(feedId2).map { it.title }).containsExactly("남는태그")
+        }
+
+        @Test
+        @DisplayName("태그가 없는 피드면 빈 목록을 읽고, 빈 목록으로 지워도 예외가 없다")
+        fun `피드 태그 id로 삭제 - 태그 없음`() {
+            val feedId = FeedId.of(feed.id!!)
+
+            val ids = feedTagRepository.findIdsByFeedId(feedId)
+            feedTagRepository.deleteAllByIdsExactly(ids)
+
+            assertThat(ids).isEmpty()
         }
     }
 

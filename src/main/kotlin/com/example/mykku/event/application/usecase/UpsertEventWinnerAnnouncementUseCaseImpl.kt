@@ -5,6 +5,8 @@ import com.example.mykku.event.application.dto.UpsertEventWinnerAnnouncementComm
 import com.example.mykku.event.application.port.input.UpsertEventWinnerAnnouncementUseCase
 import com.example.mykku.event.application.port.output.EventRepository
 import com.example.mykku.event.application.port.output.EventWinnerAnnouncementRepository
+import com.example.mykku.event.domain.entity.Event
+import com.example.mykku.event.domain.entity.EventWinnerAnnouncement
 import com.example.mykku.event.domain.vo.EventId
 import com.example.mykku.event.exception.EventException
 import org.springframework.stereotype.Service
@@ -28,6 +30,10 @@ class UpsertEventWinnerAnnouncementUseCaseImpl(
             command.announcedAt
         )
 
+        return toResult(event, saved)
+    }
+
+    private fun toResult(event: Event, saved: EventWinnerAnnouncement): EventWinnerAnnouncementResult {
         return EventWinnerAnnouncementResult(
             eventId = event.id.value,
             eventTitle = event.title,

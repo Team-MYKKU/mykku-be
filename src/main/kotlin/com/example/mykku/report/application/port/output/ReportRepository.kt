@@ -12,11 +12,11 @@ interface ReportRepository {
     fun update(report: Report): Report
     fun findById(id: ReportId): Report?
     fun findAllByStatus(status: ReportStatus?, pageable: Pageable): Page<Report>
-    fun existsByReporterIdAndTarget(
-        reporterId: Long,
+    fun existsByReporterPkAndTarget(
+        reporterPk: Long,
         targetType: ReportTargetType,
         targetId: Long
     ): Boolean
     fun findAllByTarget(targetType: ReportTargetType, targetId: Long): List<Report>
-    fun countByTargetMemberId(targetMemberId: Long): Long
+    fun countByTargetMemberPk(targetMemberPk: Long): Long
 }

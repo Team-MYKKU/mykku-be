@@ -5,6 +5,7 @@ import com.example.mykku.contest.application.dto.MyWinnerStatusResult
 import com.example.mykku.contest.application.port.input.GetMyWinnerStatusUseCase
 import com.example.mykku.contest.application.port.output.ContestRepository
 import com.example.mykku.contest.application.port.output.ContestWinnerRepository
+import com.example.mykku.contest.domain.entity.ContestWinner
 import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.domain.vo.ContestStatusType
 import com.example.mykku.contest.exception.ContestException
@@ -27,15 +28,17 @@ class GetMyWinnerStatusUseCaseImpl(
             throw ContestException.winnerNotAnnounced()
         }
 
-        val myWinner = contestWinnerRepository.findByContestIdAndMemberId(contestId, query.memberId)
+        val myWinner = contestWinnerRepository.findByContestIdAndMemberId(contestId, query.memberPk)
             ?: return notWinnerResult()
 
-        return MyWinnerStatusResult(
-            isWinner = true,
-            winnerId = myWinner.id.value,
-            winnerRank = myWinner.winnerRank
-        )
+        return winnerResult(myWinner)
     }
+
+    private fun winnerResult(myWinner: ContestWinner) = MyWinnerStatusResult(
+        isWinner = true,
+        winnerId = myWinner.id.value,
+        winnerRank = myWinner.winnerRank
+    )
 
     private fun notWinnerResult() = MyWinnerStatusResult(
         isWinner = false,

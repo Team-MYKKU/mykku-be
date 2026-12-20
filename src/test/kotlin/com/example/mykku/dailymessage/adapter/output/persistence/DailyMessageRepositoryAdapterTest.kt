@@ -8,6 +8,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
@@ -246,9 +247,16 @@ class DailyMessageRepositoryAdapterTest : BaseRepositoryTest() {
         }
 
         @Test
-        @DisplayName("존재하지 않는 ID로 삭제해도 예외가 발생하지 않는다")
+        @DisplayName("존재하지 않는 ID로 삭제해도 예외가 발생하지 않고 다른 하루 덕담은 남는다")
         fun `삭제 - 존재하지 않는 ID`() {
-            dailyMessageRepository.deleteById(DailyMessageId(999999L))
+            val otherMessage = dailyMessageRepository.save(createDailyMessage(title = "남는 덕담"))
+
+            assertDoesNotThrow { dailyMessageRepository.deleteById(DailyMessageId(999999L)) }
+            flushAndClear()
+
+            val remaining = dailyMessageRepository.findById(otherMessage.id)
+            assertThat(remaining).isNotNull
+            assertThat(remaining!!.title).isEqualTo("남는 덕담")
         }
     }
 

@@ -8,4 +8,6 @@ interface FeedTagRepository {
     fun findByFeedId(feedId: FeedId): List<FeedTag>
     fun findByFeedIds(feedIds: List<FeedId>): List<FeedTag>
     fun deleteAllByFeedId(feedId: FeedId)
+    fun findIdsByFeedId(feedId: FeedId): List<Long>
+    fun deleteAllByIdsExactly(ids: List<Long>)
 }

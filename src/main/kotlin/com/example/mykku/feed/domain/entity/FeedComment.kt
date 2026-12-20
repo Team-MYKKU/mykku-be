@@ -14,7 +14,7 @@ class FeedComment private constructor(
     val likeCount: Int,
     val feedId: FeedId,
     val parentCommentId: FeedCommentId?,
-    val memberId: Long?,
+    val memberPk: Long?,
     val createdAt: LocalDateTime,
     val updatedAt: LocalDateTime
 ) {
@@ -22,7 +22,7 @@ class FeedComment private constructor(
         fun create(
             content: String,
             feedId: FeedId,
-            memberId: Long,
+            memberPk: Long,
             parentCommentId: FeedCommentId? = null
         ): FeedComment {
             validateContent(content)
@@ -33,7 +33,7 @@ class FeedComment private constructor(
                 likeCount = 0,
                 feedId = feedId,
                 parentCommentId = parentCommentId,
-                memberId = memberId,
+                memberPk = memberPk,
                 createdAt = now,
                 updatedAt = now
             )
@@ -45,7 +45,7 @@ class FeedComment private constructor(
             likeCount: Int,
             feedId: Long,
             parentCommentId: Long?,
-            memberId: Long?,
+            memberPk: Long?,
             createdAt: LocalDateTime,
             updatedAt: LocalDateTime
         ): FeedComment {
@@ -55,7 +55,7 @@ class FeedComment private constructor(
                 likeCount = likeCount,
                 feedId = FeedId.of(feedId),
                 parentCommentId = parentCommentId?.let { FeedCommentId.of(it) },
-                memberId = memberId,
+                memberPk = memberPk,
                 createdAt = createdAt,
                 updatedAt = updatedAt
             )
@@ -76,13 +76,13 @@ class FeedComment private constructor(
             likeCount = this.likeCount,
             feedId = this.feedId,
             parentCommentId = this.parentCommentId,
-            memberId = this.memberId,
+            memberPk = this.memberPk,
             createdAt = this.createdAt,
             updatedAt = DomainClock.now()
         )
     }
 
-    fun isOwnedBy(memberId: Long): Boolean = this.memberId == memberId
+    fun isOwnedBy(memberPk: Long): Boolean = this.memberPk == memberPk
 
     fun requireId(): FeedCommentId = requirePersistedId(id, "FeedComment")
 }

@@ -43,7 +43,6 @@ class DailyMessageControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("하루 덕담 상세 조회 - 정상 케이스")
     fun `getDailyMessage - 정상적으로 하루 덕담을 조회한다`() {
-        // given
         val date = LocalDate.now()
         val dailyMessage = dailyMessageJpaRepository.save(
             DailyMessageJpaEntity(
@@ -53,7 +52,6 @@ class DailyMessageControllerTest : BaseControllerTest() {
             )
         )
 
-        // when & then
         RestAssured.given()
             .`when`()
             .get("/api/v1/daily-messages/{id}", dailyMessage.id)
@@ -67,7 +65,6 @@ class DailyMessageControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("하루 덕담 상세 조회 - 존재하지 않는 ID")
     fun `getDailyMessage - 존재하지 않는 ID로 조회시 실패한다`() {
-        // when & then
         RestAssured.given()
             .`when`()
             .get("/api/v1/daily-messages/{id}", 999L)

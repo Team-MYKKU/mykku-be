@@ -120,7 +120,7 @@ class GetEventEntrantsUseCaseImplTest {
     }
 
     private fun item(entryId: Long, memberPk: Long?): EventEntrantItem {
-        return EventEntrantItem(entryId = entryId, memberId = memberPk, enteredAt = enteredAt(entryId))
+        return EventEntrantItem(entryId = entryId, memberPk = memberPk, enteredAt = enteredAt(entryId))
     }
 
     private fun enteredAt(entryId: Long): LocalDateTime = ENTERED_AT.plusSeconds(entryId)

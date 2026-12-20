@@ -4,5 +4,5 @@ import com.example.mykku.report.application.dto.ListReportsQuery
 import com.example.mykku.report.application.dto.PagedReportsResult
 
 interface GetReportsUseCase {
-    fun getReports(query: ListReportsQuery): PagedReportsResult
+    fun execute(query: ListReportsQuery): PagedReportsResult
 }

@@ -35,10 +35,7 @@ class GetContestWinnersListUseCaseImpl(
             .groupBy { it.contestId.value }
         val feedImageByParticipationId = resolveFeedImages(winnersByContestId.values.flatten())
 
-        val contestPreviews = contests.mapNotNull { contest ->
-            val winners = winnersByContestId[contest.id.value] ?: return@mapNotNull null
-            toPreview(contest, winners, feedImageByParticipationId)
-        }
+        val contestPreviews = toContestPreviews(contests, winnersByContestId, feedImageByParticipationId)
 
         return ContestWinnersListResult(contestPreviews)
     }
@@ -49,6 +46,17 @@ class GetContestWinnersListUseCaseImpl(
         val thumbnailUrls = feedImageRepository.findThumbnailUrlsByFeedIds(participations.map { FeedId(it.feedId) })
         return participations.associate {
             it.id.value to thumbnailUrls[FeedId(it.feedId)]
+        }
+    }
+
+    private fun toContestPreviews(
+        contests: List<Contest>,
+        winnersByContestId: Map<Long, List<ContestWinner>>,
+        feedImageByParticipationId: Map<Long, String?>
+    ): List<ContestWinnerPreviewResult> {
+        return contests.mapNotNull { contest ->
+            val winners = winnersByContestId[contest.id.value] ?: return@mapNotNull null
+            toPreview(contest, winners, feedImageByParticipationId)
         }
     }
 

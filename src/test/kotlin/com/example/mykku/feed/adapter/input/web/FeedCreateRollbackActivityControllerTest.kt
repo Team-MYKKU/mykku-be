@@ -7,7 +7,7 @@ import com.example.mykku.achievement.application.port.output.ActivityEventPublis
 import com.example.mykku.achievement.domain.TitleThreshold
 import com.example.mykku.achievement.domain.vo.ActivityType
 import com.example.mykku.common.exception.DomainErrorCode
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.feed.application.port.input.CreateFeedUseCase
 import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity

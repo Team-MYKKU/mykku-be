@@ -2,7 +2,7 @@ package com.example.mykku.member.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.achievement.domain.vo.ActivityType
-import com.example.mykku.auth.adapter.input.web.dto.RefreshTokenRequest
+import com.example.mykku.auth.adapter.input.web.RefreshTokenRequest
 import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.contest.domain.vo.ContestStatusType
 import com.example.mykku.event.domain.vo.EventStatusType

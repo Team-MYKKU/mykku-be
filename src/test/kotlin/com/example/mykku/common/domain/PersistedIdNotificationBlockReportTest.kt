@@ -21,16 +21,16 @@ class PersistedIdNotificationBlockReportTest {
     fun `requireId - 저장 전 객체는 IllegalStateException`() {
         listOf(
             {
-                Notification.create(type = NotificationType.FEED_LIKE, senderId = 2L, receiverId = 1L, content = "알림")
+                Notification.create(type = NotificationType.FEED_LIKE, senderPk = 2L, receiverPk = 1L, content = "알림")
                     .requireId()
             },
-            { FcmToken.create(memberId = 1L, token = "token", deviceId = "device").requireId() },
-            { NotificationSetting.create(memberId = 1L, notificationType = NotificationType.FEED_LIKE).requireId() },
-            { MemberBlock.create(blockerId = 1L, blockedId = 2L).requireId() },
-            { KeywordBlock.create(memberId = 1L, keyword = "키워드").requireId() },
+            { FcmToken.create(memberPk = 1L, token = "token", deviceId = "device").requireId() },
+            { NotificationSetting.create(memberPk = 1L, notificationType = NotificationType.FEED_LIKE).requireId() },
+            { MemberBlock.create(blockerPk = 1L, blockedPk = 2L).requireId() },
+            { KeywordBlock.create(memberPk = 1L, keyword = "키워드").requireId() },
             {
                 Report.create(
-                    reporterId = 1L, targetType = ReportTargetType.FEED, targetId = 3L, targetMemberId = 2L,
+                    reporterPk = 1L, targetType = ReportTargetType.FEED, targetId = 3L, targetMemberPk = 2L,
                     reason = ReportReason.ABUSE, detail = null
                 ).requireId()
             }

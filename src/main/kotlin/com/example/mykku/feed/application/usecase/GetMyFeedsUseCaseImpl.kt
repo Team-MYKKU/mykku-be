@@ -15,10 +15,10 @@ class GetMyFeedsUseCaseImpl(
 ) : GetMyFeedsUseCase {
 
     override fun execute(query: GetMyFeedsQuery): PagedFeedsResult {
-        val feedPage = feedRepository.findByMemberId(query.memberId, query.pageable)
+        val feedPage = feedRepository.findByMemberId(query.memberPk, query.pageable)
 
         return PagedFeedsResult(
-            feeds = feedResultAssembler.assemble(feedPage.content, query.memberId),
+            feeds = feedResultAssembler.assemble(feedPage.content, query.memberPk),
             currentPage = feedPage.number,
             totalPages = feedPage.totalPages,
             totalElements = feedPage.totalElements,

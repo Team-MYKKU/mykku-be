@@ -13,7 +13,8 @@ class MemberException(
 
         fun memberNicknameTooLong(): MemberException = MemberException(MemberErrorCode.MEMBER_NICKNAME_TOO_LONG)
 
-        fun memberNicknameInvalidFormat(): MemberException = MemberException(MemberErrorCode.MEMBER_NICKNAME_INVALID_FORMAT)
+        fun memberNicknameInvalidFormat(): MemberException =
+            MemberException(MemberErrorCode.MEMBER_NICKNAME_INVALID_FORMAT)
 
         fun nicknameAlreadyExists(): MemberException = MemberException(MemberErrorCode.NICKNAME_ALREADY_EXISTS)
 

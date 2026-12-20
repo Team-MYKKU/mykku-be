@@ -3,6 +3,8 @@ package com.example.mykku.event.adapter.input.web
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.common.util.PageableValidator
+import com.example.mykku.event.application.dto.GetEventWinnerAnnouncementQuery
+import com.example.mykku.event.application.dto.GetEventWinnersQuery
 import com.example.mykku.event.application.dto.GetMyAwardEventsQuery
 import com.example.mykku.event.application.dto.GetMyEventWinnerStatusQuery
 import com.example.mykku.event.application.port.input.GetEventWinnerAnnouncementUseCase
@@ -33,7 +35,7 @@ class EventWinnerController(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<PagedMyAwardEventsResponse>> {
         val pageable = PageableValidator.validateAndCreate(page, size)
-        val query = GetMyAwardEventsQuery(id = member.id.value, pageable = pageable)
+        val query = GetMyAwardEventsQuery(memberPk = member.id.value, pageable = pageable)
         val result = getMyAwardEventsUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(
@@ -47,7 +49,7 @@ class EventWinnerController(
     fun getEventWinners(
         @PathVariable eventId: Long
     ): ResponseEntity<ApiResponse<EventWinnersResponse>> {
-        val result = getEventWinnersUseCase.execute(eventId)
+        val result = getEventWinnersUseCase.execute(GetEventWinnersQuery(eventId))
         return ResponseEntity.ok(
             ApiResponse(
                 message = "이벤트 당첨자 목록을 성공적으로 조회했습니다.",
@@ -60,7 +62,7 @@ class EventWinnerController(
     fun getEventWinnerAnnouncement(
         @PathVariable eventId: Long
     ): ResponseEntity<ApiResponse<EventWinnerAnnouncementResponse>> {
-        val result = getEventWinnerAnnouncementUseCase.execute(eventId)
+        val result = getEventWinnerAnnouncementUseCase.execute(GetEventWinnerAnnouncementQuery(eventId))
         return ResponseEntity.ok(
             ApiResponse(
                 message = "당첨자 발표 공지를 성공적으로 조회했습니다.",
@@ -74,7 +76,7 @@ class EventWinnerController(
         @PathVariable eventId: Long,
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<MyEventWinnerStatusResponse>> {
-        val query = GetMyEventWinnerStatusQuery(eventId = eventId, id = member.id.value)
+        val query = GetMyEventWinnerStatusQuery(eventId = eventId, memberPk = member.id.value)
         val result = getMyEventWinnerStatusUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(

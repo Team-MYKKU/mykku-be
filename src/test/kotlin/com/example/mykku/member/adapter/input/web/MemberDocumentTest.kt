@@ -7,13 +7,9 @@ import com.example.mykku.docs.DocumentFixtureTime
 import com.example.mykku.docs.RestDocumentationResponse
 import com.example.mykku.image.exception.ImageErrorCode
 import com.example.mykku.image.exception.ImageException
-import com.example.mykku.member.adapter.input.web.dto.ChangeMemberIdRequest
-import com.example.mykku.member.adapter.input.web.dto.ChangePasswordRequest
-import com.example.mykku.member.adapter.input.web.dto.CheckMemberIdRequest
-import com.example.mykku.member.adapter.input.web.dto.SetupProfileRequest
-import com.example.mykku.member.adapter.input.web.dto.UpdateProfileRequest
 import com.example.mykku.member.application.dto.MemberProfileResult
 import com.example.mykku.member.domain.vo.MemberPk
+import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.member.exception.MemberException
 import com.example.mykku.role.application.dto.RoleResult
@@ -41,6 +37,11 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 private val SPECIAL_CHARACTERS = PasswordPolicy.SPECIAL_CHARACTERS.toList().joinToString(" ")
+
+private val SIGNUP_PROVIDERS = SocialProvider.entries.joinToString { "${it.name}: ${it.label} ${signupMethod(it)}" }
+
+private fun signupMethod(provider: SocialProvider): String =
+    if (provider == SocialProvider.EMAIL) "회원가입" else "로그인"
 
 class MemberDocumentTest : BaseDocumentTest() {
 
@@ -80,8 +81,7 @@ class MemberDocumentTest : BaseDocumentTest() {
             .description("칭호 설명 (없으면 null)").optional(),
         fieldWithPath("data.provider").type(JsonFieldType.STRING)
             .description(
-                "가입 경로 (GOOGLE: 구글 로그인, KAKAO: 카카오 로그인, NAVER: 네이버 로그인, " +
-                    "APPLE: 애플 로그인, EMAIL: 이메일 회원가입). 비밀번호 변경은 EMAIL 회원만 가능. " +
+                "가입 경로 ($SIGNUP_PROVIDERS). 비밀번호 변경은 EMAIL 회원만 가능. " +
                     "현재 모든 가입 경로에서 값이 채워지지만 null 가능 필드로 선언됨"
             )
             .optional(),
