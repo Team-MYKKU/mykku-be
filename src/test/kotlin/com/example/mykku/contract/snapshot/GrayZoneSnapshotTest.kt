@@ -56,7 +56,7 @@ class GrayZoneSnapshotTest : ContractSnapshotTest(), GrayZoneSession {
 
         private fun pageOffsetOverflow(): GrayZoneCase = case(
             "bug-11-page-offset-overflow", "BUG-11",
-            "page×size가 Int 최대값을 넘는 목록 요청(지금 500 C402, 바로 아래 page는 200)",
+            "page×size가 Int 최대값을 넘는 목록 요청(400 C103, 바로 아래 page는 200. 수정 전에는 500 C402)",
             overflowSteps("/api/v1/fan-notes", emptyMap(), SnapshotRules.PAGE) +
                 overflowSteps("/api/v1/feeds/1/comments", emptyMap()) +
                 overflowSteps("/api/v1/boards/1/feeds", emptyMap()) +
@@ -139,7 +139,8 @@ class GrayZoneSnapshotTest : ContractSnapshotTest(), GrayZoneSession {
 
         private fun awardFeedsPageOverflow(): GrayZoneCase = case(
             "bug-45-award-feeds-page-overflow", "BUG-45",
-            "수상 이력이 있는 회원의 내 수상 피드에 큰 page(지금 500 C402, Int 래핑된 첫 페이지, 빈 목록에 hasNext=true)",
+            "수상 이력이 있는 회원의 내 수상 피드에 큰 page(page×size가 Int 최대값을 넘으면 400 C103, " +
+                "바로 아래 page는 빈 목록에 hasNext=true. 수정 전에는 500 C402·Int 래핑된 첫 페이지)",
             listOf(
                 FIRST_OVERFLOW_PAGE to OVERFLOW_PAGE_SIZE,
                 WRAPPED_TO_ZERO_PAGE to WRAPPED_TO_ZERO_SIZE,

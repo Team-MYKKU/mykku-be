@@ -1,7 +1,6 @@
 package com.example.mykku.admin.controller
 
 import com.example.mykku.admin.dto.feed.PageWindow
-import com.example.mykku.common.exception.CommonException
 import com.example.mykku.common.util.PageableValidator
 import com.example.mykku.notice.application.dto.ListAdminNoticesQuery
 import com.example.mykku.notice.application.port.input.GetNoticeForEditUseCase
@@ -26,12 +25,7 @@ class AdminNoticeViewController(
         @RequestParam(defaultValue = "20") size: Int,
         model: Model
     ): String {
-        val pageable = PageableValidator.validateAndCreate(page, size)
-        // JPA는 int 범위를 넘는 offset을 받지 못한다(500). 그런 page는 page 번호 오류(C103)로 막는다.
-        if (pageable.offset > Int.MAX_VALUE) {
-            throw CommonException.invalidPageNumber()
-        }
-        val query = ListAdminNoticesQuery(pageable)
+        val query = ListAdminNoticesQuery(PageableValidator.validateAndCreate(page, size))
         val result = listAdminNoticesUseCase.execute(query)
         model.addAttribute("notices", result.notices)
         model.addAttribute("pageWindow", PageWindow.around(result.notices.page, result.notices.totalPages))
