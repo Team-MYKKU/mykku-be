@@ -1,6 +1,7 @@
 package com.example.mykku.admin.controller
 
 import com.example.mykku.admin.service.AdminContestService
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contest.application.dto.ContestWinnerAnnouncementResult
 import com.example.mykku.contest.application.dto.GetContestDeletionSummariesQuery
@@ -49,7 +50,8 @@ class AdminContestViewController(
     }
 
     @GetMapping("/create")
-    fun createPage(): String {
+    fun createPage(model: Model): String {
+        model.addAttribute("visibilityOptions", ContentVisibility.entries)
         return "admin/contest/create"
     }
 

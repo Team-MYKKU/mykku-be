@@ -60,6 +60,18 @@ class AdminContestViewControllerModelTest {
     }
 
     @Test
+    @DisplayName("작성 화면은 공개 상태 선택지를 비공개·테스터만·공개 순서로 넘긴다")
+    fun `작성 화면 공개 상태 선택지`() {
+        val model = ExtendedModelMap()
+
+        assertThat(controller.createPage(model)).isEqualTo("admin/contest/create")
+
+        assertThat(model["visibilityOptions"] as List<*>).containsExactly(
+            ContentVisibility.PRIVATE, ContentVisibility.TESTER_ONLY, ContentVisibility.PUBLIC
+        )
+    }
+
+    @Test
     @DisplayName("수정 화면은 수정 결과와 함께 contestVisibility를 넘긴다")
     fun `수정 화면 공개 상태 모델`() {
         val contest = editResult(ContentVisibility.PRIVATE)

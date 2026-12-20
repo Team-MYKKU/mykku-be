@@ -1,6 +1,7 @@
 package com.example.mykku.admin.controller
 
 import com.example.mykku.admin.service.AdminEventService
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.event.application.dto.EventWinnerAnnouncementResult
 import com.example.mykku.event.application.dto.GetEventDeletionSummariesQuery
@@ -58,6 +59,7 @@ class AdminEventViewController(
     @GetMapping("/create")
     fun createPage(model: Model): String {
         model.addAttribute("eventTypes", AdminEventService.creatableTypes())
+        model.addAttribute("visibilityOptions", ContentVisibility.entries)
         return "admin/event/create"
     }
 
