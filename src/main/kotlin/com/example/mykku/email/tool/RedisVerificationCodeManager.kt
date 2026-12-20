@@ -40,6 +40,11 @@ class RedisVerificationCodeManager(
         bucket.delete()
     }
 
+    fun deleteVerificationCodeIfMatches(email: String, purpose: String, code: String): Boolean {
+        val bucket = redissonClient.getBucket<String>(generateKey(email, purpose))
+        return bucket.compareAndSet(code, null)
+    }
+
     private fun generateKey(email: String, purpose: String): String {
         return keyOf(email, purpose)
     }

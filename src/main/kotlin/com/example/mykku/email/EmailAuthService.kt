@@ -195,10 +195,18 @@ class EmailAuthService(
         val member = try {
             findResetMember(reset.email)
         } catch (exception: Exception) {
-            consumeResetCode(reset)
+            consumeVerifiedResetCode(reset)
             throw exception
         }
         if (member != null) throw CommonException.invalidInput(PasswordPolicy.MAX_BYTES_EXCEEDED)
+        consumeVerifiedResetCode(reset)
+        throw EmailAuthException.invalidEmailOrPassword()
+    }
+
+    private fun consumeVerifiedResetCode(reset: PasswordReset) {
+        val verifiedCode = reset.savedCode ?: return
+        reset.codeConsumed =
+            redisVerificationCodeManager.deleteVerificationCodeIfMatches(reset.email, PASSWORD_RESET.name, verifiedCode)
     }
 
     private fun consumeResetCode(reset: PasswordReset) {

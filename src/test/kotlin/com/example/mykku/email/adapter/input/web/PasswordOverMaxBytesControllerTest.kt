@@ -101,6 +101,29 @@ class PasswordOverMaxBytesControllerTest : BaseControllerTest() {
     }
 
     @Test
+    fun `재설정 - 가입하지 않은 이메일은 73자여도 401 EM201이고 코드를 폐기해 재시도는 EM101이다`() {
+        val code = issuedResetCode()
+
+        ErrorResponseBytes.assertExact(resetPassword(email, code, PASSWORD_73), INVALID_EMAIL_OR_PASSWORD)
+
+        assertThat(storedCode()).isNull()
+        resetPassword(email, code, PASSWORD_72).assertError(VERIFICATION_CODE_EXPIRED)
+    }
+
+    @Test
+    fun `재설정 코드 조건부 폐기 - 검증한 코드와 같을 때만 지우고 새로 발급된 코드는 남긴다`() {
+        val replaced = redisVerificationCodeManager.saveVerificationCode(email, PASSWORD_RESET.name)
+
+        val deleted = redisVerificationCodeManager.deleteVerificationCodeIfMatches(email, PASSWORD_RESET.name, "000000x")
+
+        assertThat(deleted).isFalse()
+        assertThat(storedCode()).isEqualTo(replaced)
+        assertThat(redisVerificationCodeManager.deleteVerificationCodeIfMatches(email, PASSWORD_RESET.name, replaced))
+            .isTrue()
+        assertThat(storedCode()).isNull()
+    }
+
+    @Test
     fun `가입 - 73자 비밀번호 거절은 이유만 담은 WARN 한 줄이고 비밀번호와 이메일을 로그에 남기지 않는다`() {
         val messages = LogCapture(BaseExceptionHandler::class.java).use { logs ->
             ErrorResponseBytes.assertExact(signup(email, PASSWORD_73), CommonErrorCode.INVALID_INPUT)
