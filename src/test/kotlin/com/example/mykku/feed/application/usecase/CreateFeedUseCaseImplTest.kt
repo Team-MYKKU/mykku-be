@@ -1,5 +1,6 @@
 package com.example.mykku.feed.application.usecase
 
+import com.example.mykku.common.web.toUploadFile
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
@@ -36,7 +37,7 @@ import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
 import org.springframework.mock.web.MockMultipartFile
-import org.springframework.web.multipart.MultipartFile
+import com.example.mykku.image.dto.UploadFile
 import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
@@ -155,7 +156,7 @@ class CreateFeedUseCaseImplTest {
         whenever(feedTagRepository.saveAll(any(), FeedId(eq(FEED_ID)))).thenAnswer { it.getArgument<List<FeedTag>>(0) }
     }
 
-    private fun command(tags: List<String>, images: List<MultipartFile> = emptyList()) = CreateFeedCommand(
+    private fun command(tags: List<String>, images: List<UploadFile> = emptyList()) = CreateFeedCommand(
         title = "제목",
         content = "내용",
         boardId = BOARD_ID,
@@ -163,8 +164,8 @@ class CreateFeedUseCaseImplTest {
         tags = tags
     )
 
-    private fun image(): MultipartFile =
-        MockMultipartFile("images", "image.png", "image/png", "fake-image".toByteArray())
+    private fun image(): UploadFile =
+        MockMultipartFile("images", "image.png", "image/png", "fake-image".toByteArray()).toUploadFile()
 
     private fun board(): Board = Board.reconstitute(BoardId(BOARD_ID), "게시판", "logo.png", NOW, NOW)
 
@@ -175,7 +176,7 @@ class CreateFeedUseCaseImplTest {
         likeCount = 0,
         commentCount = 0,
         boardId = BOARD_ID,
-        memberId = MEMBER_PK,
+        memberPk = MEMBER_PK,
         createdAt = NOW,
         updatedAt = NOW
     )

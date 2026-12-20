@@ -12,11 +12,14 @@ import com.example.mykku.event.domain.entity.EventWinner
 import com.example.mykku.event.domain.vo.EventId
 import com.example.mykku.event.domain.vo.EventParticipationId
 import com.example.mykku.event.domain.vo.EventStatusType
+import com.example.mykku.event.exception.EventErrorCode
+import com.example.mykku.event.exception.EventException
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.data.domain.PageRequest
 import org.springframework.jdbc.core.JdbcTemplate
@@ -69,6 +72,33 @@ class EventWinnerRepositoryAdapterTest : BaseRepositoryTest() {
             val savedWinners = eventWinnerRepository.saveAll(emptyList())
 
             assertThat(savedWinners).isEmpty()
+        }
+
+        @Test
+        @DisplayName("현재 동작 - 한 당첨자의 이벤트와 참여 기록이 모두 없으면 이벤트 검사가 먼저라 EV001이고 당첨 행을 만들지 않는다")
+        fun saveAllMissingEventFirst() {
+            val winner = EventWinner.create(EventId(MISSING_ID), EventParticipationId(MISSING_ID))
+
+            val exception = assertThrows<EventException> { eventWinnerRepository.saveAll(listOf(winner)) }
+
+            assertThat(exception.errorCode).isEqualTo(EventErrorCode.EVENT_NOT_FOUND)
+            assertThat(eventWinnerJpaRepository.count()).isZero()
+        }
+
+        @Test
+        @DisplayName("현재 동작 - 앞 당첨자의 참여 기록이 없고 뒤 당첨자의 이벤트가 없으면 앞 당첨자 기준 EV302이고 당첨 행을 만들지 않는다")
+        fun saveAllFirstFailingWinnerWins() {
+            val event = createAndSaveEvent()
+            val participation = createAndSaveParticipation(event, createAndSaveMember(memberId = "member1"))
+            val winners = listOf(
+                EventWinner.create(EventId(event.id!!), EventParticipationId(MISSING_ID)),
+                EventWinner.create(EventId(MISSING_ID), EventParticipationId(participation.id!!))
+            )
+
+            val exception = assertThrows<EventException> { eventWinnerRepository.saveAll(winners) }
+
+            assertThat(exception.errorCode).isEqualTo(EventErrorCode.EVENT_PARTICIPATION_NOT_FOUND)
+            assertThat(eventWinnerJpaRepository.count()).isZero()
         }
     }
 
@@ -298,5 +328,6 @@ class EventWinnerRepositoryAdapterTest : BaseRepositoryTest() {
     private companion object {
         val BASE_TIME: LocalDateTime = LocalDateTime.of(2026, 2, 1, 9, 0)
         const val UPDATE_WON_AT = "UPDATE event_winner SET created_at = ? WHERE id = ?"
+        const val MISSING_ID = 999_999L
     }
 }

@@ -17,6 +17,7 @@ import com.example.mykku.feed.application.port.output.FeedTagRepository
 import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.entity.FeedImage
 import com.example.mykku.feed.domain.entity.FeedTag
+import com.example.mykku.feed.domain.vo.FeedTagTitles
 import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.feed.policy.FeedLimits
 import com.example.mykku.image.ImageCleanupPort
@@ -40,22 +41,17 @@ class CreateFeedUseCaseImpl(
 ) : CreateFeedUseCase {
 
     override fun execute(command: CreateFeedCommand, member: Member): CreateFeedResult {
+        validateImageCount(command.images.size)
         member.requireProfileCompleted()
+        val board = boardRepository.findById(BoardId(command.boardId)) ?: throw BoardException.boardNotFound()
 
-        val board = boardRepository.findById(BoardId(command.boardId))
-            ?: throw BoardException.boardNotFound()
-
-        val imageResults = uploadImages(command.images)
+        val imageResults = imageUploadService.uploadFeedImages(command.images)
         imageCleanupPort.deleteOnRollback(imageResults.map { it.url })
-        validateImageCount(imageResults.size)
-
-        val normalizedTags = normalizeTags(command.tags)
-        validateTagCount(normalizedTags.size)
+        val tagTitles = FeedTagTitles.of(command.tags)
 
         val savedFeed = saveFeed(command, member)
         val savedImages = feedImageRepository.saveAll(createFeedImages(imageResults, savedFeed), savedFeed.requireId())
-        val savedTags = feedTagRepository.saveAll(createFeedTags(normalizedTags, savedFeed), savedFeed.requireId())
-
+        val savedTags = feedTagRepository.saveAll(createFeedTags(tagTitles, savedFeed), savedFeed.requireId())
         recordContestParticipationIfApplicable(command, member, savedTags, savedFeed)
 
         return buildCreateFeedResult(savedFeed, savedImages, savedTags, member, board.title)
@@ -66,7 +62,7 @@ class CreateFeedUseCaseImpl(
             title = command.title,
             content = command.content,
             boardId = command.boardId,
-            memberId = member.id.value
+            memberPk = member.id.value
         )
         val savedFeed = feedRepository.save(feed, command.boardId, member.id.value)
 
@@ -75,28 +71,9 @@ class CreateFeedUseCaseImpl(
         return savedFeed
     }
 
-    private fun uploadImages(images: List<org.springframework.web.multipart.MultipartFile>): List<ImageUploadResult> {
-        return if (images.isEmpty()) emptyList()
-        else imageUploadService.uploadImages(images, "feed-images")
-    }
-
     private fun validateImageCount(count: Int) {
         if (count > FeedLimits.IMAGE_MAX_COUNT) {
             throw FeedException.feedImageLimitExceeded()
-        }
-    }
-
-    private fun normalizeTags(tags: List<String>): List<String> {
-        return tags.asSequence()
-            .map { it.trim() }
-            .filter { it.isNotBlank() }
-            .distinct()
-            .toList()
-    }
-
-    private fun validateTagCount(count: Int) {
-        if (count > FeedLimits.TAG_MAX_COUNT) {
-            throw FeedException.feedTagLimitExceeded()
         }
     }
 
@@ -114,8 +91,8 @@ class CreateFeedUseCaseImpl(
         }
     }
 
-    private fun createFeedTags(tags: List<String>, feed: Feed): List<FeedTag> {
-        return tags.map { tagTitle ->
+    private fun createFeedTags(tagTitles: FeedTagTitles, feed: Feed): List<FeedTag> {
+        return tagTitles.values.map { tagTitle ->
             FeedTag.create(feedId = feed.requireId(), title = tagTitle)
         }
     }
@@ -129,7 +106,7 @@ class CreateFeedUseCaseImpl(
         if (!command.recordContestParticipation || feedTags.isEmpty()) return
 
         feedContestParticipationPort.recordParticipation(
-            memberId = member.id.value,
+            memberPk = member.id.value,
             feedId = feed.requireId().value,
             feedTagTitles = feedTags.map { it.title }
         )

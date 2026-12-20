@@ -319,7 +319,9 @@ class DrawEventEntrantsUseCaseImplTest {
             }
 
             assertThat(messages)
-                .containsExactly("admin draw event entrants eventId=$EVENT_ID, count=3, eligibleCount=0, drawnMemberPks=[]")
+                .containsExactly(
+                    "admin draw event entrants eventId=$EVENT_ID, count=3, eligibleCount=0, drawnMemberPks=[]"
+                )
         }
     }
 

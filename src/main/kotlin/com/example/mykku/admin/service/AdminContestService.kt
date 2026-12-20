@@ -1,5 +1,7 @@
 package com.example.mykku.admin.service
 
+import com.example.mykku.common.web.toUploadFile
+import com.example.mykku.common.web.toUploadFiles
 import com.example.mykku.admin.dto.contest.ContestCreateRequest
 import com.example.mykku.admin.dto.contest.ContestUpdateRequest
 import com.example.mykku.common.util.blankToNull
@@ -44,8 +46,8 @@ class AdminContestService(
         val tags = ContestTag.normalizeAndValidate(request.tags ?: emptyList())
 
         val uploadResult = imageUploadService.uploadEntityImages(
-            request.thumbnailImage,
-            request.images,
+            request.thumbnailImage.toUploadFile(),
+            request.images?.toUploadFiles(),
             CONTEST_IMAGE_PATH
         )
         imageCleanupPort.deleteOnRollback(uploadResult.allUrls)
@@ -78,8 +80,8 @@ class AdminContestService(
         ContestTag.normalizeAndValidate(request.tags.orEmpty())
         validateImageCount(request.keepImageUrls.orEmpty().size + request.newImageCount)
         val upload = imageUploadService.uploadEntityImagesForUpdate(
-            request.thumbnailImage,
-            request.newImages,
+            request.thumbnailImage?.toUploadFile(),
+            request.newImages?.toUploadFiles(),
             CONTEST_IMAGE_PATH
         )
         uploadedImageRollback.runOrDelete(upload.allUrls) {

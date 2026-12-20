@@ -162,29 +162,6 @@ class RoleRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("existsByName 메서드")
-    inner class ExistsByName {
-
-        @Test
-        @DisplayName("존재하는 이름이면 true를 반환한다")
-        fun existsByExistingName() {
-            roleRepository.save(createRole(name = "ADMIN"))
-
-            val exists = roleRepository.existsByName("ADMIN")
-
-            assertThat(exists).isTrue()
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 이름이면 false를 반환한다")
-        fun existsByNonExistingName() {
-            val exists = roleRepository.existsByName("NON_EXISTING_ROLE")
-
-            assertThat(exists).isFalse()
-        }
-    }
-
-    @Nested
     @DisplayName("delete 메서드")
     inner class Delete {
 

@@ -1,10 +1,12 @@
 package com.example.mykku.admin.service
 
+import com.example.mykku.common.web.toUploadFile
 import com.example.mykku.admin.dto.board.BoardCreateRequest
 import com.example.mykku.admin.dto.board.BoardUpdateRequest
 import com.example.mykku.board.application.dto.BoardResult
 import com.example.mykku.board.application.dto.CreateBoardCommand
 import com.example.mykku.board.application.dto.DeleteBoardCommand
+import com.example.mykku.board.application.dto.GetBoardQuery
 import com.example.mykku.board.application.dto.UpdateBoardCommand
 import com.example.mykku.board.application.port.input.CreateBoardUseCase
 import com.example.mykku.board.application.port.input.DeleteBoardUseCase
@@ -12,7 +14,6 @@ import com.example.mykku.board.application.port.input.GetBoardUseCase
 import com.example.mykku.board.application.port.input.ListBoardsUseCase
 import com.example.mykku.board.application.port.input.UpdateBoardUseCase
 import com.example.mykku.board.domain.vo.BoardFeedAction
-import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.feed.application.port.input.CountFeedsByBoardsUseCase
 import com.example.mykku.image.ImageUploadService
 import org.springframework.stereotype.Service
@@ -34,18 +35,18 @@ class AdminBoardService(
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     fun create(request: BoardCreateRequest): BoardResult {
-        val logoUrl = imageUploadService.uploadImage(request.logo, BOARD_IMAGE_PATH).url
+        val logoUrl = imageUploadService.uploadImage(request.logo.toUploadFile(), BOARD_IMAGE_PATH).url
         val command = CreateBoardCommand(
             title = request.title,
             logo = logoUrl
         )
-        return uploadedImageRollback.runOrDelete(listOf(logoUrl)) { createBoardUseCase.create(command) }
+        return uploadedImageRollback.runOrDelete(listOf(logoUrl)) { createBoardUseCase.execute(command) }
     }
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     fun update(boardId: Long, request: BoardUpdateRequest): BoardResult {
         val logoUrl = request.logo?.takeIf { !it.isEmpty }
-            ?.let { imageUploadService.uploadImage(it, BOARD_IMAGE_PATH).url }
+            ?.let { imageUploadService.uploadImage(it.toUploadFile(), BOARD_IMAGE_PATH).url }
         val command = UpdateBoardCommand(boardId = boardId, title = request.title, logo = logoUrl)
         return uploadedImageRollback.runOrDelete(listOfNotNull(logoUrl)) { updateBoardUseCase.execute(command) }
     }
@@ -56,11 +57,11 @@ class AdminBoardService(
     }
 
     fun findAll(): List<BoardResult> {
-        return listBoardsUseCase.listBoards()
+        return listBoardsUseCase.execute()
     }
 
     fun findById(boardId: Long): BoardResult {
-        return getBoardUseCase.getBoard(BoardId.of(boardId))
+        return getBoardUseCase.execute(GetBoardQuery(boardId))
     }
 
     fun countFeeds(boardIds: List<Long>): Map<Long, Int> {

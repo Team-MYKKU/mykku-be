@@ -22,12 +22,15 @@ data class CreateReportRequest(
     @field:NotNull(message = "신고 사유는 필수입니다")
     val reason: ReportReason?,
 
-    @field:Size(max = ReportLimits.DETAIL_MAX_LENGTH, message = "상세 내용은 500자 이하여야 합니다")
+    @field:Size(
+        max = ReportLimits.DETAIL_MAX_LENGTH,
+        message = "상세 내용은 ${ReportLimits.DETAIL_MAX_LENGTH}자 이하여야 합니다"
+    )
     val detail: String? = null
 ) {
     fun toCommand(member: Member): CreateReportCommand {
         return CreateReportCommand(
-            reporterId = member.id.value,
+            reporterPk = member.id.value,
             targetType = targetType!!,
             targetId = targetId!!,
             reason = reason!!,

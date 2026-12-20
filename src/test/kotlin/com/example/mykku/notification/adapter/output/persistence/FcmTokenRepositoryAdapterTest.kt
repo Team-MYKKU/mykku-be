@@ -42,7 +42,7 @@ class FcmTokenRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(saved.id).isNotNull()
             assertThat(saved.id!!.value).isGreaterThan(0)
-            assertThat(saved.memberId).isEqualTo(memberId)
+            assertThat(saved.memberPk).isEqualTo(memberId)
             assertThat(saved.token).isEqualTo("test-fcm-token")
             assertThat(saved.deviceId).isEqualTo("device-001")
         }
@@ -51,7 +51,7 @@ class FcmTokenRepositoryAdapterTest : BaseRepositoryTest() {
         @DisplayName("deviceType이 null인 토큰을 저장할 수 있다")
         fun `토큰 저장 - deviceType null`() {
             val fcmToken = FcmToken.create(
-                memberId = memberId,
+                memberPk = memberId,
                 token = "test-token",
                 deviceId = "device-001",
                 deviceType = null
@@ -66,7 +66,7 @@ class FcmTokenRepositoryAdapterTest : BaseRepositoryTest() {
         @DisplayName("deviceType을 포함한 토큰을 저장할 수 있다")
         fun `토큰 저장 - deviceType 포함`() {
             val fcmToken = FcmToken.create(
-                memberId = memberId,
+                memberPk = memberId,
                 token = "test-token",
                 deviceId = "device-001",
                 deviceType = "ANDROID"
@@ -87,14 +87,14 @@ class FcmTokenRepositoryAdapterTest : BaseRepositoryTest() {
         fun `회원별 조회 - 정상 케이스`() {
             fcmTokenRepository.save(
                 FcmToken.create(
-                    memberId = memberId,
+                    memberPk = memberId,
                     token = "token-1",
                     deviceId = "device-001"
                 )
             )
             fcmTokenRepository.save(
                 FcmToken.create(
-                    memberId = memberId,
+                    memberPk = memberId,
                     token = "token-2",
                     deviceId = "device-002"
                 )
@@ -142,7 +142,7 @@ class FcmTokenRepositoryAdapterTest : BaseRepositoryTest() {
             val found = fcmTokenRepository.findByMemberIdAndDeviceId(memberId, "device-001")
 
             assertThat(found).isNotNull()
-            assertThat(found!!.memberId).isEqualTo(memberId)
+            assertThat(found!!.memberPk).isEqualTo(memberId)
             assertThat(found.deviceId).isEqualTo("device-001")
         }
 
@@ -217,14 +217,14 @@ class FcmTokenRepositoryAdapterTest : BaseRepositoryTest() {
         fun `회원ID_디바이스ID로 삭제 - 다른 디바이스`() {
             fcmTokenRepository.save(
                 FcmToken.create(
-                    memberId = memberId,
+                    memberPk = memberId,
                     token = "token-1",
                     deviceId = "device-001"
                 )
             )
             fcmTokenRepository.save(
                 FcmToken.create(
-                    memberId = memberId,
+                    memberPk = memberId,
                     token = "token-2",
                     deviceId = "device-002"
                 )
@@ -243,7 +243,7 @@ class FcmTokenRepositoryAdapterTest : BaseRepositoryTest() {
             val otherMember = createAndSaveMember(memberId = "fcm_other", email = "other@example.com")
             val mine = fcmTokenRepository.save(createFcmToken())
             val others = fcmTokenRepository.save(
-                FcmToken.create(memberId = otherMember.id, token = "other-fcm-token", deviceId = "device-001")
+                FcmToken.create(memberPk = otherMember.id, token = "other-fcm-token", deviceId = "device-001")
             )
 
             fcmTokenRepository.deleteByMemberIdAndDeviceId(memberId, "device-001")
@@ -274,14 +274,14 @@ class FcmTokenRepositoryAdapterTest : BaseRepositoryTest() {
         fun `토큰으로 삭제 - 다른 토큰`() {
             fcmTokenRepository.save(
                 FcmToken.create(
-                    memberId = memberId,
+                    memberPk = memberId,
                     token = "token-1",
                     deviceId = "device-001"
                 )
             )
             fcmTokenRepository.save(
                 FcmToken.create(
-                    memberId = memberId,
+                    memberPk = memberId,
                     token = "token-2",
                     deviceId = "device-002"
                 )
@@ -297,7 +297,7 @@ class FcmTokenRepositoryAdapterTest : BaseRepositoryTest() {
 
     private fun createFcmToken(): FcmToken {
         return FcmToken.create(
-            memberId = memberId,
+            memberPk = memberId,
             token = "test-fcm-token",
             deviceId = "device-001",
             deviceType = "IOS"

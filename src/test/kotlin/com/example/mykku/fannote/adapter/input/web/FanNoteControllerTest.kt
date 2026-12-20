@@ -26,7 +26,6 @@ class FanNoteControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("덕질노트 목록 조회 - 정상 케이스")
     fun `덕질노트 목록을 조회한다`() {
-        // given
         val fanNote1 = FanNoteJpaEntity(
             title = "덕질노트 1",
             subtitle = "서브타이틀 1",
@@ -43,7 +42,6 @@ class FanNoteControllerTest : BaseControllerTest() {
         )
         fanNoteJpaRepository.saveAll(listOf(fanNote1, fanNote2))
 
-        // when & then
         RestAssured.given()
             .contentType(ContentType.JSON)
             .`when`()
@@ -62,7 +60,6 @@ class FanNoteControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("덕질노트 상세 조회 - 정상 케이스")
     fun `덕질노트 상세 정보를 조회한다`() {
-        // given
         val fanNote = FanNoteJpaEntity(
             title = "덕질노트 상세",
             subtitle = "서브타이틀",
@@ -72,7 +69,6 @@ class FanNoteControllerTest : BaseControllerTest() {
         )
         val savedFanNote = fanNoteJpaRepository.save(fanNote)
 
-        // 페이지 데이터 별도 저장
         fanNotePageJpaRepository.save(
             FanNotePageJpaEntity(
                 pageNumber = 1,
@@ -95,7 +91,6 @@ class FanNoteControllerTest : BaseControllerTest() {
             )
         )
 
-        // when & then
         RestAssured.given()
             .contentType(ContentType.JSON)
             .`when`()
@@ -116,10 +111,8 @@ class FanNoteControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("존재하지 않는 덕질노트 조회 - 404 반환")
     fun `존재하지 않는 덕질노트 조회 시 404를 반환한다`() {
-        // given
         val nonExistentId = 999L
 
-        // when & then
         RestAssured.given()
             .contentType(ContentType.JSON)
             .`when`()
@@ -133,7 +126,6 @@ class FanNoteControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("페이지네이션 파라미터 없이 덕질노트 목록 조회")
     fun `페이지네이션 파라미터 없이 덕질노트 목록을 조회한다`() {
-        // given
         val fanNote = FanNoteJpaEntity(
             title = "덕질노트",
             subtitle = null,
@@ -143,7 +135,6 @@ class FanNoteControllerTest : BaseControllerTest() {
         )
         fanNoteJpaRepository.save(fanNote)
 
-        // when & then
         RestAssured.given()
             .contentType(ContentType.JSON)
             .`when`()
@@ -158,9 +149,6 @@ class FanNoteControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("빈 덕질노트 목록 조회")
     fun `빈 덕질노트 목록을 조회한다`() {
-        // given - no data
-
-        // when & then
         RestAssured.given()
             .contentType(ContentType.JSON)
             .`when`()
@@ -175,7 +163,6 @@ class FanNoteControllerTest : BaseControllerTest() {
     @Test
     @DisplayName("페이지가 없는 덕질노트 상세 조회")
     fun `페이지가 없는 덕질노트 상세 정보를 조회한다`() {
-        // given
         val fanNote = FanNoteJpaEntity(
             title = "페이지 없는 덕질노트",
             subtitle = null,
@@ -185,7 +172,6 @@ class FanNoteControllerTest : BaseControllerTest() {
         )
         val savedFanNote = fanNoteJpaRepository.save(fanNote)
 
-        // when & then
         RestAssured.given()
             .contentType(ContentType.JSON)
             .`when`()

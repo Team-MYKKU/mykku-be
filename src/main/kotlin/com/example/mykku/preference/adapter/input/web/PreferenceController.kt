@@ -29,7 +29,7 @@ class PreferenceController(
     ): ResponseEntity<ApiResponse<Unit>> {
         val command = UpdatePreferenceCommand(
             category = PreferenceCategory.GENRE,
-            memberId = member.id.value,
+            memberPk = member.id.value,
             types = request.genreTypes
         )
         updatePreferenceUseCase.updatePreferences(command)
@@ -48,7 +48,7 @@ class PreferenceController(
     ): ResponseEntity<ApiResponse<Unit>> {
         val command = UpdatePreferenceCommand(
             category = PreferenceCategory.GOODS,
-            memberId = member.id.value,
+            memberPk = member.id.value,
             types = request.goodsTypes
         )
         updatePreferenceUseCase.updatePreferences(command)
@@ -67,7 +67,7 @@ class PreferenceController(
     ): ResponseEntity<ApiResponse<Unit>> {
         val command = UpdatePreferenceCommand(
             category = PreferenceCategory.MOOD,
-            memberId = member.id.value,
+            memberPk = member.id.value,
             types = request.moodTypes
         )
         updatePreferenceUseCase.updatePreferences(command)

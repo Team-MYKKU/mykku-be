@@ -25,7 +25,8 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
-import org.mockito.kotlin.never
+import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
@@ -48,6 +49,8 @@ class SearchFeedsUseCaseImplTest {
 
     private val base = LocalDateTime.of(2025, 3, 1, 12, 0)
 
+    private val previews = mutableMapOf<Long, List<Feed>>()
+
     @BeforeEach
     fun setUp() {
         val assembler = FeedSearchItemAssembler(feedImageRepository)
@@ -56,16 +59,16 @@ class SearchFeedsUseCaseImplTest {
 
     @Test
     @DisplayName("검색어를 정규화하고 로그인 회원 id를 조건으로 넘긴다")
-    fun `검색 조건 - 정규화된 검색어와 viewerId`() {
-        useCase.execute(SearchFeedsQuery(keyword = "  IVE 컴백\n", memberId = 7L))
+    fun `검색 조건 - 정규화된 검색어와 viewerPk`() {
+        useCase.execute(SearchFeedsQuery(keyword = "  IVE 컴백\n", memberPk = 7L))
 
         verify(feedSearchRepository).summarizeByBoard(FeedSearchCondition(SearchKeyword.of("ive 컴백"), 7L))
     }
 
     @Test
-    @DisplayName("비로그인이면 viewerId가 null인 조건으로 검색한다")
+    @DisplayName("비로그인이면 viewerPk가 null인 조건으로 검색한다")
     fun `검색 조건 - 비로그인`() {
-        useCase.execute(SearchFeedsQuery(keyword = "ive", memberId = null))
+        useCase.execute(SearchFeedsQuery(keyword = "ive", memberPk = null))
 
         verify(feedSearchRepository).summarizeByBoard(FeedSearchCondition(SearchKeyword.of("ive"), null))
     }
@@ -73,7 +76,7 @@ class SearchFeedsUseCaseImplTest {
     @Test
     @DisplayName("매칭이 없으면 빈 boards를 반환하고 게시판과 썸네일을 조회하지 않는다")
     fun `검색 결과 없음`() {
-        val result = useCase.execute(SearchFeedsQuery(keyword = "ive", memberId = null))
+        val result = useCase.execute(SearchFeedsQuery(keyword = "ive", memberPk = null))
 
         assertThat(result.boards).isEmpty()
         verifyNoInteractions(boardRepository, feedImageRepository)
@@ -111,7 +114,7 @@ class SearchFeedsUseCaseImplTest {
     }
 
     @Test
-    @DisplayName("그룹에 게시판 정보와 썸네일이 담긴 카드를 채우고 썸네일은 한 번만 조회한다")
+    @DisplayName("그룹에 게시판 정보와 썸네일이 담긴 카드를 채우고 미리보기와 썸네일은 한 번씩만 조회한다")
     fun `그룹 조립 - 게시판 정보와 카드`() {
         stubSummaries(summary(boardId = 1L, count = 1L), summary(boardId = 2L, count = 1L, base.minusDays(1)))
         stubBoards(1L, 2L)
@@ -127,10 +130,11 @@ class SearchFeedsUseCaseImplTest {
         assertThat(first.feeds).containsExactly(stubItem(10L, 1L, "https://img/10.jpg"))
         assertThat(result.boards[1].feeds).containsExactly(stubItem(20L, 2L, null))
         verify(feedImageRepository, times(1)).findThumbnailUrlsByFeedIds(any())
+        verify(feedSearchRepository, times(1)).findTopPerBoard(condition(), listOf(1L, 2L), 3)
     }
 
     @Test
-    @DisplayName("게시판이 조회되지 않는 그룹은 건너뛰고 미리보기도 조회하지 않는다")
+    @DisplayName("게시판이 조회되지 않는 그룹은 건너뛰고 미리보기도 그 게시판은 요청하지 않는다")
     fun `그룹 조립 - 없는 게시판 건너뛰기`() {
         stubSummaries(summary(boardId = 9L, count = 3L), summary(boardId = 1L, count = 1L))
         stubBoards(1L)
@@ -138,14 +142,14 @@ class SearchFeedsUseCaseImplTest {
         val result = search()
 
         assertThat(result.boards.map { it.boardId }).containsExactly(1L)
-        verify(feedSearchRepository, never()).findTopByBoard(condition(), 9L, 3)
+        verify(feedSearchRepository).findTopPerBoard(condition(), listOf(1L), 3)
     }
 
     @Test
     @DisplayName("공백만 있는 검색어는 SEARCH_KEYWORD_EMPTY 예외를 던지고 검색하지 않는다")
     fun `검색어 검증 - 빈 검색어`() {
         val exception = assertThrows<FeedException> {
-            useCase.execute(SearchFeedsQuery(keyword = "   ", memberId = 7L))
+            useCase.execute(SearchFeedsQuery(keyword = "   ", memberPk = 7L))
         }
 
         assertThat(exception.errorCode).isEqualTo(FeedErrorCode.SEARCH_KEYWORD_EMPTY)
@@ -157,7 +161,7 @@ class SearchFeedsUseCaseImplTest {
     fun `검색어 검증 - 너무 긴 검색어`() {
         val exception = assertThrows<FeedException> {
             val keyword = "가".repeat(FeedLimits.SEARCH_KEYWORD_MAX_LENGTH + 1)
-            useCase.execute(SearchFeedsQuery(keyword = keyword, memberId = null))
+            useCase.execute(SearchFeedsQuery(keyword = keyword, memberPk = null))
         }
 
         assertThat(exception.errorCode).isEqualTo(FeedErrorCode.SEARCH_KEYWORD_TOO_LONG)
@@ -166,7 +170,7 @@ class SearchFeedsUseCaseImplTest {
 
     private fun condition(): FeedSearchCondition = FeedSearchCondition(SearchKeyword.of("ive"), null)
 
-    private fun search() = useCase.execute(SearchFeedsQuery(keyword = "ive", memberId = null))
+    private fun search() = useCase.execute(SearchFeedsQuery(keyword = "ive", memberPk = null))
 
     private fun summary(boardId: Long, count: Long, latestCreatedAt: LocalDateTime = base): BoardMatchSummary =
         BoardMatchSummary(boardId = boardId, count = count, latestCreatedAt = latestCreatedAt)
@@ -180,8 +184,11 @@ class SearchFeedsUseCaseImplTest {
     }
 
     private fun stubPreview(boardId: Long, vararg feedIds: Long) {
-        whenever(feedSearchRepository.findTopByBoard(condition(), boardId, 3))
-            .thenReturn(feedIds.map { stubFeed(it, boardId) })
+        val firstStub = previews.isEmpty()
+        previews[boardId] = feedIds.map { stubFeed(it, boardId) }
+        if (!firstStub) return
+        doAnswer { invocation -> invocation.getArgument<Collection<Long>>(1).flatMap { previews[it].orEmpty() } }
+            .whenever(feedSearchRepository).findTopPerBoard(eq(condition()), any(), eq(3))
     }
 
     private fun stubItem(id: Long, boardId: Long, thumbnailUrl: String?): FeedSearchItemResult =
@@ -203,7 +210,7 @@ class SearchFeedsUseCaseImplTest {
             likeCount = 0,
             commentCount = 0,
             boardId = boardId,
-            memberId = null,
+            memberPk = null,
             createdAt = base,
             updatedAt = base
         )

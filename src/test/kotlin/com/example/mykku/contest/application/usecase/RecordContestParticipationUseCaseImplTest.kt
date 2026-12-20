@@ -68,7 +68,7 @@ class RecordContestParticipationUseCaseImplTest {
 
         val saved = argumentCaptor<ContestParticipation>()
         verify(contestParticipationRepository, times(2)).save(saved.capture())
-        assertThat(saved.allValues.map { listOf(it.contestId.value, it.feedId, it.memberId) })
+        assertThat(saved.allValues.map { listOf(it.contestId.value, it.feedId, it.memberPk) })
             .containsExactly(listOf(1L, FEED_ID, MEMBER_PK), listOf(2L, FEED_ID, MEMBER_PK))
         inOrder(contestParticipationRepository, activityEventPublisher) {
             verify(contestParticipationRepository).save(saved.firstValue)
@@ -88,7 +88,7 @@ class RecordContestParticipationUseCaseImplTest {
 
         val saved = argumentCaptor<ContestParticipation>()
         verify(contestParticipationRepository).save(saved.capture())
-        assertThat(saved.allValues.map { listOf(it.contestId.value, it.feedId, it.memberId) })
+        assertThat(saved.allValues.map { listOf(it.contestId.value, it.feedId, it.memberPk) })
             .containsExactly(listOf(1L, FEED_ID, MEMBER_PK))
         verify(activityEventPublisher).publish(ActivityEvent(MEMBER_PK, ActivityType.CONTEST_PARTICIPATE))
         verifyNoMoreInteractions(activityEventPublisher)

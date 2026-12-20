@@ -37,22 +37,11 @@ class MemberRoleJpaEntity(
     fun toDomain(): MemberRole {
         return MemberRole.reconstitute(
             id = MemberRoleId.of(requirePersistedId(id, "MemberRoleJpaEntity")),
-            memberId = memberId,
+            memberPk = memberId,
             roleId = RoleId.of(requirePersistedId(role.id, "RoleJpaEntity")),
             checkedAt = checkedAt,
             createdAt = createdAt,
             updatedAt = updatedAt
         )
-    }
-
-    companion object {
-        fun fromDomain(domain: MemberRole, role: RoleJpaEntity): MemberRoleJpaEntity {
-            return MemberRoleJpaEntity(
-                id = if (domain.id.value == 0L) null else domain.id.value,
-                memberId = domain.memberId,
-                role = role,
-                checkedAt = domain.checkedAt
-            )
-        }
     }
 }

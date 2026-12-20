@@ -25,13 +25,13 @@ class DailyMessageCommentTest {
         fun `댓글 생성 - 정상 케이스`() {
             val comment = DailyMessageComment.create(
                 dailyMessageId = DailyMessageId.of(1L),
-                memberId = 1L,
+                memberPk = 1L,
                 content = "테스트 댓글"
             )
 
             assertThat(comment.id.value).isEqualTo(0L)
             assertThat(comment.dailyMessageId).isEqualTo(DailyMessageId.of(1L))
-            assertThat(comment.memberId).isEqualTo(1L)
+            assertThat(comment.memberPk).isEqualTo(1L)
             assertThat(comment.content).isEqualTo("테스트 댓글")
             assertThat(comment.parentCommentId).isNull()
         }
@@ -41,7 +41,7 @@ class DailyMessageCommentTest {
         fun `댓글 생성 - 기본값 설정 검증`() {
             val comment = DailyMessageComment.create(
                 dailyMessageId = DailyMessageId.of(1L),
-                memberId = 1L,
+                memberPk = 1L,
                 content = "테스트 댓글"
             )
 
@@ -53,7 +53,7 @@ class DailyMessageCommentTest {
         fun `댓글 생성 - 시간 설정 검증`() {
             val comment = DailyMessageComment.create(
                 dailyMessageId = DailyMessageId.of(1L),
-                memberId = 1L,
+                memberPk = 1L,
                 content = "테스트 댓글"
             )
 
@@ -67,7 +67,7 @@ class DailyMessageCommentTest {
         fun `댓글 생성 - 대댓글`() {
             val comment = DailyMessageComment.create(
                 dailyMessageId = DailyMessageId.of(1L),
-                memberId = 1L,
+                memberPk = 1L,
                 content = "대댓글 내용",
                 parentCommentId = DailyMessageCommentId.of(10L)
             )
@@ -79,12 +79,12 @@ class DailyMessageCommentTest {
         @Test
         @DisplayName("댓글 내용이 1000자를 초과하면 예외가 발생한다")
         fun `댓글 생성 - 컨텐츠 길이 초과시 예외`() {
-            val longContent = "a".repeat(DailyMessageLimits.COMMENT_CONTENT_MAX_LENGTH + 1)
+            val longContent = "a".repeat(1001)
 
             val exception = assertThrows<DailyMessageException> {
                 DailyMessageComment.create(
                     dailyMessageId = DailyMessageId.of(1L),
-                    memberId = 1L,
+                    memberPk = 1L,
                     content = longContent
                 )
             }
@@ -95,15 +95,15 @@ class DailyMessageCommentTest {
         @Test
         @DisplayName("댓글 내용이 정확히 1000자일 때는 생성된다")
         fun `댓글 생성 - 컨텐츠 길이 경계값`() {
-            val exactContent = "a".repeat(DailyMessageLimits.COMMENT_CONTENT_MAX_LENGTH)
+            val exactContent = "a".repeat(1000)
 
             val comment = DailyMessageComment.create(
                 dailyMessageId = DailyMessageId.of(1L),
-                memberId = 1L,
+                memberPk = 1L,
                 content = exactContent
             )
 
-            assertThat(comment.content.length).isEqualTo(DailyMessageLimits.COMMENT_CONTENT_MAX_LENGTH)
+            assertThat(comment.content.length).isEqualTo(1000)
         }
 
         @Test
@@ -111,7 +111,7 @@ class DailyMessageCommentTest {
         fun `댓글 생성 - 빈 컨텐츠`() {
             val comment = DailyMessageComment.create(
                 dailyMessageId = DailyMessageId.of(1L),
-                memberId = 1L,
+                memberPk = 1L,
                 content = ""
             )
 
@@ -139,7 +139,7 @@ class DailyMessageCommentTest {
             val comment = DailyMessageComment.reconstitute(
                 id = DailyMessageCommentId.of(1L),
                 dailyMessageId = DailyMessageId.of(1L),
-                memberId = 1L,
+                memberPk = 1L,
                 content = "테스트 댓글",
                 likeCount = 0,
                 parentCommentId = null,
@@ -163,7 +163,7 @@ class DailyMessageCommentTest {
 
             assertThat(updatedComment.id).isEqualTo(comment.id)
             assertThat(updatedComment.dailyMessageId).isEqualTo(comment.dailyMessageId)
-            assertThat(updatedComment.memberId).isEqualTo(comment.memberId)
+            assertThat(updatedComment.memberPk).isEqualTo(comment.memberPk)
             assertThat(updatedComment.likeCount).isEqualTo(comment.likeCount)
             assertThat(updatedComment.parentCommentId).isEqualTo(comment.parentCommentId)
             assertThat(updatedComment.createdAt).isEqualTo(comment.createdAt)
@@ -173,7 +173,7 @@ class DailyMessageCommentTest {
         @DisplayName("수정할 내용이 1000자를 초과하면 예외가 발생한다")
         fun `댓글 수정 - 컨텐츠 길이 초과시 예외`() {
             val comment = createComment()
-            val longContent = "a".repeat(DailyMessageLimits.COMMENT_CONTENT_MAX_LENGTH + 1)
+            val longContent = "a".repeat(1001)
 
             val exception = assertThrows<DailyMessageException> {
                 comment.updateContent(longContent)
@@ -186,11 +186,29 @@ class DailyMessageCommentTest {
         @DisplayName("수정할 내용이 정확히 1000자일 때는 수정된다")
         fun `댓글 수정 - 컨텐츠 길이 경계값`() {
             val comment = createComment()
-            val exactContent = "a".repeat(DailyMessageLimits.COMMENT_CONTENT_MAX_LENGTH)
+            val exactContent = "a".repeat(1000)
 
             val updatedComment = comment.updateContent(exactContent)
 
-            assertThat(updatedComment.content.length).isEqualTo(DailyMessageLimits.COMMENT_CONTENT_MAX_LENGTH)
+            assertThat(updatedComment.content.length).isEqualTo(1000)
+        }
+    }
+
+    @Nested
+    @DisplayName("내용 길이 단위")
+    inner class ContentLengthUnit {
+
+        @Test
+        @DisplayName("길이는 UTF-16 코드 유닛으로 세어 이모지 500개(1000자)는 생성·수정되고 한 글자를 더한 1001자는 DM102다")
+        fun `댓글 내용 길이 - UTF-16 코드 유닛으로 센다`() {
+            val maxContent = EMOJI.repeat(500)
+            val tooLongContent = maxContent + "a"
+
+            assertThat(listOf(maxContent.length, tooLongContent.length)).containsExactly(1000, 1001)
+            assertThat(createComment(maxContent).content).isEqualTo(maxContent)
+            assertThat(createComment().updateContent(maxContent).content).isEqualTo(maxContent)
+            assertContentTooLong { createComment(tooLongContent) }
+            assertContentTooLong { createComment().updateContent(tooLongContent) }
         }
     }
 
@@ -199,7 +217,7 @@ class DailyMessageCommentTest {
     inner class IsOwnedBy {
 
         @Test
-        @DisplayName("작성자와 memberId가 일치하면 true를 반환한다")
+        @DisplayName("작성자와 memberPk가 일치하면 true를 반환한다")
         fun `소유 여부 - 일치`() {
             val comment = createComment()
 
@@ -207,7 +225,7 @@ class DailyMessageCommentTest {
         }
 
         @Test
-        @DisplayName("작성자와 memberId가 다르면 false를 반환한다")
+        @DisplayName("작성자와 memberPk가 다르면 false를 반환한다")
         fun `소유 여부 - 불일치`() {
             val comment = createComment()
 
@@ -215,21 +233,13 @@ class DailyMessageCommentTest {
         }
 
         @Test
-        @DisplayName("다른 memberId와 비교시 false를 반환한다")
-        fun `소유 여부 - 다른 memberId`() {
-            val comment = createComment()
-
-            assertThat(comment.isOwnedBy(0L)).isFalse()
-        }
-
-        @Test
-        @DisplayName("작성자가 탈퇴해 memberId가 null인 댓글은 0·댓글 id·덕담 id 중 어느 memberId와 비교해도 false를 반환한다")
+        @DisplayName("작성자가 탈퇴해 memberPk가 null인 댓글은 0·댓글 id·덕담 id 중 어느 memberPk와 비교해도 false를 반환한다")
         fun `소유 여부 - 작성자가 없는 댓글`() {
             val writtenAt = LocalDateTime.of(2026, 1, 1, 9, 0)
             val comment = DailyMessageComment.reconstitute(
                 id = DailyMessageCommentId(1L),
                 dailyMessageId = DailyMessageId.of(10L),
-                memberId = null,
+                memberPk = null,
                 content = "탈퇴자 댓글",
                 likeCount = 0,
                 parentCommentId = null,
@@ -252,7 +262,7 @@ class DailyMessageCommentTest {
             val comment = DailyMessageComment.reconstitute(
                 id = DailyMessageCommentId(1L),
                 dailyMessageId = DailyMessageId.of(10L),
-                memberId = 1L,
+                memberPk = 1L,
                 content = "댓글 내용",
                 likeCount = 5,
                 parentCommentId = null,
@@ -262,7 +272,7 @@ class DailyMessageCommentTest {
 
             assertThat(comment.id.value).isEqualTo(1L)
             assertThat(comment.dailyMessageId).isEqualTo(DailyMessageId.of(10L))
-            assertThat(comment.memberId).isEqualTo(1L)
+            assertThat(comment.memberPk).isEqualTo(1L)
             assertThat(comment.content).isEqualTo("댓글 내용")
             assertThat(comment.likeCount).isEqualTo(5)
             assertThat(comment.parentCommentId).isNull()
@@ -277,7 +287,7 @@ class DailyMessageCommentTest {
             val comment = DailyMessageComment.reconstitute(
                 id = DailyMessageCommentId(2L),
                 dailyMessageId = DailyMessageId.of(10L),
-                memberId = 1L,
+                memberPk = 1L,
                 content = "대댓글 내용",
                 likeCount = 0,
                 parentCommentId = DailyMessageCommentId.of(1L),
@@ -297,7 +307,7 @@ class DailyMessageCommentTest {
             val comment = DailyMessageComment.reconstitute(
                 id = DailyMessageCommentId(1L),
                 dailyMessageId = DailyMessageId.of(10L),
-                memberId = 1L,
+                memberPk = 1L,
                 content = longContent,
                 likeCount = 0,
                 parentCommentId = null,
@@ -309,26 +319,22 @@ class DailyMessageCommentTest {
         }
     }
 
-    @Nested
-    @DisplayName("CONTENT_MAX_LENGTH 상수")
-    inner class ContentMaxLength {
-
-        @Test
-        @DisplayName("CONTENT_MAX_LENGTH는 1000이다")
-        fun `상수값 검증`() {
-            assertThat(DailyMessageLimits.COMMENT_CONTENT_MAX_LENGTH).isEqualTo(1000)
-        }
-    }
-
     private companion object {
         val PAST: LocalDateTime = LocalDateTime.of(2020, 1, 1, 0, 0)
+        const val EMOJI = "\uD83D\uDE00"
     }
 
-    private fun createComment(): DailyMessageComment {
+    private fun createComment(content: String = "테스트 댓글"): DailyMessageComment {
         return DailyMessageComment.create(
             dailyMessageId = DailyMessageId.of(1L),
-            memberId = 1L,
-            content = "테스트 댓글"
+            memberPk = 1L,
+            content = content
         )
+    }
+
+    private fun assertContentTooLong(action: () -> Unit) {
+        val exception = assertThrows<DailyMessageException>(action)
+
+        assertThat(exception.errorCode).isEqualTo(DailyMessageErrorCode.DAILY_MESSAGE_COMMENT_CONTENT_TOO_LONG)
     }
 }

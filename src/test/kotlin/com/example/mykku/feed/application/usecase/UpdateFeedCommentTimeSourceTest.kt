@@ -61,7 +61,7 @@ class UpdateFeedCommentTimeSourceTest {
 
     private fun comment(updatedAt: LocalDateTime): FeedComment = FeedComment.reconstitute(
         id = COMMENT_ID, content = "기존", likeCount = 0, feedId = FEED_ID, parentCommentId = null,
-        memberId = MEMBER_PK, createdAt = STORED_CREATED_AT, updatedAt = updatedAt
+        memberPk = MEMBER_PK, createdAt = STORED_CREATED_AT, updatedAt = updatedAt
     )
 
     private fun member(): Member = Member.reconstitute(

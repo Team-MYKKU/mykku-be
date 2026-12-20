@@ -6,19 +6,19 @@ import java.time.LocalDateTime
 
 class LikeBoardEntity private constructor(
     val id: LikeBoardId?,
-    val memberId: Long,
+    val memberPk: Long,
     val boardId: Long,
     val createdAt: LocalDateTime?,
     val updatedAt: LocalDateTime?
 ) {
     companion object {
         fun create(
-            memberId: Long,
+            memberPk: Long,
             boardId: Long
         ): LikeBoardEntity {
             return LikeBoardEntity(
                 id = null,
-                memberId = memberId,
+                memberPk = memberPk,
                 boardId = boardId,
                 createdAt = null,
                 updatedAt = null
@@ -27,14 +27,14 @@ class LikeBoardEntity private constructor(
 
         fun reconstitute(
             id: Long,
-            memberId: Long,
+            memberPk: Long,
             boardId: Long,
             createdAt: LocalDateTime,
             updatedAt: LocalDateTime
         ): LikeBoardEntity {
             return LikeBoardEntity(
                 id = LikeBoardId.of(id),
-                memberId = memberId,
+                memberPk = memberPk,
                 boardId = boardId,
                 createdAt = createdAt,
                 updatedAt = updatedAt

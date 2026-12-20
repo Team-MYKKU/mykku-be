@@ -21,7 +21,7 @@ interface MemberRoleJpaRepository : JpaRepository<MemberRoleJpaEntity, Long> {
     ): List<Long>
 
     @Query("SELECT mr FROM MemberRoleJpaEntity mr JOIN FETCH mr.role WHERE mr.memberId = :memberId")
-    fun findByMemberIdWithRole(memberId: Long): List<MemberRoleJpaEntity>
+    fun findByMemberIdWithRole(@Param("memberId") memberId: Long): List<MemberRoleJpaEntity>
 
     /**
      * 새로 넣으면 1, 이미 있으면 2를 돌려준다.
@@ -38,7 +38,11 @@ interface MemberRoleJpaRepository : JpaRepository<MemberRoleJpaEntity, Long> {
         """,
         nativeQuery = true
     )
-    fun insertIfAbsent(memberId: Long, roleId: Long, now: LocalDateTime): Int
+    fun insertIfAbsent(
+        @Param("memberId") memberId: Long,
+        @Param("roleId") roleId: Long,
+        @Param("now") now: LocalDateTime
+    ): Int
 
     @Query(
         """

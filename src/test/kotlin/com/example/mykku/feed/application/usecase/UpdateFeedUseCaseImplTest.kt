@@ -1,5 +1,6 @@
 package com.example.mykku.feed.application.usecase
 
+import com.example.mykku.common.web.toUploadFile
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
@@ -17,7 +18,7 @@ import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
-import com.example.mykku.like.application.port.output.LikeFeedPort
+import com.example.mykku.like.application.port.output.LikeFeedRepository
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.role.application.usecase.RepresentativeRoleReader
@@ -28,7 +29,6 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
@@ -36,7 +36,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.mock.web.MockMultipartFile
-import org.springframework.web.multipart.MultipartFile
+import com.example.mykku.image.dto.UploadFile
 
 @ExtendWith(MockitoExtension::class)
 @DisplayName("피드 수정 UseCase 단위 테스트")
@@ -67,7 +67,7 @@ class UpdateFeedUseCaseImplTest {
     private lateinit var imageUploadService: ImageUploadService
 
     @Mock
-    private lateinit var likeFeedPort: LikeFeedPort
+    private lateinit var likeFeedRepository: LikeFeedRepository
 
     @Mock
     private lateinit var feedBlockFilterPort: FeedBlockFilterPort
@@ -75,8 +75,15 @@ class UpdateFeedUseCaseImplTest {
     @Mock
     private lateinit var imageCleanupPort: ImageCleanupPort
 
-    @InjectMocks
-    private lateinit var useCase: UpdateFeedUseCaseImpl
+    private val useCase: UpdateFeedUseCaseImpl by lazy {
+        val assembler = FeedDetailAssembler(
+            boardRepository, representativeRoleReader, feedContestTagPort, likeFeedRepository, feedCommentRepository,
+            feedBlockFilterPort
+        )
+        UpdateFeedUseCaseImpl(
+            feedRepository, feedImageRepository, feedTagRepository, imageUploadService, imageCleanupPort, assembler
+        )
+    }
 
     @BeforeEach
     fun setUp() {
@@ -116,7 +123,7 @@ class UpdateFeedUseCaseImplTest {
 
     private fun command(
         deleteImageIds: List<Long>,
-        newImages: List<MultipartFile>,
+        newImages: List<UploadFile>,
         tags: List<String>? = listOf("새태그")
     ) = UpdateFeedCommand(
         feedId = FEED_ID,
@@ -127,8 +134,8 @@ class UpdateFeedUseCaseImplTest {
         newImages = newImages
     )
 
-    private fun newImage(): MultipartFile =
-        MockMultipartFile("images", "new.png", "image/png", "fake-image".toByteArray())
+    private fun newImage(): UploadFile =
+        MockMultipartFile("images", "new.png", "image/png", "fake-image".toByteArray()).toUploadFile()
 
     private fun images(vararg ids: Long): List<FeedImage> =
         ids.map { FeedImage.reconstitute(it, "https://cdn.example.com/feed/$it.jpg", 10, 10, FEED_ID, NOW, NOW) }
@@ -142,7 +149,7 @@ class UpdateFeedUseCaseImplTest {
         likeCount = 0,
         commentCount = 0,
         boardId = BOARD_ID,
-        memberId = OWNER_PK,
+        memberPk = OWNER_PK,
         createdAt = NOW,
         updatedAt = NOW
     )

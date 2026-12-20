@@ -1,5 +1,6 @@
 package com.example.mykku.admin.dto.feed
 
+import com.example.mykku.common.web.toUploadFiles
 import com.example.mykku.feed.application.dto.UpdateFeedCommand
 import com.example.mykku.feed.policy.FeedLimits
 import com.fasterxml.jackson.annotation.JsonIgnore
@@ -40,7 +41,7 @@ data class OfficialFeedUpdateRequest(
         content = content,
         tags = tags?.filterNotNull(),
         deleteImageIds = deleteImageIds.orEmpty().filterNotNull(),
-        newImages = images
+        newImages = images.toUploadFiles()
     )
 
     companion object {

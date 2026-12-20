@@ -1,11 +1,11 @@
 package com.example.mykku.member.application.dto
 
-import org.springframework.web.multipart.MultipartFile
+import com.example.mykku.image.dto.UploadFile
 
 data class UpdateProfileCommand(
     val nickname: String?,
     val profileImage: String?,
-    val profileImageFile: MultipartFile? = null
+    val profileImageFile: UploadFile? = null
 )
 
 data class ChangePasswordCommand(

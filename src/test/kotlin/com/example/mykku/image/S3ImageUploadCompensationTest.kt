@@ -1,5 +1,6 @@
 package com.example.mykku.image
 
+import com.example.mykku.common.web.toUploadFile
 import ch.qos.logback.classic.Level
 import com.example.mykku.config.ImageCompensationAsyncConfig
 import com.example.mykku.config.S3Properties
@@ -94,9 +95,10 @@ class S3ImageUploadCompensationTest {
         return release
     }
 
-    private fun png(fileName: String) = MockMultipartFile("image", fileName, "image/png", imageBytes("png"))
+    private fun png(fileName: String) =
+        MockMultipartFile("image", fileName, "image/png", imageBytes("png")).toUploadFile()
 
-    private fun bmp() = MockMultipartFile("image", "photo.bmp", "image/bmp", imageBytes("bmp"))
+    private fun bmp() = MockMultipartFile("image", "photo.bmp", "image/bmp", imageBytes("bmp")).toUploadFile()
 
     private fun imageBytes(format: String): ByteArray = ByteArrayOutputStream().also {
         ImageIO.write(BufferedImage(10, 20, BufferedImage.TYPE_INT_RGB), format, it)

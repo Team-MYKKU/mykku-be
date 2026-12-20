@@ -18,11 +18,11 @@ class GetDailyMessageUseCaseImpl(
     private val activityEventPublisher: ActivityEventPublisher
 ) : GetDailyMessageUseCase {
 
-    override fun execute(id: Long, memberId: Long?): DailyMessageResult {
+    override fun execute(id: Long, memberPk: Long?): DailyMessageResult {
         val dailyMessage = dailyMessageRepository.findById(DailyMessageId.of(id))
             ?: throw DailyMessageException.dailyMessageNotFound()
 
-        memberId?.let { activityEventPublisher.publish(ActivityEvent(it, ActivityType.DAILYMESSAGE_VIEW)) }
+        memberPk?.let { activityEventPublisher.publish(ActivityEvent(it, ActivityType.DAILYMESSAGE_VIEW)) }
 
         return DailyMessageResult.from(dailyMessage)
     }

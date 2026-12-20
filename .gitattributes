@@ -2,3 +2,4 @@
 *.bat text eol=crlf
 *.jar binary
 src/test/resources/contract/** text eol=lf
+src/test/resources/byte-golden/** text eol=lf

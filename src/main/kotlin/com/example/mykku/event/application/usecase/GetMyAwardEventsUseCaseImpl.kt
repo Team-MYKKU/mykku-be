@@ -6,6 +6,9 @@ import com.example.mykku.event.application.dto.PagedMyAwardEventsResult
 import com.example.mykku.event.application.port.input.GetMyAwardEventsUseCase
 import com.example.mykku.event.application.port.output.EventRepository
 import com.example.mykku.event.application.port.output.EventWinnerRepository
+import com.example.mykku.event.domain.entity.Event
+import com.example.mykku.event.domain.entity.EventWinner
+import org.springframework.data.domain.Page
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -17,22 +20,33 @@ class GetMyAwardEventsUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun execute(query: GetMyAwardEventsQuery): PagedMyAwardEventsResult {
-        val winnerPage = eventWinnerRepository.findByMemberId(query.id, query.pageable)
+        val winnerPage = eventWinnerRepository.findByMemberId(query.memberPk, query.pageable)
 
         val eventIds = winnerPage.content.map { it.eventId }.distinct()
         val eventsMap = eventRepository.findAllByIds(eventIds).associateBy { it.id.value }
 
         val results = winnerPage.content.mapNotNull { winner ->
             val event = eventsMap[winner.eventId.value] ?: return@mapNotNull null
-            MyAwardEventResult(
-                eventId = event.id.value,
-                eventTitle = event.title,
-                thumbnailUrl = event.thumbnailUrl,
-                startedAt = event.startedAt,
-                expiredAt = event.expiredAt
-            )
+            toResult(event)
         }
 
+        return toPagedResult(winnerPage, results)
+    }
+
+    private fun toResult(event: Event): MyAwardEventResult {
+        return MyAwardEventResult(
+            eventId = event.id.value,
+            eventTitle = event.title,
+            thumbnailUrl = event.thumbnailUrl,
+            startedAt = event.startedAt,
+            expiredAt = event.expiredAt
+        )
+    }
+
+    private fun toPagedResult(
+        winnerPage: Page<EventWinner>,
+        results: List<MyAwardEventResult>
+    ): PagedMyAwardEventsResult {
         return PagedMyAwardEventsResult(
             content = results,
             page = winnerPage.number,

@@ -9,10 +9,13 @@ import org.springframework.data.domain.Pageable
 interface DailyMessageCommentRepository {
     fun save(comment: DailyMessageComment): DailyMessageComment
     fun findById(id: DailyMessageCommentId): DailyMessageComment?
-    fun findByIdAndDailyMessageId(commentId: DailyMessageCommentId, dailyMessageId: DailyMessageId): DailyMessageComment?
+    fun findByIdAndDailyMessageId(
+        commentId: DailyMessageCommentId,
+        dailyMessageId: DailyMessageId
+    ): DailyMessageComment?
     fun findByDailyMessageIdAndParentCommentIsNull(
         dailyMessageId: DailyMessageId,
-        excludedMemberIds: Set<Long>,
+        excludedMemberPks: Set<Long>,
         pageable: Pageable
     ): Page<DailyMessageComment>
     fun findByParentCommentIds(parentCommentIds: List<Long>): List<DailyMessageComment>

@@ -4,6 +4,8 @@ import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedCommentJpaRepository
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
 import com.example.mykku.feed.domain.entity.FeedComment
 import com.example.mykku.feed.domain.vo.FeedCommentId
@@ -70,7 +72,7 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
     private fun saveComments(feedId: FeedId, count: Int): List<Long> {
         return (0 until count).map { index ->
             feedCommentRepository.save(
-                FeedComment.create(content = "댓글 $index", feedId = feedId, memberId = member.id)
+                FeedComment.create(content = "댓글 $index", feedId = feedId, memberPk = member.id)
             ).id!!.value
         }
     }
@@ -86,7 +88,7 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             val comment = FeedComment.create(
                 content = "테스트 댓글",
                 feedId = feedId,
-                memberId = member.id
+                memberPk = member.id
             )
 
             val savedComment = feedCommentRepository.save(comment)
@@ -94,7 +96,7 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             assertThat(savedComment.id).isNotNull()
             assertThat(savedComment.content).isEqualTo("테스트 댓글")
             assertThat(savedComment.feedId).isEqualTo(feedId)
-            assertThat(savedComment.memberId).isEqualTo(member.id)
+            assertThat(savedComment.memberPk).isEqualTo(member.id)
         }
 
         @Test
@@ -104,14 +106,14 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             val parentComment = FeedComment.create(
                 content = "부모 댓글",
                 feedId = feedId,
-                memberId = member.id
+                memberPk = member.id
             )
             val savedParentComment = feedCommentRepository.save(parentComment)
 
             val replyComment = FeedComment.create(
                 content = "대댓글",
                 feedId = feedId,
-                memberId = member.id,
+                memberPk = member.id,
                 parentCommentId = savedParentComment.id
             )
             val savedReplyComment = feedCommentRepository.save(replyComment)
@@ -127,7 +129,7 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             val comment = FeedComment.create(
                 content = "테스트 댓글",
                 feedId = feedId,
-                memberId = member.id
+                memberPk = member.id
             )
 
             val savedComment = feedCommentRepository.save(comment)
@@ -149,7 +151,7 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             assertThat(reloaded.content).isEqualTo("수정된 답글")
             assertThat(reloaded.createdAt).isEqualTo(stored.createdAt)
             assertThat(reloaded.parentCommentId).isEqualTo(parent.id)
-            assertThat(reloaded.memberId).isEqualTo(member.id)
+            assertThat(reloaded.memberPk).isEqualTo(member.id)
             assertThat(reloaded.feedId).isEqualTo(feedId)
         }
 
@@ -171,7 +173,7 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             val comment = FeedComment.create(
                 content = "테스트 댓글",
                 feedId = feedId,
-                memberId = member.id
+                memberPk = member.id
             )
             val savedComment = feedCommentRepository.save(comment)
 
@@ -202,7 +204,7 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             val comment = FeedComment.create(
                 content = "테스트 댓글",
                 feedId = feedId,
-                memberId = member.id
+                memberPk = member.id
             )
             val savedComment = feedCommentRepository.save(comment)
 
@@ -249,14 +251,14 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             val parentComment = FeedComment.create(
                 content = "부모 댓글",
                 feedId = feedId,
-                memberId = member.id
+                memberPk = member.id
             )
             val savedParentComment = feedCommentRepository.save(parentComment)
 
             val replyComment = FeedComment.create(
                 content = "대댓글",
                 feedId = feedId,
-                memberId = member.id,
+                memberPk = member.id,
                 parentCommentId = savedParentComment.id
             )
             feedCommentRepository.save(replyComment)
@@ -311,19 +313,25 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
         fun `여러 대댓글 조회 - 정상 케이스`() {
             val feedId = FeedId.of(feed.id!!)
             val parentComment1 = feedCommentRepository.save(
-                FeedComment.create(content = "부모 댓글 1", feedId = feedId, memberId = member.id)
+                FeedComment.create(content = "부모 댓글 1", feedId = feedId, memberPk = member.id)
             )
             val parentComment2 = feedCommentRepository.save(
-                FeedComment.create(content = "부모 댓글 2", feedId = feedId, memberId = member.id)
+                FeedComment.create(content = "부모 댓글 2", feedId = feedId, memberPk = member.id)
             )
             feedCommentRepository.save(
-                FeedComment.create(content = "대댓글 1-1", feedId = feedId, memberId = member.id, parentCommentId = parentComment1.id)
+                FeedComment.create(
+                    content = "대댓글 1-1", feedId = feedId, memberPk = member.id, parentCommentId = parentComment1.id
+                )
             )
             feedCommentRepository.save(
-                FeedComment.create(content = "대댓글 2-1", feedId = feedId, memberId = member.id, parentCommentId = parentComment2.id)
+                FeedComment.create(
+                    content = "대댓글 2-1", feedId = feedId, memberPk = member.id, parentCommentId = parentComment2.id
+                )
             )
             feedCommentRepository.save(
-                FeedComment.create(content = "대댓글 2-2", feedId = feedId, memberId = member.id, parentCommentId = parentComment2.id)
+                FeedComment.create(
+                    content = "대댓글 2-2", feedId = feedId, memberPk = member.id, parentCommentId = parentComment2.id
+                )
             )
 
             val replies = feedCommentRepository.findByParentCommentIds(listOf(parentComment1.id!!, parentComment2.id!!))
@@ -350,7 +358,7 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             val feedId = FeedId.of(feed.id!!)
             repeat(5) { index ->
                 feedCommentRepository.save(
-                    FeedComment.create(content = "댓글 $index", feedId = feedId, memberId = member.id)
+                    FeedComment.create(content = "댓글 $index", feedId = feedId, memberPk = member.id)
                 )
             }
 
@@ -364,13 +372,17 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
         fun `댓글 수 조회 - 대댓글 포함`() {
             val feedId = FeedId.of(feed.id!!)
             val parentComment = feedCommentRepository.save(
-                FeedComment.create(content = "부모 댓글", feedId = feedId, memberId = member.id)
+                FeedComment.create(content = "부모 댓글", feedId = feedId, memberPk = member.id)
             )
             feedCommentRepository.save(
-                FeedComment.create(content = "대댓글 1", feedId = feedId, memberId = member.id, parentCommentId = parentComment.id)
+                FeedComment.create(
+                    content = "대댓글 1", feedId = feedId, memberPk = member.id, parentCommentId = parentComment.id
+                )
             )
             feedCommentRepository.save(
-                FeedComment.create(content = "대댓글 2", feedId = feedId, memberId = member.id, parentCommentId = parentComment.id)
+                FeedComment.create(
+                    content = "대댓글 2", feedId = feedId, memberPk = member.id, parentCommentId = parentComment.id
+                )
             )
 
             val count = feedCommentRepository.countByFeedId(feedId, emptySet())
@@ -444,13 +456,13 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             val feedId1 = FeedId.of(feed.id!!)
             val feedId2 = FeedId.of(feed2.id!!)
             val parentComment = feedCommentRepository.save(
-                FeedComment.create(content = "부모 댓글", feedId = feedId1, memberId = member.id)
+                FeedComment.create(content = "부모 댓글", feedId = feedId1, memberPk = member.id)
             )
             feedCommentRepository.save(
                 FeedComment.create(
                     content = "대댓글 1",
                     feedId = feedId1,
-                    memberId = member.id,
+                    memberPk = member.id,
                     parentCommentId = parentComment.id
                 )
             )
@@ -458,7 +470,7 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
                 FeedComment.create(
                     content = "대댓글 2",
                     feedId = feedId1,
-                    memberId = member.id,
+                    memberPk = member.id,
                     parentCommentId = parentComment.id
                 )
             )
@@ -495,46 +507,6 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("findIdsByFeedId 메서드")
-    inner class FindIdsByFeedId {
-
-        @Test
-        @DisplayName("피드의 모든 댓글 ID를 조회한다")
-        fun `댓글 ID 조회 - 정상 케이스`() {
-            val feedId = FeedId.of(feed.id!!)
-            repeat(3) { index ->
-                feedCommentRepository.save(
-                    FeedComment.create(content = "댓글 $index", feedId = feedId, memberId = member.id)
-                )
-            }
-
-            val ids = feedCommentRepository.findIdsByFeedId(feedId)
-
-            assertThat(ids).hasSize(3)
-        }
-
-        @Test
-        @DisplayName("댓글이 없는 피드의 경우 빈 목록을 반환한다")
-        fun `댓글 ID 조회 - 댓글 없음`() {
-            val feedId = FeedId.of(feed.id!!)
-
-            val ids = feedCommentRepository.findIdsByFeedId(feedId)
-
-            assertThat(ids).isEmpty()
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 피드 ID로 조회하면 빈 목록을 반환한다")
-        fun `댓글 ID 조회 - 존재하지 않는 피드`() {
-            val nonExistentFeedId = FeedId.of(99999L)
-
-            val ids = feedCommentRepository.findIdsByFeedId(nonExistentFeedId)
-
-            assertThat(ids).isEmpty()
-        }
-    }
-
-    @Nested
     @DisplayName("delete 메서드")
     inner class Delete {
 
@@ -543,7 +515,7 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
         fun `댓글 삭제 - 정상 케이스`() {
             val feedId = FeedId.of(feed.id!!)
             val comment = feedCommentRepository.save(
-                FeedComment.create(content = "삭제할 댓글", feedId = feedId, memberId = member.id)
+                FeedComment.create(content = "삭제할 댓글", feedId = feedId, memberPk = member.id)
             )
 
             feedCommentRepository.delete(comment)
@@ -561,7 +533,7 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             val commentWithoutId = FeedComment.create(
                 content = "ID 없는 댓글",
                 feedId = feedId,
-                memberId = member.id
+                memberPk = member.id
             )
 
             feedCommentRepository.delete(commentWithoutId)
@@ -569,71 +541,64 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("deleteAllByFeedId 메서드")
-    inner class DeleteAllByFeedId {
+    @DisplayName("deleteAllRepliesFirst 메서드")
+    inner class DeleteAllRepliesFirst {
 
         @Test
-        @DisplayName("피드 ID로 모든 댓글을 삭제한다")
-        fun `피드 ID로 댓글 삭제 - 정상 케이스`() {
+        @DisplayName("피드에서 읽은 댓글을 모두 삭제한다")
+        fun `읽은 댓글 삭제 - 정상 케이스`() {
             val feedId = FeedId.of(feed.id!!)
             repeat(5) { index ->
                 feedCommentRepository.save(
-                    FeedComment.create(content = "댓글 $index", feedId = feedId, memberId = member.id)
+                    FeedComment.create(content = "댓글 $index", feedId = feedId, memberPk = member.id)
                 )
             }
 
-            feedCommentRepository.deleteAllByFeedId(feedId)
+            feedCommentRepository.deleteAllRepliesFirst(feedCommentRepository.findAllByFeedId(feedId))
 
             val count = feedCommentRepository.countByFeedId(feedId, emptySet())
             assertThat(count).isEqualTo(0)
         }
 
         @Test
-        @DisplayName("대댓글도 함께 삭제된다")
-        fun `피드 ID로 댓글 삭제 - 대댓글 포함`() {
+        @DisplayName("부모 댓글이 먼저 읽혀도 대댓글을 먼저 지워 함께 삭제된다")
+        fun `읽은 댓글 삭제 - 대댓글 포함`() {
             val feedId = FeedId.of(feed.id!!)
             val parentComment = feedCommentRepository.save(
-                FeedComment.create(content = "부모 댓글", feedId = feedId, memberId = member.id)
+                FeedComment.create(content = "부모 댓글", feedId = feedId, memberPk = member.id)
             )
             feedCommentRepository.save(
-                FeedComment.create(content = "대댓글", feedId = feedId, memberId = member.id, parentCommentId = parentComment.id)
+                FeedComment.create(
+                    content = "대댓글", feedId = feedId, memberPk = member.id, parentCommentId = parentComment.id
+                )
             )
 
-            feedCommentRepository.deleteAllByFeedId(feedId)
+            val comments = feedCommentRepository.findAllByFeedId(feedId)
+            feedCommentRepository.deleteAllRepliesFirst(comments)
 
+            assertThat(comments.map { it.id }).startsWith(parentComment.id)
             val count = feedCommentRepository.countByFeedId(feedId, emptySet())
             assertThat(count).isEqualTo(0)
         }
 
         @Test
-        @DisplayName("존재하지 않는 피드 ID로 삭제해도 예외가 발생하지 않는다")
-        fun `피드 ID로 댓글 삭제 - 존재하지 않는 피드`() {
-            val nonExistentFeedId = FeedId.of(99999L)
-
-            feedCommentRepository.deleteAllByFeedId(nonExistentFeedId)
+        @DisplayName("빈 목록으로 삭제해도 예외가 발생하지 않는다")
+        fun `읽은 댓글 삭제 - 빈 목록`() {
+            feedCommentRepository.deleteAllRepliesFirst(emptyList())
         }
 
         @Test
         @DisplayName("다른 피드의 댓글은 삭제되지 않는다")
-        fun `피드 ID로 댓글 삭제 - 다른 피드 댓글 유지`() {
+        fun `읽은 댓글 삭제 - 다른 피드 댓글 유지`() {
             val feed2 = feedJpaRepository.save(
-                FeedJpaEntity(
-                    title = "테스트 피드 2",
-                    content = "테스트 내용 2",
-                    board = board,
-                    member = member
-                )
+                FeedJpaEntity(title = "테스트 피드 2", content = "테스트 내용 2", board = board, member = member)
             )
             val feedId1 = FeedId.of(feed.id!!)
             val feedId2 = FeedId.of(feed2.id!!)
-            feedCommentRepository.save(
-                FeedComment.create(content = "피드1 댓글", feedId = feedId1, memberId = member.id)
-            )
-            feedCommentRepository.save(
-                FeedComment.create(content = "피드2 댓글", feedId = feedId2, memberId = member.id)
-            )
+            feedCommentRepository.save(FeedComment.create(content = "피드1 댓글", feedId = feedId1, memberPk = member.id))
+            feedCommentRepository.save(FeedComment.create(content = "피드2 댓글", feedId = feedId2, memberPk = member.id))
 
-            feedCommentRepository.deleteAllByFeedId(feedId1)
+            feedCommentRepository.deleteAllRepliesFirst(feedCommentRepository.findAllByFeedId(feedId1))
 
             assertThat(feedCommentRepository.countByFeedId(feedId1, emptySet())).isEqualTo(0)
             assertThat(feedCommentRepository.countByFeedId(feedId2, emptySet())).isEqualTo(1)
@@ -663,7 +628,8 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
         @Test
         @DisplayName("답글 조회는 작성자가 없는 답글을 포함하고 오래된 순으로 반환한다")
         fun `findByParentCommentIds - 탈퇴 회원 답글 포함`() {
-            val parent = feedCommentJpaRepository.save(FeedCommentJpaEntity(content = "부모", feed = feed, member = member))
+            val parent =
+                feedCommentJpaRepository.save(FeedCommentJpaEntity(content = "부모", feed = feed, member = member))
             feedCommentJpaRepository.save(
                 FeedCommentJpaEntity(content = "탈퇴자 답글", feed = feed, member = null, parentComment = parent)
             )
@@ -674,7 +640,7 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             val replies = feedCommentRepository.findByParentCommentIds(listOf(FeedCommentId.of(parent.id!!)))
 
             assertThat(replies.map { it.content }).containsExactly("탈퇴자 답글", "회원 답글")
-            assertThat(replies.first().memberId).isNull()
+            assertThat(replies.first().memberPk).isNull()
         }
 
         @Test
@@ -689,7 +655,7 @@ class FeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             )
 
             assertThat(firstComments[feed.id!!]?.content).isEqualTo("탈퇴자 첫 댓글")
-            assertThat(firstComments[feed.id!!]?.memberId).isNull()
+            assertThat(firstComments[feed.id!!]?.memberPk).isNull()
         }
     }
 

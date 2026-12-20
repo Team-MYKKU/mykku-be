@@ -6,8 +6,8 @@ import com.example.mykku.board.application.dto.UpdateBoardCommand
 import com.example.mykku.board.application.port.input.UpdateBoardUseCase
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.vo.BoardId
-import com.example.mykku.feed.adapter.output.persistence.FeedJpaRepository
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.feed.application.port.input.AdminDeleteFeedUseCase
 import com.example.mykku.feed.application.port.input.MoveFeedsToBoardUseCase
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity

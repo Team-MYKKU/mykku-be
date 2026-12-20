@@ -5,7 +5,7 @@ import com.example.mykku.image.dto.EntityImagesUpdateUploadResult
 import com.example.mykku.image.dto.EntityImagesUploadResult
 import com.example.mykku.image.dto.FanNoteImagesUploadResult
 import com.example.mykku.image.dto.ImageUploadResult
-import org.springframework.web.multipart.MultipartFile
+import com.example.mykku.image.dto.UploadFile
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -67,11 +67,11 @@ class TestImageUploadService : ImageUploadService {
         return CountDownLatch(1).also { deleteAllHold = it }
     }
 
-    override fun uploadImages(images: List<MultipartFile>, pathPrefix: String): List<ImageUploadResult> {
+    override fun uploadImages(images: List<UploadFile>, pathPrefix: String): List<ImageUploadResult> {
         return images.map { uploadImage(it, pathPrefix) }
     }
 
-    override fun uploadImage(image: MultipartFile, pathPrefix: String): ImageUploadResult {
+    override fun uploadImage(image: UploadFile, pathPrefix: String): ImageUploadResult {
         uploadFailure?.let { throw it }
         return ImageUploadResult(
             url = testUrl("$pathPrefix/test-image"),
@@ -81,8 +81,8 @@ class TestImageUploadService : ImageUploadService {
     }
 
     override fun uploadFanNoteImages(
-        coverImage: MultipartFile?,
-        pageImages: List<MultipartFile>?
+        coverImage: UploadFile?,
+        pageImages: List<UploadFile>?
     ): FanNoteImagesUploadResult {
         return FanNoteImagesUploadResult(
             coverImageUrl = coverImage?.takeIf { !it.isEmpty }?.let { testUrl("cover") },
@@ -91,8 +91,8 @@ class TestImageUploadService : ImageUploadService {
     }
 
     override fun uploadEntityImages(
-        thumbnailImage: MultipartFile,
-        images: List<MultipartFile>?,
+        thumbnailImage: UploadFile,
+        images: List<UploadFile>?,
         pathPrefix: String
     ): EntityImagesUploadResult {
         return EntityImagesUploadResult(
@@ -104,8 +104,8 @@ class TestImageUploadService : ImageUploadService {
     }
 
     override fun uploadEntityImagesForUpdate(
-        thumbnailImage: MultipartFile?,
-        images: List<MultipartFile>?,
+        thumbnailImage: UploadFile?,
+        images: List<UploadFile>?,
         pathPrefix: String
     ): EntityImagesUpdateUploadResult {
         return EntityImagesUpdateUploadResult(
@@ -117,8 +117,8 @@ class TestImageUploadService : ImageUploadService {
     }
 
     override fun uploadFanNoteImagesForUpdate(
-        coverImage: MultipartFile?,
-        pageImages: List<MultipartFile>?
+        coverImage: UploadFile?,
+        pageImages: List<UploadFile>?
     ): FanNoteImagesUploadResult {
         return FanNoteImagesUploadResult(
             coverImageUrl = coverImage?.takeIf { !it.isEmpty }?.let { testUrl("cover") },

@@ -11,7 +11,10 @@ import org.springframework.stereotype.Repository
 
 @Repository
 interface DailyMessageCommentJpaRepository : JpaRepository<DailyMessageCommentJpaEntity, Long> {
-    @Query("SELECT c FROM DailyMessageCommentJpaEntity c WHERE c.id = :commentId AND c.dailyMessage.id = :dailyMessageId")
+    @Query(
+        "SELECT c FROM DailyMessageCommentJpaEntity c " +
+            "WHERE c.id = :commentId AND c.dailyMessage.id = :dailyMessageId"
+    )
     fun findByIdAndDailyMessageId(commentId: Long, dailyMessageId: Long): DailyMessageCommentJpaEntity?
 
     @Query(

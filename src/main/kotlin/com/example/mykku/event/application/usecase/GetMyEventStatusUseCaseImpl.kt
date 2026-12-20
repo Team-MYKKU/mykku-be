@@ -33,8 +33,8 @@ class GetMyEventStatusUseCaseImpl(
         val event = eventRepository.findById(EventId.of(query.eventId)) ?: throw EventException.eventNotFound()
         return when (event.type) {
             EventType.GENERAL, EventType.GOOGLE_FORM -> statusWithoutParticipation(event, now)
-            EventType.ATTENDANCE -> attendanceStatus(event, query.memberId, now)
-            EventType.ENTRY -> entryStatus(event, query.memberId, now)
+            EventType.ATTENDANCE -> attendanceStatus(event, query.memberPk, now)
+            EventType.ENTRY -> entryStatus(event, query.memberPk, now)
         }
     }
 
@@ -42,14 +42,14 @@ class GetMyEventStatusUseCaseImpl(
         return MyEventStatusResult.of(event, now, attendance = null, entry = null)
     }
 
-    private fun attendanceStatus(event: Event, memberId: Long, now: LocalDateTime): MyEventStatusResult {
-        val attendedDates = eventAttendanceRepository.findDatesIn(event.id, memberId, event.attendancePeriod())
+    private fun attendanceStatus(event: Event, memberPk: Long, now: LocalDateTime): MyEventStatusResult {
+        val attendedDates = eventAttendanceRepository.findDatesIn(event.id, memberPk, event.attendancePeriod())
         val attendance = AttendanceStatusResult.of(event, now, attendedDates)
         return MyEventStatusResult.of(event, now, attendance = attendance, entry = null)
     }
 
-    private fun entryStatus(event: Event, memberId: Long, now: LocalDateTime): MyEventStatusResult {
-        val hasEntered = eventEntryRepository.existsByEventIdAndMemberId(event.id, memberId)
+    private fun entryStatus(event: Event, memberPk: Long, now: LocalDateTime): MyEventStatusResult {
+        val hasEntered = eventEntryRepository.existsByEventIdAndMemberId(event.id, memberPk)
         val entry = EntryStatusResult.of(event, now, hasEntered)
         return MyEventStatusResult.of(event, now, attendance = null, entry = entry)
     }

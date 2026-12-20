@@ -1,5 +1,6 @@
 package com.example.mykku.image
 
+import com.example.mykku.common.web.toUploadFile
 import ch.qos.logback.classic.Level
 import com.example.mykku.config.S3Properties
 import com.example.mykku.image.dto.EntityImagesUpdateUploadResult
@@ -7,9 +8,13 @@ import com.example.mykku.image.dto.FanNoteImagesUploadResult
 import com.example.mykku.image.exception.ImageErrorCode
 import com.example.mykku.image.exception.ImageException
 import com.example.mykku.util.LogCapture
+import com.example.mykku.util.TickingClock
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
 import java.util.Base64
 import java.util.function.Consumer
 import javax.imageio.ImageIO
@@ -32,7 +37,7 @@ import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import org.springframework.core.task.SyncTaskExecutor
 import org.springframework.mock.web.MockMultipartFile
-import org.springframework.web.multipart.MultipartFile
+import com.example.mykku.image.dto.UploadFile
 import software.amazon.awssdk.core.exception.SdkClientException
 import software.amazon.awssdk.core.sync.RequestBody
 import software.amazon.awssdk.regions.Region
@@ -161,7 +166,7 @@ class S3ImageUploadServiceTest {
     @Test
     @DisplayName("단건 업로드는 허용하지 않은 bmp 확장자면 실제 BMP 이미지여도 IM103으로 거부하고 올리지 않는다")
     fun `단건 업로드 bmp 확장자 - IM103`() {
-        val bmp = MockMultipartFile("image", "photo.bmp", "image/bmp", imageBytes("bmp"))
+        val bmp = MockMultipartFile("image", "photo.bmp", "image/bmp", imageBytes("bmp")).toUploadFile()
 
         val error = assertThrows<ImageException> {
             s3ImageUploadService.uploadImage(bmp, "profile-images")
@@ -392,6 +397,82 @@ class S3ImageUploadServiceTest {
         assertThat(entityResults).containsOnly(EntityImagesUpdateUploadResult(null, emptyList()))
         assertThat(fanNoteResults).containsOnly(FanNoteImagesUploadResult(null, emptyList()))
         verifyNoInteractions(s3Client)
+    }
+
+    @Test
+    @DisplayName("덕질노트 생성의 페이지 목록과 엔티티 수정의 이미지 목록이 null이면 빈 목록처럼 커버·썸네일만 올린다")
+    fun `null 페이지·이미지 목록 - 커버·썸네일만 업로드`() {
+        val fanNote = s3ImageUploadService.uploadFanNoteImages(pngFile("c.png"), null)
+        val entity = s3ImageUploadService.uploadEntityImagesForUpdate(pngFile("t.png"), null, "event-images")
+
+        val keys = capturedKeys()
+        assertKeysMatch("""fan-note/$DATE_FOLDER/\d{8}-0\.png""", """event-images/$DATE_FOLDER/thumbnail\.png""")
+        assertThat(fanNote).isEqualTo(FanNoteImagesUploadResult(cdnUrl(keys[0]), emptyList()))
+        assertThat(entity).isEqualTo(EntityImagesUpdateUploadResult(cdnUrl(keys[1]), emptyList()))
+    }
+
+    @Test
+    @DisplayName("덕질노트 생성·수정 업로드는 폴더 날짜를 호출 첫머리에 한 번, 파일 이름 날짜는 파일마다 검사를 통과한 뒤 읽는다")
+    fun `덕질노트 업로드 날짜 읽는 시점 - 폴더 먼저, 파일마다 검사 뒤`() {
+        val create = dayTickingClock()
+        val update = dayTickingClock()
+
+        serviceWith(s3Properties, create).uploadFanNoteImages(pngFile("c.png"), listOf(pngFile("p.png")))
+        serviceWith(s3Properties, update).uploadFanNoteImagesForUpdate(pngFile("c.png"), listOf(pngFile("p.png")))
+
+        val folder = """fan-note/2026-01-01-[0-9a-f]{8}"""
+        assertKeysMatch(
+            """$folder/20260102-0\.png""", """$folder/20260103-1\.png""",
+            """$folder/20260102-0\.png""", """$folder/20260103-1\.png"""
+        )
+        assertThat(listOf(create.reads, update.reads)).containsExactly(3, 3)
+    }
+
+    @Test
+    @DisplayName("덕질노트 생성·수정 업로드는 검사(IM103)에서 거부한 파일의 이름 날짜를 읽지 않는다")
+    fun `덕질노트 업로드 거부 파일 - 이름 날짜 읽지 않음`() {
+        val create = dayTickingClock()
+        val update = dayTickingClock()
+
+        assertThrows<ImageException> { serviceWith(s3Properties, create).uploadFanNoteImages(bmpFile(), null) }
+        assertThrows<ImageException> {
+            serviceWith(s3Properties, update).uploadFanNoteImagesForUpdate(pngFile("c.png"), listOf(bmpFile()))
+        }
+
+        assertThat(listOf(create.reads, update.reads)).containsExactly(1, 2)
+    }
+
+    @Test
+    @DisplayName("엔티티 생성·수정 업로드는 폴더 날짜만 호출 첫머리에 한 번 읽고, 생성의 빈 썸네일 IM101도 그 뒤에 난다")
+    fun `엔티티 업로드 날짜 읽는 시점 - 폴더 날짜 한 번`() {
+        val clocks = List(3) { dayTickingClock() }
+        val images = listOf(pngFile("a.png"))
+
+        serviceWith(s3Properties, clocks[0]).uploadEntityImages(pngFile("t.png"), images, "event-images")
+        serviceWith(s3Properties, clocks[1]).uploadEntityImagesForUpdate(pngFile("t.png"), images, "contest-images")
+        assertThrows<ImageException> {
+            serviceWith(s3Properties, clocks[2]).uploadEntityImages(emptyFile("t.png"), null, "event-images")
+        }
+
+        val folder = "2026-01-01-[0-9a-f]{8}"
+        assertKeysMatch(
+            """event-images/$folder/thumbnail\.png""", """event-images/$folder/0\.png""",
+            """contest-images/$folder/thumbnail\.png""", """contest-images/$folder/0\.png"""
+        )
+        assertThat(clocks.map { it.reads }).containsExactly(1, 1, 1)
+    }
+
+    @Test
+    @DisplayName("어드민 엔티티·덕질노트 생성·수정 업로드는 그대로 저장할 수 없는 헤더면 내용 형식이 아니라 확장자로 contentType을 정한다")
+    fun `디코딩 없는 업로드 contentType - 내용이 아니라 확장자`() {
+        val file = { fileOf("t.webp", pngBytes(), "text/html") }
+
+        s3ImageUploadService.uploadEntityImages(file(), null, "contest-images")
+        s3ImageUploadService.uploadEntityImagesForUpdate(file(), null, "event-images")
+        s3ImageUploadService.uploadFanNoteImages(file(), null)
+        s3ImageUploadService.uploadFanNoteImagesForUpdate(file(), null)
+
+        assertThat(capturedRequests().map { it.contentType() }).containsExactly(*Array(4) { "image/webp" })
     }
 
     @ParameterizedTest(name = "{displayName} [{0}]")
@@ -795,7 +876,7 @@ class S3ImageUploadServiceTest {
         verify(s3Client, never()).deleteObjects(any<DeleteObjectsRequest>())
     }
 
-    private fun uploadForCreate(upload: CreateUpload, first: MultipartFile, second: MultipartFile): Any =
+    private fun uploadForCreate(upload: CreateUpload, first: UploadFile, second: UploadFile): Any =
         when (upload) {
             CreateUpload.MULTI -> s3ImageUploadService.uploadImages(listOf(first, second), "feed-images")
             CreateUpload.ENTITY -> s3ImageUploadService.uploadEntityImages(first, listOf(second), "event-images")
@@ -805,7 +886,13 @@ class S3ImageUploadServiceTest {
     private fun serviceWith(properties: S3Properties): S3ImageUploadService =
         S3ImageUploadService(s3Client, properties, ImageCompensator(SyncTaskExecutor()))
 
-    private fun uploadForUpdate(upload: UpdateUpload, first: MultipartFile, rest: List<MultipartFile>): Any =
+    private fun serviceWith(properties: S3Properties, clock: Clock): S3ImageUploadService =
+        S3ImageUploadService(s3Client, properties, ImageCompensator(SyncTaskExecutor()), clock = clock)
+
+    private fun dayTickingClock(): TickingClock =
+        TickingClock(Instant.parse("2026-01-01T00:00:00Z"), Duration.ofDays(1))
+
+    private fun uploadForUpdate(upload: UpdateUpload, first: UploadFile, rest: List<UploadFile>): Any =
         when (upload) {
             UpdateUpload.ENTITY -> s3ImageUploadService.uploadEntityImagesForUpdate(first, rest, "event-images")
             UpdateUpload.FAN_NOTE -> s3ImageUploadService.uploadFanNoteImagesForUpdate(first, rest)
@@ -888,22 +975,23 @@ class S3ImageUploadServiceTest {
         .dualstackEnabled(false)
         .build()
 
-    private fun pngFile(fileName: String): MockMultipartFile = fileOf(fileName, pngBytes())
+    private fun pngFile(fileName: String): UploadFile = fileOf(fileName, pngBytes())
 
-    private fun headerlessPng(fileName: String): MockMultipartFile = fileOf(fileName, pngBytes(), contentType = null)
+    private fun headerlessPng(fileName: String): UploadFile = fileOf(fileName, pngBytes(), contentType = null)
 
-    private fun emptyFile(fileName: String): MockMultipartFile = fileOf(fileName, ByteArray(0))
+    private fun emptyFile(fileName: String): UploadFile = fileOf(fileName, ByteArray(0))
 
-    private fun bmpFile(): MockMultipartFile = MockMultipartFile("image", "photo.bmp", "image/bmp", imageBytes("bmp"))
+    private fun bmpFile(): UploadFile =
+        MockMultipartFile("image", "photo.bmp", "image/bmp", imageBytes("bmp")).toUploadFile()
 
-    private fun unreadableFile(fileName: String, failure: IOException): MultipartFile {
+    private fun unreadableFile(fileName: String, failure: IOException): UploadFile {
         return object : MockMultipartFile("image", fileName, "image/png", pngBytes()) {
             override fun getBytes(): ByteArray = throw failure
-        }
+        }.toUploadFile()
     }
 
-    private fun fileOf(fileName: String, bytes: ByteArray, contentType: String? = "image/png"): MockMultipartFile =
-        MockMultipartFile("image", fileName, contentType, bytes)
+    private fun fileOf(fileName: String, bytes: ByteArray, contentType: String? = "image/png"): UploadFile =
+        MockMultipartFile("image", fileName, contentType, bytes).toUploadFile()
 
     private fun truncatedPng(): ByteArray = pngBytes().let { it.copyOf(it.size / 2) }
 

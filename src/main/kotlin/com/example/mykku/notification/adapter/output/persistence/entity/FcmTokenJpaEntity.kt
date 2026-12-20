@@ -49,7 +49,7 @@ class FcmTokenJpaEntity(
     fun toDomain(): FcmToken {
         return FcmToken.reconstitute(
             id = FcmTokenId.of(requirePersistedId(id, "FcmTokenJpaEntity")),
-            memberId = member.id,
+            memberPk = member.id,
             token = token,
             deviceId = deviceId,
             deviceType = deviceType,
