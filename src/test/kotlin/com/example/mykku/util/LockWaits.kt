@@ -20,11 +20,20 @@ class LockWaits(private val jdbcTemplate: JdbcTemplate) {
         await().atMost(TIMEOUT).until { request.isDone || rowLockWaits() >= count }
     }
 
+    fun awaitAnyLockWaitsOrDone(count: Int, request: Future<*>) {
+        await().atMost(TIMEOUT).until { request.isDone || rowLockWaits() + userLockWaits() >= count }
+    }
+
     fun rowLockWaits(): Int = jdbcTemplate.queryForObject(ROW_LOCK_WAITS, Int::class.java) ?: 0
+
+    fun userLockWaits(): Int = jdbcTemplate.queryForObject(USER_LOCK_WAITS, Int::class.java) ?: 0
 
     private companion object {
         val TIMEOUT: Duration = Duration.ofSeconds(20)
         const val ROW_LOCK_WAITS = "SELECT COUNT(*) FROM performance_schema.data_locks " +
             "WHERE OBJECT_SCHEMA = DATABASE() AND LOCK_STATUS = 'WAITING'"
+        const val USER_LOCK_WAITS = "SELECT COUNT(*) FROM performance_schema.metadata_locks " +
+            "WHERE OBJECT_TYPE = 'USER LEVEL LOCK' AND LOCK_STATUS = 'PENDING' " +
+            "AND OBJECT_NAME LIKE CONCAT('%:', LEFT(SHA2(DATABASE(), 256), 16))"
     }
 }
