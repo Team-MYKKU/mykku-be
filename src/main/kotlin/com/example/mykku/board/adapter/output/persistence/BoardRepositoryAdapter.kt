@@ -5,13 +5,18 @@ import com.example.mykku.board.adapter.output.persistence.repository.BoardJpaRep
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import org.springframework.data.domain.Sort
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Repository
+import java.time.Clock
+import java.time.LocalDateTime
 
 @Repository
 class BoardRepositoryAdapter(
-    private val boardJpaRepository: BoardJpaRepository
+    private val boardJpaRepository: BoardJpaRepository,
+    private val clock: Clock
 ) : BoardRepository {
 
     override fun save(board: Board): Board {
@@ -41,6 +46,14 @@ class BoardRepositoryAdapter(
         return boardJpaRepository.findAll(DISPLAY_ORDER).map { it.toDomain() }
     }
 
+    override fun findAllVisibleTo(scope: ViewerScope): List<Board> {
+        val entities = when (scope) {
+            ViewerScope.ADMIN -> boardJpaRepository.findAll(DISPLAY_ORDER)
+            else -> boardJpaRepository.findAllByVisibilityIn(scope.visibilities)
+        }
+        return entities.map { it.toDomain() }
+    }
+
     override fun findAllCurrent(): List<Board> {
         return boardJpaRepository.findAllForShare().map { it.toDomain() }
     }
@@ -68,6 +81,10 @@ class BoardRepositoryAdapter(
 
     override fun existsById(id: BoardId): Boolean {
         return boardJpaRepository.existsById(id.value)
+    }
+
+    override fun updateVisibility(id: BoardId, visibility: ContentVisibility): Boolean {
+        return boardJpaRepository.updateVisibility(id.value, visibility.name, LocalDateTime.now(clock)) == 1
     }
 
     private companion object {

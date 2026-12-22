@@ -1,5 +1,6 @@
 package com.example.mykku.feed.application.usecase
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.common.web.toUploadFile
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.entity.Board
@@ -146,7 +147,8 @@ class UpdateFeedUseCaseImplTest {
     private fun images(vararg ids: Long): List<FeedImage> =
         ids.map { FeedImage.reconstitute(it, "https://cdn.example.com/feed/$it.jpg", 10, 10, FEED_ID, NOW, NOW) }
 
-    private fun board(): Board = Board.reconstitute(BoardId(BOARD_ID), "게시판", "logo.png", NOW, NOW)
+    private fun board(): Board =
+        Board.reconstitute(BoardId(BOARD_ID), "게시판", "logo.png", NOW, NOW, visibility = ContentVisibility.PUBLIC)
 
     private fun feed(): Feed = Feed.reconstitute(
         id = FEED_ID,

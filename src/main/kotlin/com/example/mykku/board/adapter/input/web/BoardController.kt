@@ -1,6 +1,8 @@
 package com.example.mykku.board.adapter.input.web
 
+import com.example.mykku.board.application.dto.ListBoardsQuery
 import com.example.mykku.board.application.port.input.ListBoardsUseCase
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.dto.ApiResponse
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
@@ -14,7 +16,7 @@ class BoardController(
 ) {
     @GetMapping
     fun getBoards(): ResponseEntity<ApiResponse<BoardResponses>> {
-        val results = listBoardsUseCase.execute()
+        val results = listBoardsUseCase.execute(ListBoardsQuery(ViewerScope.GENERAL))
         val response = BoardResponses(
             boards = results.map { BoardResponse.from(it) }
         )

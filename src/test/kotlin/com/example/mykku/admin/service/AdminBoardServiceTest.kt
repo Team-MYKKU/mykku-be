@@ -12,6 +12,7 @@ import com.example.mykku.board.application.port.input.GetBoardUseCase
 import com.example.mykku.board.application.port.input.ListBoardsUseCase
 import com.example.mykku.board.application.port.input.UpdateBoardUseCase
 import com.example.mykku.board.domain.vo.BoardFeedAction
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.feed.application.port.input.CountFeedsByBoardsUseCase
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.dto.ImageUploadResult
@@ -58,7 +59,7 @@ class AdminBoardServiceTest {
         whenever(imageUploadService.uploadImage(any(), any()))
             .thenReturn(ImageUploadResult(url = logoUrl, width = 100, height = 100))
         whenever(createBoardUseCase.execute(any()))
-            .thenReturn(BoardResult(id = 1L, title = "테스트 게시판", logo = logoUrl))
+            .thenReturn(BoardResult(id = 1L, title = "테스트 게시판", logo = logoUrl, visibility = ContentVisibility.PUBLIC))
 
         adminBoardService.create(request)
 
@@ -73,7 +74,7 @@ class AdminBoardServiceTest {
         whenever(imageUploadService.uploadImage(any(), any()))
             .thenReturn(ImageUploadResult(url = logoUrl, width = 100, height = 100))
         whenever(createBoardUseCase.execute(any()))
-            .thenReturn(BoardResult(id = 1L, title = "테스트 게시판", logo = logoUrl))
+            .thenReturn(BoardResult(id = 1L, title = "테스트 게시판", logo = logoUrl, visibility = ContentVisibility.PUBLIC))
 
         adminBoardService.create(request)
 
@@ -114,7 +115,8 @@ class AdminBoardServiceTest {
     @Test
     @DisplayName("로고 없이 수정하면 업로드하지 않고 logo=null 커맨드를 보낸다")
     fun `게시판 수정 - 로고 없음`() {
-        whenever(updateBoardUseCase.execute(any())).thenReturn(BoardResult(1L, "새 제목", "old.png"))
+        whenever(updateBoardUseCase.execute(any()))
+            .thenReturn(BoardResult(1L, "새 제목", "old.png", visibility = ContentVisibility.PUBLIC))
 
         adminBoardService.update(1L, BoardUpdateRequest("새 제목", null))
 

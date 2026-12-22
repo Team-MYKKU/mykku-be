@@ -1,6 +1,9 @@
 package com.example.mykku.board.domain.entity
 
 import com.example.mykku.board.domain.vo.BoardId
+import com.example.mykku.board.exception.BoardException
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.time.DomainClock
 import java.time.LocalDateTime
 
@@ -11,7 +14,8 @@ class Board private constructor(
     displayOrder: Int,
     val pinnedFeedId: Long?,
     val createdAt: LocalDateTime,
-    updatedAt: LocalDateTime
+    updatedAt: LocalDateTime,
+    val visibility: ContentVisibility
 ) {
     var title: String = title
         private set
@@ -30,11 +34,18 @@ class Board private constructor(
         updatedAt = DomainClock.now()
     }
 
+    fun isVisibleTo(scope: ViewerScope): Boolean = scope.canSee(visibility)
+
+    fun requireVisibleTo(scope: ViewerScope) {
+        if (!isVisibleTo(scope)) throw BoardException.boardNotFound()
+    }
+
     companion object {
         fun create(
             title: String,
             logo: String,
-            displayOrder: Int
+            displayOrder: Int,
+            visibility: ContentVisibility
         ): Board {
             val now = DomainClock.now()
             return Board(
@@ -44,7 +55,8 @@ class Board private constructor(
                 displayOrder = displayOrder,
                 pinnedFeedId = null,
                 createdAt = now,
-                updatedAt = now
+                updatedAt = now,
+                visibility = visibility
             )
         }
 
@@ -55,7 +67,8 @@ class Board private constructor(
             createdAt: LocalDateTime,
             updatedAt: LocalDateTime,
             displayOrder: Int = 0,
-            pinnedFeedId: Long? = null
+            pinnedFeedId: Long? = null,
+            visibility: ContentVisibility
         ): Board = Board(
             id = id,
             title = title,
@@ -63,7 +76,8 @@ class Board private constructor(
             displayOrder = displayOrder,
             pinnedFeedId = pinnedFeedId,
             createdAt = createdAt,
-            updatedAt = updatedAt
+            updatedAt = updatedAt,
+            visibility = visibility
         )
     }
 }

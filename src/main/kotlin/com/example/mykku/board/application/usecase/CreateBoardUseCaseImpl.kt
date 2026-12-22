@@ -18,7 +18,8 @@ class CreateBoardUseCaseImpl(
         val board = Board.create(
             title = command.title,
             logo = command.logo,
-            displayOrder = boardRepository.maxDisplayOrder() + 1
+            displayOrder = boardRepository.maxDisplayOrder() + 1,
+            visibility = command.visibility
         )
         return BoardResult.from(boardRepository.save(board))
     }

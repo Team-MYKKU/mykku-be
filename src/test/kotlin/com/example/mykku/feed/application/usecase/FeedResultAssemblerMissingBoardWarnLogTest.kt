@@ -4,6 +4,7 @@ import ch.qos.logback.classic.Level
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.feed.application.port.output.FeedBlockFilterPort
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
 import com.example.mykku.feed.application.port.output.FeedContestTagPort
@@ -66,7 +67,8 @@ class FeedResultAssemblerMissingBoardWarnLogTest {
     private fun feed(id: Long, boardId: Long, memberPk: Long?): Feed =
         Feed.reconstitute(id, "제목$id", "본문$id", 0, 0, boardId, memberPk, AT, AT)
 
-    private fun board(id: Long, title: String): Board = Board.reconstitute(BoardId(id), title, "logo.png", AT, AT)
+    private fun board(id: Long, title: String): Board =
+        Board.reconstitute(BoardId(id), title, "logo.png", AT, AT, visibility = ContentVisibility.PUBLIC)
 
     private fun author(): Member = Member.reconstitute(
         id = AUTHOR_PK,

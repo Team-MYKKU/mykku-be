@@ -2,7 +2,10 @@ package com.example.mykku.board.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
 import com.example.mykku.board.application.dto.BoardResult
+import com.example.mykku.board.application.dto.ListBoardsQuery
 import com.example.mykku.board.exception.BoardException
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.DocumentFixtureTime
 import com.example.mykku.docs.RestDocumentationResponse
@@ -50,11 +53,11 @@ class BoardDocumentTest : BaseDocumentTest() {
         @Test
         fun `성공`() {
             val boardResults = listOf(
-                BoardResult(id = 1L, title = "자유게시판", logo = "https://example.com/logo1.png"),
-                BoardResult(id = 2L, title = "정보게시판", logo = "https://example.com/logo2.png")
+                BoardResult(1L, "자유게시판", "https://example.com/logo1.png", ContentVisibility.PUBLIC),
+                BoardResult(2L, "정보게시판", "https://example.com/logo2.png", ContentVisibility.PUBLIC)
             )
 
-            `when`(listBoardsUseCase.execute()).thenReturn(boardResults)
+            `when`(listBoardsUseCase.execute(ListBoardsQuery(ViewerScope.GENERAL))).thenReturn(boardResults)
 
             val documentFilter = document("board/list", 200)
                 .request(request().applyConfig(apiConfig))

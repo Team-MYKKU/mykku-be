@@ -4,6 +4,7 @@ import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
+import com.example.mykku.common.domain.vo.ContentVisibility
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -29,7 +30,8 @@ class BoardRepositoryAdapterTest : BaseRepositoryTest() {
         return Board.create(
             title = title,
             logo = logo,
-            displayOrder = displayOrder
+            displayOrder = displayOrder,
+            visibility = ContentVisibility.PUBLIC
         )
     }
 
@@ -93,7 +95,8 @@ class BoardRepositoryAdapterTest : BaseRepositoryTest() {
             title = title,
             logo = board.logo,
             createdAt = board.createdAt,
-            updatedAt = board.updatedAt
+            updatedAt = board.updatedAt,
+            visibility = ContentVisibility.PUBLIC
         )
     }
 

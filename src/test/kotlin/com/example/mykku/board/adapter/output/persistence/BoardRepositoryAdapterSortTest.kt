@@ -9,12 +9,13 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.data.domain.Sort
+import java.time.Clock
 
 @DisplayName("BoardRepositoryAdapter 게시판 목록 정렬 단위 테스트")
 class BoardRepositoryAdapterSortTest {
 
     private val boardJpaRepository: BoardJpaRepository = mock()
-    private val adapter = BoardRepositoryAdapter(boardJpaRepository)
+    private val adapter = BoardRepositoryAdapter(boardJpaRepository, Clock.systemDefaultZone())
 
     @Test
     @DisplayName("게시판 목록은 표시 순서 오름차순, 표시 순서가 같으면 id 오름차순으로 DB에 요청한다")

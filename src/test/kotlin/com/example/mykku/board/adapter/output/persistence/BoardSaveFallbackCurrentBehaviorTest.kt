@@ -4,6 +4,7 @@ import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.common.exception.BaseExceptionHandler
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.exception.ErrorResponse
@@ -49,7 +50,10 @@ class BoardSaveFallbackCurrentBehaviorTest : BaseRepositoryTest() {
     }
 
     private fun missingBoard(): Board =
-        Board.reconstitute(BoardId.of(MISSING_ID), "없는 게시판", "https://cdn.example.com/logo.png", STAMP, STAMP)
+        Board.reconstitute(
+            BoardId.of(MISSING_ID), "없는 게시판", "https://cdn.example.com/logo.png", STAMP, STAMP,
+            visibility = ContentVisibility.PUBLIC
+        )
 
     private companion object {
         const val MISSING_ID = 987_654L

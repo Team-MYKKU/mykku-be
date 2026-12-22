@@ -8,6 +8,7 @@ import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.board.exception.BoardErrorCode
 import com.example.mykku.board.exception.BoardException
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.web.toUploadFile
 import com.example.mykku.feed.application.dto.CreateFeedCommand
@@ -170,7 +171,8 @@ class CreateFeedUseCaseImplTest {
     private fun image(): UploadFile =
         MockMultipartFile("images", "image.png", "image/png", "fake-image".toByteArray()).toUploadFile()
 
-    private fun board(): Board = Board.reconstitute(BoardId(BOARD_ID), "게시판", "logo.png", NOW, NOW)
+    private fun board(): Board =
+        Board.reconstitute(BoardId(BOARD_ID), "게시판", "logo.png", NOW, NOW, visibility = ContentVisibility.PUBLIC)
 
     private fun savedFeed(): Feed = Feed.reconstitute(
         id = FEED_ID,

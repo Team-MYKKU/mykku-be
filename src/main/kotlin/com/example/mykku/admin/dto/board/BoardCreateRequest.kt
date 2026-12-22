@@ -1,5 +1,6 @@
 package com.example.mykku.admin.dto.board
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
@@ -11,5 +12,7 @@ data class BoardCreateRequest(
     val title: String?,
 
     @field:NotNull(message = "로고는 필수입니다")
-    val logo: MultipartFile?
+    val logo: MultipartFile?,
+
+    val visibility: ContentVisibility = ContentVisibility.PUBLIC
 )

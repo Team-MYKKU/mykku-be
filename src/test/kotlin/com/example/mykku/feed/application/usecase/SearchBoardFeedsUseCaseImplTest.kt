@@ -5,6 +5,7 @@ import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.board.exception.BoardErrorCode
 import com.example.mykku.board.exception.BoardException
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.feed.application.dto.FeedSearchCondition
 import com.example.mykku.feed.application.dto.FeedSearchItemResult
 import com.example.mykku.feed.application.dto.SearchBoardFeedsQuery
@@ -169,6 +170,7 @@ class SearchBoardFeedsUseCaseImplTest {
             title = "게시판$id",
             logo = "https://logo/$id.png",
             createdAt = base,
-            updatedAt = base
+            updatedAt = base,
+            visibility = ContentVisibility.PUBLIC
         )
 }
