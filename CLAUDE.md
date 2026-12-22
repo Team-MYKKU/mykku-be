@@ -153,7 +153,8 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
 - ADMIN은 어드민이 함께 쓰는 앱 UseCase 10곳(`ListEventsUseCase`·`GetEventWinnerAnnouncementUseCase`·`ListContestsUseCase`·`GetContestWinnerAnnouncementUseCase`·`ListBoardsUseCase`·`GetFanNoteListUseCase`·`GetFanNoteDetailUseCase`·`GetDailyMessageUseCase`·`CreateFeedUseCase`·`UpdateFeedUseCase`)을 `admin/`에서 부를 때만 쓴다. 앱 전용 포트는 `scope.requireViewer()`로 ADMIN을 거부한다. 이 검사는 UseCase 첫 줄에서 한다(저장소를 읽거나 빈 결과·고아 행으로 일찍 끝나기 전에. 데이터에 따라 건너뛰지 않게). `ViewerScope.ADMIN` 리터럴은 `admin/`·정의 파일·영속 어댑터(`*/adapter/output/persistence/`)의 ADMIN 분기에서만 쓴다. `ViewerScope.valueOf`·`entries`·`values`로 고르거나 별표 import로 쓰는 것도 같다(`common/architecture/ViewerScopeAdminRuleTest`)
 - 숨김 판정은 첫 조회 바로 뒤에서 기존 not-found 코드(EV001·CN001·NT001·BO001·FD001·FD002·RP002·FN001·DM001·DM002)로 하고, 작성자 검사(FD201·FD202·DM201)·자기 글 신고(RP101)보다 먼저 한다. 목록·개수는 쿼리에서 거른다(UseCase에서 걸러 개수가 새지 않게). 앱 응답에 공개 상태·테스터 여부 필드를 더하지 않는다
   - 예외: 전체 검색은 UseCase가 이미 읽은 게시판 묶음에서 범위 밖 게시판을 뺀다(검색 SQL은 그대로)
-  - 게시판을 가로지르는 목록(내 피드·즐겨찾기 게시판·수상 피드)은 숨김 게시판 id 집합을 먼저 읽는다. 비어 있으면 지금 쿼리 그대로, 있으면 `board_id NOT IN` 조건을 붙인다(수상 피드는 지금처럼 메모리에서 쪽을 자르므로 자르기 전에 뺀다)
+  - 게시판을 가로지르는 목록(내 피드·즐겨찾기 게시판)은 숨김 게시판 id 집합을 먼저 읽는다. 비어 있으면 지금 쿼리 그대로, 있으면 `board_id NOT IN` 조건을 붙인다. 메모리에서 거르는 곳(수상 피드는 메모리에서 쪽을 자르므로 자르기 전에 뺀다, 전체 수상자 목록의 썸네일)은 피드·썸네일을 먼저 읽고 그 뒤 집합을 읽는다(두 조회 사이에 숨긴 게시판도 거른다)
+  - 덕질노트·하루 덕담 목록은 공개 상태 조건 없는 지금 쿼리(본문·개수)를 먼저 읽고, 읽은 행이 모두 보이고 그 범위에서 숨는 행이 없을 때만 그대로 쓴다. 아니면 `visibility IN` 조건 쿼리로 다시 읽는다. 숨김 확인을 먼저 하면 확인과 목록 사이에 생긴 비공개 행이 목록·개수에 나간다(READ COMMITTED이거나 트랜잭션 밖일 때)
 - 공개 상태 컬럼(`event.visibility`·`contest.visibility`·`board.visibility`·`fan_note.visibility`·`daily_message.visibility`)과 `member.is_tester`는 JPA에서 `updatable = false`(테스터는 `insertable = false`도)로 두고 전용 네이티브 UPDATE로만 바꾼다. 엔티티 저장이 읽은 시점 값으로 덮어쓰지 않게 하기 위해서다
 
 #### Port (Output) - Repository 인터페이스

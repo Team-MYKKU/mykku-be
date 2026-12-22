@@ -35,8 +35,10 @@ class GetFeedsByIdsUseCaseImpl(
     }
 
     private fun visibleFeeds(query: GetFeedsByIdsQuery): List<Feed> {
-        val hiddenBoardIds = boardRepository.findIdsHiddenFrom(query.scope.requireViewer().visibilities)
-        return feedRepository.findAllByIds(query.feedIds).filterNot { BoardId(it.boardId) in hiddenBoardIds }
+        val scope = query.scope.requireViewer()
+        val feeds = feedRepository.findAllByIds(query.feedIds)
+        val hiddenBoardIds = boardRepository.findIdsHiddenFrom(scope.visibilities)
+        return feeds.filterNot { BoardId(it.boardId) in hiddenBoardIds }
     }
 
     private fun pageOf(feeds: List<Feed>, pageable: Pageable): List<Feed> {

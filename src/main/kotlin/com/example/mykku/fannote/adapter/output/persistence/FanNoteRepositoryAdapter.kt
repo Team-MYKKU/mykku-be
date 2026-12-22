@@ -44,16 +44,14 @@ class FanNoteRepositoryAdapter(
 
     override fun findAll(pageable: Pageable, scope: ViewerScope): Page<FanNote> {
         val applicable = withApplicableSort(pageable)
-        val page = when {
-            scope == ViewerScope.ADMIN -> fanNoteJpaRepository.findAll(applicable)
-            hasNothingHiddenFrom(scope) -> fanNoteJpaRepository.findAll(applicable)
-            else -> fanNoteJpaRepository.findByVisibilityIn(scope.visibilities, applicable)
-        }
-        return page.map { it.toDomain() }
+        val page = fanNoteJpaRepository.findAll(applicable)
+        if (scope == ViewerScope.ADMIN || hasNothingHiddenFrom(scope, page)) return page.map { it.toDomain() }
+        return fanNoteJpaRepository.findByVisibilityIn(scope.visibilities, applicable).map { it.toDomain() }
     }
 
-    private fun hasNothingHiddenFrom(scope: ViewerScope): Boolean =
-        !fanNoteJpaRepository.existsByVisibilityNotIn(scope.visibilities)
+    private fun hasNothingHiddenFrom(scope: ViewerScope, page: Page<FanNoteJpaEntity>): Boolean =
+        page.content.all { scope.canSee(it.visibility) } &&
+            !fanNoteJpaRepository.existsByVisibilityNotIn(scope.visibilities)
 
     override fun existsById(id: FanNoteId): Boolean {
         return fanNoteJpaRepository.existsById(id.value)

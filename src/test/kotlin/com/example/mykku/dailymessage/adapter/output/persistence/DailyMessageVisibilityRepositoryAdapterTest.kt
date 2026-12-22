@@ -132,13 +132,13 @@ class DailyMessageVisibilityRepositoryAdapterTest : BaseRepositoryTest() {
         }
 
         @Test
-        @DisplayName("보는 범위 밖 덕담이 없으면 공개 상태 조건 없는 지금 쿼리를, 있으면 조건 붙은 쿼리를 쓴다")
+        @DisplayName("보는 범위 밖 덕담이 없으면 공개 상태 조건 없는 지금 쿼리만, 있으면 그 쿼리를 먼저 읽은 뒤 조건 붙은 쿼리로 다시 읽는다")
         fun `숨긴 덕담이 없으면 지금 쿼리`() {
             saveMessage(ContentVisibility.PUBLIC, LocalDate.of(2026, 1, 1))
             saveMessage(ContentVisibility.TESTER_ONLY, LocalDate.of(2026, 1, 2))
 
             assertThat(listQueries(ViewerScope.TESTER)).containsExactly(1L, 0L)
-            assertThat(listQueries(ViewerScope.GENERAL)).containsExactly(0L, 1L)
+            assertThat(listQueries(ViewerScope.GENERAL)).containsExactly(1L, 1L)
         }
 
         private fun page(scope: ViewerScope, size: Int): List<Long> = list(scope, size).content.map { it.id.value }

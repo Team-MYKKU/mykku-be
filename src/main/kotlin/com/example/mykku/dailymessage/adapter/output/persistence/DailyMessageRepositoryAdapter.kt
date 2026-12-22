@@ -42,16 +42,15 @@ class DailyMessageRepositoryAdapter(
     }
 
     override fun findByDateBeforeOrEqual(date: LocalDate, scope: ViewerScope, pageable: Pageable): Page<DailyMessage> {
-        val page = if (hasNothingHiddenFrom(scope)) {
-            dailyMessageJpaRepository.findByDateBeforeOrEqual(date, pageable)
-        } else {
-            dailyMessageJpaRepository.findByDateBeforeOrEqualAndVisibilityIn(date, scope.visibilities, pageable)
-        }
-        return page.map { it.toDomain() }
+        val page = dailyMessageJpaRepository.findByDateBeforeOrEqual(date, pageable)
+        if (hasNothingHiddenFrom(scope, page)) return page.map { it.toDomain() }
+        return dailyMessageJpaRepository.findByDateBeforeOrEqualAndVisibilityIn(date, scope.visibilities, pageable)
+            .map { it.toDomain() }
     }
 
-    private fun hasNothingHiddenFrom(scope: ViewerScope): Boolean =
-        !dailyMessageJpaRepository.existsByVisibilityNotIn(scope.visibilities)
+    private fun hasNothingHiddenFrom(scope: ViewerScope, page: Page<DailyMessageJpaEntity>): Boolean =
+        page.content.all { scope.canSee(it.visibility) } &&
+            !dailyMessageJpaRepository.existsByVisibilityNotIn(scope.visibilities)
 
     override fun findAll(pageable: Pageable): Page<DailyMessage> {
         return dailyMessageJpaRepository.findAll(pageable)

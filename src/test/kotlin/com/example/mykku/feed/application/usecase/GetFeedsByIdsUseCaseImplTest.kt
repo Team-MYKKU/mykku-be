@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.CsvSource
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -54,6 +55,20 @@ class GetFeedsByIdsUseCaseImplTest {
         assertThat(listOf(result.currentPage, result.totalPages, result.size)).containsExactly(1, 2, 2)
         assertThat(result.totalElements).isEqualTo(3)
         assertThat(listOf(result.hasNext, result.hasPrevious)).containsExactly(false, true)
+    }
+
+    @Test
+    @DisplayName("피드를 먼저 읽고 그 뒤 숨김 게시판 id 집합을 읽어 거른다(두 조회 사이에 숨긴 게시판의 피드도 빠진다, B-P2b)")
+    fun `피드 뒤에 숨김 게시판 집합`() {
+        whenever(feedRepository.findAllByIds(IDS)).thenReturn(emptyList())
+        whenever(feedResultAssembler.assemble(emptyList(), VIEWER_ID)).thenReturn(emptyList())
+
+        useCase.execute(GetFeedsByIdsQuery(IDS, VIEWER_ID, PageRequest.of(0, 20), ViewerScope.GENERAL))
+
+        inOrder(feedRepository, boardRepository) {
+            verify(feedRepository).findAllByIds(IDS)
+            verify(boardRepository).findIdsHiddenFrom(ViewerScope.GENERAL.visibilities)
+        }
     }
 
     @Test

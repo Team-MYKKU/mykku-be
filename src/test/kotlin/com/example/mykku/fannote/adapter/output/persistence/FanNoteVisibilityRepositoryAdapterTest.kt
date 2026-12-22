@@ -116,17 +116,22 @@ class FanNoteVisibilityRepositoryAdapterTest : BaseRepositoryTest() {
         }
 
         @Test
-        @DisplayName("보는 범위 밖 덕질노트가 없으면 공개 상태 조건 없는 지금 쿼리를, 있으면 조건 붙은 쿼리를 쓴다")
+        @DisplayName("보는 범위 밖 덕질노트가 없으면 공개 상태 조건 없는 지금 쿼리만, 있으면 그 쿼리를 먼저 읽은 뒤 조건 붙은 쿼리로 다시 읽는다")
         fun `숨긴 덕질노트가 없으면 지금 쿼리`() {
             saveNote(ContentVisibility.PUBLIC, LocalDate.of(2026, 1, 1))
             saveNote(ContentVisibility.TESTER_ONLY, LocalDate.of(2026, 1, 2))
 
-            assertThat(filteredListQueries(ViewerScope.TESTER)).isZero()
-            assertThat(filteredListQueries(ViewerScope.GENERAL)).isEqualTo(1)
+            assertThat(listQueries(ViewerScope.TESTER)).containsExactly(1, 0)
+            assertThat(listQueries(ViewerScope.GENERAL)).containsExactly(1, 1)
         }
 
-        private fun filteredListQueries(scope: ViewerScope): Int =
-            SqlShapes.capture { page(scope) }.count { it.startsWith("select") && VISIBILITY_IN.containsMatchIn(it) }
+        private fun listQueries(scope: ViewerScope): List<Int> {
+            val selects = SqlShapes.capture { page(scope) }.filter { it.startsWith("select") && FROM_FAN_NOTE in it }
+            return listOf(
+                selects.count { !VISIBILITY_IN.containsMatchIn(it) && !VISIBILITY_NOT_IN.containsMatchIn(it) },
+                selects.count { VISIBILITY_IN.containsMatchIn(it) }
+            )
+        }
 
         private fun page(scope: ViewerScope): List<Long> =
             fanNoteRepository.findAll(PageRequest.of(0, 10, LATEST), scope).content.map { it.id.value }
@@ -143,5 +148,7 @@ class FanNoteVisibilityRepositoryAdapterTest : BaseRepositoryTest() {
     private companion object {
         val LATEST: Sort = Sort.by(Sort.Direction.DESC, "productionDate")
         val VISIBILITY_IN = Regex("\\.visibility in \\(")
+        val VISIBILITY_NOT_IN = Regex("\\.visibility not in \\(")
+        const val FROM_FAN_NOTE = "from fan_note "
     }
 }

@@ -7,6 +7,7 @@ import com.example.mykku.contest.application.usecase.GetMyAwardContestsUseCaseIm
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.util.FeedFixtureRows
 import com.example.mykku.util.LogCapture
+import com.example.mykku.util.SqlShapes
 import com.example.mykku.util.UncheckedRowDelete
 import io.restassured.RestAssured
 import io.restassured.response.Response
@@ -73,6 +74,15 @@ class ContestAwardBoardVisibilityControllerTest : BaseControllerTest() {
 
         assertThat(winners.map { it["feedImageUrl"] }).containsExactly(image(publicFeed), THUMBNAIL, THUMBNAIL)
         assertThat(winners.map { it["winnerRank"] }).containsExactly(1, 2, 3)
+    }
+
+    @Test
+    @DisplayName("CT3 전체 수상자 목록 - 썸네일을 먼저 읽고 그 뒤 숨김 게시판 id 집합·숨김 피드를 읽는다(사이에 숨긴 게시판도 거른다, B-P2b)")
+    fun `전체 수상자 목록은 썸네일 뒤에 숨김을 판정한다`() {
+        val sql = SqlShapes.shapes(SqlShapes.capture { ok(RestAssured.given().get("/api/v1/contests/winners")) })
+
+        assertThat(sql.indexOf("select feed_image")).isLessThan(sql.indexOf("select board"))
+        assertThat(sql.indexOf("select board")).isLessThan(sql.lastIndexOf("select feed"))
     }
 
     @Test

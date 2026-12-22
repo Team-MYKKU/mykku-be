@@ -49,8 +49,8 @@ class GetContestWinnersListUseCaseImpl(
         val participationIds = winners.map { it.participationId }
         val participations = contestParticipationRepository.findAllByIdIn(participationIds)
         val feedIds = participations.map { FeedId(it.feedId) }
-        val hiddenFeedIds = awardFeedReader.hiddenFeedIds(feedIds, scope)
         val thumbnailUrls = feedImageRepository.findThumbnailUrlsByFeedIds(feedIds)
+        val hiddenFeedIds = awardFeedReader.hiddenFeedIds(feedIds, scope)
         return participations.associate { participation ->
             val feedId = FeedId(participation.feedId)
             participation.id.value to thumbnailUrls[feedId].takeUnless { feedId in hiddenFeedIds }
