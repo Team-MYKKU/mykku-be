@@ -1,6 +1,7 @@
 package com.example.mykku.feed.adapter.input.web
 
 import ch.qos.logback.classic.Level
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.contract.header.HeaderSummary
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageJpaRepository
@@ -117,7 +118,10 @@ class FeedCommentNotificationControllerTest : CommunityNotificationControllerTes
         val logs = CommunityNotificationLogs.during {
             transactionTemplate.executeWithoutResult {
                 eventPublisher.publishEvent(
-                    FeedCommentedEvent(feed.id!!, author.id, MISSING_MEMBER_PK, "떠난덕후", COMMENT)
+                    FeedCommentedEvent(
+                        feed.id!!, author.id, MISSING_MEMBER_PK, "떠난덕후", COMMENT,
+                        contentVisibility = ContentVisibility.PUBLIC
+                    )
                 )
             }
         }

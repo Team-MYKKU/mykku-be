@@ -2,6 +2,7 @@ package com.example.mykku.like.application.usecase
 
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.board.application.port.output.BoardRepository
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.entity.Feed
@@ -58,7 +59,9 @@ class LikeFeedNotificationPublishTest {
 
         likeFeedService.likeFeed(LikeFeedCommand(MEMBER_ID, FEED_ID, NICKNAME, scope = ViewerScope.GENERAL))
 
-        verify(notificationEventPublisher).publish(FeedLikedEvent(FEED_ID, AUTHOR_ID, MEMBER_ID, NICKNAME))
+        verify(notificationEventPublisher).publish(FeedLikedEvent(
+            FEED_ID, AUTHOR_ID, MEMBER_ID, NICKNAME, contentVisibility = ContentVisibility.PUBLIC
+        ))
     }
 
     @Test
@@ -67,7 +70,9 @@ class LikeFeedNotificationPublishTest {
 
         likeFeedService.likeFeed(LikeFeedCommand(MEMBER_ID, FEED_ID, NICKNAME, scope = ViewerScope.GENERAL))
 
-        verify(notificationEventPublisher).publish(FeedLikedEvent(FEED_ID, null, MEMBER_ID, NICKNAME))
+        verify(notificationEventPublisher).publish(FeedLikedEvent(
+            FEED_ID, null, MEMBER_ID, NICKNAME, contentVisibility = ContentVisibility.PUBLIC
+        ))
     }
 
     @Test

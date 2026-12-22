@@ -1,5 +1,6 @@
 package com.example.mykku.like.adapter.input.web
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contract.header.HeaderSummary
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageCommentJpaEntity
@@ -292,7 +293,9 @@ class FeedLikeNotificationControllerTest : CommunityNotificationControllerTestSu
     fun `커밋 뒤 리스너가 돌기 전에 좋아요한 회원이 탈퇴했으면 알림을 만들지 않는다`() {
         val logs = CommunityNotificationLogs.during {
             transactionTemplate.executeWithoutResult {
-                eventPublisher.publishEvent(FeedLikedEvent(feed.id!!, author.id, MISSING_MEMBER_PK, "떠난덕후"))
+                eventPublisher.publishEvent(FeedLikedEvent(
+                    feed.id!!, author.id, MISSING_MEMBER_PK, "떠난덕후", contentVisibility = ContentVisibility.PUBLIC
+                ))
             }
         }
 
@@ -387,7 +390,9 @@ class FeedLikeNotificationControllerTest : CommunityNotificationControllerTestSu
     )
 
     private fun likedEvent(liker: MemberJpaEntity, target: FeedJpaEntity): FeedLikedEvent =
-        FeedLikedEvent(target.id!!, target.member!!.id, liker.id, liker.nickname!!)
+        FeedLikedEvent(
+            target.id!!, target.member!!.id, liker.id, liker.nickname!!, contentVisibility = ContentVisibility.PUBLIC
+        )
 
     private fun likeFeedCount(): Int = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM like_feed", Int::class.java)!!
 

@@ -1,5 +1,6 @@
 package com.example.mykku.notification.application.usecase
 
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.util.AfterCommit
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.vo.MemberPk
@@ -31,6 +32,7 @@ class SendNotificationUseCaseImpl(
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     override fun createAndSendNotification(command: CreateNotificationCommand): NotificationResult? {
         if (isTurnedOffByReceiver(command)) return skip(command, SKIP_TURNED_OFF)
+        if (isHiddenFromReceiver(command)) return skip(command, SKIP_HIDDEN_CONTENT)
         val notification = newNotification(command)
         val senderPk = command.senderPk
         val sender = senderPk?.let { memberRepository.findById(MemberPk.of(it)) }
@@ -58,6 +60,12 @@ class SendNotificationUseCaseImpl(
     private fun isTurnedOffByReceiver(command: CreateNotificationCommand): Boolean {
         val setting = notificationSettingRepository.findByMemberIdAndNotificationType(command.receiverPk, command.type)
         return setting != null && !setting.isEnabled
+    }
+
+    private fun isHiddenFromReceiver(command: CreateNotificationCommand): Boolean {
+        if (ViewerScope.GENERAL.canSee(command.contentVisibility)) return false
+        val receiver = memberRepository.findById(MemberPk.of(command.receiverPk)) ?: return true
+        return !receiver.viewerScope().canSee(command.contentVisibility)
     }
 
     private fun isDuplicate(command: CreateNotificationCommand): Boolean {
@@ -106,6 +114,7 @@ class SendNotificationUseCaseImpl(
         const val SKIP_TURNED_OFF = "TURNED_OFF"
         const val SKIP_SENDER_GONE = "SENDER_GONE"
         const val SKIP_DUPLICATE = "DUPLICATE"
+        const val SKIP_HIDDEN_CONTENT = "HIDDEN_CONTENT"
         const val PUSH_DECISION_SUBMITTED = "SUBMITTED"
         const val PUSH_DECISION_COOLDOWN = "COOLDOWN"
         const val PUSH_DECISION_NOT_SUBMITTED = "NOT_SUBMITTED"

@@ -3,6 +3,7 @@ package com.example.mykku.feed.application.usecase
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.comment.application.dto.CommentAuthorResult
 import com.example.mykku.comment.application.dto.CommentResult
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.feed.application.dto.CreateFeedCommentCommand
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
@@ -166,7 +167,10 @@ class CreateFeedCommentNotificationPublishTest {
     }
 
     private fun event(parentAuthorId: Long?): FeedCommentedEvent =
-        FeedCommentedEvent(FEED_ID, FEED_AUTHOR_ID, MEMBER_PK, NICKNAME, SAVED_CONTENT, parentAuthorId)
+        FeedCommentedEvent(
+            FEED_ID, FEED_AUTHOR_ID, MEMBER_PK, NICKNAME, SAVED_CONTENT, parentAuthorId,
+            contentVisibility = ContentVisibility.PUBLIC
+        )
 
     private fun command(parentCommentId: Long?): CreateFeedCommentCommand =
         CreateFeedCommentCommand(feedId = FEED_ID, content = REQUESTED_CONTENT, parentCommentId = parentCommentId)

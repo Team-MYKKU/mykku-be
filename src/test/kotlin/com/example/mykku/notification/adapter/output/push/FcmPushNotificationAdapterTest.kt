@@ -2,6 +2,7 @@ package com.example.mykku.notification.adapter.output.push
 
 import ch.qos.logback.classic.Level
 import ch.qos.logback.classic.spi.ILoggingEvent
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.notification.application.dto.CreateNotificationCommand
 import com.example.mykku.notification.application.dto.PushMessage
 import com.example.mykku.notification.application.port.output.FcmTokenRepository
@@ -182,7 +183,8 @@ class FcmPushNotificationAdapterTest {
             receiverPk = RECEIVER_ID,
             content = CONTENT,
             relatedResourceId = 42L,
-            relatedResourceType = "FEED"
+            relatedResourceType = "FEED",
+            contentVisibility = ContentVisibility.PUBLIC
         )
 
     private data class Captured(

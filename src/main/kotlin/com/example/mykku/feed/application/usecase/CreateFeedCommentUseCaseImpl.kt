@@ -4,6 +4,7 @@ import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
 import com.example.mykku.comment.application.dto.CommentResult
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.feed.application.dto.CreateFeedCommentCommand
 import com.example.mykku.feed.application.port.input.CreateFeedCommentUseCase
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
@@ -33,14 +34,14 @@ class CreateFeedCommentUseCaseImpl(
     override fun execute(command: CreateFeedCommentCommand, member: Member): CommentResult {
         member.requireProfileCompleted()
         val feed = feedRepository.findByIdOrThrow(FeedId.of(command.feedId))
-        feedVisibilityGuard.requireVisibleBoard(feed, member.viewerScope())
+        val visibility = feedVisibilityGuard.requireVisibleBoard(feed, member.viewerScope())?.visibility
         val parent = findVisibleParent(command, feed, member)
         val comment = newComment(command, member, feed, parent)
         warnIfParentInOtherFeed(feed, parent, member)
         val savedComment = feedCommentRepository.save(comment)
 
         activityEventPublisher.publish(ActivityEvent(member.id.value, ActivityType.COMMENT_CREATE))
-        publishCommentNotification(feed, member, savedComment, parent)
+        publishCommentNotification(feed, member, savedComment, parent, visibility ?: ContentVisibility.PUBLIC)
 
         return feedCommentResultReader.readOne(savedComment, member.id.value)
     }
@@ -74,7 +75,8 @@ class CreateFeedCommentUseCaseImpl(
         feed: Feed,
         member: Member,
         savedComment: FeedComment,
-        parent: FeedComment?
+        parent: FeedComment?,
+        visibility: ContentVisibility
     ) {
         val nickname = member.nickname ?: return
         if (parent != null && !isTopLevelCommentOf(parent, feed)) return
@@ -84,7 +86,8 @@ class CreateFeedCommentUseCaseImpl(
             commenterPk = member.id.value,
             commenterNickname = nickname,
             commentContent = savedComment.content,
-            parentCommentAuthorPk = parent?.memberPk
+            parentCommentAuthorPk = parent?.memberPk,
+            contentVisibility = visibility
         )
         notificationEventPublisher.publish(event)
     }

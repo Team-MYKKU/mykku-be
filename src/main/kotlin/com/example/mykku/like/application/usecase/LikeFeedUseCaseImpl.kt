@@ -5,6 +5,7 @@ import com.example.mykku.achievement.application.port.output.ActivityEventPublis
 import com.example.mykku.achievement.domain.vo.ActivityType
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.vo.BoardId
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.entity.Feed
@@ -34,12 +35,13 @@ class LikeFeedUseCaseImpl(
     @Transactional
     override fun likeFeed(command: LikeFeedCommand): LikeFeedResult {
         requireNotLiked(command.memberPk, command.feedId)
-        val feed = findVisibleFeed(command.feedId, command.scope.requireViewer())
+        val feed = feedRepository.findById(FeedId.of(command.feedId)) ?: throw FeedException.feedNotFound()
+        val visibility = requireVisibleBoard(feed, command.scope.requireViewer())
 
         val saved = likeFeedRepository.save(LikeFeedEntity.create(memberPk = command.memberPk, feedId = command.feedId))
 
         activityEventPublisher.publish(ActivityEvent(command.memberPk, ActivityType.LIKE_PRESS))
-        publishLikeNotification(command, feed)
+        publishLikeNotification(command, feed, visibility)
 
         return LikeFeedResult(
             id = saved.requireId().value,
@@ -60,15 +62,15 @@ class LikeFeedUseCaseImpl(
         }
     }
 
-    private fun findVisibleFeed(feedId: Long, scope: ViewerScope): Feed {
-        val feed = feedRepository.findById(FeedId.of(feedId)) ?: throw FeedException.feedNotFound()
+    private fun requireVisibleBoard(feed: Feed, scope: ViewerScope): ContentVisibility {
         val board = boardRepository.findById(BoardId(feed.boardId))
         if (board?.isVisibleTo(scope) == false) throw FeedException.feedNotFound()
-        return feed
+        return board?.visibility ?: ContentVisibility.PUBLIC
     }
 
-    private fun publishLikeNotification(command: LikeFeedCommand, feed: Feed) {
+    private fun publishLikeNotification(command: LikeFeedCommand, feed: Feed, visibility: ContentVisibility) {
         val nickname = command.likerNickname ?: return
-        notificationEventPublisher.publish(FeedLikedEvent(command.feedId, feed.memberPk, command.memberPk, nickname))
+        val event = FeedLikedEvent(command.feedId, feed.memberPk, command.memberPk, nickname, visibility)
+        notificationEventPublisher.publish(event)
     }
 }

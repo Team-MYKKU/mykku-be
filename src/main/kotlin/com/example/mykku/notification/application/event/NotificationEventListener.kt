@@ -65,7 +65,8 @@ class NotificationEventListener(
             content = "${NotificationContentUtil.singleLineNickname(event.likerNickname)}님이 회원님의 피드를 좋아합니다.",
             relatedResourceId = event.feedId,
             relatedResourceType = RELATED_RESOURCE_TYPE,
-            dedupe = true
+            dedupe = true,
+            contentVisibility = event.contentVisibility
         )
 
     private fun commentCommand(event: FeedCommentedEvent, receiverPk: Long): CreateNotificationCommand {
@@ -77,7 +78,8 @@ class NotificationEventListener(
             content = NotificationContentUtil.buildContent(COMMENT_TEMPLATE, event.commentContent, nickname),
             relatedResourceId = event.feedId,
             relatedResourceType = RELATED_RESOURCE_TYPE,
-            pushBody = "${nickname}님이 회원님의 피드에 댓글을 남겼습니다."
+            pushBody = "${nickname}님이 회원님의 피드에 댓글을 남겼습니다.",
+            contentVisibility = event.contentVisibility
         )
     }
 

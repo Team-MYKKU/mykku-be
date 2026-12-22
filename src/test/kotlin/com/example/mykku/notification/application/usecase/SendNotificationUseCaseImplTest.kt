@@ -1,6 +1,7 @@
 package com.example.mykku.notification.application.usecase
 
 import ch.qos.logback.classic.Level
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.exception.CommonException
 import com.example.mykku.member.application.port.output.MemberRepository
@@ -457,6 +458,40 @@ class SendNotificationUseCaseImplTest {
             createdAt = createdAt
         )
 
+    @Test
+    @DisplayName("알림 생성 - 공개가 아닌 게시판 피드의 알림은 받는 회원이 볼 수 없으면 만들지 않고 사유를 남기며, 공개 피드는 받는 회원을 읽지 않는다")
+    fun `createAndSendNotification - 받는 회원이 볼 수 없는 콘텐츠면 null`() {
+        val hidden = command(NotificationType.FEED_LIKE).copy(contentVisibility = ContentVisibility.TESTER_ONLY)
+        whenever(memberRepository.findById(MemberPk.of(RECEIVER_ID))).thenReturn(receiver(isTester = false))
+
+        LogCapture(SendNotificationUseCaseImpl::class.java).use { capture ->
+            assertThat(sendNotificationService.createAndSendNotification(hidden)).isNull()
+            assertThat(capture.messages(Level.INFO)).anyMatch { it.startsWith("알림을 만들지 않습니다: reason=HIDDEN_CONTENT") }
+        }
+        verify(notificationRepository, never()).save(any())
+        verify(memberRepository, never()).findById(MemberPk.of(SENDER_ID))
+    }
+
+    @Test
+    @DisplayName("알림 생성 - 테스터만 게시판 피드라도 받는 회원이 테스터면 지금처럼 만들고, 받는 회원이 없으면(탈퇴) 만들지 않는다")
+    fun `createAndSendNotification - 테스터 받는 회원과 탈퇴 받는 회원`() {
+        val hidden = command(NotificationType.FEED_LIKE).copy(contentVisibility = ContentVisibility.TESTER_ONLY)
+        stubSettingAndSave(hidden.type, setting = null)
+        whenever(memberRepository.findById(MemberPk.of(RECEIVER_ID))).thenReturn(receiver(isTester = true), null)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+
+        assertThat(sendNotificationService.createAndSendNotification(hidden)).isNotNull()
+        assertThat(sendNotificationService.createAndSendNotification(hidden)).isNull()
+
+        verify(notificationRepository).save(any())
+    }
+
+    private fun receiver(isTester: Boolean): Member = Member.reconstitute(
+        id = RECEIVER_ID, memberId = "receiver", nickname = "받는덕후", roleId = null, profileImage = "",
+        provider = SocialProvider.GOOGLE, socialId = "receiver-social", email = "receiver@example.com",
+        password = null, emailVerified = true, createdAt = FIXED_TIME, isTester = isTester
+    )
+
     private fun command(type: NotificationType): CreateNotificationCommand =
         CreateNotificationCommand(
             type = type,
@@ -464,7 +499,8 @@ class SendNotificationUseCaseImplTest {
             receiverPk = RECEIVER_ID,
             content = CONTENT,
             relatedResourceId = FEED_ID,
-            relatedResourceType = "FEED"
+            relatedResourceType = "FEED",
+            contentVisibility = ContentVisibility.PUBLIC
         )
 
     private fun setting(type: NotificationType, isEnabled: Boolean): NotificationSetting =

@@ -1,6 +1,7 @@
 package com.example.mykku.notification.adapter.output.event
 
 import ch.qos.logback.classic.Level
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.notification.application.event.CommunityNotificationEvent
 import com.example.mykku.notification.application.event.FeedLikedEvent
 import com.example.mykku.util.LogCapture
@@ -136,7 +137,9 @@ class CommunityNotificationPropertiesTest {
         assertThat(context).hasNotFailed()
         assertThat(context.getBean(CommunityNotificationProperties::class.java).enabled).isTrue()
         val adapter = context.getBean(NotificationEventPublisherAdapter::class.java)
-        listOf(ALLOWED_ID, OUTSIDER_ID).forEach { adapter.publish(FeedLikedEvent(FEED_ID, it, SENDER_ID, "덕후")) }
+        listOf(ALLOWED_ID, OUTSIDER_ID).forEach { adapter.publish(FeedLikedEvent(
+            FEED_ID, it, SENDER_ID, "덕후", contentVisibility = ContentVisibility.PUBLIC
+        )) }
         val published = context.getBean(RecordingListener::class.java).events.map { it.feedAuthorPk }
         assertThat(published).containsExactly(*receivers.toTypedArray())
     }
