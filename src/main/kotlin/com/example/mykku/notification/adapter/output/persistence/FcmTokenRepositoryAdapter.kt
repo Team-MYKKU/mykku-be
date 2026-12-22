@@ -44,6 +44,8 @@ class FcmTokenRepositoryAdapter(
     }
 
     override fun deleteByTokenAndMemberIdNot(token: String, memberPk: Long) {
-        fcmTokenJpaRepository.deleteByTokenAndMemberIdNot(token, memberPk)
+        fcmTokenJpaRepository.findIdsByTokenAndMemberIdNot(token, memberPk).forEach { id ->
+            fcmTokenJpaRepository.deleteByIdAndTokenAndMemberIdNot(id, token, memberPk)
+        }
     }
 }
