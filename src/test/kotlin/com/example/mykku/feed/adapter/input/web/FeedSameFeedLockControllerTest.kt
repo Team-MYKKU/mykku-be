@@ -13,6 +13,7 @@ import com.example.mykku.util.PooledLockWaitTimeout
 import com.example.mykku.util.RowLockBlocker
 import com.example.mykku.util.SqlShapes
 import com.example.mykku.util.TableSnapshot
+import com.zaxxer.hikari.HikariDataSource
 import io.restassured.RestAssured
 import io.restassured.builder.MultiPartSpecBuilder
 import io.restassured.http.ContentType
@@ -93,7 +94,8 @@ class FeedSameFeedLockControllerTest : BaseControllerTest() {
         assertThat(race.early.statusCode).isEqualTo(OK)
         ErrorResponseBytes.assertExact(race.late, FeedErrorCode.FEED_IMAGE_LIMIT_EXCEEDED)
         assertThat(imageCountOf(feedId)).isEqualTo(MAX_IMAGES)
-        assertThat(awaitDeletedImageUrls()).hasSize(5).isSubsetOf(testImageUploadService.uploadedUrls)
+        val lateUploads = testImageUploadService.uploadedUrls.drop(5)
+        assertThat(awaitDeletedImageUrls()).containsExactlyInAnyOrderElementsOf(lateUploads)
     }
 
     @Test
@@ -171,6 +173,18 @@ class FeedSameFeedLockControllerTest : BaseControllerTest() {
     }
 
     @Test
+    fun `수정은 사전 검사 연결을 돌려준 뒤 업로드하므로 S3 업로드 동안 DB 연결을 쥐지 않는다`() {
+        val feedId = rows.feed(boardId, members.author)
+        val pool = dataSource.unwrap(HikariDataSource::class.java)
+        var activeDuringUpload = -1
+        testImageUploadService.beforeNextUpload { activeDuringUpload = pool.hikariPoolMXBean.activeConnections }
+
+        assertThat(patch(feedId, TAGS_A, images = 1).statusCode).isEqualTo(OK)
+
+        assertThat(activeDuringUpload).isZero()
+    }
+
+    @Test
     fun `피드 행 잠금 대기가 innodb_lock_wait_timeout을 넘으면 수정·삭제 모두 409 C301이고 아무것도 바꾸지 않는다`() {
         val tree = rows.tree(boardId, members, contests, "timeout")
         val before = TableSnapshot.take(jdbcTemplate)
@@ -192,7 +206,7 @@ class FeedSameFeedLockControllerTest : BaseControllerTest() {
     fun `삭제는 인증 다음 첫 쿼리로 피드 행을 잠근다`() {
         val tree = rows.tree(boardId, members, contests, "deletesql")
 
-        val sql = SqlShapes.capture { assertThat(delete(tree.feedId).statusCode).isEqualTo(OK) }
+        val sql = SqlShapes.captureOnRequestThreads { assertThat(delete(tree.feedId).statusCode).isEqualTo(OK) }
 
         assertThat(sql[1]).startsWith("select").contains(" from feed ").contains(" for update")
         assertThat(sql.filter { it.contains(" for update") }).hasSize(1)
@@ -203,7 +217,7 @@ class FeedSameFeedLockControllerTest : BaseControllerTest() {
         val feedId = rows.feed(boardId, members.author)
         val imageId = rows.image(feedId, "remove.jpg").id
 
-        val patchSql = SqlShapes.capture {
+        val patchSql = SqlShapes.captureOnRequestThreads {
             assertThat(patch(feedId, """{"tags":["a"],"deleteImageIds":[$imageId]}""", 1).statusCode).isEqualTo(OK)
         }
 

@@ -38,6 +38,10 @@ class ImageCleanupService(
         rollbackDeletion().add(targets)
     }
 
+    override fun discard(urls: Collection<String>) {
+        imageCompensator.deleteLater(urls, imageUploadService::deleteUploaded)
+    }
+
     private fun isInActualTransaction(): Boolean {
         return TransactionSynchronizationManager.isSynchronizationActive() &&
             TransactionSynchronizationManager.isActualTransactionActive()

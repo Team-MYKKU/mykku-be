@@ -6,7 +6,6 @@ import com.example.mykku.feed.application.dto.UpdateFeedCommand
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.application.port.output.FeedTagRepository
-import com.example.mykku.feed.application.usecase.UpdateFeedUseCaseImpl.Companion.REMOVED_IMAGES_KEPT
 import com.example.mykku.feed.domain.entity.FeedImage
 import com.example.mykku.feed.domain.entity.FeedTag
 import com.example.mykku.feed.domain.vo.FeedId
@@ -53,7 +52,7 @@ class FeedUpdateWriter(
         FeedUpdateRules.requireAllFound(imagesToDelete.size, deleteImageIds)
         feedImageRepository.deleteAllByIds(deleteImageIds)
         val removedUrls = imagesToDelete.map { it.url }
-        AfterCommit.run { log.info(REMOVED_IMAGES_KEPT, removedUrls.size, feedId.value, removedUrls) }
+        AfterCommit.run { updateFeedLog.info(REMOVED_IMAGES_KEPT, removedUrls.size, feedId.value, removedUrls) }
     }
 
     private fun addNewImages(imageResults: List<ImageUploadResult>, feedId: FeedId) {
@@ -83,7 +82,8 @@ class FeedUpdateWriter(
         return feedTagRepository.saveAll(feedTags, feedId)
     }
 
-    private companion object {
-        val log = LoggerFactory.getLogger(UpdateFeedUseCaseImpl::class.java)
+    companion object {
+        const val REMOVED_IMAGES_KEPT = "피드 수정으로 빠진 이미지 {}개는 S3에서 지우지 않습니다: feedId={}, urls={}"
+        private val updateFeedLog = LoggerFactory.getLogger(UpdateFeedUseCaseImpl::class.java)
     }
 }

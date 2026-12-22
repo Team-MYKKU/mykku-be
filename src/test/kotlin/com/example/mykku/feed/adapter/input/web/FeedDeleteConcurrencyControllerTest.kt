@@ -15,7 +15,6 @@ import io.restassured.response.Response
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
-import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.EnumSource
@@ -177,9 +176,7 @@ class FeedDeleteConcurrencyControllerTest : BaseControllerTest() {
         }
 
     private fun rowToRace(tree: FeedTree, table: String): Long = when (table) {
-        "like_feed_comment" -> tree.commentLikeIds.last()
         "feed_comment" -> tree.comments.sibling
-        "like_feed" -> tree.feedLikeIds.last()
         "contest_winner" -> tree.winnerIds.single()
         "contest_participation" -> tree.participationIds.last()
         "feed_tag" -> tree.tagIds.last()

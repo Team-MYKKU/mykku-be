@@ -93,7 +93,9 @@ class UpdateFeedErrorPriorityTest {
         )
         val writer =
             FeedUpdateWriter(feedRepository, feedImageRepository, feedTagRepository, imageCleanupPort, assembler)
-        UpdateFeedUseCaseImpl(feedRepository, feedImageRepository, imageUploadService, writer)
+        UpdateFeedUseCaseImpl(
+            FeedUpdatePrecheck(feedRepository, feedImageRepository), imageUploadService, imageCleanupPort, writer
+        )
     }
 
     @Test

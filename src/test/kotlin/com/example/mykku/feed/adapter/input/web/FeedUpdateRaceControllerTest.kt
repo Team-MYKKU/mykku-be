@@ -66,16 +66,17 @@ class FeedUpdateRaceControllerTest : BaseControllerTest() {
     fun `updateFeed - 늦게 잠금을 얻은 태그 교체는 앞 PATCH 결과 위에서 처리되어 둘 다 200이다`() {
         val decoy = saveDecoyFeed()
         val feed = saveFeed(author, ORIGINAL_TAGS, "kept.jpg")
-        val (first, second) = raceInLockOrder(feed.id, FEED_IMAGE_TABLE, LATE_REQUEST to 1, EARLY_REQUEST to 0)
+        val (first, second) =
+            raceInLockOrder(feed.id, FEED_IMAGE_TABLE, TITLE_TAGS_IMAGE_REQUEST to 1, TAGS_ONLY_REQUEST to 0)
 
         assertThat(listOf(first.statusCode(), second.statusCode())).containsExactly(200, 200)
         val urls = first.path<List<String>>("data.images.url")
         assertThat(urls).hasSize(2).startsWith(feed.imageUrls.single())
-        assertThat(second.path<String>("data.title")).isEqualTo(LATE_REQUEST.title)
-        assertThat(second.path<List<String>>("data.tags.title")).containsExactly(EARLY_TAG)
-        assertThat(rowsOf(feed.id)).isEqualTo(FeedRows(LATE_REQUEST.title!!, listOf(EARLY_TAG), urls))
+        assertThat(second.path<String>("data.title")).isEqualTo(TITLE_TAGS_IMAGE_REQUEST.title)
+        assertThat(second.path<List<String>>("data.tags.title")).containsExactly(TAGS_ONLY_TAG)
+        assertThat(rowsOf(feed.id)).isEqualTo(FeedRows(TITLE_TAGS_IMAGE_REQUEST.title!!, listOf(TAGS_ONLY_TAG), urls))
         assertThat(rowsOf(decoy.id)).isEqualTo(decoy.rows)
-        assertThat(testImageUploadService.deletedUrls).isEmpty()
+        assertThat(awaitDeletedImageUrls()).isEmpty()
     }
 
     @Test
@@ -87,16 +88,16 @@ class FeedUpdateRaceControllerTest : BaseControllerTest() {
         val decoy = saveDecoyFeed()
         val feed = saveFeed(author, ORIGINAL_TAGS, "kept.jpg")
         val (first, second) =
-            raceInLockOrder(feed.id, FEED_TAG_TABLE, DEADLOCK_REQUESTS[0] to 1, DEADLOCK_REQUESTS[1] to 1)
+            raceInLockOrder(feed.id, FEED_TAG_TABLE, TITLE_TAG_REQUESTS[0] to 1, TITLE_TAG_REQUESTS[1] to 1)
 
         assertThat(listOf(first.statusCode(), second.statusCode())).containsExactly(200, 200)
-        val secondTitle = DEADLOCK_REQUESTS[1].title!!
+        val secondTitle = TITLE_TAG_REQUESTS[1].title!!
         val urls = second.path<List<String>>("data.images.url")
         assertThat(urls).hasSize(3).startsWith(feed.imageUrls.single())
         assertThat(second.path<List<String>>("data.tags.title")).containsExactly(tagOf(secondTitle))
         assertThat(rowsOf(feed.id)).isEqualTo(FeedRows(secondTitle, listOf(tagOf(secondTitle)), urls))
         assertThat(rowsOf(decoy.id)).isEqualTo(decoy.rows)
-        assertThat(testImageUploadService.deletedUrls).isEmpty()
+        assertThat(awaitDeletedImageUrls()).isEmpty()
     }
 
     private fun raceInLockOrder(
@@ -180,7 +181,7 @@ class FeedUpdateRaceControllerTest : BaseControllerTest() {
     private fun createMember(memberId: String): MemberJpaEntity =
         createAndSaveMember(memberId = memberId, email = "$memberId@example.com", socialId = memberId)
 
-    private fun tagOf(title: String): String = DEADLOCK_REQUESTS.single { it.title == title }.tags!!.single()
+    private fun tagOf(title: String): String = TITLE_TAG_REQUESTS.single { it.title == title }.tags!!.single()
 
     private data class SavedFeed(val id: Long, val imageUrls: List<String>, val rows: FeedRows)
 
@@ -194,11 +195,11 @@ class FeedUpdateRaceControllerTest : BaseControllerTest() {
         const val FEED_IMAGE_TABLE = "feed_image"
         const val FEED_TAG_TABLE = "feed_tag"
         const val ORIGINAL_TITLE = "원래 제목"
-        const val EARLY_TAG = "앞선태그"
+        const val TAGS_ONLY_TAG = "앞선태그"
         val ORIGINAL_TAGS = listOf("원래1", "원래2")
-        val EARLY_REQUEST = UpdateFeedRequestDto(null, null, null, listOf(EARLY_TAG), null)
-        val LATE_REQUEST = UpdateFeedRequestDto("늦은 제목", null, null, listOf("늦은태그"), null)
-        val DEADLOCK_REQUESTS = listOf(
+        val TAGS_ONLY_REQUEST = UpdateFeedRequestDto(null, null, null, listOf(TAGS_ONLY_TAG), null)
+        val TITLE_TAGS_IMAGE_REQUEST = UpdateFeedRequestDto("늦은 제목", null, null, listOf("늦은태그"), null)
+        val TITLE_TAG_REQUESTS = listOf(
             UpdateFeedRequestDto("첫째 제목", null, null, listOf("첫째태그"), null),
             UpdateFeedRequestDto("둘째 제목", null, null, listOf("둘째태그"), null)
         )
