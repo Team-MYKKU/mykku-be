@@ -121,7 +121,8 @@ class FeedDeleteReadOrderConcurrencyControllerTest : BaseControllerTest() {
     @MethodSource("pathsAndLaterReadTables")
     @DisplayName(
         "댓글 삭제가 잠금을 기다리는 동안 좋아요·태그·수상 한 행이 지워지면, 그 표는 댓글 삭제 뒤에 읽으므로 " +
-            "READ COMMITTED 일괄 삭제는 그 행 없이 200으로 지우고, REPEATABLE READ 경로는 읽은 행이 0행이라 500 C402다"
+            "READ COMMITTED 일괄 삭제는 그 행 없이 200으로 지우고, REPEATABLE READ 경로는 읽은 행이 0행이라 500 C402다. " +
+            "좋아요는 취소된 행이 없어도 지우므로 모든 경로가 200이다(BUG-25)"
     )
     fun `댓글 삭제 대기 중 나중에 읽는 행 삭제`(path: DeletePath, table: String) {
         val tree = rows.tree(boardId, members, contests, "later")
@@ -132,7 +133,7 @@ class FeedDeleteReadOrderConcurrencyControllerTest : BaseControllerTest() {
             rows.deleteRow(table, deletedId)
         }
 
-        if (path == DeletePath.BULK) return assertDeletedAll(response, tree, before)
+        if (path == DeletePath.BULK || table == "like_feed") return assertDeletedAll(response, tree, before)
         ErrorResponseBytes.assertExact(response, CommonErrorCode.INTERNAL_SERVER_ERROR)
         TableSnapshot.take(jdbcTemplate).assertSameAs(before.withoutRows(table, listOf(deletedId)))
         assertThat(cleanupCalls()).isEmpty()

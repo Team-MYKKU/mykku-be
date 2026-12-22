@@ -11,8 +11,19 @@ import org.springframework.stereotype.Repository
 @Repository
 interface LikeFeedCommentJpaRepository : JpaRepository<LikeFeedCommentJpaEntity, Long> {
     fun existsByMemberIdAndFeedCommentId(memberId: Long, feedCommentId: Long): Boolean
-    fun deleteByMemberIdAndFeedCommentId(memberId: Long, feedCommentId: Long)
-    fun deleteAllByFeedCommentIdIn(feedCommentIds: List<Long>)
+
+    @Modifying
+    @Query(
+        value = "DELETE /*+ INDEX(like_feed_comment unique_like_feed_comment) */ FROM like_feed_comment " +
+            "WHERE member_id = :memberId AND feed_comment_id = :feedCommentId",
+        nativeQuery = true
+    )
+    fun bulkDeleteByMemberIdAndFeedCommentId(
+        @Param("memberId") memberId: Long,
+        @Param("feedCommentId") feedCommentId: Long
+    ): Int
+    @Query("SELECT l.id FROM LikeFeedCommentJpaEntity l WHERE l.feedComment.id IN :feedCommentIds ORDER BY l.id")
+    fun findIdsByFeedCommentIdIn(@Param("feedCommentIds") feedCommentIds: List<Long>): List<Long>
 
     @Query("SELECT l.id FROM LikeFeedCommentJpaEntity l WHERE l.feedComment.feed.id = :feedId ORDER BY l.id")
     fun findIdsByFeedId(@Param("feedId") feedId: Long): List<Long>

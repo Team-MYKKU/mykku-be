@@ -152,7 +152,7 @@ class AdminCommentSubtreeDeleteTest : BaseControllerTest() {
         jdbcTemplate.queryForList("SELECT $column FROM $table", Long::class.java).filterNotNull()
 
     private companion object {
-        const val FEED_TREE_STATEMENTS = 12L
+        const val FEED_TREE_STATEMENTS = 9L
         const val FEED_REPLY_STATEMENTS = 6L
         const val DAILY_TREE_STATEMENTS = 7L
     }

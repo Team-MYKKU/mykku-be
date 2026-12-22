@@ -97,22 +97,22 @@ class LikeFeedUseCaseImplTest {
 
     @Test
     @DisplayName("피드 좋아요 취소 - 좋아요하지 않은 피드")
-    fun `unlikeFeed - 좋아요가 없으면 LIKE_FEED_NOT_FOUND이고 deleteByMemberIdAndFeedId를 부르지 않는다`() {
-        whenever(likeFeedRepository.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(false)
+    fun `unlikeFeed - 회원 ID와 피드 ID로 지운 행이 없으면 LIKE_FEED_NOT_FOUND이다`() {
+        whenever(likeFeedRepository.deleteByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(0)
 
         val exception = assertThrows<LikeException> {
             likeFeedService.unlikeFeed(UnlikeFeedCommand(memberPk = MEMBER_ID, feedId = FEED_ID))
         }
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_FEED_NOT_FOUND)
-        verify(likeFeedRepository, never()).deleteByMemberIdAndFeedId(any(), any())
+        verifyNoMoreInteractions(likeFeedRepository)
         verifyNoInteractions(feedRepository)
     }
 
     @Test
     @DisplayName("피드 좋아요 취소 - 정상 케이스")
-    fun `unlikeFeed - 좋아요가 있으면 회원 ID와 피드 ID로 deleteByMemberIdAndFeedId를 부른다`() {
-        whenever(likeFeedRepository.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(true)
+    fun `unlikeFeed - 존재 확인 없이 회원 ID와 피드 ID로 한 번 지우고 지운 행이 있으면 끝난다`() {
+        whenever(likeFeedRepository.deleteByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(1)
 
         likeFeedService.unlikeFeed(UnlikeFeedCommand(memberPk = MEMBER_ID, feedId = FEED_ID))
 

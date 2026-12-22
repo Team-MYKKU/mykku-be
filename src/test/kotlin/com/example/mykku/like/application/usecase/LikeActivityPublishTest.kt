@@ -82,7 +82,7 @@ class LikeActivityPublishTest {
     fun unlikeFeedDoesNotPublish() {
         val service =
             LikeFeedUseCaseImpl(likeFeedRepository, feedRepository, activityEventPublisher, notificationEventPublisher)
-        whenever(likeFeedRepository.existsByMemberIdAndFeedId(1L, 2L)).thenReturn(true)
+        whenever(likeFeedRepository.deleteByMemberIdAndFeedId(1L, 2L)).thenReturn(1)
 
         service.unlikeFeed(UnlikeFeedCommand(memberPk = 1L, feedId = 2L))
 

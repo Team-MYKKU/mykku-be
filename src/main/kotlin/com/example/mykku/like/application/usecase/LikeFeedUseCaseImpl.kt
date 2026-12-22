@@ -46,8 +46,9 @@ class LikeFeedUseCaseImpl(
 
     @Transactional
     override fun unlikeFeed(command: UnlikeFeedCommand) {
-        requireLiked(command.memberPk, command.feedId)
-        likeFeedRepository.deleteByMemberIdAndFeedId(command.memberPk, command.feedId)
+        if (likeFeedRepository.deleteByMemberIdAndFeedId(command.memberPk, command.feedId) == 0) {
+            throw LikeException.likeFeedNotFound()
+        }
     }
 
     private fun requireNotLiked(memberPk: Long, feedId: Long) {
@@ -62,11 +63,5 @@ class LikeFeedUseCaseImpl(
     private fun publishLikeNotification(command: LikeFeedCommand, feed: Feed) {
         val nickname = command.likerNickname ?: return
         notificationEventPublisher.publish(FeedLikedEvent(command.feedId, feed.memberPk, command.memberPk, nickname))
-    }
-
-    private fun requireLiked(memberPk: Long, feedId: Long) {
-        if (!likeFeedRepository.existsByMemberIdAndFeedId(memberPk, feedId)) {
-            throw LikeException.likeFeedNotFound()
-        }
     }
 }

@@ -183,8 +183,8 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("findIdsByFeedId·deleteAllByIdsExactly 메서드")
-    inner class FindIdsByFeedIdAndDeleteAllByIdsExactly {
+    @DisplayName("findIdsByFeedId·deleteAllByIdsIfPresent 메서드")
+    inner class FindIdsByFeedIdAndDeleteAllByIdsIfPresent {
 
         @Test
         @DisplayName("피드의 모든 댓글(답글 포함)에 달린 좋아요 id를 id 순으로 읽고, 다른 피드 댓글의 좋아요는 읽지 않는다")
@@ -212,8 +212,8 @@ class LikeFeedCommentRepositoryAdapterTest : BaseRepositoryTest() {
             like(other, comment2)
             val target = like(other, savedComment)
 
-            likeFeedCommentRepository.deleteAllByIdsExactly(listOf(target))
-            likeFeedCommentRepository.deleteAllByIdsExactly(emptyList())
+            likeFeedCommentRepository.deleteAllByIdsIfPresent(listOf(target))
+            likeFeedCommentRepository.deleteAllByIdsIfPresent(emptyList())
             flushAndClear()
 
             assertThat(likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(other.id, savedComment.id!!))

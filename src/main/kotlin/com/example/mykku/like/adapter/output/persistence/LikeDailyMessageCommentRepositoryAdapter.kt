@@ -35,8 +35,9 @@ class LikeDailyMessageCommentRepositoryAdapter(
             .existsByMemberIdAndDailyMessageCommentId(memberPk, dailyMessageCommentId)
     }
 
-    override fun deleteByMemberIdAndDailyMessageCommentId(memberPk: Long, dailyMessageCommentId: Long) {
-        likeDailyMessageCommentJpaRepository.deleteByMemberIdAndDailyMessageCommentId(memberPk, dailyMessageCommentId)
+    override fun deleteByMemberIdAndDailyMessageCommentId(memberPk: Long, dailyMessageCommentId: Long): Int {
+        return likeDailyMessageCommentJpaRepository
+            .bulkDeleteByMemberIdAndDailyMessageCommentId(memberPk, dailyMessageCommentId)
     }
 
     override fun findLikedIds(memberPk: Long, dailyMessageCommentIds: List<Long>): Set<Long> {

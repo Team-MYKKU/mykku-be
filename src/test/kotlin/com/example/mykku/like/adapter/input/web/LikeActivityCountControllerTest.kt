@@ -71,16 +71,14 @@ class LikeActivityCountControllerTest : BaseControllerTest() {
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(Target::class)
-    @DisplayName("취소 SQL은 회원 조회 → 존재 확인(id만) → 파생 삭제의 행 조회(전체 열) → 행 삭제 순서다")
+    @DisplayName("취소 SQL은 회원 조회 → (회원, 대상) 한 문장 삭제 순서다 (BUG-25)")
     fun `취소 SQL 순서`(target: Target) {
         val id = create(target)
         send(Method.POST, target, id).statusCode(200)
 
         val sql = captureSql { send(Method.DELETE, target, id).statusCode(200) }
 
-        assertThat(sql).containsExactly(
-            "select member", "select ${target.table} id-only", "select ${target.table} row", "delete ${target.table}"
-        )
+        assertThat(sql).containsExactly("select member", "delete ${target.table}")
     }
 
     private fun send(method: Method, target: Target, id: Long) =

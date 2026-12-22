@@ -33,23 +33,21 @@ class LikeFeedCommentRepositoryAdapter(
         return likeFeedCommentJpaRepository.existsByMemberIdAndFeedCommentId(memberPk, feedCommentId)
     }
 
-    override fun deleteByMemberIdAndFeedCommentId(memberPk: Long, feedCommentId: Long) {
-        likeFeedCommentJpaRepository.deleteByMemberIdAndFeedCommentId(memberPk, feedCommentId)
+    override fun deleteByMemberIdAndFeedCommentId(memberPk: Long, feedCommentId: Long): Int {
+        return likeFeedCommentJpaRepository.bulkDeleteByMemberIdAndFeedCommentId(memberPk, feedCommentId)
     }
 
     override fun deleteAllByFeedCommentIdIn(feedCommentIds: List<Long>) {
         if (feedCommentIds.isEmpty()) return
-        likeFeedCommentJpaRepository.deleteAllByFeedCommentIdIn(feedCommentIds)
+        deleteAllByIdsIfPresent(likeFeedCommentJpaRepository.findIdsByFeedCommentIdIn(feedCommentIds))
     }
 
     override fun findIdsByFeedId(feedId: Long): List<Long> {
         return likeFeedCommentJpaRepository.findIdsByFeedId(feedId)
     }
 
-    override fun deleteAllByIdsExactly(ids: List<Long>) {
-        ChunkedIds.deleteExactly(LikeFeedCommentJpaEntity::class.java, ids) {
-            likeFeedCommentJpaRepository.bulkDeleteByIdIn(it)
-        }
+    override fun deleteAllByIdsIfPresent(ids: List<Long>) {
+        ChunkedIds.deleteIfPresent(ids) { likeFeedCommentJpaRepository.bulkDeleteByIdIn(it) }
     }
 
     override fun countByTargetIdIn(feedCommentIds: List<Long>): Map<Long, Int> {

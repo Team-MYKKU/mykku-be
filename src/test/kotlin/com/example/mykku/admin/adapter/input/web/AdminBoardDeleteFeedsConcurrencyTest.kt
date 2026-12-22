@@ -24,8 +24,8 @@ import java.util.concurrent.TimeUnit
 import javax.sql.DataSource
 
 @DisplayName(
-    "게시판 삭제(feedAction=DELETE) 경합 기준 - 읽은 행이 사라지면 500 C402·전체 롤백·이미지 정리 없음, " +
-        "읽은 뒤 새 좋아요는 200, 읽은 뒤 지울 댓글에 달린 새 답글은 409 C302 (P39-② BUG-49)"
+    "게시판 삭제(feedAction=DELETE) 경합 기준 - 읽은 행이 사라지면 500 C402·전체 롤백·이미지 정리 없음(취소된 좋아요는 " +
+        "200, BUG-25), 읽은 뒤 새 좋아요는 200, 읽은 뒤 지울 댓글에 달린 새 답글은 409 C302 (P39-② BUG-49)"
 )
 class AdminBoardDeleteFeedsConcurrencyTest : BaseControllerTest() {
 
@@ -56,12 +56,12 @@ class AdminBoardDeleteFeedsConcurrencyTest : BaseControllerTest() {
 
     @ParameterizedTest(name = "{0}")
     @ValueSource(
-        strings = [
-            "like_feed_comment", "feed_comment", "like_feed", "contest_winner", "contest_participation",
-            "feed_tag", "feed_image", "feed"
-        ]
+        strings = ["feed_comment", "contest_winner", "contest_participation", "feed_tag", "feed_image", "feed"]
     )
-    @DisplayName("삭제가 읽은 행을 다른 트랜잭션이 지우고 커밋하면 500 C402 바이트이고, 그 행 말고는 게시판까지 모두 남으며 이미지 정리를 하지 않는다")
+    @DisplayName(
+        "삭제가 읽은 행(좋아요·댓글 좋아요 밖)을 다른 트랜잭션이 지우고 커밋하면 500 C402 바이트이고, 그 행 말고는 게시판까지 " +
+            "모두 남으며 이미지 정리를 하지 않는다"
+    )
     fun `읽은 행이 사라지면 C402`(table: String) {
         val fixture = saveFixture()
         val lockedId = rowToRace(fixture, table)
@@ -78,6 +78,26 @@ class AdminBoardDeleteFeedsConcurrencyTest : BaseControllerTest() {
         ErrorResponseBytes.assertExact(response, CommonErrorCode.INTERNAL_SERVER_ERROR)
         TableSnapshot.take(jdbcTemplate).assertSameAs(before.withoutRows(table, listOf(lockedId)))
         assertThat(cleanupCalls()).isEmpty()
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = ["like_feed_comment", "like_feed"])
+    @DisplayName("삭제가 읽은 좋아요·댓글 좋아요를 다른 요청이 먼저 취소(행 삭제 커밋)하면 그 행 없이 지워 200이다 (BUG-25)")
+    fun `읽은 좋아요가 취소되면 200`(table: String) {
+        val fixture = saveFixture()
+        val lockedId = rowToRace(fixture, table)
+        val before = TableSnapshot.take(jdbcTemplate)
+
+        val response = RowLockBlocker(dataSource, jdbcTemplate).use { blocker ->
+            blocker.lock(table, lockedId)
+            val deletion = CompletableFuture.supplyAsync { deleteBoard() }
+            blocker.awaitWaiting(table)
+            blocker.deleteAndCommit(table, lockedId)
+            deletion.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        }
+
+        assertThat(response.statusCode).isEqualTo(200)
+        TableSnapshot.take(jdbcTemplate).assertSameAs(fixture.expectedAfter(before))
     }
 
     @Test

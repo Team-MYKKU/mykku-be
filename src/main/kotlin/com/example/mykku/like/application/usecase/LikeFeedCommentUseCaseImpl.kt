@@ -50,8 +50,9 @@ class LikeFeedCommentUseCaseImpl(
 
     @Transactional
     override fun unlikeFeedComment(command: UnlikeFeedCommentCommand) {
-        requireLiked(command.memberPk, command.feedCommentId)
-        likeFeedCommentRepository.deleteByMemberIdAndFeedCommentId(command.memberPk, command.feedCommentId)
+        if (likeFeedCommentRepository.deleteByMemberIdAndFeedCommentId(command.memberPk, command.feedCommentId) == 0) {
+            throw LikeException.likeFeedCommentNotFound()
+        }
     }
 
     private fun requireNotLiked(memberPk: Long, feedCommentId: Long) {
@@ -62,11 +63,5 @@ class LikeFeedCommentUseCaseImpl(
 
     private fun validateFeedCommentExists(feedCommentId: Long) {
         feedCommentRepository.findById(FeedCommentId.of(feedCommentId)) ?: throw FeedException.feedCommentNotFound()
-    }
-
-    private fun requireLiked(memberPk: Long, feedCommentId: Long) {
-        if (!likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(memberPk, feedCommentId)) {
-            throw LikeException.likeFeedCommentNotFound()
-        }
     }
 }

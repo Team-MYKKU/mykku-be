@@ -35,8 +35,8 @@ class LikeBoardRepositoryAdapter(
         return likeBoardJpaRepository.existsByMemberIdAndBoardId(memberPk, boardId)
     }
 
-    override fun deleteByMemberIdAndBoardId(memberPk: Long, boardId: Long) {
-        likeBoardJpaRepository.deleteByMemberIdAndBoardId(memberPk, boardId)
+    override fun deleteByMemberIdAndBoardId(memberPk: Long, boardId: Long): Int {
+        return likeBoardJpaRepository.bulkDeleteByMemberIdAndBoardId(memberPk, boardId)
     }
 
     override fun findAllByMemberIdWithBoardInfo(memberPk: Long, pageable: Pageable): Page<LikedBoard> {

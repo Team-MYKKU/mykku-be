@@ -43,8 +43,9 @@ class LikeBoardUseCaseImpl(
 
     @Transactional
     override fun unlikeBoard(command: UnlikeBoardCommand) {
-        requireLiked(command.memberPk, command.boardId)
-        likeBoardRepository.deleteByMemberIdAndBoardId(command.memberPk, command.boardId)
+        if (likeBoardRepository.deleteByMemberIdAndBoardId(command.memberPk, command.boardId) == 0) {
+            throw LikeException.likeBoardNotFound()
+        }
     }
 
     @Transactional(readOnly = true)
@@ -61,11 +62,5 @@ class LikeBoardUseCaseImpl(
 
     private fun validateBoardExists(boardId: Long) {
         boardRepository.findById(BoardId.of(boardId)) ?: throw BoardException.boardNotFound()
-    }
-
-    private fun requireLiked(memberPk: Long, boardId: Long) {
-        if (!likeBoardRepository.existsByMemberIdAndBoardId(memberPk, boardId)) {
-            throw LikeException.likeBoardNotFound()
-        }
     }
 }

@@ -60,7 +60,10 @@ class FeedDeleteConcurrencyControllerTest : BaseControllerTest() {
 
     @ParameterizedTest(name = "{0} - {1}")
     @MethodSource("pathsAndTables")
-    @DisplayName("삭제가 읽은 자식 행을 다른 트랜잭션이 지우고 커밋하면 500 C402 바이트이고, 그 행 말고는 모두 남으며 이미지 정리를 하지 않는다")
+    @DisplayName(
+        "삭제가 읽은 자식 행(좋아요·댓글 좋아요 밖)을 다른 트랜잭션이 지우고 커밋하면 500 C402 바이트이고, 그 행 말고는 " +
+            "모두 남으며 이미지 정리를 하지 않는다(취소된 좋아요는 200, LikeCancelConcurrencyControllerTest, BUG-25)"
+    )
     fun `읽은 행이 사라지면 C402`(path: DeletePath, table: String) {
         val tree = rows.tree(boardId, members, contests, "race")
         val lockedId = rowToRace(tree, table)
@@ -214,8 +217,7 @@ class FeedDeleteConcurrencyControllerTest : BaseControllerTest() {
             DeletePath.BULK to emptyList()
         )
         private val RACED_TABLES = listOf(
-            "like_feed_comment", "feed_comment", "like_feed", "contest_winner", "contest_participation",
-            "feed_tag", "feed_image"
+            "feed_comment", "contest_winner", "contest_participation", "feed_tag", "feed_image"
         )
 
         @JvmStatic

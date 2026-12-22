@@ -94,28 +94,33 @@ class LikeDailyMessageCommentUseCaseImplTest {
 
     @Test
     @DisplayName("하루 덕담 댓글 좋아요 취소 - 좋아요하지 않은 댓글")
-    fun `unlikeDailyMessageComment - 좋아요가 없으면 LIKE_DAILY_MESSAGE_COMMENT_NOT_FOUND이고 삭제를 부르지 않는다`() {
-        stubExists(false)
+    fun `unlikeDailyMessageComment - 회원 ID와 댓글 ID로 지운 행이 없으면 LIKE_DAILY_MESSAGE_COMMENT_NOT_FOUND이다`() {
+        stubDeleted(0)
 
         val exception = assertThrows<LikeException> {
             likeDailyMessageCommentService.unlikeDailyMessageComment(unlikeCommand())
         }
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_DAILY_MESSAGE_COMMENT_NOT_FOUND)
-        verify(likeDailyMessageCommentRepository, never()).deleteByMemberIdAndDailyMessageCommentId(any(), any())
+        verifyNoMoreInteractions(likeDailyMessageCommentRepository)
         verifyNoInteractions(dailyMessageCommentRepository)
     }
 
     @Test
     @DisplayName("하루 덕담 댓글 좋아요 취소 - 정상 케이스")
-    fun `unlikeDailyMessageComment - 좋아요가 있으면 회원 ID와 댓글 ID로 deleteByMemberIdAndDailyMessageCommentId를 부른다`() {
-        stubExists(true)
+    fun `unlikeDailyMessageComment - 존재 확인 없이 회원 ID와 댓글 ID로 한 번 지우고 지운 행이 있으면 끝난다`() {
+        stubDeleted(1)
 
         likeDailyMessageCommentService.unlikeDailyMessageComment(unlikeCommand())
 
         verify(likeDailyMessageCommentRepository).deleteByMemberIdAndDailyMessageCommentId(MEMBER_ID, COMMENT_ID)
         verifyNoMoreInteractions(likeDailyMessageCommentRepository)
         verifyNoInteractions(dailyMessageCommentRepository)
+    }
+
+    private fun stubDeleted(rows: Int) {
+        whenever(likeDailyMessageCommentRepository.deleteByMemberIdAndDailyMessageCommentId(MEMBER_ID, COMMENT_ID))
+            .thenReturn(rows)
     }
 
     private fun stubExists(exists: Boolean) {

@@ -13,6 +13,10 @@ object ChunkedIds {
         }
     }
 
+    fun deleteIfPresent(ids: Collection<Long>, delete: (List<Long>) -> Int) {
+        ids.distinct().chunked(CHUNK_SIZE).forEach { delete(it) }
+    }
+
     private fun staleRows(entity: Class<*>, ids: List<Long>): ObjectOptimisticLockingFailureException {
         val cause = StaleObjectStateException(entity.name, ids)
         return ObjectOptimisticLockingFailureException(entity, ids, cause.message.orEmpty(), cause)

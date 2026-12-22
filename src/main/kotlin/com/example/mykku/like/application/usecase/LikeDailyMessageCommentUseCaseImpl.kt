@@ -50,11 +50,13 @@ class LikeDailyMessageCommentUseCaseImpl(
 
     @Transactional
     override fun unlikeDailyMessageComment(command: UnlikeDailyMessageCommentCommand) {
-        requireLiked(command.memberPk, command.dailyMessageCommentId)
-        likeDailyMessageCommentRepository.deleteByMemberIdAndDailyMessageCommentId(
+        val deleted = likeDailyMessageCommentRepository.deleteByMemberIdAndDailyMessageCommentId(
             command.memberPk,
             command.dailyMessageCommentId
         )
+        if (deleted == 0) {
+            throw LikeException.likeDailyMessageCommentNotFound()
+        }
     }
 
     private fun requireNotLiked(memberPk: Long, dailyMessageCommentId: Long) {
@@ -68,13 +70,5 @@ class LikeDailyMessageCommentUseCaseImpl(
     private fun validateDailyMessageCommentExists(dailyMessageCommentId: Long) {
         dailyMessageCommentRepository.findById(DailyMessageCommentId.of(dailyMessageCommentId))
             ?: throw DailyMessageException.dailyMessageCommentNotFound()
-    }
-
-    private fun requireLiked(memberPk: Long, dailyMessageCommentId: Long) {
-        if (
-            !likeDailyMessageCommentRepository.existsByMemberIdAndDailyMessageCommentId(memberPk, dailyMessageCommentId)
-        ) {
-            throw LikeException.likeDailyMessageCommentNotFound()
-        }
     }
 }
