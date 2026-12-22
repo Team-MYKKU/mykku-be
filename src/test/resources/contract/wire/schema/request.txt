@@ -4,6 +4,7 @@ title kotlin=title type=String? default=none
   @Size(max=16, message="제목은 최대 16자입니다", min=0)
 logo kotlin=logo type=file? default=none
   @NotNull(message="로고는 필수입니다")
+visibility kotlin=visibility type=enum[PRIVATE,TESTER_ONLY,PUBLIC] default=PUBLIC
 
 ## PUT /admin/api/v1/boards/order body:json valid
 boardIds kotlin=boardIds type=List<Long?>? default=null jackson-required=false
@@ -44,6 +45,10 @@ singleMode (생성자 밖 프로퍼티: 검증 전용)
 expectedPinnedFeedId (생성자 밖 프로퍼티: setter type=Long)
 feedId (생성자 밖 프로퍼티: setter type=Long)
   @NotNull(message="feedId는 필수입니다")
+
+## PATCH /admin/api/v1/boards/{boardId}/visibility body:json valid
+visibility kotlin=visibility type=enum[PRIVATE,TESTER_ONLY,PUBLIC]? default=none jackson-required=false
+  @NotNull(message="공개 상태는 필수입니다")
 
 ## POST /admin/api/v1/contests consumes=multipart/form-data model:form valid
 title kotlin=title type=String? default=none
@@ -114,6 +119,7 @@ content kotlin=content type=String default=none jackson-required=true
   @Size(max=42, message="내용은 최대 42자까지 입력 가능합니다", min=0)
 date kotlin=date type=LocalDate? default=none jackson-required=false
   @NotNull(message="날짜는 필수입니다")
+visibility kotlin=visibility type=enum[PRIVATE,TESTER_ONLY,PUBLIC] default=PUBLIC jackson-required=false
 
 ## PUT /admin/api/v1/dailymessages/{id} body:json valid
 title kotlin=title type=String default=none jackson-required=true
@@ -124,6 +130,10 @@ content kotlin=content type=String default=none jackson-required=true
   @Size(max=42, message="내용은 최대 42자까지 입력 가능합니다", min=0)
 date kotlin=date type=LocalDate? default=none jackson-required=false
   @NotNull(message="날짜는 필수입니다")
+
+## PATCH /admin/api/v1/dailymessages/{id}/visibility body:json valid
+visibility kotlin=visibility type=enum[PRIVATE,TESTER_ONLY,PUBLIC]? default=none jackson-required=false
+  @NotNull(message="공개 상태는 필수입니다")
 
 ## POST /admin/api/v1/events consumes=multipart/form-data model:form valid
 title kotlin=title type=String? default=none
@@ -194,6 +204,7 @@ productionDate kotlin=productionDate type=LocalDate? default=none @DateTimeForma
   @NotNull(message="제작일은 필수입니다")
 coverImage kotlin=coverImage type=file? default=none
 pageImages kotlin=pageImages type=List<file>? default=none
+visibility kotlin=visibility type=enum[PRIVATE,TESTER_ONLY,PUBLIC] default=PUBLIC
 
 ## PUT /admin/api/v1/fannotes/{id} consumes=multipart/form-data model:form valid
 title kotlin=title type=String? default=none
@@ -209,6 +220,10 @@ removeCoverImage kotlin=removeCoverImage type=Boolean default=false
 keepPageImageUrls kotlin=keepPageImageUrls type=List<String>? default=none
   @NotNull(message="유지할 페이지 이미지 목록(_keepPageImageUrls)은 필수입니다")
 newPageImages kotlin=newPageImages type=List<file>? default=null
+
+## PATCH /admin/api/v1/fannotes/{id}/visibility body:json valid
+visibility kotlin=visibility type=enum[PRIVATE,TESTER_ONLY,PUBLIC]? default=none jackson-required=false
+  @NotNull(message="공개 상태는 필수입니다")
 
 ## PATCH /admin/api/v1/feeds/{feedId} consumes=multipart/form-data part request:json valid
 title kotlin=title type=String? default=null jackson-required=false
