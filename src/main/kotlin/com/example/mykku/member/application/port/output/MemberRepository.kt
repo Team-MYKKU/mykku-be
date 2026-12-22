@@ -26,6 +26,6 @@ interface MemberRepository {
     fun existsByMemberIdExcludingId(memberId: String, id: MemberPk): Boolean
     fun findByMemberId(memberId: String): Member?
     fun findByMemberIds(memberIds: List<String>): List<Member>
-    fun deleteById(id: MemberPk)
+    fun deleteById(id: MemberPk): Boolean
     fun search(keyword: String?, pageable: Pageable): Page<Member>
 }

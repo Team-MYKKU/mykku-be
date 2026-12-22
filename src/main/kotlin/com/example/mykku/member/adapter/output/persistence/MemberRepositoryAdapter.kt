@@ -118,7 +118,7 @@ class MemberRepositoryAdapter(
         return page.map { it.toDomain() }
     }
 
-    override fun deleteById(id: MemberPk) {
-        memberJpaRepository.deleteById(id.value)
+    override fun deleteById(id: MemberPk): Boolean {
+        return memberJpaRepository.deleteByMemberPk(id.value) == 1
     }
 }

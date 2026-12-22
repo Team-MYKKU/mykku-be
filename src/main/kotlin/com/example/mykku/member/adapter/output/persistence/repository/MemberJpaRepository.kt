@@ -38,6 +38,10 @@ interface MemberJpaRepository : JpaRepository<MemberJpaEntity, Long> {
     fun findAllByIsTesterTrueOrderByIdAsc(pageable: Pageable): List<MemberJpaEntity>
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "DELETE FROM member WHERE id = :memberPk", nativeQuery = true)
+    fun deleteByMemberPk(@Param("memberPk") memberPk: Long): Int
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE MemberJpaEntity m SET m.password = :password, m.updatedAt = :updatedAt WHERE m.id = :memberId")
     fun updatePassword(
         @Param("memberId") memberId: Long,
