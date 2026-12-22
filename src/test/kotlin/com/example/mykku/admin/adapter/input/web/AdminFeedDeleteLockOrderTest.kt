@@ -83,6 +83,21 @@ class AdminFeedDeleteLockOrderTest : BaseControllerTest() {
     }
 
     @Test
+    fun `조건 일괄 삭제가 뒤 글의 딸린 행을 지우는 동안 작성자가 그 글을 지우면 피드 행을 기다렸다가 404 FD001이다`() {
+        val first = rows.tree(boardId, members, contests, "filterfirst")
+        val second = rows.tree(boardId, members, contests, "filtersecond")
+        val before = TableSnapshot.take(jdbcTemplate)
+
+        val race = raceBehindImage(second, { filterDelete(FIXTURE_TITLE) }, { authorDelete(second.feedId) })
+
+        assertThat(race.lateDoneBeforeRelease).isFalse()
+        assertThat(race.early.statusCode).isEqualTo(OK)
+        ErrorResponseBytes.assertExact(race.late, FeedErrorCode.FEED_NOT_FOUND)
+        TableSnapshot.take(jdbcTemplate).assertSameAs(before.withoutRows(first.rowIds()).withoutRows(second.rowIds()))
+        assertThat(cleanupCalls()).containsExactly(first.imageUrls + second.imageUrls)
+    }
+
+    @Test
     fun `같은 두 글을 반대 순서로 보낸 일괄 삭제 두 건은 id 오름차순으로 잠가 하나는 200, 다른 하나는 차례로 보낸 두 번째처럼 400이다`() {
         val first = rows.tree(boardId, members, contests, "ascfirst")
         val second = rows.tree(boardId, members, contests, "ascsecond")
@@ -126,6 +141,11 @@ class AdminFeedDeleteLockOrderTest : BaseControllerTest() {
             .body(mapOf("feedIds" to feedIds.toList()))
             .post("/admin/api/v1/boards/{boardId}/feeds/bulk-delete", boardId)
 
+    private fun filterDelete(keyword: String): Response =
+        RestAssured.given().sessionId(adminSession).contentType(ContentType.JSON)
+            .body(mapOf("keyword" to keyword))
+            .post("/admin/api/v1/boards/{boardId}/feeds/bulk-delete", boardId)
+
     private fun authorDelete(feedId: Long): Response =
         RestAssured.given().headers(createAuthHeaders(members.author)).delete("/api/v1/feeds/{feedId}", feedId)
 
@@ -142,5 +162,6 @@ class AdminFeedDeleteLockOrderTest : BaseControllerTest() {
         const val POOL_CONNECTIONS = 5
         const val BOTH_WAITING = 2
         const val TIMEOUT_SECONDS = 30L
+        const val FIXTURE_TITLE = "글"
     }
 }
