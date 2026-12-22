@@ -29,6 +29,7 @@ class PreferenceServiceRetryTest {
         service.updatePreferences(command())
 
         assertThat(repository.deletes).isEqualTo(3)
+        assertThat(transactions.begins).isEqualTo(3)
     }
 
     @Test
@@ -51,8 +52,12 @@ class PreferenceServiceRetryTest {
         assertThat(repository.deletes).isEqualTo(1)
     }
 
-    private fun serviceFailingCommits(failures: Int): PreferenceService =
-        PreferenceService(listOf(repository), TransactionTemplate(FailingCommits(failures)))
+    private lateinit var transactions: FailingCommits
+
+    private fun serviceFailingCommits(failures: Int): PreferenceService {
+        transactions = FailingCommits(failures)
+        return PreferenceService(listOf(repository), TransactionTemplate(transactions))
+    }
 
     private fun command() = UpdatePreferenceCommand(PreferenceCategory.GENRE, MEMBER_PK, listOf(GenreType.KPOP))
 
@@ -60,9 +65,13 @@ class PreferenceServiceRetryTest {
 
         private var commits = 0
 
+        var begins = 0
+
         override fun doGetTransaction(): Any = Any()
 
-        override fun doBegin(transaction: Any, definition: TransactionDefinition) = Unit
+        override fun doBegin(transaction: Any, definition: TransactionDefinition) {
+            begins++
+        }
 
         override fun doCommit(status: DefaultTransactionStatus) {
             commits++

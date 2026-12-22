@@ -30,12 +30,12 @@ class PreferenceService(
 
     override fun <T : Enum<T>> updatePreferences(command: UpdatePreferenceCommand<T>) {
         repeat(MAX_ATTEMPTS - 1) { attempt ->
-            if (replaceOrConflict(command, attempt + 1)) return
+            if (tryReplace(command, attempt + 1)) return
         }
         transactionTemplate.executeWithoutResult { replace(command) }
     }
 
-    private fun <T : Enum<T>> replaceOrConflict(command: UpdatePreferenceCommand<T>, attempt: Int): Boolean =
+    private fun <T : Enum<T>> tryReplace(command: UpdatePreferenceCommand<T>, attempt: Int): Boolean =
         try {
             transactionTemplate.executeWithoutResult { replace(command) }
             true
@@ -56,7 +56,7 @@ class PreferenceService(
             as PreferenceRepository<T>
 
     companion object {
-        const val MAX_ATTEMPTS = 3
+        private const val MAX_ATTEMPTS = 3
         const val REPLACE_CONFLICT = "취향 교체가 겹친 교체와 충돌해 새 트랜잭션으로 다시 실행합니다: " +
             "category={}, memberPk={}, attempt={}, cause={}"
         private val log = LoggerFactory.getLogger(PreferenceService::class.java)

@@ -76,9 +76,11 @@ class PreferenceReplaceRetryControllerTest : BaseControllerTest() {
         saveExisting(kind)
         val (earlyList, lateList) = lists.of(kind)
 
-        val (early, late) = LogCapture(BaseExceptionHandler::class.java).use { logs ->
-            withGatedDelete(kind) { replaceInCommitOrder(kind, earlyList, lateList) }
-                .also { assertThat(logs.events(Level.ERROR)).isEmpty() }
+        val (early, late) = LogCapture(BaseExceptionHandler::class.java).use { errors ->
+            LogCapture(PreferenceService::class.java).use { retries ->
+                withGatedDelete(kind) { replaceInCommitOrder(kind, earlyList, lateList) }
+                    .also { assertSingleRetry(errors, retries) }
+            }
         }
 
         assertSaved(kind, early)
@@ -151,6 +153,11 @@ class PreferenceReplaceRetryControllerTest : BaseControllerTest() {
 
     private fun storedValues(kind: PreferenceKind): List<String> =
         jdbcTemplate.queryForList(kind.storedValuesSql, String::class.java, member.id).requireNoNulls()
+
+    private fun assertSingleRetry(errors: LogCapture, retries: LogCapture) {
+        assertThat(errors.events(Level.ERROR)).isEmpty()
+        assertThat(retries.messages(Level.INFO)).singleElement().asString().contains("attempt=1")
+    }
 
     private fun assertSaved(kind: PreferenceKind, response: Response) {
         assertThat(response.statusCode).isEqualTo(200)
