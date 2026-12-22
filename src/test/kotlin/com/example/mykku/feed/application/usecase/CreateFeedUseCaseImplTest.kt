@@ -93,7 +93,9 @@ class CreateFeedUseCaseImplTest {
             verify(activityEventPublisher).publish(ActivityEvent(MEMBER_PK, ActivityType.FEED_UPLOAD))
             verify(feedTagRepository).saveAll(any(), FeedId(eq(FEED_ID)))
             verify(feedContestParticipationPort)
-                .recordParticipation(MEMBER_PK, FEED_ID, listOf("태그A", "태그B"), ViewerScope.GENERAL)
+                .recordParticipation(
+                    MEMBER_PK, FEED_ID, listOf("태그A", "태그B"), ViewerScope.GENERAL, ContentVisibility.PUBLIC
+                )
         }
         verifyNoMoreInteractions(activityEventPublisher)
     }
@@ -158,7 +160,8 @@ class CreateFeedUseCaseImplTest {
 
         useCase.execute(command(listOf("태그A")).copy(boardScope = ViewerScope.ADMIN), member())
 
-        verify(feedContestParticipationPort).recordParticipation(MEMBER_PK, FEED_ID, listOf("태그A"), ViewerScope.GENERAL)
+        verify(feedContestParticipationPort)
+            .recordParticipation(MEMBER_PK, FEED_ID, listOf("태그A"), ViewerScope.GENERAL, ContentVisibility.PRIVATE)
     }
 
     @Test
@@ -174,7 +177,7 @@ class CreateFeedUseCaseImplTest {
         inOrder(imageUploadService, feedContestParticipationPort) {
             verify(imageUploadService).uploadImages(any(), eq("feed-images"))
             verify(feedContestParticipationPort)
-                .recordParticipation(MEMBER_PK, FEED_ID, listOf("태그A"), ViewerScope.GENERAL)
+                .recordParticipation(MEMBER_PK, FEED_ID, listOf("태그A"), ViewerScope.GENERAL, ContentVisibility.PUBLIC)
         }
     }
 

@@ -7,6 +7,9 @@ enum class ViewerScope(val visibilities: Set<ContentVisibility>) {
 
     fun canSee(visibility: ContentVisibility): Boolean = visibility in visibilities
 
+    fun visibilitiesWithin(limit: ContentVisibility): Set<ContentVisibility> =
+        visibilities.filterTo(HashSet()) { it.ordinal <= limit.ordinal }
+
     fun requireViewer(): ViewerScope {
         check(this != ADMIN) { "앱 조회 포트에는 어드민 보는 범위를 넘길 수 없습니다" }
         return this

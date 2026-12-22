@@ -147,6 +147,28 @@ class RecordContestParticipationUseCaseImplTest {
     }
 
     @Test
+    @DisplayName("테스터만 게시판 글은 테스터 작성자라도 테스터만 콘테스트만 진행 중 후보로 읽는다(D9)")
+    fun `테스터만 게시판 글은 테스터만 콘테스트만`() {
+        whenever(contestRepository.findByStatusAndExpiredAtAfterAndVisibilityIn(any(), any(), any()))
+            .thenReturn(emptyList())
+
+        useCase.execute(command(listOf("태그A"), ContentVisibility.TESTER_ONLY).copy(scope = ViewerScope.TESTER))
+
+        verify(contestRepository).findByStatusAndExpiredAtAfterAndVisibilityIn(
+            ContestStatusType.ACTIVE, NOW, setOf(ContentVisibility.TESTER_ONLY)
+        )
+    }
+
+    @Test
+    @DisplayName("작성자 범위와 게시판 공개 상태가 겹치지 않으면(예: 일반 작성자의 비공개 게시판 글) 콘테스트를 읽지 않는다")
+    fun `대상 공개 상태가 비면 콘테스트를 읽지 않는다`() {
+        useCase.execute(command(listOf("태그A"), ContentVisibility.PRIVATE))
+
+        verifyNoInteractions(contestRepository, contestTagRepository, contestParticipationRepository)
+        verifyNoInteractions(activityEventPublisher)
+    }
+
+    @Test
     @DisplayName("어드민 보는 범위로 부르면 콘테스트를 읽기 전에 IllegalStateException이다(피드 작성자는 앱 회원뿐이다)")
     fun `어드민 범위는 거부한다`() {
         assertThrows<IllegalStateException> {
@@ -166,8 +188,8 @@ class RecordContestParticipationUseCaseImplTest {
     private fun activeContests(at: () -> LocalDateTime) = contestRepository
         .findByStatusAndExpiredAtAfterAndVisibilityIn(eq(ContestStatusType.ACTIVE), at(), eq(PUBLIC_ONLY))
 
-    private fun command(tags: List<String>) =
-        RecordContestParticipationCommand(MEMBER_PK, FEED_ID, tags, ViewerScope.GENERAL)
+    private fun command(tags: List<String>, boardVisibility: ContentVisibility = ContentVisibility.PUBLIC) =
+        RecordContestParticipationCommand(MEMBER_PK, FEED_ID, tags, ViewerScope.GENERAL, boardVisibility)
 
     private fun contest(id: Long): Contest = Contest.reconstitute(
         id = ContestId(id),

@@ -3,11 +3,13 @@ package com.example.mykku.contest.application.usecase
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.contest.application.dto.RecordContestParticipationCommand
 import com.example.mykku.contest.application.port.input.RecordContestParticipationUseCase
 import com.example.mykku.contest.application.port.output.ContestParticipationRepository
 import com.example.mykku.contest.application.port.output.ContestRepository
 import com.example.mykku.contest.application.port.output.ContestTagRepository
+import com.example.mykku.contest.domain.entity.Contest
 import com.example.mykku.contest.domain.entity.ContestParticipation
 import com.example.mykku.contest.domain.entity.ContestTag
 import com.example.mykku.contest.domain.vo.ContestId
@@ -28,11 +30,9 @@ class RecordContestParticipationUseCaseImpl(
 
     @Transactional
     override fun execute(command: RecordContestParticipationCommand) {
-        val activeContests = contestRepository.findByStatusAndExpiredAtAfterAndVisibilityIn(
-            ContestStatusType.ACTIVE,
-            LocalDateTime.now(clock),
-            command.scope.requireViewer().visibilities
-        )
+        val visibilities = command.scope.requireViewer().visibilitiesWithin(command.boardVisibility)
+        if (visibilities.isEmpty()) return
+        val activeContests = findActiveContests(visibilities)
         if (activeContests.isEmpty()) return
 
         val feedTagTitles = command.feedTagTitles.toSet()
@@ -43,6 +43,13 @@ class RecordContestParticipationUseCaseImpl(
             .filter { satisfiesContestTags(contestTagsMap[it.id], feedTagTitles) }
             .forEach { recordParticipation(command.memberPk, it.id, command.feedId) }
     }
+
+    private fun findActiveContests(visibilities: Set<ContentVisibility>): List<Contest> =
+        contestRepository.findByStatusAndExpiredAtAfterAndVisibilityIn(
+            ContestStatusType.ACTIVE,
+            LocalDateTime.now(clock),
+            visibilities
+        )
 
     private fun satisfiesContestTags(contestTags: List<ContestTag>?, feedTagTitles: Set<String>): Boolean {
         val requiredTags = contestTags?.map { it.title }?.toSet() ?: emptySet()

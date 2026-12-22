@@ -37,6 +37,20 @@ class ViewerScopeTest {
         assertThat(scope.canSee(visibility)).isEqualTo(expected)
     }
 
+    @ParameterizedTest(name = "{0} 범위 · 한도 {1} → {2}")
+    @CsvSource(
+        "GENERAL, PRIVATE, ''", "GENERAL, TESTER_ONLY, ''", "GENERAL, PUBLIC, PUBLIC",
+        "TESTER, PRIVATE, ''", "TESTER, TESTER_ONLY, TESTER_ONLY", "TESTER, PUBLIC, PUBLIC TESTER_ONLY",
+        "ADMIN, PRIVATE, PRIVATE", "ADMIN, TESTER_ONLY, PRIVATE TESTER_ONLY",
+        "ADMIN, PUBLIC, PRIVATE TESTER_ONLY PUBLIC"
+    )
+    @DisplayName("visibilitiesWithin은 범위의 공개 상태 중 한도보다 더 공개되지 않은 것이다(선언 순서 PRIVATE < TESTER_ONLY < PUBLIC)")
+    fun `visibilitiesWithin 표`(scope: ViewerScope, limit: ContentVisibility, expected: String) {
+        val names = expected.split(" ").filter { it.isNotEmpty() }
+
+        assertThat(scope.visibilitiesWithin(limit).map { it.name }).containsExactlyInAnyOrderElementsOf(names)
+    }
+
     @Test
     @DisplayName("테스터 여부로 범위를 정한다(테스터면 TESTER, 아니면 GENERAL)")
     fun `of는 테스터 여부로 정한다`() {
