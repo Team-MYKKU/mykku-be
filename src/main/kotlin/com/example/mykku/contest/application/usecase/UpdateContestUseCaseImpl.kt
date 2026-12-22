@@ -25,7 +25,7 @@ class UpdateContestUseCaseImpl(
 
     @Transactional
     override fun execute(command: UpdateContestCommand) {
-        val contest = contestRepository.findById(ContestId.of(command.contestId))
+        val contest = contestRepository.findByIdForUpdate(ContestId.of(command.contestId))
             ?: throw ContestException.contestNotFound()
         val tags = ContestTag.normalizeAndValidate(command.tags)
         val currentTags = contestTagRepository.findByContestIds(listOf(contest.id)).map { it.title }

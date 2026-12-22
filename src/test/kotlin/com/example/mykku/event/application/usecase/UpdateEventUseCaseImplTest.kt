@@ -54,7 +54,7 @@ class UpdateEventUseCaseImplTest {
 
         val images = argumentCaptor<List<EventImage>>()
         inOrder(eventRepository, eventImageRepository) {
-            verify(eventRepository).findById(EVENT_ID)
+            verify(eventRepository).findByIdForUpdate(EVENT_ID)
             verify(eventImageRepository).findByEventIds(listOf(EVENT_ID))
             verify(eventRepository).save(any())
             verify(eventImageRepository).deleteAllByEventId(EVENT_ID)
@@ -81,7 +81,7 @@ class UpdateEventUseCaseImplTest {
     @Test
     @DisplayName("EV001 - 없는 이벤트면 이미지를 읽지 않는다")
     fun `없는 이벤트는 이미지를 읽지 않는다`() {
-        whenever(eventRepository.findById(EVENT_ID)).thenReturn(null)
+        whenever(eventRepository.findByIdForUpdate(EVENT_ID)).thenReturn(null)
 
         assertCode(command(keep = listOf(FOREIGN), new = emptyList()), EventErrorCode.EVENT_NOT_FOUND)
 
@@ -120,7 +120,7 @@ class UpdateEventUseCaseImplTest {
     }
 
     private fun stubEvent(status: EventStatusType) {
-        whenever(eventRepository.findById(EVENT_ID)).thenReturn(event(status))
+        whenever(eventRepository.findByIdForUpdate(EVENT_ID)).thenReturn(event(status))
     }
 
     private fun stubImages(vararg urls: String) {

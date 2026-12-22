@@ -138,7 +138,7 @@ class UpdateContestUseCaseImplTest {
         val images = argumentCaptor<List<ContestImage>>()
         val tags = argumentCaptor<List<ContestTag>>()
         inOrder(contestRepository, contestImageRepository, contestTagRepository) {
-            verify(contestRepository).findById(CONTEST_ID)
+            verify(contestRepository).findByIdForUpdate(CONTEST_ID)
             verify(contestTagRepository).findByContestIds(listOf(CONTEST_ID))
             verify(contestImageRepository).findByContestIds(listOf(CONTEST_ID))
             verify(contestRepository).save(any())
@@ -156,7 +156,7 @@ class UpdateContestUseCaseImplTest {
     }
 
     private fun stubContest(status: ContestStatusType) {
-        whenever(contestRepository.findById(CONTEST_ID)).thenReturn(contest(status))
+        whenever(contestRepository.findByIdForUpdate(CONTEST_ID)).thenReturn(contest(status))
     }
 
     private fun stubCurrent(tags: List<String>, urls: List<String>) {
