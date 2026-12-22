@@ -3,6 +3,7 @@ package com.example.mykku.like.application.usecase
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
 import com.example.mykku.dailymessage.domain.vo.DailyMessageCommentId
 import com.example.mykku.dailymessage.exception.DailyMessageException
@@ -25,8 +26,9 @@ class LikeDailyMessageCommentUseCaseImpl(
 
     @Transactional
     override fun likeDailyMessageComment(command: LikeDailyMessageCommentCommand): LikeDailyMessageCommentResult {
+        val scope = command.scope.requireViewer()
         requireNotLiked(command.memberPk, command.dailyMessageCommentId)
-        requireVisibleDailyMessageComment(command)
+        requireVisibleDailyMessageComment(command.dailyMessageCommentId, scope)
 
         val likeDailyMessageComment = LikeDailyMessageCommentEntity.create(
             memberPk = command.memberPk,
@@ -66,10 +68,10 @@ class LikeDailyMessageCommentUseCaseImpl(
         }
     }
 
-    private fun requireVisibleDailyMessageComment(command: LikeDailyMessageCommentCommand) {
-        val id = DailyMessageCommentId.of(command.dailyMessageCommentId)
+    private fun requireVisibleDailyMessageComment(dailyMessageCommentId: Long, scope: ViewerScope) {
+        val id = DailyMessageCommentId.of(dailyMessageCommentId)
         dailyMessageCommentRepository.findById(id) ?: throw DailyMessageException.dailyMessageCommentNotFound()
         val visibility = dailyMessageCommentRepository.findDailyMessageVisibilityByCommentId(id) ?: return
-        if (!command.scope.requireViewer().canSee(visibility)) throw DailyMessageException.dailyMessageCommentNotFound()
+        if (!scope.canSee(visibility)) throw DailyMessageException.dailyMessageCommentNotFound()
     }
 }

@@ -3,6 +3,7 @@ package com.example.mykku.like.application.usecase
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
 import com.example.mykku.feed.domain.vo.FeedCommentId
 import com.example.mykku.feed.exception.FeedException
@@ -25,8 +26,9 @@ class LikeFeedCommentUseCaseImpl(
 
     @Transactional
     override fun likeFeedComment(command: LikeFeedCommentCommand): LikeFeedCommentResult {
+        val scope = command.scope.requireViewer()
         requireNotLiked(command.memberPk, command.feedCommentId)
-        requireVisibleFeedComment(command)
+        requireVisibleFeedComment(command.feedCommentId, scope)
 
         val likeFeedComment = LikeFeedCommentEntity.create(
             memberPk = command.memberPk,
@@ -60,10 +62,10 @@ class LikeFeedCommentUseCaseImpl(
         }
     }
 
-    private fun requireVisibleFeedComment(command: LikeFeedCommentCommand) {
-        val id = FeedCommentId.of(command.feedCommentId)
+    private fun requireVisibleFeedComment(feedCommentId: Long, scope: ViewerScope) {
+        val id = FeedCommentId.of(feedCommentId)
         feedCommentRepository.findById(id) ?: throw FeedException.feedCommentNotFound()
         val visibility = feedCommentRepository.findBoardVisibilityByCommentId(id) ?: return
-        if (!command.scope.requireViewer().canSee(visibility)) throw FeedException.feedCommentNotFound()
+        if (!scope.canSee(visibility)) throw FeedException.feedCommentNotFound()
     }
 }

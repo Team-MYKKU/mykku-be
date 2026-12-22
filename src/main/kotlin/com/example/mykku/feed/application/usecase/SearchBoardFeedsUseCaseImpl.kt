@@ -22,8 +22,9 @@ class SearchBoardFeedsUseCaseImpl(
 ) : SearchBoardFeedsUseCase {
 
     override fun execute(query: SearchBoardFeedsQuery): PagedFeedSearchResult {
+        val scope = query.scope.requireViewer()
         val condition = FeedSearchCondition(SearchKeyword.of(query.keyword), query.memberPk)
-        val board = findBoard(query.boardId).also { it.requireVisibleTo(query.scope.requireViewer()) }
+        val board = findBoard(query.boardId).also { it.requireVisibleTo(scope) }
         val page = feedSearchRepository.findByBoard(condition, query.boardId, query.pageable)
         val feeds = feedSearchItemAssembler.assemble(page.content, mapOf(board.id.value to board))
         return PagedFeedSearchResult.of(page, feeds)

@@ -27,8 +27,9 @@ class GetPopularFeedsUseCaseImpl(
     }
 
     override fun execute(query: GetPopularFeedsQuery): PopularFeedsResult {
+        val scope = query.scope.requireViewer()
         val board = boardRepository.findById(BoardId.of(query.boardId)) ?: throw BoardException.boardNotFound()
-        board.requireVisibleTo(query.scope.requireViewer())
+        board.requireVisibleTo(scope)
         val popularFeeds = feedRepository.findPopularFeedsByBoardId(
             query.boardId,
             DEFAULT_POPULAR_FEEDS_LIMIT,

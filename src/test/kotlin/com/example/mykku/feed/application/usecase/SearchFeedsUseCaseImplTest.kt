@@ -4,6 +4,7 @@ import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.domain.vo.ViewerScope.GENERAL
 import com.example.mykku.feed.application.dto.BoardMatchSummary
 import com.example.mykku.feed.application.dto.FeedSearchCondition
@@ -82,6 +83,16 @@ class SearchFeedsUseCaseImplTest {
 
         assertThat(result.boards).isEmpty()
         verifyNoInteractions(boardRepository, feedImageRepository)
+    }
+
+    @Test
+    @DisplayName("ADMIN 범위는 검색 저장소를 읽기 전에 거부한다(매칭이 없어 빈 결과로 끝나는 검색어여도 같다)")
+    fun `ADMIN 범위는 매칭 유무와 관계없이 먼저 거부한다`() {
+        assertThrows<IllegalStateException> {
+            useCase.execute(SearchFeedsQuery(keyword = "ive", memberPk = null, scope = ViewerScope.ADMIN))
+        }
+
+        verifyNoInteractions(feedSearchRepository, boardRepository, feedImageRepository)
     }
 
     @Test

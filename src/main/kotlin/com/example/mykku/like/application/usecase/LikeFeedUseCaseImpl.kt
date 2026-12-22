@@ -34,9 +34,10 @@ class LikeFeedUseCaseImpl(
 
     @Transactional
     override fun likeFeed(command: LikeFeedCommand): LikeFeedResult {
+        val scope = command.scope.requireViewer()
         requireNotLiked(command.memberPk, command.feedId)
         val feed = feedRepository.findById(FeedId.of(command.feedId)) ?: throw FeedException.feedNotFound()
-        val visibility = requireVisibleBoard(feed, command.scope.requireViewer())
+        val visibility = requireVisibleBoard(feed, scope)
 
         val saved = likeFeedRepository.save(LikeFeedEntity.create(memberPk = command.memberPk, feedId = command.feedId))
 

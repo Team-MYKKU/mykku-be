@@ -24,8 +24,9 @@ class ListFeedsUseCaseImpl(
 ) : ListFeedsUseCase {
 
     override fun execute(query: ListFeedsQuery): PagedFeedsResult {
+        val scope = query.scope.requireViewer()
         val board = boardRepository.findById(BoardId.of(query.boardId)) ?: throw BoardException.boardNotFound()
-        board.requireVisibleTo(query.scope.requireViewer())
+        board.requireVisibleTo(scope)
         val feedPage = feedRepository.findByBoardId(query.boardId, query.pageable)
         val hiddenMemberPks = hiddenMemberIdsOf(feedPage.content, query.memberPk)
 

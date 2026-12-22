@@ -21,10 +21,11 @@ class GetDailyMessageCommentsUseCaseImpl(
 ) : GetDailyMessageCommentsUseCase {
 
     override fun execute(query: GetDailyMessageCommentsQuery): CommentPageResult {
+        val scope = query.scope.requireViewer()
         val id = DailyMessageId.of(query.dailyMessageId)
         val dailyMessage = dailyMessageRepository.findById(id)
             ?: throw DailyMessageException.dailyMessageNotFound()
-        dailyMessage.requireVisibleTo(query.scope.requireViewer())
+        dailyMessage.requireVisibleTo(scope)
 
         val hiddenMemberPks = dailyMessageBlockFilterPort.getHiddenMemberIds(query.memberPk)
         val page = dailyMessageCommentRepository

@@ -24,6 +24,7 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
+import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
@@ -149,14 +150,14 @@ class LikeBoardUseCaseImplTest {
     }
 
     @Test
-    @DisplayName("앱 전용 포트라 어드민 보는 범위를 넘기면 IllegalStateException이다")
+    @DisplayName("앱 전용 포트라 어드민 보는 범위를 넘기면 저장소를 읽기 전에 IllegalStateException이다(이미 즐겨찾기한 게시판이어도 같다)")
     fun `likeBoard - 어드민 범위 거부`() {
-        whenever(likeBoardRepository.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(false)
-        whenever(boardRepository.findById(BoardId.of(BOARD_ID))).thenReturn(board(ContentVisibility.PUBLIC))
+        lenient().whenever(likeBoardRepository.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(true)
+        lenient().whenever(boardRepository.findById(BoardId.of(BOARD_ID))).thenReturn(board(ContentVisibility.PUBLIC))
 
         assertThrows<IllegalStateException> { likeBoardService.likeBoard(command(ViewerScope.ADMIN)) }
 
-        verify(likeBoardRepository, never()).save(any())
+        verifyNoInteractions(likeBoardRepository, boardRepository)
     }
 
     private fun command(scope: ViewerScope = ViewerScope.GENERAL) =

@@ -20,6 +20,7 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
+import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
@@ -114,6 +115,19 @@ class LikeFeedCommentUseCaseImplTest {
         verify(likeFeedCommentRepository).deleteByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)
         verifyNoMoreInteractions(likeFeedCommentRepository)
         verifyNoInteractions(feedCommentRepository)
+    }
+
+    @Test
+    @DisplayName("피드 댓글 좋아요 - ADMIN 범위는 저장소를 읽기 전에 거부한다(게시판 없는 고아 댓글이어도 저장·발행이 없다)")
+    fun `likeFeedComment - ADMIN 범위는 데이터와 관계없이 먼저 거부한다`() {
+        lenient().whenever(feedCommentRepository.findById(FeedCommentId.of(COMMENT_ID))).thenReturn(mock())
+        lenient().whenever(likeFeedCommentRepository.save(any())).thenReturn(savedLike())
+
+        assertThrows<IllegalStateException> {
+            likeFeedCommentService.likeFeedComment(likeCommand().copy(scope = ViewerScope.ADMIN))
+        }
+
+        verifyNoInteractions(likeFeedCommentRepository, feedCommentRepository, activityEventPublisher)
     }
 
     private fun likeCommand() =

@@ -24,8 +24,9 @@ class GetFeedDetailUseCaseImpl(
 ) : GetFeedDetailUseCase {
 
     override fun execute(query: GetFeedDetailQuery): FeedDetailResult {
+        val scope = query.scope.requireViewer()
         val feed = feedRepository.findByIdOrThrow(FeedId.of(query.feedId))
-        val board = feedVisibilityGuard.requireVisibleBoard(feed, query.scope.requireViewer())
+        val board = feedVisibilityGuard.requireVisibleBoard(feed, scope)
 
         val feedImages = feedImageRepository.findByFeedId(feed.requireId())
         val feedTags = feedTagRepository.findByFeedId(feed.requireId())

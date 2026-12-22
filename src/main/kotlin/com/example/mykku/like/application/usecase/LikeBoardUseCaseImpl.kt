@@ -3,6 +3,7 @@ package com.example.mykku.like.application.usecase
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.board.exception.BoardException
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.like.application.dto.GetLikedBoardsQuery
 import com.example.mykku.like.application.dto.LikeBoardCommand
 import com.example.mykku.like.application.dto.LikeBoardInfoResult
@@ -24,8 +25,9 @@ class LikeBoardUseCaseImpl(
 
     @Transactional
     override fun likeBoard(command: LikeBoardCommand): LikeBoardResult {
+        val scope = command.scope.requireViewer()
         requireNotLiked(command.memberPk, command.boardId)
-        requireVisibleBoard(command)
+        requireVisibleBoard(command.boardId, scope)
 
         val likeBoard = LikeBoardEntity.create(
             memberPk = command.memberPk,
@@ -60,8 +62,8 @@ class LikeBoardUseCaseImpl(
         }
     }
 
-    private fun requireVisibleBoard(command: LikeBoardCommand) {
-        val board = boardRepository.findById(BoardId.of(command.boardId)) ?: throw BoardException.boardNotFound()
-        board.requireVisibleTo(command.scope.requireViewer())
+    private fun requireVisibleBoard(boardId: Long, scope: ViewerScope) {
+        val board = boardRepository.findById(BoardId.of(boardId)) ?: throw BoardException.boardNotFound()
+        board.requireVisibleTo(scope)
     }
 }
