@@ -138,6 +138,30 @@ class CreateFeedUseCaseImplTest {
     }
 
     @Test
+    @DisplayName("작성 범위 밖 게시판은 없는 게시판과 같은 BOARD_NOT_FOUND이고 업로드·저장·발행을 하지 않는다")
+    fun `범위 밖 게시판은 BO001이고 업로드하지 않는다`() {
+        whenever(boardRepository.findById(BoardId(BOARD_ID))).thenReturn(board(ContentVisibility.TESTER_ONLY))
+
+        val exception = assertThrows<BoardException> {
+            useCase.execute(command(listOf("태그A"), images = listOf(image())), member())
+        }
+
+        assertThat(exception.errorCode).isEqualTo(BoardErrorCode.BOARD_NOT_FOUND)
+        verifyNoInteractions(imageUploadService, feedRepository, feedImageRepository, feedTagRepository)
+        verifyNoInteractions(feedContestParticipationPort, activityEventPublisher)
+    }
+
+    @Test
+    @DisplayName("게시판 판정 범위(boardScope)가 어드민이면 비공개 게시판에도 쓰고, 참여 기록 범위는 작성 회원의 범위다(섞지 않는다)")
+    fun `게시판 범위와 참여 범위는 따로다`() {
+        stubBoardAndFeedSaving(ContentVisibility.PRIVATE)
+
+        useCase.execute(command(listOf("태그A")).copy(boardScope = ViewerScope.ADMIN), member())
+
+        verify(feedContestParticipationPort).recordParticipation(MEMBER_PK, FEED_ID, listOf("태그A"), ViewerScope.GENERAL)
+    }
+
+    @Test
     @DisplayName("현재 동작: 참여 기록(진행 중 콘테스트 판정 시각 읽기)은 이미지 업로드가 끝난 뒤에 한다")
     fun `콘테스트 판정 시각은 업로드 뒤에 읽는다`() {
         stubBoardAndFeedSaving()
@@ -154,8 +178,8 @@ class CreateFeedUseCaseImplTest {
         }
     }
 
-    private fun stubBoardAndFeedSaving() {
-        whenever(boardRepository.findById(BoardId(BOARD_ID))).thenReturn(board())
+    private fun stubBoardAndFeedSaving(visibility: ContentVisibility = ContentVisibility.PUBLIC) {
+        whenever(boardRepository.findById(BoardId(BOARD_ID))).thenReturn(board(visibility))
         whenever(feedRepository.save(any(), eq(BOARD_ID), eq(MEMBER_PK))).thenReturn(savedFeed())
         whenever(feedTagRepository.saveAll(any(), FeedId(eq(FEED_ID)))).thenAnswer { it.getArgument<List<FeedTag>>(0) }
     }
@@ -165,14 +189,15 @@ class CreateFeedUseCaseImplTest {
         content = "내용",
         boardId = BOARD_ID,
         images = images,
-        tags = tags
+        tags = tags,
+        boardScope = ViewerScope.GENERAL
     )
 
     private fun image(): UploadFile =
         MockMultipartFile("images", "image.png", "image/png", "fake-image".toByteArray()).toUploadFile()
 
-    private fun board(): Board =
-        Board.reconstitute(BoardId(BOARD_ID), "게시판", "logo.png", NOW, NOW, visibility = ContentVisibility.PUBLIC)
+    private fun board(visibility: ContentVisibility = ContentVisibility.PUBLIC): Board =
+        Board.reconstitute(BoardId(BOARD_ID), "게시판", "logo.png", NOW, NOW, visibility = visibility)
 
     private fun savedFeed(): Feed = Feed.reconstitute(
         id = FEED_ID,

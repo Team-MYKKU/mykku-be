@@ -12,6 +12,7 @@ interface BoardRepository {
     fun findByIds(ids: List<BoardId>): List<Board>
     fun findAll(): List<Board>
     fun findAllVisibleTo(scope: ViewerScope): List<Board>
+    fun findIdsHiddenFrom(visibleTo: Set<ContentVisibility>): Set<BoardId>
     fun findAllCurrent(): List<Board>
     fun maxDisplayOrder(): Int
     fun updateDisplayOrders(positions: Map<BoardId, Int>)

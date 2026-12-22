@@ -45,7 +45,8 @@ class LikeController(
     ): ResponseEntity<ApiResponse<Page<LikeBoardInfoResponse>>> {
         val query = GetLikedBoardsQuery(
             memberPk = member.id.value,
-            pageable = PageableValidator.validateAndCreate(page, size, "createdAt", Sort.Direction.DESC)
+            pageable = PageableValidator.validateAndCreate(page, size, "createdAt", Sort.Direction.DESC),
+            scope = member.viewerScope()
         )
         val result = likeBoardUseCase.getLikedBoards(query)
         val response = result.map { LikeBoardInfoResponse.from(it) }
@@ -64,7 +65,8 @@ class LikeController(
     ): ResponseEntity<ApiResponse<LikeBoardResponse>> {
         val command = LikeBoardCommand(
             memberPk = member.id.value,
-            boardId = boardId
+            boardId = boardId,
+            scope = member.viewerScope()
         )
         val result = likeBoardUseCase.likeBoard(command)
         return ResponseEntity.ok(

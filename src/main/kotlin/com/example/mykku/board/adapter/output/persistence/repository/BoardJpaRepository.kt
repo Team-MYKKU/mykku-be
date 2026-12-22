@@ -27,6 +27,9 @@ interface BoardJpaRepository : JpaRepository<BoardJpaEntity, Long> {
     )
     fun findAllByVisibilityIn(@Param("visibilities") visibilities: Set<ContentVisibility>): List<BoardJpaEntity>
 
+    @Query("SELECT b.id FROM BoardJpaEntity b WHERE b.visibility NOT IN (:visibleTo)")
+    fun findIdsByVisibilityNotIn(@Param("visibleTo") visibleTo: Set<ContentVisibility>): List<Long>
+
     @Query("SELECT MAX(b.displayOrder) FROM BoardJpaEntity b")
     fun findMaxDisplayOrder(): Int?
 

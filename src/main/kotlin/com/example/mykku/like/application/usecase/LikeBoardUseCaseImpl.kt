@@ -25,7 +25,7 @@ class LikeBoardUseCaseImpl(
     @Transactional
     override fun likeBoard(command: LikeBoardCommand): LikeBoardResult {
         requireNotLiked(command.memberPk, command.boardId)
-        validateBoardExists(command.boardId)
+        requireVisibleBoard(command)
 
         val likeBoard = LikeBoardEntity.create(
             memberPk = command.memberPk,
@@ -49,7 +49,8 @@ class LikeBoardUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun getLikedBoards(query: GetLikedBoardsQuery): Page<LikeBoardInfoResult> {
-        return likeBoardRepository.findAllByMemberIdWithBoardInfo(query.memberPk, query.pageable)
+        val hiddenBoardIds = boardRepository.findIdsHiddenFrom(query.scope.requireViewer().visibilities)
+        return likeBoardRepository.findAllByMemberPkExcludingBoards(query.memberPk, hiddenBoardIds, query.pageable)
             .map { LikeBoardInfoResult(id = it.id, title = it.title, logo = it.logo) }
     }
 
@@ -59,7 +60,8 @@ class LikeBoardUseCaseImpl(
         }
     }
 
-    private fun validateBoardExists(boardId: Long) {
-        boardRepository.findById(BoardId.of(boardId)) ?: throw BoardException.boardNotFound()
+    private fun requireVisibleBoard(command: LikeBoardCommand) {
+        val board = boardRepository.findById(BoardId.of(command.boardId)) ?: throw BoardException.boardNotFound()
+        board.requireVisibleTo(command.scope.requireViewer())
     }
 }

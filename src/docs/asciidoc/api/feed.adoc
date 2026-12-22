@@ -45,7 +45,7 @@ operation::feed/create/200[snippets='http-request,request-headers,request-parts,
 include::{snippets}/feed/create/PROFILE_NOT_COMPLETED/http-response.adoc[]
 ====
 
-.`BOARD_NOT_FOUND` · 404 · BO001 — 존재하지 않는 boardId
+.`BOARD_NOT_FOUND` · 404 · BO001 — 존재하지 않거나 작성하는 회원에게 공개되지 않은(비공개, 테스터가 아닌 회원에게 테스터만) boardId. 이미지를 올리지 않고 피드를 만들지 않는다
 [%collapsible]
 ====
 include::{snippets}/feed/create/BOARD_NOT_FOUND/http-response.adoc[]

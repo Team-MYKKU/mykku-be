@@ -15,6 +15,13 @@ interface LikeBoardJpaRepository : JpaRepository<LikeBoardJpaEntity, Long> {
     @EntityGraph(attributePaths = ["member", "board"])
     fun findAllByMemberId(memberId: Long, pageable: Pageable): Page<LikeBoardJpaEntity>
 
+    @EntityGraph(attributePaths = ["member", "board"])
+    fun findAllByMemberIdAndBoardIdNotIn(
+        memberId: Long,
+        boardIds: Collection<Long>,
+        pageable: Pageable
+    ): Page<LikeBoardJpaEntity>
+
     fun existsByMemberIdAndBoardId(memberId: Long, boardId: Long): Boolean
 
     @Modifying

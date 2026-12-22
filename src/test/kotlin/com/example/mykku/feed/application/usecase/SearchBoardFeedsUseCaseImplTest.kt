@@ -6,6 +6,7 @@ import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.board.exception.BoardErrorCode
 import com.example.mykku.board.exception.BoardException
 import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope.GENERAL
 import com.example.mykku.feed.application.dto.FeedSearchCondition
 import com.example.mykku.feed.application.dto.FeedSearchItemResult
 import com.example.mykku.feed.application.dto.SearchBoardFeedsQuery
@@ -66,7 +67,7 @@ class SearchBoardFeedsUseCaseImplTest {
         whenever(feedImageRepository.findThumbnailUrlsByFeedIds(listOf(FeedId.of(12L), FeedId.of(11L))))
             .thenReturn(mapOf(FeedId.of(11L) to "https://img/11.jpg"))
 
-        val result = useCase.execute(SearchBoardFeedsQuery("  IVE ", 2L, 7L, pageable))
+        val result = useCase.execute(SearchBoardFeedsQuery("  IVE ", 2L, 7L, pageable, GENERAL))
 
         assertThat(result.feeds).containsExactly(stubItem(12L, null), stubItem(11L, "https://img/11.jpg"))
         assertThat(listOf(result.currentPage, result.totalPages, result.size)).containsExactly(0, 3, 2)
@@ -82,7 +83,7 @@ class SearchBoardFeedsUseCaseImplTest {
         whenever(feedSearchRepository.findByBoard(condition, 2L, pageable))
             .thenReturn(PageImpl(emptyList(), pageable, 0L))
 
-        useCase.execute(SearchBoardFeedsQuery("ive", 2L, null, pageable))
+        useCase.execute(SearchBoardFeedsQuery("ive", 2L, null, pageable, GENERAL))
 
         verify(feedSearchRepository).findByBoard(condition, 2L, pageable)
     }
@@ -96,7 +97,7 @@ class SearchBoardFeedsUseCaseImplTest {
         whenever(feedSearchRepository.findByBoard(condition, 2L, pageable))
             .thenReturn(PageImpl(emptyList(), pageable, 12L))
 
-        val result = useCase.execute(SearchBoardFeedsQuery("ive", 2L, null, pageable))
+        val result = useCase.execute(SearchBoardFeedsQuery("ive", 2L, null, pageable, GENERAL))
 
         assertThat(result.feeds).isEmpty()
         assertThat(listOf(result.totalElements, result.totalPages.toLong(), result.currentPage.toLong()))
@@ -109,7 +110,7 @@ class SearchBoardFeedsUseCaseImplTest {
     @DisplayName("없는 게시판이면 BOARD_NOT_FOUND 예외를 던지고 검색하지 않는다")
     fun `게시판 검색 - 없는 게시판`() {
         val exception = assertThrows<BoardException> {
-            useCase.execute(SearchBoardFeedsQuery("ive", 99L, null, PageRequest.of(0, 20)))
+            useCase.execute(SearchBoardFeedsQuery("ive", 99L, null, PageRequest.of(0, 20), GENERAL))
         }
 
         assertThat(exception.errorCode).isEqualTo(BoardErrorCode.BOARD_NOT_FOUND)
@@ -120,7 +121,7 @@ class SearchBoardFeedsUseCaseImplTest {
     @DisplayName("빈 검색어는 게시판 존재 여부보다 먼저 SEARCH_KEYWORD_EMPTY로 거절한다")
     fun `검색어 검증 - 빈 검색어가 없는 게시판보다 우선`() {
         val exception = assertThrows<FeedException> {
-            useCase.execute(SearchBoardFeedsQuery(" \n ", 99L, null, PageRequest.of(0, 20)))
+            useCase.execute(SearchBoardFeedsQuery(" \n ", 99L, null, PageRequest.of(0, 20), GENERAL))
         }
 
         assertThat(exception.errorCode).isEqualTo(FeedErrorCode.SEARCH_KEYWORD_EMPTY)
@@ -133,7 +134,7 @@ class SearchBoardFeedsUseCaseImplTest {
         val keyword = "a".repeat(FeedLimits.SEARCH_KEYWORD_MAX_LENGTH + 1)
 
         val exception = assertThrows<FeedException> {
-            useCase.execute(SearchBoardFeedsQuery(keyword, 99L, null, PageRequest.of(0, 20)))
+            useCase.execute(SearchBoardFeedsQuery(keyword, 99L, null, PageRequest.of(0, 20), GENERAL))
         }
 
         assertThat(exception.errorCode).isEqualTo(FeedErrorCode.SEARCH_KEYWORD_TOO_LONG)

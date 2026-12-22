@@ -38,7 +38,7 @@ class FeedController(
         @RequestPart("images", required = false) images: List<MultipartFile>?,
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<CreateFeedResponse>> {
-        val result = createFeedUseCase.execute(createFeedCommand(requestDto, images), member)
+        val result = createFeedUseCase.execute(createFeedCommand(requestDto, images, member), member)
 
         return ResponseEntity.ok(
             ApiResponse(
@@ -48,12 +48,17 @@ class FeedController(
         )
     }
 
-    private fun createFeedCommand(requestDto: CreateFeedRequestDto, images: List<MultipartFile>?) = CreateFeedCommand(
+    private fun createFeedCommand(
+        requestDto: CreateFeedRequestDto,
+        images: List<MultipartFile>?,
+        member: Member
+    ) = CreateFeedCommand(
         title = requestDto.title,
         content = requestDto.content,
         boardId = requestDto.boardId,
         images = images.orEmpty().toUploadFiles(),
-        tags = requestDto.tags
+        tags = requestDto.tags,
+        boardScope = member.viewerScope()
     )
 
     @GetMapping("/{feedId}")

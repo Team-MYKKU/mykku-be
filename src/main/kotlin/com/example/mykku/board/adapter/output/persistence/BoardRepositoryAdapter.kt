@@ -54,6 +54,10 @@ class BoardRepositoryAdapter(
         return entities.map { it.toDomain() }
     }
 
+    override fun findIdsHiddenFrom(visibleTo: Set<ContentVisibility>): Set<BoardId> {
+        return boardJpaRepository.findIdsByVisibilityNotIn(visibleTo).mapTo(HashSet()) { BoardId.of(it) }
+    }
+
     override fun findAllCurrent(): List<Board> {
         return boardJpaRepository.findAllForShare().map { it.toDomain() }
     }

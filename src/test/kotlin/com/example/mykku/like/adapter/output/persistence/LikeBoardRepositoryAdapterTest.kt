@@ -2,6 +2,7 @@ package com.example.mykku.like.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
+import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.like.application.port.output.LikeBoardRepository
 import com.example.mykku.like.domain.entity.LikeBoardEntity
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
@@ -136,8 +137,8 @@ class LikeBoardRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("findAllByMemberIdWithBoardInfo 메서드")
-    inner class FindAllByMemberIdWithBoardInfo {
+    @DisplayName("findAllByMemberPkExcludingBoards 메서드")
+    inner class FindAllByMemberPkExcludingBoards {
 
         @Test
         @DisplayName("회원이 좋아요한 게시판 정보를 페이징 조회한다")
@@ -151,7 +152,7 @@ class LikeBoardRepositoryAdapterTest : BaseRepositoryTest() {
             val board2LikeId = saveLikeAt(savedMember.id, board2.id!!, hours = 3)
             val pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "createdAt"))
 
-            val page = likeBoardRepository.findAllByMemberIdWithBoardInfo(savedMember.id, pageable)
+            val page = likeBoardRepository.findAllByMemberPkExcludingBoards(savedMember.id, emptySet(), pageable)
 
             assertThat(page.content.map { it.id }).containsExactly(board2LikeId, board3LikeId, savedBoardLikeId)
             assertThat(page.content.map { it.title }).containsExactly("게시판 2", "게시판 3", "테스트 게시판")
@@ -169,11 +170,33 @@ class LikeBoardRepositoryAdapterTest : BaseRepositoryTest() {
             likeBoardRepository.save(LikeBoardEntity.create(savedMember.id, board3.id!!))
             val pageable = PageRequest.of(0, 2)
 
-            val page = likeBoardRepository.findAllByMemberIdWithBoardInfo(savedMember.id, pageable)
+            val page = likeBoardRepository.findAllByMemberPkExcludingBoards(savedMember.id, emptySet(), pageable)
 
             assertThat(page.content).hasSize(2)
             assertThat(page.totalElements).isEqualTo(3)
             assertThat(page.totalPages).isEqualTo(2)
+        }
+
+        @Test
+        @DisplayName("뺄 게시판을 주면 그 게시판 즐겨찾기만 목록·개수에서 빠지고 나머지 순서는 그대로다")
+        fun `뺄 게시판의 즐겨찾기는 빠진다`() {
+            val hidden = createAndSaveBoard(title = "숨긴 게시판")
+            val board2 = createAndSaveBoard(title = "게시판 2")
+            val savedBoardLikeId = saveLikeAt(savedMember.id, savedBoard.id!!, hours = 1)
+            saveLikeAt(savedMember.id, hidden.id!!, hours = 2)
+            val board2LikeId = saveLikeAt(savedMember.id, board2.id!!, hours = 3)
+            val pageable = PageRequest.of(0, 1, Sort.by(Sort.Direction.DESC, "createdAt"))
+
+            val page = likeBoardRepository.findAllByMemberPkExcludingBoards(
+                savedMember.id, setOf(BoardId(hidden.id!!)), pageable
+            )
+            val all = likeBoardRepository.findAllByMemberPkExcludingBoards(
+                savedMember.id, setOf(BoardId(hidden.id!!)), PageRequest.of(0, 10, pageable.sort)
+            )
+
+            assertThat(page.content.map { it.id }).containsExactly(board2LikeId)
+            assertThat(page.totalElements).isEqualTo(2)
+            assertThat(all.content.map { it.id }).containsExactly(board2LikeId, savedBoardLikeId)
         }
 
         private fun saveLikeAt(memberId: Long, boardId: Long, hours: Long): Long {

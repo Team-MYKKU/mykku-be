@@ -4,6 +4,7 @@
 전체 게시판 목록을 조회합니다.
 
 * *정렬*: 관리자가 어드민에서 정한 표시 순서대로 줍니다. 표시 순서가 같으면 게시판 ID 오름차순이고, 새로 만든 게시판은 맨 뒤에 붙습니다. 앱은 받은 순서 그대로 그리면 됩니다. 정렬 파라미터는 받지 않습니다.
+* *공개 상태*: 관리자가 공개한 게시판만 나옵니다. 관리자가 비공개나 테스터만으로 둔 게시판은 목록에서 빠지고, 남은 게시판의 순서는 그대로입니다. 응답에 공개 상태 필드는 없습니다.
 
 operation::board/list/200[snippets='http-request,http-response,response-fields']
 
@@ -19,13 +20,14 @@ operation::board/list/200[snippets='http-request,http-response,response-fields']
 * *비로그인 요청*: `isLiked` 는 항상 `false` 이며 차단 필터가 적용되지 않습니다.
 * *차단 필터와 페이징*: 차단 필터는 페이지를 자른 뒤에 적용됩니다. 그래서 로그인 요청의 `feeds` 는 `size` 보다 적거나 0개일 수 있고, `totalElements` · `totalPages` · `hasNext` 는 필터 적용 전 기준입니다. 다음 페이지를 요청할지는 `feeds` 개수가 아니라 `hasNext` 로 판단하세요.
 * *페이징*: `page` 는 0 이상, `size` 는 1~1000입니다. `page` 가 음수면 400 `C103`, `size` 가 범위를 벗어나면 400 `C104`, `boardId` · `page` · `size` 에 숫자가 아닌 값을 보내면 400 `C106` 이 반환됩니다 (<<overview-common-errors,공통 에러>> 참고).
+* *공개 상태*: 보는 회원에게 공개되지 않은 게시판(관리자가 비공개로 두었거나, 테스터가 아닌 회원에게 테스터만으로 둔 게시판)은 없는 게시판과 같은 404 `BOARD_NOT_FOUND` 입니다.
 
 operation::board/feeds/200[snippets='http-request,request-headers,path-parameters,query-parameters,http-response,response-fields']
 
 [[board-feeds-error]]
 ==== 에러 응답
 
-.`BOARD_NOT_FOUND` · 404 · BO001 — 존재하지 않는 게시판 ID
+.`BOARD_NOT_FOUND` · 404 · BO001 — 존재하지 않거나 보는 회원에게 공개되지 않은 게시판 ID
 [%collapsible]
 ====
 include::{snippets}/board/feeds/BOARD_NOT_FOUND/http-response.adoc[]
@@ -41,13 +43,14 @@ include::{snippets}/board/feeds/BOARD_NOT_FOUND/http-response.adoc[]
 * *로그인 요청*: 상위 3개를 먼저 뽑은 뒤 내가 차단했거나 나를 차단한 회원의 피드와 제목·본문에 차단 키워드가 포함된 피드(대소문자 구분 없이 부분 일치)를 제외합니다. 따라서 3개보다 적게(0개 포함) 올 수 있고, 4위 이하 피드로 대신 채우지 않습니다. `rank` 는 제외 후 남은 피드에 1부터 연속으로 다시 매깁니다.
 * *비로그인 요청*: 차단 필터가 적용되지 않습니다.
 * `boardId` 에 숫자가 아닌 값을 보내면 400 `C106` 이 반환됩니다 (<<overview-common-errors,공통 에러>> 참고).
+* *공개 상태*: 보는 회원에게 공개되지 않은 게시판(관리자가 비공개로 두었거나, 테스터가 아닌 회원에게 테스터만으로 둔 게시판)은 없는 게시판과 같은 404 `BOARD_NOT_FOUND` 입니다.
 
 operation::board/popular-feeds/200[snippets='http-request,request-headers,path-parameters,http-response,response-fields']
 
 [[board-popular-feeds-error]]
 ==== 에러 응답
 
-.`BOARD_NOT_FOUND` · 404 · BO001 — 존재하지 않는 게시판 ID
+.`BOARD_NOT_FOUND` · 404 · BO001 — 존재하지 않거나 보는 회원에게 공개되지 않은 게시판 ID
 [%collapsible]
 ====
 include::{snippets}/board/popular-feeds/BOARD_NOT_FOUND/http-response.adoc[]
@@ -63,13 +66,14 @@ include::{snippets}/board/popular-feeds/BOARD_NOT_FOUND/http-response.adoc[]
 * *차단 필터 없음*: 공지는 모두에게 보이도록 피드 차단 필터를 적용하지 않습니다. 내가 차단했거나 나를 차단한 회원의 피드, 제목·본문에 내 차단 키워드가 든 피드라도 고정 피드면 내려갑니다. 댓글 수·첫 댓글 미리보기에서 차단 관계 회원의 댓글을 빼는 규칙은 목록과 같습니다.
 * *인증 선택*: 로그인 없이도 호출할 수 있습니다. 유효한 액세스 토큰을 보내면 `isLiked` 와 댓글 수·첫 댓글 미리보기가 로그인 회원 기준으로 계산되고, 헤더가 없거나 만료·유효하지 않은 토큰은 401 없이 비로그인으로 처리됩니다.
 * `boardId` 에 숫자가 아닌 값을 보내면 400 `C106` 이 반환됩니다 (<<overview-common-errors,공통 에러>> 참고).
+* *공개 상태*: 보는 회원에게 공개되지 않은 게시판(관리자가 비공개로 두었거나, 테스터가 아닌 회원에게 테스터만으로 둔 게시판)은 없는 게시판과 같은 404 `BOARD_NOT_FOUND` 입니다.
 
 operation::board/pinned-feeds/200[snippets='http-request,request-headers,path-parameters,http-response,response-fields']
 
 [[board-pinned-feeds-error]]
 ==== 에러 응답
 
-.`BOARD_NOT_FOUND` · 404 · BO001 — 존재하지 않는 게시판 ID
+.`BOARD_NOT_FOUND` · 404 · BO001 — 존재하지 않거나 보는 회원에게 공개되지 않은 게시판 ID
 [%collapsible]
 ====
 include::{snippets}/board/pinned-feeds/BOARD_NOT_FOUND/http-response.adoc[]

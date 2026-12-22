@@ -1,6 +1,7 @@
 package com.example.mykku.feed.adapter.input.web
 
 import com.example.mykku.auth.config.CurrentMember
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.common.util.PageableValidator
 import com.example.mykku.feed.application.dto.GetPinnedFeedsQuery
@@ -35,7 +36,8 @@ class BoardFeedController(
         val query = ListFeedsQuery(
             boardId = boardId,
             memberPk = member?.id?.value,
-            pageable = pageable
+            pageable = pageable,
+            scope = scopeOf(member)
         )
         val result = listFeedsUseCase.execute(query)
         return ResponseEntity.ok(
@@ -51,7 +53,7 @@ class BoardFeedController(
         @PathVariable boardId: Long,
         @CurrentMember(required = false) member: Member?
     ): ResponseEntity<ApiResponse<PopularFeedsResponse>> {
-        val query = GetPopularFeedsQuery(boardId = boardId, memberPk = member?.id?.value)
+        val query = GetPopularFeedsQuery(boardId = boardId, memberPk = member?.id?.value, scope = scopeOf(member))
         val result = getPopularFeedsUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(
@@ -66,7 +68,7 @@ class BoardFeedController(
         @PathVariable boardId: Long,
         @CurrentMember(required = false) member: Member?
     ): ResponseEntity<ApiResponse<PinnedFeedsResponse>> {
-        val query = GetPinnedFeedsQuery(boardId = boardId, memberPk = member?.id?.value)
+        val query = GetPinnedFeedsQuery(boardId = boardId, memberPk = member?.id?.value, scope = scopeOf(member))
         val result = getPinnedFeedsUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(
@@ -75,4 +77,6 @@ class BoardFeedController(
             )
         )
     }
+
+    private fun scopeOf(member: Member?): ViewerScope = member?.viewerScope() ?: ViewerScope.GENERAL
 }

@@ -1,9 +1,12 @@
 package com.example.mykku.like.application.usecase
 
 import com.example.mykku.board.application.port.output.BoardRepository
+import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.board.exception.BoardErrorCode
 import com.example.mykku.board.exception.BoardException
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.like.application.dto.GetLikedBoardsQuery
 import com.example.mykku.like.application.dto.LikeBoardCommand
 import com.example.mykku.like.application.dto.LikeBoardInfoResult
@@ -57,7 +60,7 @@ class LikeBoardUseCaseImplTest {
         whenever(boardRepository.findById(BoardId.of(BOARD_ID))).thenReturn(mock())
         whenever(likeBoardRepository.save(any())).thenReturn(savedLike())
 
-        val result = likeBoardService.likeBoard(LikeBoardCommand(memberPk = MEMBER_ID, boardId = BOARD_ID))
+        val result = likeBoardService.likeBoard(command())
 
         val saved = argumentCaptor<LikeBoardEntity>().apply { verify(likeBoardRepository).save(capture()) }.firstValue
         assertThat(saved.memberPk to saved.boardId).isEqualTo(MEMBER_ID to BOARD_ID)
@@ -70,7 +73,7 @@ class LikeBoardUseCaseImplTest {
         whenever(likeBoardRepository.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(true)
 
         val exception = assertThrows<LikeException> {
-            likeBoardService.likeBoard(LikeBoardCommand(memberPk = MEMBER_ID, boardId = BOARD_ID))
+            likeBoardService.likeBoard(command())
         }
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_BOARD_ALREADY_LIKED)
@@ -84,7 +87,7 @@ class LikeBoardUseCaseImplTest {
         whenever(likeBoardRepository.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(false)
 
         val exception = assertThrows<BoardException> {
-            likeBoardService.likeBoard(LikeBoardCommand(memberPk = MEMBER_ID, boardId = BOARD_ID))
+            likeBoardService.likeBoard(command())
         }
 
         assertThat(exception.errorCode).isEqualTo(BoardErrorCode.BOARD_NOT_FOUND)
@@ -121,16 +124,46 @@ class LikeBoardUseCaseImplTest {
     @DisplayName("즐겨찾기 목록 - 컨트롤러가 만든 Pageable을 그대로 넘기고 행을 id·title·logo 결과로 바꾼다")
     fun `getLikedBoards - Query의 Pageable을 포트에 그대로 넘긴다`() {
         val pageable = PageRequest.of(2, 5, Sort.by(Sort.Direction.DESC, "createdAt"))
-        whenever(likeBoardRepository.findAllByMemberIdWithBoardInfo(eq(MEMBER_ID), same(pageable)))
+        val hidden = setOf(BoardId(9L))
+        whenever(boardRepository.findIdsHiddenFrom(ViewerScope.GENERAL.visibilities)).thenReturn(hidden)
+        whenever(likeBoardRepository.findAllByMemberPkExcludingBoards(eq(MEMBER_ID), eq(hidden), same(pageable)))
             .thenReturn(PageImpl(listOf(LikedBoard(LIKE_ID, "게시판", "logo.png")), pageable, 11))
 
-        val page = likeBoardService.getLikedBoards(GetLikedBoardsQuery(MEMBER_ID, pageable))
+        val page = likeBoardService.getLikedBoards(GetLikedBoardsQuery(MEMBER_ID, pageable, ViewerScope.GENERAL))
 
         assertThat(page.content).containsExactly(LikeBoardInfoResult(LIKE_ID, "게시판", "logo.png"))
         assertThat(page.pageable to page.totalElements).isEqualTo(pageable to 11L)
-        verify(likeBoardRepository).findAllByMemberIdWithBoardInfo(eq(MEMBER_ID), same(pageable))
-        verifyNoInteractions(boardRepository)
+        verify(likeBoardRepository).findAllByMemberPkExcludingBoards(eq(MEMBER_ID), eq(hidden), same(pageable))
     }
+
+    @Test
+    @DisplayName("게시판 즐겨찾기 - 보는 범위 밖 게시판은 없는 게시판과 같은 BOARD_NOT_FOUND이고 save를 부르지 않는다")
+    fun `likeBoard - 범위 밖 게시판은 BOARD_NOT_FOUND`() {
+        whenever(likeBoardRepository.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(false)
+        whenever(boardRepository.findById(BoardId.of(BOARD_ID))).thenReturn(board(ContentVisibility.TESTER_ONLY))
+
+        val exception = assertThrows<BoardException> { likeBoardService.likeBoard(command()) }
+
+        assertThat(exception.errorCode).isEqualTo(BoardErrorCode.BOARD_NOT_FOUND)
+        verify(likeBoardRepository, never()).save(any())
+    }
+
+    @Test
+    @DisplayName("앱 전용 포트라 어드민 보는 범위를 넘기면 IllegalStateException이다")
+    fun `likeBoard - 어드민 범위 거부`() {
+        whenever(likeBoardRepository.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(false)
+        whenever(boardRepository.findById(BoardId.of(BOARD_ID))).thenReturn(board(ContentVisibility.PUBLIC))
+
+        assertThrows<IllegalStateException> { likeBoardService.likeBoard(command(ViewerScope.ADMIN)) }
+
+        verify(likeBoardRepository, never()).save(any())
+    }
+
+    private fun command(scope: ViewerScope = ViewerScope.GENERAL) =
+        LikeBoardCommand(memberPk = MEMBER_ID, boardId = BOARD_ID, scope = scope)
+
+    private fun board(visibility: ContentVisibility): Board =
+        Board.reconstitute(BoardId.of(BOARD_ID), "게시판", "logo.png", SAVED_AT, SAVED_AT, visibility = visibility)
 
     private fun savedLike(): LikeBoardEntity =
         LikeBoardEntity.reconstitute(

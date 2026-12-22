@@ -125,8 +125,8 @@ class PublicPathStatementCountTest : BaseControllerTest() {
         BOARD_SEARCH("/api/v1/search/feeds/boards/{boardId}?keyword=글&size=1", Viewer.AUTHOR, 5),
         MY_FEEDS("/api/v1/members/me/feeds", Viewer.AUTHOR, 16),
         MY_FEEDS_FULL_PAGE("/api/v1/members/me/feeds?size=1", Viewer.AUTHOR, 15),
-        LIKED_BOARDS("/api/v1/likes/boards", Viewer.AUTHOR, 2),
-        LIKED_BOARDS_FULL_PAGE("/api/v1/likes/boards?size=1", Viewer.AUTHOR, 3),
+        LIKED_BOARDS("/api/v1/likes/boards", Viewer.AUTHOR, 2 + HIDDEN_BOARD_IDS),
+        LIKED_BOARDS_FULL_PAGE("/api/v1/likes/boards?size=1", Viewer.AUTHOR, 3 + HIDDEN_BOARD_IDS),
         AWARD_FEEDS("/api/v1/contests/my-awards/feeds", Viewer.AUTHOR, 18),
         BOARD_LIST_ANONYMOUS("/api/v1/boards", Viewer.ANONYMOUS, 1),
         BOARD_LIST_MEMBER("/api/v1/boards", Viewer.AUTHOR, 1),
@@ -148,3 +148,4 @@ class PublicPathStatementCountTest : BaseControllerTest() {
 }
 
 private const val DAILY_MESSAGE_LIST = "/api/v1/daily-messages?date=2026-12-01&size=1"
+private const val HIDDEN_BOARD_IDS = 1L
