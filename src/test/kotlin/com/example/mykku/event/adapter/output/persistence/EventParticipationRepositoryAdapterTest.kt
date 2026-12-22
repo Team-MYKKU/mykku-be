@@ -6,6 +6,7 @@ import com.example.mykku.event.adapter.output.persistence.repository.EventJpaRep
 import com.example.mykku.event.application.port.output.EventParticipationRepository
 import com.example.mykku.event.domain.entity.EventParticipation
 import com.example.mykku.event.domain.vo.EventId
+import com.example.mykku.event.domain.vo.EventParticipationId
 import com.example.mykku.event.domain.vo.EventStatusType
 import com.example.mykku.event.exception.EventErrorCode
 import com.example.mykku.event.exception.EventException
@@ -68,6 +69,24 @@ class EventParticipationRepositoryAdapterTest : BaseRepositoryTest() {
             }.isInstanceOf(EventException::class.java)
                 .extracting("errorCode")
                 .isEqualTo(EventErrorCode.EVENT_NOT_FOUND)
+        }
+    }
+
+    @Nested
+    @DisplayName("findById 메서드")
+    inner class FindById {
+
+        @Test
+        @DisplayName("참여 ID로 이벤트와 회원 PK를 담은 참여를 조회하고, 없는 ID면 null이다")
+        fun `참여 ID로 조회`() {
+            val participation = createEventParticipation(EventId(savedEvent.id!!), savedMember.id)
+            val saved = eventParticipationRepository.save(participation)
+
+            val found = eventParticipationRepository.findById(saved.id)!!
+
+            assertThat(listOf(found.id, found.eventId)).containsExactly(saved.id, EventId(savedEvent.id!!))
+            assertThat(found.memberPk).isEqualTo(savedMember.id)
+            assertThat(eventParticipationRepository.findById(EventParticipationId(999_999L))).isNull()
         }
     }
 

@@ -5,6 +5,7 @@ import com.example.mykku.event.application.dto.EventWinnersResult
 import com.example.mykku.event.application.dto.MyAwardEventResult
 import com.example.mykku.event.application.dto.MyEventWinnerStatusResult
 import com.example.mykku.event.application.dto.PagedMyAwardEventsResult
+import com.example.mykku.event.application.dto.UpdateEventAcceptanceSpeechResult
 import java.time.LocalDateTime
 
 data class EventWinnersResponse(
@@ -50,6 +51,20 @@ data class MyEventWinnerStatusResponse(
             return MyEventWinnerStatusResponse(
                 isWinner = result.isWinner,
                 winnerId = result.winnerId
+            )
+        }
+    }
+}
+
+data class UpdateEventAcceptanceSpeechResponse(
+    val winnerId: Long,
+    val acceptanceSpeech: String
+) {
+    companion object {
+        fun from(result: UpdateEventAcceptanceSpeechResult): UpdateEventAcceptanceSpeechResponse {
+            return UpdateEventAcceptanceSpeechResponse(
+                winnerId = result.winnerId,
+                acceptanceSpeech = result.acceptanceSpeech
             )
         }
     }

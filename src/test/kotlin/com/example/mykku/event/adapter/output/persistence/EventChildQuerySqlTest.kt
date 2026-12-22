@@ -26,6 +26,7 @@ import com.example.mykku.event.application.port.output.EventWinnerRepository
 import com.example.mykku.event.domain.vo.EventId
 import com.example.mykku.event.domain.vo.EventParticipationId
 import com.example.mykku.event.domain.vo.EventStatusType
+import com.example.mykku.event.domain.vo.EventWinnerId
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.exception.MemberErrorCode
 import com.example.mykku.member.exception.MemberException
@@ -141,6 +142,43 @@ class EventChildQuerySqlTest : BaseRepositoryTest() {
         val sql = captureSql { assertThat(winnerRepository.findByEventId(EventId(e1.id!!))).hasSize(2) }
 
         assertThat(onlyChildSql(sql, "event_winner")).containsExactly(SELECT_WINNER + " where ewje1_0.event_id=?")
+    }
+
+    @Test
+    @DisplayName("당첨 findById는 event_winner를 PK로 읽는다")
+    fun `winner findById`() {
+        val winnerId = EventWinnerId(winnerJpaRepository.findAll().first().id!!)
+        flushAndClear()
+
+        val sql = captureSql { assertThat(winnerRepository.findById(winnerId)).isNotNull() }
+
+        assertThat(onlyChildSql(sql, "event_winner")).containsExactly(SELECT_WINNER + " where ewje1_0.id=?")
+    }
+
+    @Test
+    @DisplayName("당첨 updateAcceptanceSpeech는 PK로 읽은 뒤 소감과 updated_at만 UPDATE한다")
+    fun `winner updateAcceptanceSpeech`() {
+        val winnerId = EventWinnerId(winnerJpaRepository.findAll().first().id!!)
+        flushAndClear()
+
+        val sql = captureSql {
+            winnerRepository.updateAcceptanceSpeech(winnerId, "소감")
+            flushAndClear()
+        }
+
+        assertThat(onlyChildSql(sql, "event_winner")).containsExactly(
+            SELECT_WINNER + " where ewje1_0.id=?",
+            "update event_winner set acceptance_speech=?,updated_at=? where id=?"
+        )
+    }
+
+    @Test
+    @DisplayName("참여 findById는 event_participation을 PK로 읽는다")
+    fun `participation findById`() {
+        val sql = captureSql { assertThat(participationRepository.findById(EventParticipationId(p1.id!!))).isNotNull() }
+
+        assertThat(onlyChildSql(sql, "event_participation"))
+            .containsExactly(SELECT_PARTICIPATION + " where epje1_0.id=?")
     }
 
     @Test
@@ -273,8 +311,8 @@ class EventChildQuerySqlTest : BaseRepositoryTest() {
             "eije1_0.updated_at,eije1_0.url from event_image eije1_0"
         const val SELECT_PARTICIPATION = "select epje1_0.id,epje1_0.created_at,epje1_0.event_id,epje1_0.member_id," +
             "epje1_0.updated_at from event_participation epje1_0"
-        const val SELECT_WINNER = "select ewje1_0.id,ewje1_0.created_at,ewje1_0.event_id,ewje1_0.participation_id," +
-            "ewje1_0.updated_at from event_winner ewje1_0"
+        const val SELECT_WINNER = "select ewje1_0.id,ewje1_0.acceptance_speech,ewje1_0.created_at,ewje1_0.event_id," +
+            "ewje1_0.participation_id,ewje1_0.updated_at from event_winner ewje1_0"
         const val JOIN_PARTICIPATION = " join event_participation p1_0 on p1_0.id=ewje1_0.participation_id"
         const val PARTICIPATED_EVENTS = "FROM event e JOIN ( SELECT records.event_id, " +
             "MAX(records.created_at) AS participated_at FROM ( " +

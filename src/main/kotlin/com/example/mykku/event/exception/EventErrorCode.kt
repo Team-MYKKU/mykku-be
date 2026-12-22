@@ -10,6 +10,7 @@ enum class EventErrorCode(
     override val message: String
 ) : DomainErrorCode {
     EVENT_NOT_FOUND("EV001", HttpStatus.NOT_FOUND, "이벤트를 찾을 수 없습니다"),
+    EVENT_WINNER_NOT_FOUND("EV002", HttpStatus.NOT_FOUND, "이벤트 당첨자를 찾을 수 없습니다"),
 
     EVENT_IMAGE_LIMIT_EXCEEDED(
         "EV101",
@@ -24,6 +25,8 @@ enum class EventErrorCode(
     INVALID_EVENT_PERIOD("EV107", HttpStatus.BAD_REQUEST, "이벤트 시작일은 종료일보다 늦을 수 없습니다"),
     EVENT_TYPE_MISMATCH("EV108", HttpStatus.BAD_REQUEST, "이 이벤트에서 지원하지 않는 참여 방식입니다"),
     INVALID_EVENT_TYPE_SETTING("EV109", HttpStatus.BAD_REQUEST, "이벤트 유형 설정이 올바르지 않습니다"),
+
+    NOT_EVENT_WINNER_OWNER("EV201", HttpStatus.FORBIDDEN, "수상 소감을 수정할 권한이 없습니다"),
 
     ALREADY_PARTICIPATED("EV301", HttpStatus.CONFLICT, "이미 참여한 이벤트입니다"),
     EVENT_PARTICIPATION_NOT_FOUND("EV302", HttpStatus.NOT_FOUND, "이벤트 참여 정보를 찾을 수 없습니다"),

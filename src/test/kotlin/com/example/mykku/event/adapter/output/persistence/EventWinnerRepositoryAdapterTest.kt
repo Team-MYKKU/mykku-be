@@ -13,6 +13,7 @@ import com.example.mykku.event.domain.entity.EventWinner
 import com.example.mykku.event.domain.vo.EventId
 import com.example.mykku.event.domain.vo.EventParticipationId
 import com.example.mykku.event.domain.vo.EventStatusType
+import com.example.mykku.event.domain.vo.EventWinnerId
 import com.example.mykku.event.exception.EventErrorCode
 import com.example.mykku.event.exception.EventException
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
@@ -65,6 +66,9 @@ class EventWinnerRepositoryAdapterTest : BaseRepositoryTest() {
             val savedWinners = eventWinnerRepository.saveAll(winners)
 
             assertThat(savedWinners).hasSize(2)
+            assertThat(savedWinners.map { it.acceptanceSpeech }).containsOnly("")
+            assertThat(jdbcTemplate.queryForList("SELECT acceptance_speech FROM event_winner", String::class.java))
+                .containsOnly("")
         }
 
         @Test
@@ -100,6 +104,63 @@ class EventWinnerRepositoryAdapterTest : BaseRepositoryTest() {
 
             assertThat(exception.errorCode).isEqualTo(EventErrorCode.EVENT_PARTICIPATION_NOT_FOUND)
             assertThat(eventWinnerJpaRepository.count()).isZero()
+        }
+    }
+
+    @Nested
+    @DisplayName("findById 메서드")
+    inner class FindByIdTest {
+
+        @Test
+        @DisplayName("당첨 행 ID로 이벤트·참여·소감을 담은 당첨자를 조회하고, 없는 ID면 null이다")
+        fun findById() {
+            val event = createAndSaveEvent()
+            val participation = createAndSaveParticipation(event, createAndSaveMember())
+            val winner = createAndSaveWinner(event, participation)
+            jdbcTemplate.update("UPDATE event_winner SET acceptance_speech = ? WHERE id = ?", "저장된 소감", winner.id)
+            flushAndClear()
+
+            val found = eventWinnerRepository.findById(EventWinnerId(winner.id!!))!!
+
+            assertThat(listOf(found.eventId.value, found.participationId.value))
+                .containsExactly(event.id, participation.id)
+            assertThat(found.acceptanceSpeech).isEqualTo("저장된 소감")
+            assertThat(eventWinnerRepository.findById(EventWinnerId(MISSING_ID))).isNull()
+        }
+    }
+
+    @Nested
+    @DisplayName("updateAcceptanceSpeech 메서드")
+    inner class UpdateAcceptanceSpeechTest {
+
+        @Test
+        @DisplayName("당첨 행의 소감과 updated_at만 바꾸고 이벤트·참여·created_at은 그대로 돌려준다")
+        fun updateAcceptanceSpeech() {
+            val event = createAndSaveEvent()
+            val participation = createAndSaveParticipation(event, createAndSaveMember())
+            val winnerId = createAndSaveWinner(event, participation).id!!
+            jdbcTemplate.update(PIN_TIMESTAMPS, BASE_TIME, BASE_TIME, winnerId)
+            flushAndClear()
+
+            val updated = eventWinnerRepository.updateAcceptanceSpeech(EventWinnerId(winnerId), "감사합니다")
+            flushAndClear()
+
+            assertThat(listOf(updated.eventId.value, updated.participationId.value))
+                .containsExactly(event.id, participation.id)
+            assertThat(updated.acceptanceSpeech).isEqualTo("감사합니다")
+            val row = jdbcTemplate.queryForMap(SELECT_SPEECH_ROW, winnerId)
+            assertThat(listOf(row["acceptance_speech"], row["created_at"])).containsExactly("감사합니다", BASE_TIME)
+            assertThat(row["updated_at"] as LocalDateTime).isAfter(BASE_TIME)
+        }
+
+        @Test
+        @DisplayName("없는 당첨 행 ID면 EV002 예외이고 아무 행도 바뀌지 않는다")
+        fun updateAcceptanceSpeechWithMissingWinner() {
+            val exception = assertThrows<EventException> {
+                eventWinnerRepository.updateAcceptanceSpeech(EventWinnerId(MISSING_ID), "감사합니다")
+            }
+
+            assertThat(exception.errorCode).isEqualTo(EventErrorCode.EVENT_WINNER_NOT_FOUND)
         }
     }
 
@@ -333,6 +394,8 @@ class EventWinnerRepositoryAdapterTest : BaseRepositoryTest() {
         val PUBLIC_ONLY = setOf(ContentVisibility.PUBLIC)
         val BASE_TIME: LocalDateTime = LocalDateTime.of(2026, 2, 1, 9, 0)
         const val UPDATE_WON_AT = "UPDATE event_winner SET created_at = ? WHERE id = ?"
+        const val PIN_TIMESTAMPS = "UPDATE event_winner SET created_at = ?, updated_at = ? WHERE id = ?"
+        const val SELECT_SPEECH_ROW = "SELECT acceptance_speech, created_at, updated_at FROM event_winner WHERE id = ?"
         const val MISSING_ID = 999_999L
     }
 }

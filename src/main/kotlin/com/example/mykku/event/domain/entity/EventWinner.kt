@@ -10,9 +10,17 @@ class EventWinner private constructor(
     val id: EventWinnerId,
     val eventId: EventId,
     val participationId: EventParticipationId,
+    private var _acceptanceSpeech: String,
     val createdAt: LocalDateTime,
     val updatedAt: LocalDateTime
 ) {
+    val acceptanceSpeech: String
+        get() = _acceptanceSpeech
+
+    fun updateAcceptanceSpeech(speech: String) {
+        _acceptanceSpeech = speech
+    }
+
     companion object {
         fun create(
             eventId: EventId,
@@ -23,6 +31,7 @@ class EventWinner private constructor(
                 id = EventWinnerId(0),
                 eventId = eventId,
                 participationId = participationId,
+                _acceptanceSpeech = "",
                 createdAt = now,
                 updatedAt = now
             )
@@ -32,6 +41,7 @@ class EventWinner private constructor(
             id: EventWinnerId,
             eventId: EventId,
             participationId: EventParticipationId,
+            acceptanceSpeech: String,
             createdAt: LocalDateTime,
             updatedAt: LocalDateTime
         ): EventWinner {
@@ -39,6 +49,7 @@ class EventWinner private constructor(
                 id = id,
                 eventId = eventId,
                 participationId = participationId,
+                _acceptanceSpeech = acceptanceSpeech,
                 createdAt = createdAt,
                 updatedAt = updatedAt
             )

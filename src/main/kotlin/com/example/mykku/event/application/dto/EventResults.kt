@@ -142,6 +142,11 @@ data class MyEventWinnerStatusResult(
     val winnerId: Long?
 )
 
+data class UpdateEventAcceptanceSpeechResult(
+    val winnerId: Long,
+    val acceptanceSpeech: String
+)
+
 data class EventWinnerAnnouncementResult(
     val eventId: Long,
     val eventTitle: String,

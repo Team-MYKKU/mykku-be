@@ -205,6 +205,7 @@ AD101(공식 계정 글 작성·수정)과 AD202(관리자 인증 없음) 외의
 | 코드 | 이름 | HTTP 상태 | 메시지 |
 |------|------|-----------|--------|
 | EV001 | EVENT_NOT_FOUND | 404 | 이벤트를 찾을 수 없습니다 |
+| EV002 | EVENT_WINNER_NOT_FOUND | 404 | 이벤트 당첨자를 찾을 수 없습니다 |
 | EV101 | EVENT_IMAGE_LIMIT_EXCEEDED | 400 | 이벤트 이미지는 최대 10개까지 등록할 수 있습니다 |
 | EV102 | EVENT_NOT_ACTIVE | 400 | 진행 중인 이벤트가 아닙니다 |
 | EV103 | EVENT_NOT_EXPIRED | 400 | 아직 종료되지 않은 이벤트입니다 |
@@ -214,6 +215,7 @@ AD101(공식 계정 글 작성·수정)과 AD202(관리자 인증 없음) 외의
 | EV107 | INVALID_EVENT_PERIOD | 400 | 이벤트 시작일은 종료일보다 늦을 수 없습니다 |
 | EV108 | EVENT_TYPE_MISMATCH | 400 | 이 이벤트에서 지원하지 않는 참여 방식입니다 |
 | EV109 | INVALID_EVENT_TYPE_SETTING | 400 | 이벤트 유형 설정이 올바르지 않습니다 |
+| EV201 | NOT_EVENT_WINNER_OWNER | 403 | 수상 소감을 수정할 권한이 없습니다 |
 | EV301 | ALREADY_PARTICIPATED | 409 | 이미 참여한 이벤트입니다 |
 | EV302 | EVENT_PARTICIPATION_NOT_FOUND | 404 | 이벤트 참여 정보를 찾을 수 없습니다 |
 | EV303 | PARTICIPATION_NOT_BELONG_TO_EVENT | 400 | 해당 이벤트의 참여 정보가 아닙니다 (현재 반환되지 않음) |

@@ -67,6 +67,7 @@ include::{snippets}/event-winner/announcement/WINNER_ANNOUNCEMENT_NOT_FOUND/http
 * 보는 회원에게 공개되지 않은 이벤트(비공개, 테스터가 아닌 회원에게 테스터만)는 발표 여부와 관계없이 404 `EV001` 입니다.
 * 발표된 이벤트라면 해당 이벤트에 참여하지 않은 사용자도 에러 없이 `isWinner=false`, `winnerId=null` 로 응답합니다(<<event-winner-my-status-not-winner>>).
 * `winnerId` 는 <<event-winner-list,이벤트 당첨자 목록 조회>>의 `winners[].winnerId` 와 같은 값이라 목록에서 내 항목을 찾을 때 사용할 수 있습니다.
+* 당첨됐다면 `winnerId` 를 <<event-winner-update-acceptance-speech,수상 소감 등록>>의 경로 변수로 사용합니다.
 
 operation::event-winner/my-status/200[snippets='http-request,request-headers,path-parameters,http-response,response-fields']
 
@@ -105,3 +106,35 @@ include::{snippets}/event-winner/my-status/WINNER_NOT_ANNOUNCED/http-response.ad
 * `size` 는 요청한 페이지 크기입니다. 이번 페이지의 실제 항목 수는 `content` 길이로 확인하세요.
 
 operation::event-winner/my-awards/200[snippets='http-request,request-headers,query-parameters,http-response,response-fields']
+
+[[event-winner-update-acceptance-speech]]
+=== 수상 소감 등록
+
+당첨자 본인(관리자가 이벤트 당첨자로 지정한 회원)이 수상 소감을 등록하거나 수정합니다.
+
+* *인증 필요*: 토큰이 없거나 유효하지 않으면(만료 포함) 401 `AU201` (<<overview-common-errors,공통 에러>> 참고)
+* 여러 번 호출할 수 있으며, 호출할 때마다 기존 소감을 덮어씁니다. 같은 내용을 다시 보내도 성공합니다. 이벤트 상태나 기간 제한은 없고, 당첨 기록이 있으면 등록할 수 있습니다.
+* `winnerId` 는 회원 ID가 아니라 당첨 기록 ID입니다. <<event-winner-my-status,내 당첨 여부 조회>>의 `data.winnerId` 또는 <<event-winner-list,이벤트 당첨자 목록 조회>>의 `winners[].winnerId` 값을 사용합니다.
+* 관리자가 당첨자를 다시 지정해도 계속 당첨자인 회원은 `winnerId` 와 소감이 그대로 유지됩니다. 당첨자에서 빠진 회원의 당첨 기록은 삭제되므로 그 `winnerId` 로 요청하면 404 `EVENT_WINNER_NOT_FOUND` 입니다. 그 회원이 다시 지정되면 새 `winnerId` 가 발급되고 소감은 빈 상태로 시작합니다.
+* *공개 상태*: 보는 회원에게 공개되지 않은 이벤트(비공개, 테스터가 아닌 회원에게 테스터만)의 당첨 기록은 없는 당첨 기록과 같은 404 `EVENT_WINNER_NOT_FOUND` 입니다. 본인의 당첨 기록이어도 같고, 이벤트가 다시 공개되면 등록할 수 있습니다.
+* `acceptanceSpeech` 가 비었거나 공백만 있거나 1000자를 넘으면 400 `C101` 이며, `message` 에 사유(`수상 소감은 필수입니다` 또는 `수상 소감은 1000자 이하여야 합니다`)가 담깁니다. 필드가 없거나 `null` 이거나 JSON 형식이 잘못된 경우도 400 `C101` 입니다(`message` 는 `입력값이 올바르지 않습니다`). 빈 값으로 소감을 지울 수는 없습니다. 앞뒤 공백과 줄바꿈은 다듬지 않고 그대로 저장합니다.
+* 요청한 회원이 당첨자 본인이 아니면 403 `NOT_EVENT_WINNER_OWNER` 입니다. 당첨자가 탈퇴한 당첨 기록은 어느 회원이 보내도 403 입니다.
+* *검증 순서*: 경로 변수 형식(C106) → 인증(AU201) → 요청 본문(C101) → 당첨 기록 존재·공개(EV002) → 당첨자 본인(EV201) 순서로 확인하며, 가장 먼저 걸린 에러 하나만 반환됩니다.
+* 등록한 소감은 지금은 조회 API(<<event-winner-list,이벤트 당첨자 목록 조회>>·<<event-winner-my-awards,내 당첨 이벤트 목록 조회>>) 응답에 포함되지 않습니다.
+
+operation::event-winner/update-acceptance-speech/200[snippets='http-request,request-headers,path-parameters,request-fields,http-response,response-fields']
+
+[[event-winner-update-acceptance-speech-error]]
+==== 에러 응답
+
+.`EVENT_WINNER_NOT_FOUND` · 404 · EV002 — 존재하지 않는 당첨 기록 ID(`winnerId`), 보는 회원에게 공개되지 않은 이벤트의 당첨 기록
+[%collapsible]
+====
+include::{snippets}/event-winner/update-acceptance-speech/EVENT_WINNER_NOT_FOUND/http-response.adoc[]
+====
+
+.`NOT_EVENT_WINNER_OWNER` · 403 · EV201 — 요청한 회원이 당첨자 본인이 아님(당첨자가 탈퇴한 당첨 기록 포함)
+[%collapsible]
+====
+include::{snippets}/event-winner/update-acceptance-speech/NOT_EVENT_WINNER_OWNER/http-response.adoc[]
+====

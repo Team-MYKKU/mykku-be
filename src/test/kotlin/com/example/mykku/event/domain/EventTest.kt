@@ -611,6 +611,17 @@ class EventTest {
             assertThat(exception.errorCode).isEqualTo(EventErrorCode.EVENT_NOT_FOUND)
         }
 
+        @ParameterizedTest(name = "{0}이 {1} 이벤트를 보면 보임={2}")
+        @CsvSource(
+            "GENERAL, PRIVATE, false", "GENERAL, TESTER_ONLY, false", "GENERAL, PUBLIC, true",
+            "TESTER, PRIVATE, false", "TESTER, TESTER_ONLY, true", "TESTER, PUBLIC, true",
+            "ADMIN, PRIVATE, true", "ADMIN, TESTER_ONLY, true", "ADMIN, PUBLIC, true"
+        )
+        @DisplayName("isVisibleTo는 requireVisibleTo와 같은 표로 보임 여부만 돌려준다")
+        fun `isVisibleTo 표`(scope: ViewerScope, visibility: ContentVisibility, visible: Boolean) {
+            assertThat(createWith(visibility).isVisibleTo(scope)).isEqualTo(visible)
+        }
+
         private fun createWith(visibility: ContentVisibility): Event = Event.create(
             title = "공개 상태 이벤트", subTitle = null, description = null, startedAt = STARTED_AT, expiredAt = EXPIRED_AT,
             thumbnailUrl = "https://example.com/thumbnail.jpg", type = EventType.GENERAL, googleFormUrl = null,
