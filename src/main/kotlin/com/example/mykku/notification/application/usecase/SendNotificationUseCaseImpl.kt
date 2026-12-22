@@ -8,6 +8,7 @@ import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.notification.application.dto.CreateNotificationCommand
+import com.example.mykku.notification.application.dto.FEED_RESOURCE_TYPE
 import com.example.mykku.notification.application.dto.NotificationResult
 import com.example.mykku.notification.application.dto.PushMessage
 import com.example.mykku.notification.application.port.input.SendNotificationUseCase
@@ -126,7 +127,6 @@ class SendNotificationUseCaseImpl(
         const val SKIP_SENDER_GONE = "SENDER_GONE"
         const val SKIP_DUPLICATE = "DUPLICATE"
         const val SKIP_HIDDEN_CONTENT = "HIDDEN_CONTENT"
-        const val FEED_RESOURCE_TYPE = "FEED"
         const val PUSH_DECISION_SUBMITTED = "SUBMITTED"
         const val PUSH_DECISION_COOLDOWN = "COOLDOWN"
         const val PUSH_DECISION_NOT_SUBMITTED = "NOT_SUBMITTED"

@@ -3,6 +3,8 @@ package com.example.mykku.notification.application.dto
 import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.notification.domain.vo.NotificationType
 
+const val FEED_RESOURCE_TYPE = "FEED"
+
 data class CreateNotificationCommand(
     val type: NotificationType,
     val senderPk: Long?,
