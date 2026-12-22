@@ -3,9 +3,11 @@ package com.example.mykku.contest.adapter.output.persistence.repository
 import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.contest.adapter.output.persistence.entity.ContestJpaEntity
 import com.example.mykku.contest.domain.vo.ContestStatusType
+import jakarta.persistence.LockModeType
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
@@ -14,6 +16,10 @@ import java.time.LocalDateTime
 
 @Repository
 interface ContestJpaRepository : JpaRepository<ContestJpaEntity, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM ContestJpaEntity c WHERE c.id = :id")
+    fun findByIdForUpdate(@Param("id") id: Long): ContestJpaEntity?
+
     fun findByStatusAndExpiredAtAfterAndVisibilityIn(
         status: ContestStatusType,
         dateTime: LocalDateTime,

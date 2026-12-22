@@ -39,6 +39,10 @@ class ContestRepositoryAdapter(
             .orElse(null)
     }
 
+    override fun findByIdForUpdate(id: ContestId): Contest? {
+        return contestJpaRepository.findByIdForUpdate(id.value)?.toDomain()
+    }
+
     override fun findAllByIds(ids: List<ContestId>): List<Contest> {
         if (ids.isEmpty()) return emptyList()
         return contestJpaRepository.findAllById(ids.map { it.value })

@@ -58,7 +58,7 @@ class ContestWinnerDuplicateRowsControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("현재 동작 - 같은 참여작의 수상 행이 둘이어도(수상자 선정 경합 모양) 그 회원의 수상 여부 조회는 500 C402이고 수상 행은 그대로다 (BUG-13)")
+    @DisplayName("현재 동작 - 같은 참여작 수상 행이 둘이어도(선정 잠금 전 경합이 남긴 모양) 그 회원의 수상 여부 조회는 500 C402이고 행은 그대로다 (BUG-13)")
     fun `getMyWinnerStatus - 현재 동작 - 같은 참여작 수상 행이 둘이면 500 C402이고 행을 바꾸지 않는다`() {
         val stage = prepareStage()
         val participation = participate(stage, stage.member)
