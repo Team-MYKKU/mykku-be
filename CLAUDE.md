@@ -381,6 +381,11 @@ class GetFanNoteDetailUseCaseImpl(
 }
 ```
 
+### OSIV 끔 (ARCH-02)
+- 운영(`application-dev.yml`)과 기본 테스트(`src/test/resources/application-test.yml`)는 `spring.jpa.open-in-view: false`다. 영속성 컨텍스트는 트랜잭션 범위다. `@CurrentMember`가 요청 시작에 읽은 회원은 유스케이스 트랜잭션의 1차 캐시에 없으므로, 같은 회원을 다시 읽으면 SELECT가 나가고 그 시점의 값을 읽는다
+- 컨트롤러·뷰·리졸버·리스너는 JPA 엔티티를 받지 않는다. 트랜잭션 밖에서 지연 연관의 id 밖의 값을 읽으면 `LazyInitializationException`(500 C402)이다
+- `OpenEntityManagerInViewConfig`(켬일 때 email-auth 경로 제외)는 속성 줄이 빠질 때의 안전판으로 둔다. 켬 배선을 고정하는 테스트만 `@TestPropertySource(properties = ["spring.jpa.open-in-view=true"])`로 켜고, 그 클래스는 `build.gradle.kts`의 `osivOnWiringTests`에 있어야 한다(`osivOffTest`에서 빠진다). `OpenEntityManagerInViewDisabledTest`가 두 설정 파일의 값을 검사한다
+
 ### Enum 컬럼 상수 삭제 시 데이터 마이그레이션 필수
 - `@Enumerated(EnumType.STRING)`으로 저장하는 enum의 상수를 지우거나 이름을 바꾸는 PR은 그 값이 남은 행을 정리하는 데이터 마이그레이션을 함께 둔다
   - 모르는 값이 한 행만 있어도 그 행을 읽는 조회 전체가 500 C402가 된다 (BUG-40: `notification_setting`의 옛 알림 타입, `report.reason`의 `OFF_TOPIC`)

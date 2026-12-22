@@ -20,7 +20,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import javax.sql.DataSource
 
-@DisplayName("모바일 로그인 - 외부 OAuth 응답을 기다리는 동안 DB 커넥션을 쥐지 않는다 (BUG-08, OSIV 켜짐)")
+@DisplayName("모바일 로그인 - 외부 OAuth 응답을 기다리는 동안 DB 커넥션을 쥐지 않는다 (BUG-08)")
 class MobileLoginConnectionHoldTest : OauthLoginTestSupport() {
 
     @Autowired

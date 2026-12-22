@@ -37,6 +37,7 @@ spring:
     username: ${secret.datasource.username}
     password: ${secret.datasource.password}
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: validate
     show-sql: false
