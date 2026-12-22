@@ -28,7 +28,8 @@ data class EventWinnerResponse(
     val winnerId: Long,
     val memberId: String?,
     val nickname: String?,
-    val profileImage: String
+    val profileImage: String,
+    val acceptanceSpeech: String
 ) {
     companion object {
         fun from(result: EventWinnerResult): EventWinnerResponse {
@@ -36,7 +37,8 @@ data class EventWinnerResponse(
                 winnerId = result.winnerId,
                 memberId = result.memberId,
                 nickname = result.nickname,
-                profileImage = result.profileImage
+                profileImage = result.profileImage,
+                acceptanceSpeech = result.acceptanceSpeech
             )
         }
     }
@@ -75,7 +77,8 @@ data class MyAwardEventResponse(
     val eventTitle: String,
     val thumbnailUrl: String,
     val startedAt: LocalDateTime,
-    val expiredAt: LocalDateTime
+    val expiredAt: LocalDateTime,
+    val acceptanceSpeech: String
 ) {
     companion object {
         fun from(result: MyAwardEventResult): MyAwardEventResponse {
@@ -84,7 +87,8 @@ data class MyAwardEventResponse(
                 eventTitle = result.eventTitle,
                 thumbnailUrl = result.thumbnailUrl,
                 startedAt = result.startedAt,
-                expiredAt = result.expiredAt
+                expiredAt = result.expiredAt,
+                acceptanceSpeech = result.acceptanceSpeech
             )
         }
     }

@@ -54,19 +54,22 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                         winnerId = 1L,
                         memberId = "winner1",
                         nickname = "당첨자1",
-                        profileImage = "https://example.com/profile1.jpg"
+                        profileImage = "https://example.com/profile1.jpg",
+                        acceptanceSpeech = "당첨되어 정말 기쁩니다. 감사합니다!"
                     ),
                     EventWinnerResult(
                         winnerId = 2L,
                         memberId = "winner2",
                         nickname = "당첨자2",
-                        profileImage = "https://example.com/profile2.jpg"
+                        profileImage = "https://example.com/profile2.jpg",
+                        acceptanceSpeech = ""
                     ),
                     EventWinnerResult(
                         winnerId = 3L,
                         memberId = null,
                         nickname = null,
-                        profileImage = ""
+                        profileImage = "",
+                        acceptanceSpeech = "즐거운 이벤트였어요."
                     )
                 )
             )
@@ -106,6 +109,11 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                                 .description(
                                     "당첨 회원 프로필 이미지 URL. 프로필 이미지가 없거나 탈퇴한 회원이면 " +
                                         "null이 아닌 빈 문자열(\"\")이므로 기본 프로필 이미지를 표시"
+                                ),
+                            fieldWithPath("data.winners[].acceptanceSpeech").type(JsonFieldType.STRING)
+                                .description(
+                                    "당첨자 본인이 등록한 수상 소감. 아직 등록하지 않았으면 null이 아닌 빈 문자열(\"\"). " +
+                                        "탈퇴한 당첨자도 탈퇴 전에 등록한 소감이 그대로 나옴"
                                 )
                         )
                 )
@@ -397,7 +405,8 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                         eventTitle = "첫 번째 이벤트",
                         thumbnailUrl = "https://example.com/thumbnail1.jpg",
                         startedAt = LocalDateTime.of(2025, 9, 1, 10, 0),
-                        expiredAt = LocalDateTime.of(2025, 9, 30, 23, 59, 59)
+                        expiredAt = LocalDateTime.of(2025, 9, 30, 23, 59, 59),
+                        acceptanceSpeech = "당첨되어 정말 기쁩니다. 감사합니다!"
                     )
                 ),
                 page = 0,
@@ -426,6 +435,8 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                                 .description("이벤트 시작 일시 (KST, ISO-8601, 오프셋 없음)"),
                             fieldWithPath("data.content[].expiredAt").type(JsonFieldType.STRING)
                                 .description("이벤트 종료 일시 (KST, ISO-8601, 오프셋 없음)"),
+                            fieldWithPath("data.content[].acceptanceSpeech").type(JsonFieldType.STRING)
+                                .description("이 이벤트에서 내가 등록한 수상 소감. 아직 등록하지 않았으면 null이 아닌 빈 문자열(\"\")"),
                             fieldWithPath("data.page").type(JsonFieldType.NUMBER).description("현재 페이지 번호 (0부터 시작)"),
                             fieldWithPath("data.size").type(JsonFieldType.NUMBER)
                                 .description("요청한 페이지 크기 (이번 페이지의 실제 항목 수는 `content` 길이로 확인)"),

@@ -395,6 +395,56 @@ class EventAcceptanceSpeechControllerTest : BaseControllerTest() {
         }
     }
 
+    @Nested
+    @DisplayName("조회 응답 노출(E1) - 등록한 소감은 당첨자 목록·내 당첨 목록의 acceptanceSpeech로 읽는다")
+    inner class Exposure {
+
+        @Test
+        @DisplayName("당첨자 목록 - 등록한 소감은 그 당첨 행 항목에 나오고, 등록하지 않은 당첨자는 null이 아닌 빈 문자열이다")
+        fun `당첨자 목록 항목에 그 당첨 행의 소감이 나온다`() {
+            val fixture = saveWinnerFixture()
+            assertDistinctIds(fixture)
+
+            register(fixture.winnerId, owner, "목록에 나올 소감")
+
+            assertThat(listedSpeeches(fixture.eventId))
+                .isEqualTo(mapOf(fixture.winnerId to "목록에 나올 소감", fixture.otherWinnerId to ""))
+        }
+
+        @Test
+        @DisplayName("내 당첨 목록 - 항목의 소감은 그 이벤트의 내 당첨 행 소감이라 같은 이벤트 다른 당첨자의 소감이 섞이지 않고, 등록하지 않은 당첨은 빈 문자열이다")
+        fun `내 당첨 목록 항목에 그 이벤트의 내 당첨 행 소감이 나온다`() {
+            val registered = saveWinnerFixture()
+            val unregistered = saveWinnerFixture()
+            register(registered.otherWinnerId, other, "다른 당첨자의 소감")
+            register(registered.winnerId, owner, "내 소감")
+            register(unregistered.otherWinnerId, other, "다른 당첨자의 다른 소감")
+
+            assertThat(myAwardSpeeches(owner))
+                .isEqualTo(mapOf(registered.eventId to "내 소감", unregistered.eventId to ""))
+        }
+
+        private fun listedSpeeches(eventId: Long): Map<Long, Any?> = speechesById(
+            RestAssured.given().get("/api/v1/events/{eventId}/winners", eventId),
+            "data.winners",
+            "winnerId"
+        )
+
+        private fun myAwardSpeeches(member: MemberJpaEntity): Map<Long, Any?> = speechesById(
+            RestAssured.given().headers(createAuthHeaders(member.id)).get("/api/v1/events/my-awards"),
+            "data.content",
+            "eventId"
+        )
+
+        private fun speechesById(response: Response, itemsPath: String, idKey: String): Map<Long, Any?> {
+            assertThat(response.statusCode).`as`(response.asString()).isEqualTo(200)
+            val items = response.jsonPath().getList<Map<String, Any?>>(itemsPath)
+            val speeches = items.associate { (it.getValue(idKey) as Number).toLong() to it["acceptanceSpeech"] }
+            assertThat(speeches).`as`("$idKey 중복 없음").hasSameSizeAs(items)
+            return speeches
+        }
+    }
+
     private fun saveWinnerFixture(visibility: ContentVisibility = ContentVisibility.PUBLIC): WinnerFixture {
         val event = saveAnnouncedEvent(visibility)
         participate(bystander, event)
