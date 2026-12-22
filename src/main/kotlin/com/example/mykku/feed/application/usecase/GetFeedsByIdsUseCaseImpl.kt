@@ -1,11 +1,11 @@
 package com.example.mykku.feed.application.usecase
 
 import com.example.mykku.board.application.port.output.BoardRepository
+import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.feed.application.dto.GetFeedsByIdsQuery
 import com.example.mykku.feed.application.dto.PagedFeedsResult
 import com.example.mykku.feed.application.port.input.GetFeedsByIdsUseCase
 import com.example.mykku.feed.application.port.output.FeedRepository
-import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.feed.domain.entity.Feed
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service

@@ -18,7 +18,6 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
-import org.mockito.kotlin.any
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
@@ -139,7 +138,7 @@ class FanNoteDocumentTest : BaseDocumentTest() {
             val pageRequest = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "productionDate"))
             val fanNotePage = PageImpl(fanNoteList, pageRequest, fanNoteList.size.toLong())
 
-            `when`(getFanNoteListUseCase.execute(any())).thenReturn(fanNotePage)
+            `when`(getFanNoteListUseCase.execute(argThat { scope == ViewerScope.GENERAL })).thenReturn(fanNotePage)
 
             val documentFilter = document("fan-note/list", 200)
                 .request(request().applyConfig(apiConfig))

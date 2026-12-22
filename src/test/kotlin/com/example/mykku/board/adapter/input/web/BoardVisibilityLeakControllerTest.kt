@@ -142,6 +142,28 @@ class BoardVisibilityLeakControllerTest : BaseControllerTest() {
     }
 
     @Nested
+    @DisplayName("B2~B4 공개 게시판 응답 바이트")
+    inner class BoardIdPathBytes {
+
+        @ParameterizedTest(name = "{0}")
+        @ValueSource(strings = [FEEDS, PINNED, POPULAR])
+        @DisplayName("숨긴 게시판과 그 글을 만들기 전후로 일반 회원의 공개 게시판 응답 본문이 같다")
+        fun `숨김 전후 공개 응답`(path: String) {
+            jdbcTemplate.update("DELETE FROM board WHERE visibility <> 'PUBLIC'")
+            val publicBoard = boards.getValue("공개1")
+            rows.pin(publicBoard, rows.feed(publicBoard, general.id))
+            val before = body(asMember(general).get(path.format(publicBoard)))
+
+            listOf(TESTER_ONLY, PRIVATE).forEach { visibility ->
+                val hidden = saveBoard("새 $visibility", visibility, 0)
+                rows.pin(hidden, rows.feed(hidden, general.id))
+            }
+
+            assertThat(body(asMember(general).get(path.format(publicBoard)))).isEqualTo(before)
+        }
+    }
+
+    @Nested
     @DisplayName("B6 피드 작성")
     inner class CreateFeed {
 

@@ -16,7 +16,6 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
-import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.data.domain.PageImpl
@@ -135,7 +134,7 @@ class DailyMessageDocumentTest : BaseDocumentTest() {
             val pageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "date"))
             val page = PageImpl(dailyMessages, pageable, 2)
 
-            `when`(getDailyMessagesUseCase.execute(any())).thenReturn(page)
+            `when`(getDailyMessagesUseCase.execute(argThat { scope == ViewerScope.GENERAL })).thenReturn(page)
 
             val documentFilter = document("daily-message/list", 200)
                 .request(request().applyConfig(apiConfig))
@@ -174,9 +173,9 @@ class DailyMessageDocumentTest : BaseDocumentTest() {
         private fun testerPage(): PageImpl<DailyMessageResult> {
             val today = DocumentFixtureTime.TODAY
             val messages = listOf(
-                message(3L, "테스터 미리보기 덕담", "테스터에게 먼저 보이는 덕담", today, ContentVisibility.TESTER_ONLY),
-                message(2L, "오늘의 덕담", "좋은 하루 되세요!", today.minusDays(1), ContentVisibility.PUBLIC),
-                message(1L, "희망찬 하루", "모든 소망이 이루어지길!", today.minusDays(2), ContentVisibility.PUBLIC)
+                message(2L, "오늘의 덕담", "좋은 하루 되세요!", today, ContentVisibility.PUBLIC),
+                message(1L, "희망찬 하루", "모든 소망이 이루어지길!", today.minusDays(1), ContentVisibility.PUBLIC),
+                message(3L, "테스터 미리보기 덕담", "테스터에게 먼저 보이는 덕담", today.minusDays(2), ContentVisibility.TESTER_ONLY)
             )
             return PageImpl(messages, PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "date")), 3)
         }

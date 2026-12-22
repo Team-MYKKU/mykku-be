@@ -62,9 +62,7 @@ class LikeFeedUseCaseImplTest {
         whenever(feedRepository.findById(FeedId.of(FEED_ID))).thenReturn(mock())
         whenever(likeFeedRepository.save(any())).thenReturn(savedLike())
 
-        val result = likeFeedService.likeFeed(
-            LikeFeedCommand(memberPk = MEMBER_ID, feedId = FEED_ID, likerNickname = NICKNAME, scope = ViewerScope.GENERAL)
-        )
+        val result = likeFeedService.likeFeed(likeCommand())
 
         val saved = argumentCaptor<LikeFeedEntity>().apply { verify(likeFeedRepository).save(capture()) }.firstValue
         assertThat(saved.memberPk to saved.feedId).isEqualTo(MEMBER_ID to FEED_ID)
@@ -77,7 +75,7 @@ class LikeFeedUseCaseImplTest {
         whenever(likeFeedRepository.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(true)
 
         val exception = assertThrows<LikeException> {
-            likeFeedService.likeFeed(LikeFeedCommand(memberPk = MEMBER_ID, feedId = FEED_ID, likerNickname = NICKNAME, scope = ViewerScope.GENERAL))
+            likeFeedService.likeFeed(likeCommand())
         }
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_FEED_ALREADY_LIKED)
@@ -92,7 +90,7 @@ class LikeFeedUseCaseImplTest {
         whenever(likeFeedRepository.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(false)
 
         val exception = assertThrows<FeedException> {
-            likeFeedService.likeFeed(LikeFeedCommand(memberPk = MEMBER_ID, feedId = FEED_ID, likerNickname = NICKNAME, scope = ViewerScope.GENERAL))
+            likeFeedService.likeFeed(likeCommand())
         }
 
         assertThat(exception.errorCode).isEqualTo(FeedErrorCode.FEED_NOT_FOUND)
@@ -125,6 +123,9 @@ class LikeFeedUseCaseImplTest {
         verifyNoMoreInteractions(likeFeedRepository)
         verifyNoInteractions(feedRepository)
     }
+
+    private fun likeCommand() =
+        LikeFeedCommand(memberPk = MEMBER_ID, feedId = FEED_ID, likerNickname = NICKNAME, scope = ViewerScope.GENERAL)
 
     private fun savedLike(): LikeFeedEntity =
         LikeFeedEntity.reconstitute(

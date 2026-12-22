@@ -185,19 +185,17 @@ class LikeBoardRepositoryAdapterTest : BaseRepositoryTest() {
             val savedBoardLikeId = saveLikeAt(savedMember.id, savedBoard.id!!, hours = 1)
             saveLikeAt(savedMember.id, hidden.id!!, hours = 2)
             val board2LikeId = saveLikeAt(savedMember.id, board2.id!!, hours = 3)
-            val pageable = PageRequest.of(0, 1, Sort.by(Sort.Direction.DESC, "createdAt"))
 
-            val page = likeBoardRepository.findAllByMemberPkExcludingBoards(
-                savedMember.id, setOf(BoardId(hidden.id!!)), pageable
-            )
-            val all = likeBoardRepository.findAllByMemberPkExcludingBoards(
-                savedMember.id, setOf(BoardId(hidden.id!!)), PageRequest.of(0, 10, pageable.sort)
-            )
+            val page = likesExcluding(hidden.id!!, PageRequest.of(0, 1, LATEST))
+            val all = likesExcluding(hidden.id!!, PageRequest.of(0, 10, LATEST))
 
             assertThat(page.content.map { it.id }).containsExactly(board2LikeId)
             assertThat(page.totalElements).isEqualTo(2)
             assertThat(all.content.map { it.id }).containsExactly(board2LikeId, savedBoardLikeId)
         }
+
+        private fun likesExcluding(boardId: Long, pageable: PageRequest) =
+            likeBoardRepository.findAllByMemberPkExcludingBoards(savedMember.id, setOf(BoardId(boardId)), pageable)
 
         private fun saveLikeAt(memberId: Long, boardId: Long, hours: Long): Long {
             val likeId = likeBoardRepository.save(LikeBoardEntity.create(memberId, boardId)).id!!.value
@@ -210,5 +208,6 @@ class LikeBoardRepositoryAdapterTest : BaseRepositoryTest() {
     private companion object {
         val BASE_TIME: LocalDateTime = LocalDateTime.of(2026, 1, 1, 9, 0)
         const val UPDATE_LIKE_BOARD_CREATED_AT = "UPDATE like_board SET created_at = ? WHERE id = ?"
+        val LATEST: Sort = Sort.by(Sort.Direction.DESC, "createdAt")
     }
 }

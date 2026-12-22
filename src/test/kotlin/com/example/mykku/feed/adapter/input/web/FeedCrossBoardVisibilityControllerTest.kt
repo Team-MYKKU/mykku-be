@@ -125,6 +125,23 @@ class FeedCrossBoardVisibilityControllerTest : BaseControllerTest() {
     }
 
     @Nested
+    @DisplayName("F13 전체 검색 공개 응답 바이트")
+    inner class SearchBytes {
+
+        @Test
+        @DisplayName("숨긴 게시판에 검색어가 맞는 글을 만들기 전후로 일반 회원의 검색 응답 본문(묶음 순서 포함)이 같다")
+        fun `숨긴 게시판 전후 공개 응답`() {
+            listOf(PUBLIC, "PUBLIC2").forEach { name -> repeat(2) { feedAt(boards.getValue(name), general, TIE) } }
+            val before = body(search(asMember(general)))
+
+            listOf(TESTER_ONLY, PRIVATE).forEach { name -> repeat(3) { feedAt(boards.getValue(name), general, TIE) } }
+            hide(TESTER_ONLY, PRIVATE)
+
+            assertThat(body(search(asMember(general)))).isEqualTo(before)
+        }
+    }
+
+    @Nested
     @DisplayName("CT5 내 수상 피드")
     inner class AwardFeeds {
 

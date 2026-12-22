@@ -49,12 +49,8 @@ class FanNoteTest {
             val productionDate = LocalDate.of(2024, 1, 15)
 
             val fanNote = FanNote.create(
-                title = "테스트 팬노트",
-                subtitle = null,
-                content = null,
-                productionDate = productionDate,
-                coverImageUrl = null,
-                visibility = ContentVisibility.PUBLIC
+                title = "테스트 팬노트", subtitle = null, content = null,
+                productionDate = productionDate, coverImageUrl = null, visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(fanNote.title).isEqualTo("테스트 팬노트")

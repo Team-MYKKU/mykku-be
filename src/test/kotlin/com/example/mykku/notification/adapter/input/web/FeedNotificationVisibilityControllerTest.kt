@@ -62,7 +62,7 @@ class FeedNotificationVisibilityControllerTest : CommunityNotificationController
     }
 
     @Test
-    @DisplayName("공개 게시판 글은 지금처럼 받는 회원을 따로 읽지 않고 알림을 만든다")
+    @DisplayName("공개 게시판 글은 지금처럼 알림을 만든다(받는 회원 조회가 늘지 않는 것은 리스너 문장 수 고정값이 본다)")
     fun `공개 게시판 글은 지금처럼`() {
         CommunityApi.likeFeed(token(actor), feed.id!!).then().statusCode(200)
 

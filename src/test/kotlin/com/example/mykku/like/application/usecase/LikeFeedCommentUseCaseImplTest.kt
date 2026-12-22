@@ -116,7 +116,8 @@ class LikeFeedCommentUseCaseImplTest {
         verifyNoInteractions(feedCommentRepository)
     }
 
-    private fun likeCommand() = LikeFeedCommentCommand(memberPk = MEMBER_ID, feedCommentId = COMMENT_ID, scope = ViewerScope.GENERAL)
+    private fun likeCommand() =
+        LikeFeedCommentCommand(memberPk = MEMBER_ID, feedCommentId = COMMENT_ID, scope = ViewerScope.GENERAL)
 
     private fun unlikeCommand() = UnlikeFeedCommentCommand(memberPk = MEMBER_ID, feedCommentId = COMMENT_ID)
 

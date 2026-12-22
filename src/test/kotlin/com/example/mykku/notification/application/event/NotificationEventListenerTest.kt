@@ -49,9 +49,8 @@ class NotificationEventListenerTest {
     @Test
     @DisplayName("피드 좋아요 - 다른 회원이 좋아요하면 그 회원이 보내고 작성자가 받는 FEED_LIKE 알림을 만든다")
     fun `handleFeedLikedEvent - 다른 회원이 좋아요하면 FEED_LIKE command로 createAndSendNotification을 한 번 부른다`() {
-        notificationEventListener.handleFeedLikedEvent(FeedLikedEvent(
-            FEED_ID, AUTHOR_ID, ACTOR_ID, "좋아요덕후", contentVisibility = ContentVisibility.PUBLIC
-        ))
+        val event = FeedLikedEvent(FEED_ID, AUTHOR_ID, ACTOR_ID, "좋아요덕후", contentVisibility = ContentVisibility.PUBLIC)
+        notificationEventListener.handleFeedLikedEvent(event)
 
         verify(sendNotificationUseCase).createAndSendNotification(
             CreateNotificationCommand(

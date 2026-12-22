@@ -103,7 +103,8 @@ class CreateFeedCommentNotificationPublishTest {
     fun `다른 피드의 댓글을 부모로 준 답글은 부모 댓글의 피드에 저장하고 요청한 피드와 달라 이벤트를 내지 않는다 (BUG-03)`() {
         stubCreation(savedParentId = PARENT_ID, savedFeedId = OTHER_FEED_ID)
         stubParent(comment(PARENT_ID, feedId = OTHER_FEED_ID, parentId = null, authorId = PARENT_AUTHOR_ID))
-        whenever(feedVisibilityGuard.isCommentVisible(FeedCommentId.of(PARENT_ID), ViewerScope.GENERAL)).thenReturn(true)
+        whenever(feedVisibilityGuard.isCommentVisible(FeedCommentId.of(PARENT_ID), ViewerScope.GENERAL))
+            .thenReturn(true)
 
         useCase.execute(command(parentCommentId = PARENT_ID), member())
 

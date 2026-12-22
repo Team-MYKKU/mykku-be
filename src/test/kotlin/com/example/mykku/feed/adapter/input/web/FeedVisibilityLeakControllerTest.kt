@@ -275,6 +275,27 @@ class FeedVisibilityLeakControllerTest : BaseControllerTest() {
             assertThat(admin(session).delete("/admin/api/v1/feeds/${feeds.getValue(TESTER_ONLY)}").statusCode)
                 .isEqualTo(200)
         }
+
+        @Test
+        @DisplayName("어드민 신고 상세는 숨김 게시판 피드의 게시판 이름을 보이고, 일괄 삭제는 숨김 게시판 글도 지운다")
+        fun `어드민 신고 상세와 일괄 삭제`() {
+            val session = getAdminSessionId()
+            val reportId = saveFeedReport(feeds.getValue(TESTER_ONLY))
+
+            val html = admin(session).get("/admin/report/$reportId").then().statusCode(200).extract().asString()
+            val deleted = admin(session).contentType(ContentType.JSON)
+                .body(mapOf("feedIds" to listOf(feeds.getValue(PRIVATE))))
+                .post("/admin/api/v1/boards/${boards.getValue(PRIVATE)}/feeds/bulk-delete")
+
+            assertThat(html).contains("게시판: $TESTER_ONLY 게시판<").doesNotContain("(알 수 없음)")
+            assertThat(deleted.jsonPath().getInt("data.deletedCount")).isEqualTo(1)
+            assertThat(count("SELECT COUNT(*) FROM feed WHERE id = ${feeds.getValue(PRIVATE)}")).isZero()
+        }
+    }
+
+    private fun saveFeedReport(feedId: Long): Long {
+        jdbcTemplate.update(INSERT_REPORT, other.id, feedId, general.id)
+        return jdbcTemplate.queryForObject("SELECT MAX(id) FROM report", Long::class.java)!!
     }
 
     private fun saveBoard(visibility: String): Long {
@@ -347,5 +368,7 @@ class FeedVisibilityLeakControllerTest : BaseControllerTest() {
         const val FEED_LIKE = "/api/v1/likes/feeds/{feedId}"
         const val COMMENT_LIKE = "/api/v1/likes/feed-comments/{feedCommentId}"
         const val REPORTS = "/api/v1/reports"
+        const val INSERT_REPORT = "INSERT INTO report (reporter_id, target_type, target_id, target_member_id, " +
+            "reason, status, created_at, updated_at) VALUES (?, 'FEED', ?, ?, 'SPAM', 'PENDING', NOW(6), NOW(6))"
     }
 }

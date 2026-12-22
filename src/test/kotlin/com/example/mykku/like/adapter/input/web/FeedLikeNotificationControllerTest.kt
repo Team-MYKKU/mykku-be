@@ -163,7 +163,7 @@ class FeedLikeNotificationControllerTest : CommunityNotificationControllerTestSu
     fun `좋아요를 부른 바깥 트랜잭션이 롤백되면 좋아요 행과 알림이 없다`() {
         val logs = CommunityNotificationLogs.during {
             transactionTemplate.executeWithoutResult { status ->
-                likeFeedUseCase.likeFeed(LikeFeedCommand(actor.id, feed.id!!, ACTOR_NICKNAME, scope = ViewerScope.GENERAL))
+                likeFeedUseCase.likeFeed(actorLike())
                 status.setRollbackOnly()
             }
         }
@@ -177,7 +177,7 @@ class FeedLikeNotificationControllerTest : CommunityNotificationControllerTestSu
         val logs = CommunityNotificationLogs.during {
             assertThrows<NestedRuntimeException> {
                 transactionTemplate.executeWithoutResult {
-                    likeFeedUseCase.likeFeed(LikeFeedCommand(actor.id, feed.id!!, ACTOR_NICKNAME, scope = ViewerScope.GENERAL))
+                    likeFeedUseCase.likeFeed(actorLike())
                     memberJpaRepository.findById(actor.id).get().nickname = TOO_LONG_NICKNAME
                 }
             }
@@ -393,6 +393,8 @@ class FeedLikeNotificationControllerTest : CommunityNotificationControllerTestSu
         FeedLikedEvent(
             target.id!!, target.member!!.id, liker.id, liker.nickname!!, contentVisibility = ContentVisibility.PUBLIC
         )
+
+    private fun actorLike() = LikeFeedCommand(actor.id, feed.id!!, ACTOR_NICKNAME, scope = ViewerScope.GENERAL)
 
     private fun likeFeedCount(): Int = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM like_feed", Int::class.java)!!
 

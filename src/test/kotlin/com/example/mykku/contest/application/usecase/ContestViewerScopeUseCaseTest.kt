@@ -79,17 +79,9 @@ class ContestViewerScopeUseCaseTest {
     @Test
     @DisplayName("전체 수상자·내 수상·내 수상 피드")
     fun `전체 수상자와 내 수상`() {
+        assertThrows<IllegalStateException> { winnersListUseCase().execute(GetContestWinnersListQuery(ADMIN)) }
         assertThrows<IllegalStateException> {
-            GetContestWinnersListUseCaseImpl(
-                contestRepository, contestWinnerRepository, contestParticipationRepository, feedImageRepository,
-                awardFeedReader
-            ).execute(GetContestWinnersListQuery(ADMIN))
-        }
-        assertThrows<IllegalStateException> {
-            GetMyAwardContestsUseCaseImpl(
-                contestWinnerRepository, contestRepository, contestParticipationRepository, awardFeedReader,
-                feedImageRepository
-            ).execute(GetMyAwardsQuery(MEMBER_PK, PAGE, ADMIN))
+            myAwardContestsUseCase().execute(GetMyAwardsQuery(MEMBER_PK, PAGE, ADMIN))
         }
         assertThrows<IllegalStateException> {
             GetMyAwardFeedsUseCaseImpl(contestWinnerRepository, contestParticipationRepository, awardFeedPort)
@@ -110,6 +102,14 @@ class ContestViewerScopeUseCaseTest {
             ).execute(GetMyParticipatedContestsQuery(MEMBER_PK, PAGE, ADMIN))
         }
     }
+
+    private fun winnersListUseCase() = GetContestWinnersListUseCaseImpl(
+        contestRepository, contestWinnerRepository, contestParticipationRepository, feedImageRepository, awardFeedReader
+    )
+
+    private fun myAwardContestsUseCase() = GetMyAwardContestsUseCaseImpl(
+        contestWinnerRepository, contestRepository, contestParticipationRepository, awardFeedReader, feedImageRepository
+    )
 
     private companion object {
         const val CONTEST_ID = 7L

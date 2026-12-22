@@ -22,7 +22,10 @@ import org.springframework.core.env.Environment
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
 
-@DisplayName("공개 경로 요청당 SQL 수 - 공개 데이터만 있을 때의 문장 수(기준 커밋 4f1b0db8에서 잰 값)")
+@DisplayName(
+    "공개 경로 요청당 SQL 수 - 공개 데이터만 있을 때의 문장 수(4f1b0db8에서 잰 값 + 이 PR이 더한 조회는 " +
+        "HIDDEN_BOARD_IDS·UPDATE_PRECHECK_VISIBILITY·HIDDEN_ROW_CHECK·MEMBER_LOOKUP 상수로 따로 적는다)"
+)
 class PublicPathStatementCountTest : BaseControllerTest() {
 
     @Autowired

@@ -145,8 +145,8 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
   - 판정은 새 메서드로 한다(게시판 PK 조회, 댓글 → 피드 → 게시판 `LEFT JOIN` 한 문장. 게시판이 없는 고아는 보인다)
   - 공유 포트(`BoardRepository.findAll`·`findByIds`·`findById`, `FeedRepository.findById`·`findByIdOrThrow`·`findAllByIds`, `FeedCommentRepository.findById`)에는 조건을 넣지 않는다. 어드민·콘테스트·신고 상세가 같이 써서 거르면 폴백 값과 WARN이 생긴다
 - 범위를 정하는 자리는 하나다
-  - `Member`를 받는 포트(출석·응모·구글폼·피드 삭제·피드 댓글 작성·수정·삭제)는 UseCase가 `member.viewerScope()`로 정한다
-  - 피드 작성·수정은 `Member`를 받아도 Command의 `boardScope`로 받는다. 앱 컨트롤러는 `member.viewerScope()`, 어드민 공식 글은 ADMIN을 넣는다(숨긴 게시판에도 쓴다)
+  - `Member`를 받는 포트(출석·응모·구글폼·피드 작성의 콘테스트 자동 참여·피드 삭제·피드 댓글 작성·수정·삭제)는 UseCase가 `member.viewerScope()`로 정한다
+  - 예외: 피드 작성·수정의 게시판 판정만 Command의 `boardScope`로 받는다. 앱 컨트롤러는 `member.viewerScope()`, 어드민 공식 글은 ADMIN을 넣는다(숨긴 게시판에도 쓴다). 콘테스트 자동 참여 범위는 `boardScope`가 아니라 작성자의 `member.viewerScope()`다(두 범위를 섞지 않는다)
   - 그 밖의 앱 포트는 컨트롤러가 정해 Query의 **기본값 없는** `scope`로 넘긴다(인증 없는 조회는 `@CurrentMember(required = false)`가 없으면 GENERAL 고정)
 - ADMIN은 어드민이 함께 쓰는 앱 UseCase 10곳(`ListEventsUseCase`·`GetEventWinnerAnnouncementUseCase`·`ListContestsUseCase`·`GetContestWinnerAnnouncementUseCase`·`ListBoardsUseCase`·`GetFanNoteListUseCase`·`GetFanNoteDetailUseCase`·`GetDailyMessageUseCase`·`CreateFeedUseCase`·`UpdateFeedUseCase`)을 `admin/`에서 부를 때만 쓴다. 앱 전용 포트는 `scope.requireViewer()`로 ADMIN을 거부한다. `ViewerScope.ADMIN` 리터럴은 `admin/`·정의 파일·영속 어댑터(`*/adapter/output/persistence/`)의 ADMIN 분기에서만 쓴다. `ViewerScope.valueOf`·`entries`·`values`로 고르거나 별표 import로 쓰는 것도 같다(`common/architecture/ViewerScopeAdminRuleTest`)
 - 숨김 판정은 첫 조회 바로 뒤에서 기존 not-found 코드(EV001·CN001·NT001·BO001·FD001·FD002·RP002·FN001·DM001·DM002)로 하고, 작성자 검사(FD201·FD202·DM201)·자기 글 신고(RP101)보다 먼저 한다. 목록·개수는 쿼리에서 거른다(UseCase에서 걸러 개수가 새지 않게). 앱 응답에 공개 상태·테스터 여부 필드를 더하지 않는다

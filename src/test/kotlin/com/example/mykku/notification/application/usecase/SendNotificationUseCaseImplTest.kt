@@ -459,7 +459,7 @@ class SendNotificationUseCaseImplTest {
         )
 
     @Test
-    @DisplayName("알림 생성 - 공개가 아닌 게시판 피드의 알림은 받는 회원이 볼 수 없으면 만들지 않고 사유를 남기며, 공개 피드는 받는 회원을 읽지 않는다")
+    @DisplayName("알림 생성 - 공개가 아닌 게시판 피드의 알림은 받는 회원이 볼 수 없으면 만들지 않고 사유를 남긴다")
     fun `createAndSendNotification - 받는 회원이 볼 수 없는 콘텐츠면 null`() {
         val hidden = command(NotificationType.FEED_LIKE).copy(contentVisibility = ContentVisibility.TESTER_ONLY)
         whenever(memberRepository.findById(MemberPk.of(RECEIVER_ID))).thenReturn(receiver(isTester = false))
@@ -470,6 +470,18 @@ class SendNotificationUseCaseImplTest {
         }
         verify(notificationRepository, never()).save(any())
         verify(memberRepository, never()).findById(MemberPk.of(SENDER_ID))
+    }
+
+    @Test
+    @DisplayName("알림 생성 - 공개 피드의 알림은 받는 회원을 읽지 않고 지금처럼 만든다")
+    fun `createAndSendNotification - 공개 콘텐츠는 받는 회원 조회 없음`() {
+        val command = command(NotificationType.FEED_LIKE)
+        stubSettingAndSave(command.type, setting(command.type, isEnabled = true))
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+
+        assertThat(sendNotificationService.createAndSendNotification(command)).isNotNull()
+
+        verify(memberRepository, never()).findById(MemberPk.of(RECEIVER_ID))
     }
 
     @Test
