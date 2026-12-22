@@ -77,6 +77,9 @@ class FeedRepositoryAdapter(
             .map { it.toDomain() }
     }
 
+    override fun findAllByIdsForUpdate(ids: List<FeedId>): List<Feed> =
+        ids.map { it.value }.distinct().sorted().mapNotNull { feedJpaRepository.findByIdForUpdate(it)?.toDomain() }
+
     override fun findByMemberId(memberPk: Long, pageable: Pageable): Page<Feed> {
         return feedJpaRepository.findAllByMemberIdOrderByCreatedAtDesc(memberPk, pageable)
             .map { it.toDomain() }
@@ -91,9 +94,8 @@ class FeedRepositoryAdapter(
             .map { it.toDomain() }
     }
 
-    override fun findAllByBoardId(boardId: Long): List<Feed> {
-        return feedJpaRepository.findAllByBoardIdOrderByIdAsc(boardId).map { it.toDomain() }
-    }
+    override fun findIdsByBoardId(boardId: Long): List<FeedId> =
+        feedJpaRepository.findIdsByBoardIdOrderByIdAsc(boardId).map { FeedId.of(it) }
 
     override fun countByBoardIdIn(boardIds: List<Long>): Map<Long, Int> {
         if (boardIds.isEmpty()) return emptyMap()

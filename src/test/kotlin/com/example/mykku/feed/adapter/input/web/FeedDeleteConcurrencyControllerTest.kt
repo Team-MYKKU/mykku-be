@@ -6,6 +6,7 @@ import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.util.ErrorResponseBytes
 import com.example.mykku.util.FeedFixtureRows
 import com.example.mykku.util.FeedTree
+import com.example.mykku.util.LockWaits
 import com.example.mykku.util.RowLockBlocker
 import com.example.mykku.util.ConcurrentWriteProbe
 import com.example.mykku.util.TableSnapshot
@@ -26,9 +27,9 @@ import java.util.concurrent.TimeUnit
 import javax.sql.DataSource
 
 @DisplayName(
-    "피드 삭제 경합 기준 - 읽은 행을 다른 트랜잭션이 지우면 500 C402·전체 롤백·이미지 정리 없음, " +
-        "어드민 삭제가 읽은 뒤 새 좋아요는 200 (P39-② MAINT-43). 앱 삭제끼리·앱 삭제와 좋아요의 겹침은 " +
-        "피드 행 잠금으로 차례로 처리된다(FeedSameFeedLockControllerTest, BUG-20)"
+    "피드 삭제 경합 기준 - 읽은 행을 다른 트랜잭션이 지우면 500 C402·전체 롤백·이미지 정리 없음 (P39-② MAINT-43). " +
+        "앱·어드민 삭제는 피드 행을 먼저 잠가 그동안의 좋아요가 삭제 뒤 409 C302다(FeedSameFeedLockControllerTest, BUG-20, " +
+        "어드민 경로는 교차 리뷰)"
 )
 class FeedDeleteConcurrencyControllerTest : BaseControllerTest() {
 
@@ -108,17 +109,19 @@ class FeedDeleteConcurrencyControllerTest : BaseControllerTest() {
     @ParameterizedTest(name = "{0}")
     @EnumSource(DeletePath::class, names = ["ADMIN", "BULK"])
     @DisplayName(
-        "어드민 삭제가 좋아요를 읽고 지운 뒤 다른 회원의 새 좋아요가 커밋되면 200이고, 그 좋아요도 피드 삭제의 DB CASCADE로 " +
-            "함께 지워진다(앱 삭제는 피드 행을 먼저 잠가 그동안의 좋아요가 409 C302다, BUG-20)"
+        "어드민 삭제가 피드 행을 먼저 잠그고 좋아요를 지운 뒤 기다리는 동안 다른 회원이 좋아요를 누르면 삭제가 끝날 때까지 " +
+            "기다렸다가 409 C302이고 좋아요 행이 남지 않으며 삭제는 200이다(앱 삭제와 같다, 교차 리뷰. 전에는 좋아요 200 뒤 " +
+            "DB CASCADE로 지워졌다)"
     )
-    fun `읽은 뒤 새 좋아요는 200`(path: DeletePath) {
+    fun `잠근 동안 새 좋아요는 409`(path: DeletePath) {
         val newcomer = createAndSaveMember(memberId = "racenew", email = "new@example.com", socialId = "new")
         val tree = rows.tree(boardId, members, contests, "race")
         val before = TableSnapshot.take(jdbcTemplate)
 
-        val response = deleteWhileLiked(path, tree, newcomer.id)
+        val (response, liked) = deleteWhileLiked(path, tree, newcomer.id)
 
         assertThat(response.statusCode).isEqualTo(200)
+        ErrorResponseBytes.assertExact(liked, CommonErrorCode.DATA_INTEGRITY_VIOLATION)
         TableSnapshot.take(jdbcTemplate).assertSameAs(before.withoutRows(tree.rowIds()))
         assertThat(cleanupCalls()).containsExactly(tree.imageUrls)
     }
@@ -165,15 +168,20 @@ class FeedDeleteConcurrencyControllerTest : BaseControllerTest() {
         createAndSaveMember(memberId = "extra$it", email = "extra$it@example.com", socialId = "extra$it").id
     }
 
-    private fun deleteWhileLiked(path: DeletePath, tree: FeedTree, newcomerId: Long): Response =
+    private fun deleteWhileLiked(path: DeletePath, tree: FeedTree, newcomerId: Long): Pair<Response, Response> =
         RowLockBlocker(dataSource, jdbcTemplate).use { blocker ->
             blocker.lock("feed_tag", tree.tagIds.last())
             val deletion = CompletableFuture.supplyAsync { delete(path, tree.feedId) }
             blocker.awaitWaiting("feed_tag")
-            blocker.insert(NEW_FEED_LIKE, newcomerId, tree.feedId)
+            val like = CompletableFuture.supplyAsync { like(newcomerId, tree.feedId) }
+            LockWaits(jdbcTemplate).awaitRowLockWaitsOrDone(BOTH_WAITING, like)
+            assertThat(like.isDone).isFalse()
             blocker.commit()
-            deletion.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            deletion.get(TIMEOUT_SECONDS, TimeUnit.SECONDS) to like.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         }
+
+    private fun like(memberPk: Long, feedId: Long): Response =
+        RestAssured.given().headers(createAuthHeaders(memberPk)).post("/api/v1/likes/feeds/{feedId}", feedId)
 
     private fun rowToRace(tree: FeedTree, table: String): Long = when (table) {
         "feed_comment" -> tree.comments.sibling
@@ -206,8 +214,7 @@ class FeedDeleteConcurrencyControllerTest : BaseControllerTest() {
         private const val POOL_CONNECTIONS = 5
         private const val EXTRA_MEMBERS = 10
         private const val TIMEOUT_SECONDS = 30L
-        private const val NEW_FEED_LIKE = "INSERT INTO like_feed (member_id, feed_id, created_at, updated_at) " +
-            "VALUES (?, ?, NOW(6), NOW(6))"
+        private const val BOTH_WAITING = 2
         private val EXPECTED_WAITING = mapOf(
             DeletePath.USER to listOf("like_feed_comment", "contest_winner"),
             DeletePath.ADMIN to listOf("like_feed_comment", "contest_winner"),

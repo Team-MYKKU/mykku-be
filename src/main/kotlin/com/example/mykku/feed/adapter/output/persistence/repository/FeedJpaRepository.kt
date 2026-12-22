@@ -36,7 +36,8 @@ interface FeedJpaRepository : JpaRepository<FeedJpaEntity, Long> {
 
     fun findAllByIdIn(ids: List<Long>): List<FeedJpaEntity>
 
-    fun findAllByBoardIdOrderByIdAsc(boardId: Long): List<FeedJpaEntity>
+    @Query("SELECT f.id FROM FeedJpaEntity f WHERE f.board.id = :boardId ORDER BY f.id")
+    fun findIdsByBoardIdOrderByIdAsc(@Param("boardId") boardId: Long): List<Long>
 
     @Query("""
         SELECT f.board.id AS entityId, COUNT(f) AS countValue

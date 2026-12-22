@@ -14,10 +14,11 @@ interface FeedRepository {
     fun findOwner(id: FeedId): FeedOwner?
     fun findByBoardId(boardId: Long, pageable: Pageable): Page<Feed>
     fun findAllByIds(ids: List<FeedId>): List<Feed>
+    fun findAllByIdsForUpdate(ids: List<FeedId>): List<Feed>
     fun findByMemberId(memberPk: Long, pageable: Pageable): Page<Feed>
     fun findPopularFeedsByBoardId(boardId: Long, limit: Int, daysAgo: Int): List<Feed>
     fun delete(feed: Feed)
-    fun findAllByBoardId(boardId: Long): List<Feed>
+    fun findIdsByBoardId(boardId: Long): List<FeedId>
     fun countByBoardIdIn(boardIds: List<Long>): Map<Long, Int>
     fun moveAllToBoard(fromBoardId: Long, toBoardId: Long): Int
 }

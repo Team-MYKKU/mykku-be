@@ -3,13 +3,16 @@ package com.example.mykku.admin.adapter.input.web
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.common.exception.CommonErrorCode
+import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.util.ErrorResponseBytes
 import com.example.mykku.util.FeedFixtureRows
 import com.example.mykku.util.FeedTree
+import com.example.mykku.util.LockWaits
 import com.example.mykku.util.RowLockBlocker
 import com.example.mykku.util.ConcurrentWriteProbe
 import com.example.mykku.util.TableSnapshot
 import io.restassured.RestAssured
+import io.restassured.http.ContentType
 import io.restassured.response.Response
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
@@ -18,6 +21,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.dao.DataAccessException
 import org.springframework.jdbc.core.JdbcTemplate
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
@@ -25,7 +29,8 @@ import javax.sql.DataSource
 
 @DisplayName(
     "게시판 삭제(feedAction=DELETE) 경합 기준 - 읽은 행이 사라지면 500 C402·전체 롤백·이미지 정리 없음(취소된 좋아요는 " +
-        "200, BUG-25), 읽은 뒤 새 좋아요는 200, 읽은 뒤 지울 댓글에 달린 새 답글은 409 C302 (P39-② BUG-49)"
+        "200, BUG-25) (P39-② BUG-49). 글 행을 id 오름차순으로 먼저 잠가, 그동안의 좋아요·답글·작성자 삭제는 게시판 삭제를 " +
+        "기다린 뒤 차례로 보낸 결과다 (BUG-20 교차 리뷰)"
 )
 class AdminBoardDeleteFeedsConcurrencyTest : BaseControllerTest() {
 
@@ -55,9 +60,7 @@ class AdminBoardDeleteFeedsConcurrencyTest : BaseControllerTest() {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(
-        strings = ["feed_comment", "contest_winner", "contest_participation", "feed_tag", "feed_image", "feed"]
-    )
+    @ValueSource(strings = ["feed_comment", "contest_winner", "contest_participation", "feed_tag", "feed_image"])
     @DisplayName(
         "삭제가 읽은 행(좋아요·댓글 좋아요 밖)을 다른 트랜잭션이 지우고 커밋하면 500 C402 바이트이고, 그 행 말고는 게시판까지 " +
             "모두 남으며 이미지 정리를 하지 않는다"
@@ -102,15 +105,21 @@ class AdminBoardDeleteFeedsConcurrencyTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("삭제가 좋아요를 읽고 지운 뒤 다른 회원의 새 좋아요가 커밋되면 200이고, 그 좋아요도 피드 삭제의 DB CASCADE로 함께 지워진다")
-    fun `읽은 뒤 새 좋아요는 200`() {
-        val newcomer = createAndSaveMember(memberId = "racenew", email = "new@example.com", socialId = "new")
+    @DisplayName(
+        "게시판 삭제가 잠그려던 글을 다른 트랜잭션이 먼저 지우고 커밋하면 그 글을 빼고 나머지 글과 게시판을 지워 200이다" +
+            "(교차 리뷰: 글 행을 먼저 잠근다. 전에는 그 글 삭제가 0행이라 500 C402였다)"
+    )
+    fun `잠그려던 글이 먼저 지워지면 200`() {
         val fixture = saveFixture()
         val before = TableSnapshot.take(jdbcTemplate)
 
-        val last = fixture.last
-
-        val (response, _) = raceWithInsert("feed_tag", last.tagIds.last(), NEW_FEED_LIKE, newcomer.id, last.feedId)
+        val response = RowLockBlocker(dataSource, jdbcTemplate).use { blocker ->
+            blocker.lock("feed", fixture.emptyFeed)
+            val deletion = CompletableFuture.supplyAsync { deleteBoard() }
+            blocker.awaitWaiting("feed")
+            blocker.deleteAndCommit("feed", fixture.emptyFeed)
+            deletion.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        }
 
         assertThat(response.statusCode).isEqualTo(200)
         TableSnapshot.take(jdbcTemplate).assertSameAs(fixture.expectedAfter(before))
@@ -118,69 +127,94 @@ class AdminBoardDeleteFeedsConcurrencyTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("삭제가 댓글을 읽은 뒤 아직 지우지 않은 댓글에 새 답글이 커밋되면 409 C302 바이트이고, 새 답글 말고는 모두 남으며 이미지 정리를 하지 않는다")
-    fun `읽은 뒤 새 답글은 409`() {
+    @DisplayName(
+        "게시판 삭제가 글 행을 먼저 잠그고 좋아요를 지운 뒤 기다리는 동안 다른 회원이 좋아요를 누르면 삭제가 끝날 때까지 " +
+            "기다렸다가 409 C302이고 게시판 삭제는 200이다(교차 리뷰. 전에는 좋아요 200 뒤 DB CASCADE로 지워졌다)"
+    )
+    fun `잠근 동안 새 좋아요는 409`() {
+        val newcomer = createAndSaveMember(memberId = "racenew", email = "new@example.com", socialId = "new")
         val fixture = saveFixture()
         val before = TableSnapshot.take(jdbcTemplate)
         val last = fixture.last
 
-        val (response, replyId) =
-            raceWithInsert("feed_comment", last.comments.reply, NEW_REPLY, last.feedId, last.comments.root)
+        val (response, liked) = raceWithRequest("feed_tag", last.tagIds.last()) { like(newcomer.id, last.feedId) }
 
-        ErrorResponseBytes.assertExact(response, CommonErrorCode.DATA_INTEGRITY_VIOLATION)
-        assertThat(rows.commentLink(replyId)).isEqualTo(FeedFixtureRows.CommentLink(last.feedId, last.comments.root))
-        TableSnapshot.take(jdbcTemplate).withoutRows("feed_comment", listOf(replyId)).assertSameAs(before)
-        assertThat(cleanupCalls()).isEmpty()
+        assertThat(response.statusCode).isEqualTo(200)
+        ErrorResponseBytes.assertExact(liked, CommonErrorCode.DATA_INTEGRITY_VIOLATION)
+        TableSnapshot.take(jdbcTemplate).assertSameAs(fixture.expectedAfter(before))
+        assertThat(cleanupCalls()).containsExactly(fixture.trees.flatMap { it.imageUrls } + LOGO)
     }
 
     @Test
     @DisplayName(
-        "삭제가 댓글을 읽은 뒤 이 게시판의 작은 id 글에 큰 id 글 댓글을 부모로 둔 새 답글이 커밋되면, " +
-            "작은 id 글을 지울 때 그 답글도 함께 지워져(DB CASCADE) 200이고 이미지 정리도 지금과 같다"
+        "게시판 삭제가 글 행을 먼저 잠그고 댓글을 지우며 기다리는 동안 아직 지우지 않은 댓글에 단 답글은 부모 댓글 잠금과 " +
+            "교착해 409 C301이고 게시판 삭제는 200이다(앱 삭제와 같다. 교차 리뷰 전에는 답글이 커밋되고 게시판 삭제가 409 C302였다)"
     )
-    fun `읽은 뒤 작은 id 글에 단 교차 답글은 200`() {
+    fun `잠근 동안 새 답글은 교착 409`() {
+        val fixture = saveFixture()
+        val before = TableSnapshot.take(jdbcTemplate)
+        val last = fixture.last
+
+        val (response, reply) =
+            raceWithRequest("feed_comment", last.comments.reply) { reply(last.feedId, last.comments.root) }
+
+        assertThat(response.statusCode).isEqualTo(200)
+        ErrorResponseBytes.assertExact(reply, CommonErrorCode.RESOURCE_LOCK_CONFLICT)
+        TableSnapshot.take(jdbcTemplate).assertSameAs(fixture.expectedAfter(before))
+        assertThat(cleanupCalls()).containsExactly(fixture.trees.flatMap { it.imageUrls } + LOGO)
+    }
+
+    @Test
+    @DisplayName(
+        "게시판 삭제가 글 행을 먼저 잠근 동안 작은 id 글에 큰 id 글 댓글을 부모로 둔 답글 행을 넣으면 그 INSERT는 게시판 삭제를 " +
+            "기다리다 실패하고 게시판 삭제는 200이다(교차 리뷰. 전에는 답글이 커밋되고 DB CASCADE로 함께 지워졌다)"
+    )
+    fun `잠근 동안 작은 id 글에 단 교차 답글은 들어가지 않는다`() {
         val fixture = saveFixture()
         val (first, second) = fixture.trees
         val before = TableSnapshot.take(jdbcTemplate)
 
-        val (response, _) =
-            raceWithInsert("feed_comment", first.comments.sibling, NEW_REPLY, first.feedId, second.comments.root)
+        val (response, inserted) = raceWithRequest("feed_comment", first.comments.sibling) {
+            runCatching { jdbcTemplate.update(NEW_REPLY, first.feedId, second.comments.root) }
+        }
 
         assertThat(response.statusCode).isEqualTo(200)
+        assertThat(inserted.exceptionOrNull()).isInstanceOf(DataAccessException::class.java)
         TableSnapshot.take(jdbcTemplate).assertSameAs(fixture.expectedAfter(before))
         assertThat(cleanupCalls()).containsExactly(fixture.trees.flatMap { it.imageUrls } + LOGO)
     }
 
     @Test
     @DisplayName(
-        "게시판 삭제가 앞 글을 지우며 기다리는 동안 작성자가 그 게시판의 뒤 글을 지우면 작성자 삭제는 200이고, " +
-            "게시판 삭제는 그 글 행이 이미 지워져 500 C402로 전부 롤백되며 이미지 정리는 작성자 삭제 한 번이다"
+        "게시판 삭제가 앞 글을 지우며 기다리는 동안 작성자가 그 게시판의 뒤 글을 지우면 작성자 삭제는 게시판 삭제가 먼저 잠근 " +
+            "글 행을 기다렸다가 404 FD001이고 게시판 삭제는 200이다(교차 리뷰: 교착 없이 차례로. 전에는 작성자 삭제 200·" +
+            "게시판 삭제 500 C402였다)"
     )
     fun `게시판 삭제 중 그 게시판 뒤 글을 작성자가 지우면`() {
         val fixture = saveFixture()
         val (first, second) = fixture.trees
         val before = TableSnapshot.take(jdbcTemplate)
 
-        val (boardResponse, feedResponse) = deleteFeedWhileBoardWaits(first.tagIds.last(), second.feedId)
-
-        assertThat(feedResponse.statusCode).isEqualTo(200)
-        ErrorResponseBytes.assertExact(boardResponse, CommonErrorCode.INTERNAL_SERVER_ERROR)
-        TableSnapshot.take(jdbcTemplate).assertSameAs(before.withoutRows(second.rowIds()))
-        assertThat(cleanupCalls()).containsExactly(second.imageUrls)
-    }
-
-    private fun deleteFeedWhileBoardWaits(lockedTagId: Long, feedId: Long): Pair<Response, Response> =
-        RowLockBlocker(dataSource, jdbcTemplate).use { blocker ->
-            blocker.lock("feed_tag", lockedTagId)
-            val deletion = CompletableFuture.supplyAsync { deleteBoard() }
-            blocker.awaitWaiting("feed_tag")
-            val feedResponse = deleteFeedAsAuthor(feedId)
-            blocker.commit()
-            deletion.get(TIMEOUT_SECONDS, TimeUnit.SECONDS) to feedResponse
+        val (boardResponse, feedResponse) = raceWithRequest("feed_tag", first.tagIds.last()) {
+            deleteFeedAsAuthor(second.feedId)
         }
+
+        assertThat(boardResponse.statusCode).isEqualTo(200)
+        ErrorResponseBytes.assertExact(feedResponse, FeedErrorCode.FEED_NOT_FOUND)
+        TableSnapshot.take(jdbcTemplate).assertSameAs(fixture.expectedAfter(before))
+        assertThat(cleanupCalls()).containsExactly(fixture.trees.flatMap { it.imageUrls } + LOGO)
+    }
 
     private fun deleteFeedAsAuthor(feedId: Long): Response =
         RestAssured.given().headers(createAuthHeaders(members.author)).delete("/api/v1/feeds/{feedId}", feedId)
+
+    private fun like(memberPk: Long, feedId: Long): Response =
+        RestAssured.given().headers(createAuthHeaders(memberPk)).post("/api/v1/likes/feeds/{feedId}", feedId)
+
+    private fun reply(feedId: Long, parentId: Long): Response =
+        RestAssured.given().headers(createAuthHeaders(members.liker)).contentType(ContentType.JSON)
+            .body("""{"content":"삭제 중 답글","parentCommentId":$parentId}""")
+            .post("/api/v1/feeds/{feedId}/comments", feedId)
 
     @Test
     @DisplayName(
@@ -221,14 +255,16 @@ class AdminBoardDeleteFeedsConcurrencyTest : BaseControllerTest() {
         createAndSaveMember(memberId = "extra$it", email = "extra$it@example.com", socialId = "extra$it").id
     }
 
-    private fun raceWithInsert(table: String, lockedId: Long, insert: String, vararg args: Any?): Pair<Response, Long> =
+    private fun <T> raceWithRequest(table: String, lockedId: Long, request: () -> T): Pair<Response, T> =
         RowLockBlocker(dataSource, jdbcTemplate).use { blocker ->
             blocker.lock(table, lockedId)
             val deletion = CompletableFuture.supplyAsync { deleteBoard() }
             blocker.awaitWaiting(table)
-            val insertedId = blocker.insert(insert, *args)
+            val requested = CompletableFuture.supplyAsync(request)
+            LockWaits(jdbcTemplate).awaitRowLockWaitsOrDone(BOTH_WAITING, requested)
+            assertThat(requested.isDone).isFalse()
             blocker.commit()
-            deletion.get(TIMEOUT_SECONDS, TimeUnit.SECONDS) to insertedId
+            deletion.get(TIMEOUT_SECONDS, TimeUnit.SECONDS) to requested.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         }
 
     private fun saveFixture(): Fixture {
@@ -278,8 +314,7 @@ class AdminBoardDeleteFeedsConcurrencyTest : BaseControllerTest() {
         const val EXTRA_FEEDS = 20
         const val TIMEOUT_SECONDS = 30L
         const val LOGO = "test_logo.png"
-        const val NEW_FEED_LIKE = "INSERT INTO like_feed (member_id, feed_id, created_at, updated_at) " +
-            "VALUES (?, ?, NOW(6), NOW(6))"
+        const val BOTH_WAITING = 2
         const val NEW_REPLY = "INSERT INTO feed_comment (content, like_count, feed_id, parent_comment_id, member_id, " +
             "created_at, updated_at) VALUES ('새 답글', 0, ?, ?, NULL, NOW(6), NOW(6))"
     }

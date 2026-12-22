@@ -91,7 +91,7 @@ include::{snippets}/like/feed-create/FEED_NOT_FOUND/http-response.adoc[]
 include::{snippets}/like/feed-create/LIKE_FEED_ALREADY_LIKED/http-response.adoc[]
 ====
 
-.`DATA_INTEGRITY_VIOLATION` · 409 · C302 — 같은 피드에 대한 좋아요 요청이 동시에 들어와 중복 저장이 거부됨(먼저 처리된 요청으로 이미 좋아요된 상태), 또는 작성자가 그 피드를 삭제하는 동안 좋아요를 요청해 피드가 함께 지워짐(좋아요는 저장되지 않음)
+.`DATA_INTEGRITY_VIOLATION` · 409 · C302 — 같은 피드에 대한 좋아요 요청이 동시에 들어와 중복 저장이 거부됨(먼저 처리된 요청으로 이미 좋아요된 상태), 또는 작성자나 관리자가 그 피드를 삭제하는 동안 좋아요를 요청해 피드가 함께 지워짐(좋아요는 저장되지 않음)
 [%collapsible]
 ====
 include::{snippets}/like/feed-create/DATA_INTEGRITY_VIOLATION/http-response.adoc[]

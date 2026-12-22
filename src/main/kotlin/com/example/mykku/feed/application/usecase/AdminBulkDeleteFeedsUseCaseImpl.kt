@@ -42,7 +42,7 @@ class AdminBulkDeleteFeedsUseCaseImpl(
 
     private fun feedsInBoard(command: BulkDeleteFeedsCommand.ByIds): List<Feed> {
         val requested = command.feedIds.distinct()
-        val feeds = feedRepository.findAllByIds(requested.map { FeedId.of(it) })
+        val feeds = feedRepository.findAllByIdsForUpdate(requested.map { FeedId.of(it) })
             .filter { it.boardId == command.boardId }
         val invalid = requested - feeds.map { it.requireId().value }.toSet()
         if (invalid.isNotEmpty()) throw FeedsNotInBoardException(invalid)
@@ -56,7 +56,7 @@ class AdminBulkDeleteFeedsUseCaseImpl(
             command.maxFeedId,
             MAX_FEEDS_PER_CALL
         )
-        return feedRepository.findAllByIds(ids)
+        return feedRepository.findAllByIdsForUpdate(ids)
     }
 
     private fun remainingAfter(command: BulkDeleteFeedsCommand): Long = when (command) {
