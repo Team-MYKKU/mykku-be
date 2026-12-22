@@ -1,5 +1,6 @@
 package com.example.mykku.dailymessage.adapter.output.persistence
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageCommentJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageCommentJpaRepository
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageJpaRepository
@@ -49,6 +50,10 @@ class DailyMessageCommentRepositoryAdapter(
         return dailyMessageCommentJpaRepository.findById(id.value)
             .map { it.toDomain() }
             .orElse(null)
+    }
+
+    override fun findDailyMessageVisibilityByCommentId(id: DailyMessageCommentId): ContentVisibility? {
+        return dailyMessageCommentJpaRepository.findDailyMessageVisibilityByCommentId(id.value)
     }
 
     override fun findByIdAndDailyMessageId(

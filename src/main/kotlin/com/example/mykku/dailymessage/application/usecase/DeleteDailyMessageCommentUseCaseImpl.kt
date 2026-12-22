@@ -1,8 +1,8 @@
 package com.example.mykku.dailymessage.application.usecase
 
+import com.example.mykku.dailymessage.application.dto.DeleteDailyMessageCommentCommand
 import com.example.mykku.dailymessage.application.port.input.DeleteDailyMessageCommentUseCase
 import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
-import com.example.mykku.dailymessage.domain.vo.DailyMessageCommentId
 import com.example.mykku.dailymessage.exception.DailyMessageException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -10,14 +10,14 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 @Transactional
 class DeleteDailyMessageCommentUseCaseImpl(
-    private val dailyMessageCommentRepository: DailyMessageCommentRepository
+    private val dailyMessageCommentRepository: DailyMessageCommentRepository,
+    private val dailyMessageCommentVisibility: DailyMessageCommentVisibility
 ) : DeleteDailyMessageCommentUseCase {
 
-    override fun execute(commentId: Long, memberPk: Long) {
-        val comment = dailyMessageCommentRepository.findById(DailyMessageCommentId.of(commentId))
-            ?: throw DailyMessageException.dailyMessageCommentNotFound()
+    override fun execute(command: DeleteDailyMessageCommentCommand) {
+        val comment = dailyMessageCommentVisibility.findVisible(command.commentId, command.scope.requireViewer())
 
-        if (!comment.isOwnedBy(memberPk)) {
+        if (!comment.isOwnedBy(command.memberPk)) {
             throw DailyMessageException.commentForbiddenAccess()
         }
 

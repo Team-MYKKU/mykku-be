@@ -140,7 +140,8 @@ class LikeController(
     ): ResponseEntity<ApiResponse<LikeDailyMessageCommentResponse>> {
         val command = LikeDailyMessageCommentCommand(
             memberPk = member.id.value,
-            dailyMessageCommentId = dailyMessageCommentId
+            dailyMessageCommentId = dailyMessageCommentId,
+            scope = member.viewerScope()
         )
         val result = likeDailyMessageCommentUseCase.likeDailyMessageComment(command)
         return ResponseEntity.ok(

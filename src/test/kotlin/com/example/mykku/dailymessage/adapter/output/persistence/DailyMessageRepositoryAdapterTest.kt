@@ -1,6 +1,8 @@
 package com.example.mykku.dailymessage.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.dailymessage.application.port.output.DailyMessageRepository
 import com.example.mykku.dailymessage.domain.entity.DailyMessage
 import com.example.mykku.dailymessage.domain.vo.DailyMessageId
@@ -109,7 +111,7 @@ class DailyMessageRepositoryAdapterTest : BaseRepositoryTest() {
             val message3 = dailyMessageRepository.save(createDailyMessage(date = date3))
 
             val pageable = PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "date"))
-            val result = dailyMessageRepository.findByDateBeforeOrEqual(date3, pageable)
+            val result = dailyMessageRepository.findByDateBeforeOrEqual(date3, ViewerScope.GENERAL, pageable)
 
             assertThat(result.content.map { it.id }).containsExactlyInAnyOrder(message1.id, message2.id, message3.id)
             assertThat(result.content.map { it.date }).allMatch { it <= date3 }
@@ -124,7 +126,8 @@ class DailyMessageRepositoryAdapterTest : BaseRepositoryTest() {
             }
 
             val pageable = PageRequest.of(0, 2, Sort.by(Sort.Direction.DESC, "date"))
-            val result = dailyMessageRepository.findByDateBeforeOrEqual(LocalDate.of(2025, 1, 5), pageable)
+            val result =
+                dailyMessageRepository.findByDateBeforeOrEqual(LocalDate.of(2025, 1, 5), ViewerScope.GENERAL, pageable)
 
             assertThat(result.content).hasSize(2)
             assertThat(result.totalElements).isEqualTo(5)
@@ -137,7 +140,8 @@ class DailyMessageRepositoryAdapterTest : BaseRepositoryTest() {
             dailyMessageRepository.save(createDailyMessage(date = LocalDate.of(2025, 2, 1)))
 
             val pageable = PageRequest.of(0, 10)
-            val result = dailyMessageRepository.findByDateBeforeOrEqual(LocalDate.of(2025, 1, 1), pageable)
+            val result =
+                dailyMessageRepository.findByDateBeforeOrEqual(LocalDate.of(2025, 1, 1), ViewerScope.GENERAL, pageable)
 
             assertThat(result.content).isEmpty()
         }
@@ -268,7 +272,8 @@ class DailyMessageRepositoryAdapterTest : BaseRepositoryTest() {
         return DailyMessage.create(
             title = title,
             content = content,
-            date = date
+            date = date,
+            visibility = ContentVisibility.PUBLIC
         )
     }
 }

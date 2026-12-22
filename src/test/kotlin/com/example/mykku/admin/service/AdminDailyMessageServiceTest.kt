@@ -2,6 +2,7 @@ package com.example.mykku.admin.service
 
 import com.example.mykku.admin.dto.dailymessage.AdminDailyMessageResponse
 import com.example.mykku.admin.dto.dailymessage.DailyMessageCreateRequest
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.dailymessage.application.dto.CreateDailyMessageCommand
 import com.example.mykku.dailymessage.application.dto.DailyMessageResult
 import com.example.mykku.dailymessage.application.port.input.CreateDailyMessageUseCase
@@ -40,11 +41,17 @@ class AdminDailyMessageServiceTest {
             title = "오늘의 메시지",
             content = "내용7",
             date = LocalDate.of(2025, 1, 22),
-            createdAt = LocalDateTime.of(2025, 1, 22, 9, 30, 15, 123_456_789)
+            createdAt = LocalDateTime.of(2025, 1, 22, 9, 30, 15, 123_456_789),
+            visibility = ContentVisibility.PUBLIC
         )
         whenever(
             createDailyMessageUseCase.execute(
-                CreateDailyMessageCommand(title = "오늘의 메시지", content = "내용7", date = LocalDate.of(2025, 1, 22))
+                CreateDailyMessageCommand(
+                    title = "오늘의 메시지",
+                    content = "내용7",
+                    date = LocalDate.of(2025, 1, 22),
+                    visibility = ContentVisibility.PUBLIC
+                )
             )
         ).thenReturn(result)
 
@@ -88,6 +95,7 @@ class AdminDailyMessageServiceTest {
         title = title,
         content = "내용$id",
         date = LocalDate.of(2025, 1, id.toInt()),
-        createdAt = createdAt
+        createdAt = createdAt,
+        visibility = ContentVisibility.PUBLIC
     )
 }

@@ -26,7 +26,7 @@ class LikeDailyMessageCommentUseCaseImpl(
     @Transactional
     override fun likeDailyMessageComment(command: LikeDailyMessageCommentCommand): LikeDailyMessageCommentResult {
         requireNotLiked(command.memberPk, command.dailyMessageCommentId)
-        validateDailyMessageCommentExists(command.dailyMessageCommentId)
+        requireVisibleDailyMessageComment(command)
 
         val likeDailyMessageComment = LikeDailyMessageCommentEntity.create(
             memberPk = command.memberPk,
@@ -66,8 +66,10 @@ class LikeDailyMessageCommentUseCaseImpl(
         }
     }
 
-    private fun validateDailyMessageCommentExists(dailyMessageCommentId: Long) {
-        dailyMessageCommentRepository.findById(DailyMessageCommentId.of(dailyMessageCommentId))
-            ?: throw DailyMessageException.dailyMessageCommentNotFound()
+    private fun requireVisibleDailyMessageComment(command: LikeDailyMessageCommentCommand) {
+        val id = DailyMessageCommentId.of(command.dailyMessageCommentId)
+        dailyMessageCommentRepository.findById(id) ?: throw DailyMessageException.dailyMessageCommentNotFound()
+        val visibility = dailyMessageCommentRepository.findDailyMessageVisibilityByCommentId(id) ?: return
+        if (!command.scope.requireViewer().canSee(visibility)) throw DailyMessageException.dailyMessageCommentNotFound()
     }
 }

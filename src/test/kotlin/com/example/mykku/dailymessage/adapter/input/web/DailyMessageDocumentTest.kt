@@ -1,7 +1,10 @@
 package com.example.mykku.dailymessage.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.dailymessage.application.dto.DailyMessageResult
+import com.example.mykku.dailymessage.application.dto.GetDailyMessageQuery
 import com.example.mykku.dailymessage.exception.DailyMessageErrorCode
 import com.example.mykku.dailymessage.exception.DailyMessageException
 import com.example.mykku.dailymessage.policy.DailyMessageLimits
@@ -14,8 +17,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
 import org.mockito.kotlin.any
-import org.mockito.kotlin.anyOrNull
-import org.mockito.kotlin.eq
+import org.mockito.kotlin.argThat
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
@@ -54,20 +56,22 @@ class DailyMessageDocumentTest : BaseDocumentTest() {
                     title = "오늘의 덕담",
                     content = "좋은 하루 되세요!",
                     date = date,
-                    createdAt = DocumentFixtureTime.NOW_MICROS
+                    createdAt = DocumentFixtureTime.NOW_MICROS,
+                    visibility = ContentVisibility.PUBLIC
                 ),
                 DailyMessageResult(
                     id = 1L,
                     title = "희망찬 하루",
                     content = "모든 소망이 이루어지길!",
                     date = date.minusDays(1),
-                    createdAt = DocumentFixtureTime.NOW_MICROS
+                    createdAt = DocumentFixtureTime.NOW_MICROS,
+                    visibility = ContentVisibility.PUBLIC
                 )
             )
             val pageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "date"))
             val page = PageImpl(dailyMessages, pageable, 2)
 
-            `when`(getDailyMessagesUseCase.execute(any(), any())).thenReturn(page)
+            `when`(getDailyMessagesUseCase.execute(any())).thenReturn(page)
 
             val documentFilter = document("daily-message/list", 200)
                 .request(request().applyConfig(apiConfig))
@@ -168,10 +172,11 @@ class DailyMessageDocumentTest : BaseDocumentTest() {
                 title = "오늘의 덕담",
                 content = "좋은 하루 되세요! 올 한해도 건강하시길 바랍니다.",
                 date = LocalDate.of(2026, 8, 14),
-                createdAt = DocumentFixtureTime.NOW_MICROS
+                createdAt = DocumentFixtureTime.NOW_MICROS,
+                visibility = ContentVisibility.PUBLIC
             )
 
-            `when`(getDailyMessageUseCase.execute(eq(dailyMessageId), anyOrNull())).thenReturn(dailyMessage)
+            `when`(getDailyMessageUseCase.execute(generalDetailQuery(dailyMessageId))).thenReturn(dailyMessage)
 
             val documentFilter = document("daily-message/detail", 200)
                 .request(request().applyConfig(apiConfig))
@@ -208,7 +213,7 @@ class DailyMessageDocumentTest : BaseDocumentTest() {
         fun `존재하지 않는 덕담`() {
             val dailyMessageId = 999L
 
-            `when`(getDailyMessageUseCase.execute(eq(dailyMessageId), anyOrNull()))
+            `when`(getDailyMessageUseCase.execute(generalDetailQuery(dailyMessageId)))
                 .thenThrow(DailyMessageException(DailyMessageErrorCode.DAILY_MESSAGE_NOT_FOUND))
 
             val documentFilter = document("daily-message/detail", "DAILY_MESSAGE_NOT_FOUND")
@@ -224,4 +229,7 @@ class DailyMessageDocumentTest : BaseDocumentTest() {
                 .andExpect(status().`is`(404))
         }
     }
+
+    private fun generalDetailQuery(dailyMessageId: Long): GetDailyMessageQuery =
+        argThat { id == dailyMessageId && scope == ViewerScope.GENERAL }
 }

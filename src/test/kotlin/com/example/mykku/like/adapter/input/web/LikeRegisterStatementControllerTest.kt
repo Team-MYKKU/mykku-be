@@ -196,7 +196,7 @@ class LikeRegisterStatementControllerTest : BaseControllerTest() {
         const val VISIBILITY_LOOKUP = 1L
         const val FEED_OK = 8L + VISIBILITY_LOOKUP
         const val FEED_COMMENT_OK = 8L + VISIBILITY_LOOKUP
-        const val DAILY_MESSAGE_COMMENT_OK = 8L
+        const val DAILY_MESSAGE_COMMENT_OK = 8L + VISIBILITY_LOOKUP
 
         // 회원 조회(@CurrentMember), 중복 확인, 서비스의 대상 조회까지만 나가는 SQL 수
         const val BOARD_MISSING = 3L

@@ -3,8 +3,11 @@ package com.example.mykku.dailymessage.adapter.input.web
 import com.example.mykku.auth.config.CurrentMember
 import com.example.mykku.comment.adapter.input.web.CommentPageResponse
 import com.example.mykku.comment.adapter.input.web.CommentResponse
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.common.util.PageableValidator
+import com.example.mykku.dailymessage.application.dto.DeleteDailyMessageCommentCommand
+import com.example.mykku.dailymessage.application.dto.GetDailyMessageCommentsQuery
 import com.example.mykku.dailymessage.application.port.input.CreateDailyMessageCommentUseCase
 import com.example.mykku.dailymessage.application.port.input.DeleteDailyMessageCommentUseCase
 import com.example.mykku.dailymessage.application.port.input.GetDailyMessageCommentsUseCase
@@ -37,13 +40,11 @@ class DailyMessageCommentController(
         @RequestParam(defaultValue = "20") size: Int,
         @CurrentMember(required = false) member: Member?
     ): ResponseEntity<ApiResponse<CommentPageResponse>> {
-        val pageable = PageableValidator.validateAndCreate(
-            page,
-            size,
-            "createdAt",
-            Sort.Direction.DESC
+        val pageable = PageableValidator.validateAndCreate(page, size, "createdAt", Sort.Direction.DESC)
+        val scope = member?.viewerScope() ?: ViewerScope.GENERAL
+        val result = getCommentsUseCase.execute(
+            GetDailyMessageCommentsQuery(dailyMessageId, member?.id?.value, pageable, scope)
         )
-        val result = getCommentsUseCase.execute(dailyMessageId, member?.id?.value, pageable)
 
         return ResponseEntity.ok(
             ApiResponse(
@@ -61,7 +62,8 @@ class DailyMessageCommentController(
     ): ResponseEntity<ApiResponse<CommentResponse>> {
         val command = request.toCommand(
             dailyMessageId = dailyMessageId,
-            memberPk = member.id.value
+            memberPk = member.id.value,
+            scope = member.viewerScope()
         )
         val result = createCommentUseCase.execute(command)
 
@@ -79,7 +81,7 @@ class DailyMessageCommentController(
         @RequestBody request: UpdateDailyMessageCommentRequest,
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<CommentResponse>> {
-        val command = request.toCommand(commentId, member.id.value)
+        val command = request.toCommand(commentId, member.id.value, member.viewerScope())
         val result = updateCommentUseCase.execute(command)
 
         return ResponseEntity.ok(
@@ -95,7 +97,7 @@ class DailyMessageCommentController(
         @PathVariable commentId: Long,
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<Unit>> {
-        deleteCommentUseCase.execute(commentId, member.id.value)
+        deleteCommentUseCase.execute(DeleteDailyMessageCommentCommand(commentId, member.id.value, member.viewerScope()))
 
         return ResponseEntity.ok(
             ApiResponse(

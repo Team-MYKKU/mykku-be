@@ -173,7 +173,7 @@ operation::like/daily-message-comment-create/200[snippets='http-request,request-
 [[like-daily-message-comment-create-error]]
 ==== 에러 응답
 
-.`DAILY_MESSAGE_COMMENT_NOT_FOUND` · 404 · DM002 — 존재하지 않거나 삭제된 하루 덕담 댓글(답글) ID
+.`DAILY_MESSAGE_COMMENT_NOT_FOUND` · 404 · DM002 — 존재하지 않거나 삭제된 하루 덕담 댓글(답글) ID, 보는 회원에게 공개되지 않은 하루 덕담의 댓글
 [%collapsible]
 ====
 include::{snippets}/like/daily-message-comment-create/DAILY_MESSAGE_COMMENT_NOT_FOUND/http-response.adoc[]

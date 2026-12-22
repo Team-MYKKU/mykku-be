@@ -1,6 +1,7 @@
 package com.example.mykku.dailymessage.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.common.exception.BaseExceptionHandler
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.exception.ErrorResponse
@@ -68,7 +69,9 @@ class DailyMessageSaveFallbackCurrentBehaviorTest : BaseRepositoryTest() {
     }
 
     private fun saveDailyMessage(): DailyMessage =
-        dailyMessageRepository.save(DailyMessage.create("기준 덕담", "본문", LocalDate.of(2026, 2, 1)))
+        dailyMessageRepository.save(
+            DailyMessage.create("기준 덕담", "본문", LocalDate.of(2026, 2, 1), visibility = ContentVisibility.PUBLIC)
+        )
 
     private fun missingComment(dailyMessageId: DailyMessageId, memberId: Long): DailyMessageComment =
         DailyMessageComment.reconstitute(
@@ -89,7 +92,8 @@ class DailyMessageSaveFallbackCurrentBehaviorTest : BaseRepositoryTest() {
             content = "본문",
             date = LocalDate.of(2026, 2, 2),
             createdAt = STAMP,
-            updatedAt = STAMP
+            updatedAt = STAMP,
+            visibility = ContentVisibility.PUBLIC
         )
 
     private companion object {

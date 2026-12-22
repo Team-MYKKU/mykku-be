@@ -1,6 +1,7 @@
 package com.example.mykku.dailymessage.application.usecase
 
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.exception.BaseException
 import com.example.mykku.dailymessage.application.dto.CreateDailyMessageCommentCommand
 import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
@@ -46,7 +47,8 @@ class CreateDailyMessageCommentValidationOrderTest {
                     dailyMessageId = 999L,
                     memberPk = 1L,
                     content = "가".repeat(1001),
-                    parentCommentId = 998L
+                    parentCommentId = 998L,
+                    scope = ViewerScope.GENERAL
                 )
             )
         }.isInstanceOfSatisfying(BaseException::class.java) {

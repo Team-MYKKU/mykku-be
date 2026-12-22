@@ -1,9 +1,11 @@
 package com.example.mykku.common.time
 
 import com.example.mykku.comment.application.dto.CommentResult
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.dailymessage.application.dto.UpdateDailyMessageCommentCommand
 import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
 import com.example.mykku.dailymessage.application.usecase.DailyMessageCommentResultReader
+import com.example.mykku.dailymessage.application.usecase.DailyMessageCommentVisibility
 import com.example.mykku.dailymessage.application.usecase.UpdateDailyMessageCommentUseCaseImpl
 import com.example.mykku.dailymessage.domain.entity.DailyMessageComment
 import com.example.mykku.dailymessage.domain.vo.DailyMessageCommentId
@@ -63,10 +65,10 @@ class CommentUpdateResponseSourceTest {
         whenever(repository.findById(any())).thenReturn(dailyMessageComment(PAST))
         whenever(repository.save(any())).thenReturn(dailyMessageComment(SAVED))
         whenever(reader.readOne(any(), anyOrNull())).thenReturn(mock<CommentResult>())
-        val useCase = UpdateDailyMessageCommentUseCaseImpl(repository, reader)
+        val useCase = updateUseCase(repository, reader)
 
         DomainClock.withClock(T1_CLOCK) {
-            useCase.execute(UpdateDailyMessageCommentCommand(COMMENT_ID, MEMBER_ID, "수정"))
+            useCase.execute(UpdateDailyMessageCommentCommand(COMMENT_ID, MEMBER_ID, "수정", ViewerScope.GENERAL))
         }
 
         val captor = argumentCaptor<DailyMessageComment>()
@@ -74,6 +76,9 @@ class CommentUpdateResponseSourceTest {
         assertThat(captor.firstValue.updatedAt).isEqualTo(T1)
         assertThat(captor.firstValue.content).isEqualTo("수정")
     }
+
+    private fun updateUseCase(repository: DailyMessageCommentRepository, reader: DailyMessageCommentResultReader) =
+        UpdateDailyMessageCommentUseCaseImpl(repository, reader, DailyMessageCommentVisibility(repository))
 
     private fun member(): Member =
         Member.createSocialMember(

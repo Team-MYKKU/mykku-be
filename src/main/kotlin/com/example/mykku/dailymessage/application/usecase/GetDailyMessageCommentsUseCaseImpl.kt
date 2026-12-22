@@ -1,13 +1,13 @@
 package com.example.mykku.dailymessage.application.usecase
 
 import com.example.mykku.comment.application.dto.CommentPageResult
+import com.example.mykku.dailymessage.application.dto.GetDailyMessageCommentsQuery
 import com.example.mykku.dailymessage.application.port.input.GetDailyMessageCommentsUseCase
 import com.example.mykku.dailymessage.application.port.output.DailyMessageBlockFilterPort
 import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
 import com.example.mykku.dailymessage.application.port.output.DailyMessageRepository
 import com.example.mykku.dailymessage.domain.vo.DailyMessageId
 import com.example.mykku.dailymessage.exception.DailyMessageException
-import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -20,15 +20,16 @@ class GetDailyMessageCommentsUseCaseImpl(
     private val dailyMessageBlockFilterPort: DailyMessageBlockFilterPort
 ) : GetDailyMessageCommentsUseCase {
 
-    override fun execute(dailyMessageId: Long, memberPk: Long?, pageable: Pageable): CommentPageResult {
-        val id = DailyMessageId.of(dailyMessageId)
-        dailyMessageRepository.findById(id)
+    override fun execute(query: GetDailyMessageCommentsQuery): CommentPageResult {
+        val id = DailyMessageId.of(query.dailyMessageId)
+        val dailyMessage = dailyMessageRepository.findById(id)
             ?: throw DailyMessageException.dailyMessageNotFound()
+        dailyMessage.requireVisibleTo(query.scope.requireViewer())
 
-        val hiddenMemberPks = dailyMessageBlockFilterPort.getHiddenMemberIds(memberPk)
+        val hiddenMemberPks = dailyMessageBlockFilterPort.getHiddenMemberIds(query.memberPk)
         val page = dailyMessageCommentRepository
-            .findByDailyMessageIdAndParentCommentIsNull(id, hiddenMemberPks, pageable)
-        val comments = dailyMessageCommentResultReader.readAll(page.content, memberPk, hiddenMemberPks)
+            .findByDailyMessageIdAndParentCommentIsNull(id, hiddenMemberPks, query.pageable)
+        val comments = dailyMessageCommentResultReader.readAll(page.content, query.memberPk, hiddenMemberPks)
         return CommentPageResult.of(page, comments)
     }
 }

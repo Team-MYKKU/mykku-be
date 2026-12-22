@@ -77,7 +77,9 @@ class LikeActivityPublishTest {
         whenever(feedRepository.findById(FeedId.of(2L))).thenReturn(mock())
         whenever(likeFeedRepository.save(any())).thenReturn(savedLikeFeed())
 
-        service.likeFeed(LikeFeedCommand(memberPk = 1L, feedId = 2L, likerNickname = "좋아요덕후", scope = ViewerScope.GENERAL))
+        service.likeFeed(
+            LikeFeedCommand(memberPk = 1L, feedId = 2L, likerNickname = "좋아요덕후", scope = ViewerScope.GENERAL)
+        )
 
         verify(activityEventPublisher, times(1)).publish(ActivityEvent(1L, ActivityType.LIKE_PRESS))
         verifyNoMoreInteractions(activityEventPublisher)
@@ -124,7 +126,7 @@ class LikeActivityPublishTest {
         whenever(likeDailyMessageCommentRepository.save(any())).thenReturn(savedLikeDailyMessageComment())
 
         service.likeDailyMessageComment(
-            LikeDailyMessageCommentCommand(memberPk = 1L, dailyMessageCommentId = 4L)
+            LikeDailyMessageCommentCommand(memberPk = 1L, dailyMessageCommentId = 4L, scope = ViewerScope.GENERAL)
         )
 
         verify(activityEventPublisher, times(1)).publish(ActivityEvent(1L, ActivityType.LIKE_PRESS))

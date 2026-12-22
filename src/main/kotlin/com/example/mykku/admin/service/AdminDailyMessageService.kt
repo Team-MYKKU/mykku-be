@@ -3,8 +3,10 @@ package com.example.mykku.admin.service
 import com.example.mykku.admin.dto.dailymessage.AdminDailyMessageResponse
 import com.example.mykku.admin.dto.dailymessage.DailyMessageCreateRequest
 import com.example.mykku.admin.dto.dailymessage.DailyMessageUpdateRequest
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.dailymessage.application.dto.CreateDailyMessageCommand
 import com.example.mykku.dailymessage.application.dto.DailyMessageResult
+import com.example.mykku.dailymessage.application.dto.GetDailyMessageQuery
 import com.example.mykku.dailymessage.application.port.input.CreateDailyMessageUseCase
 import com.example.mykku.dailymessage.application.port.input.DeleteDailyMessageUseCase
 import com.example.mykku.dailymessage.application.port.input.GetAllDailyMessagesUseCase
@@ -30,14 +32,15 @@ class AdminDailyMessageService(
         val command = CreateDailyMessageCommand(
             title = request.title,
             content = request.content,
-            date = request.date!!
+            date = request.date!!,
+            visibility = request.visibility
         )
 
         return AdminDailyMessageResponse.from(createDailyMessageUseCase.execute(command))
     }
 
-    fun findAll(pageable: Pageable): Page<AdminDailyMessageResponse> {
-        return getAllDailyMessagesUseCase.execute(pageable).map(AdminDailyMessageResponse::from)
+    fun findAll(pageable: Pageable): Page<DailyMessageResult> {
+        return getAllDailyMessagesUseCase.execute(pageable)
     }
 
     @Transactional
@@ -51,6 +54,6 @@ class AdminDailyMessageService(
     }
 
     fun findById(id: Long): DailyMessageResult {
-        return getDailyMessageUseCase.execute(id, null)
+        return getDailyMessageUseCase.execute(GetDailyMessageQuery(id, null, ViewerScope.ADMIN))
     }
 }

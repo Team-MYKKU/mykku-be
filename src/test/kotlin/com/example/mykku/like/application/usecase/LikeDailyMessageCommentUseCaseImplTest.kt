@@ -1,6 +1,7 @@
 package com.example.mykku.like.application.usecase
 
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
 import com.example.mykku.dailymessage.domain.vo.DailyMessageCommentId
 import com.example.mykku.dailymessage.exception.DailyMessageErrorCode
@@ -129,7 +130,11 @@ class LikeDailyMessageCommentUseCaseImplTest {
     }
 
     private fun likeCommand() =
-        LikeDailyMessageCommentCommand(memberPk = MEMBER_ID, dailyMessageCommentId = COMMENT_ID)
+        LikeDailyMessageCommentCommand(
+            memberPk = MEMBER_ID,
+            dailyMessageCommentId = COMMENT_ID,
+            scope = ViewerScope.GENERAL
+        )
 
     private fun unlikeCommand() =
         UnlikeDailyMessageCommentCommand(memberPk = MEMBER_ID, dailyMessageCommentId = COMMENT_ID)

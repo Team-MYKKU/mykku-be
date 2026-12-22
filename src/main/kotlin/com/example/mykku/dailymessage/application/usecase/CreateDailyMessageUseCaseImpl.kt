@@ -24,7 +24,8 @@ class CreateDailyMessageUseCaseImpl(
         val dailyMessage = DailyMessage.create(
             title = command.title,
             content = command.content,
-            date = command.date
+            date = command.date,
+            visibility = command.visibility
         )
 
         val saved = dailyMessageRepository.save(dailyMessage)

@@ -1,5 +1,7 @@
 package com.example.mykku.dailymessage.domain
 
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.dailymessage.domain.entity.DailyMessage
 import com.example.mykku.dailymessage.domain.vo.DailyMessageId
 import com.example.mykku.dailymessage.exception.DailyMessageErrorCode
@@ -12,6 +14,8 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 
 @DisplayName("DailyMessage 도메인 엔티티 테스트")
 class DailyMessageTest {
@@ -26,7 +30,8 @@ class DailyMessageTest {
             val dailyMessage = DailyMessage.create(
                 title = "테스트 제목",
                 content = "테스트 내용",
-                date = LocalDate.of(2025, 1, 26)
+                date = LocalDate.of(2025, 1, 26),
+                visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(dailyMessage.id.value).isEqualTo(0L)
@@ -41,7 +46,8 @@ class DailyMessageTest {
             val dailyMessage = DailyMessage.create(
                 title = "테스트 제목",
                 content = "테스트 내용",
-                date = LocalDate.now()
+                date = LocalDate.now(),
+                visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(dailyMessage.createdAt).isNotNull()
@@ -58,7 +64,8 @@ class DailyMessageTest {
                 DailyMessage.create(
                     title = "테스트 제목",
                     content = longContent,
-                    date = LocalDate.now()
+                    date = LocalDate.now(),
+                    visibility = ContentVisibility.PUBLIC
                 )
             }
 
@@ -73,7 +80,8 @@ class DailyMessageTest {
             val dailyMessage = DailyMessage.create(
                 title = "테스트 제목",
                 content = exactContent,
-                date = LocalDate.now()
+                date = LocalDate.now(),
+                visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(dailyMessage.content.length).isEqualTo(42)
@@ -85,7 +93,8 @@ class DailyMessageTest {
             val dailyMessage = DailyMessage.create(
                 title = "테스트 제목",
                 content = "",
-                date = LocalDate.now()
+                date = LocalDate.now(),
+                visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(dailyMessage.content).isEmpty()
@@ -122,7 +131,8 @@ class DailyMessageTest {
                 content = "테스트 내용",
                 date = LocalDate.of(2025, 1, 26),
                 createdAt = past,
-                updatedAt = past
+                updatedAt = past,
+                visibility = ContentVisibility.PUBLIC
             )
             val before = LocalDateTime.now()
 
@@ -146,7 +156,8 @@ class DailyMessageTest {
                 content = "원본 내용",
                 date = LocalDate.of(2025, 1, 1),
                 createdAt = now,
-                updatedAt = now
+                updatedAt = now,
+                visibility = ContentVisibility.PUBLIC
             )
 
             val updatedMessage = dailyMessage.update(
@@ -225,7 +236,8 @@ class DailyMessageTest {
                 content = "내용",
                 date = date,
                 createdAt = now,
-                updatedAt = now
+                updatedAt = now,
+                visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(dailyMessage.id.value).isEqualTo(1L)
@@ -248,18 +260,57 @@ class DailyMessageTest {
                 content = longContent,
                 date = LocalDate.now(),
                 createdAt = now,
-                updatedAt = now
+                updatedAt = now,
+                visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(dailyMessage.content.length).isGreaterThan(DailyMessageLimits.CONTENT_MAX_LENGTH)
         }
     }
 
+    @Nested
+    @DisplayName("공개 상태")
+    inner class Visibility {
+
+        @ParameterizedTest(name = "{0} 범위 · {1} 덕담 → {2}")
+        @CsvSource(
+            "GENERAL, PRIVATE, false", "GENERAL, TESTER_ONLY, false", "GENERAL, PUBLIC, true",
+            "TESTER, PRIVATE, false", "TESTER, TESTER_ONLY, true", "TESTER, PUBLIC, true",
+            "ADMIN, PRIVATE, true", "ADMIN, TESTER_ONLY, true", "ADMIN, PUBLIC, true"
+        )
+        @DisplayName("보는 범위 밖이면 없는 덕담과 같은 DAILY_MESSAGE_NOT_FOUND이고 범위 안이면 통과한다")
+        fun `보는 범위별 판정`(scope: ViewerScope, visibility: ContentVisibility, visible: Boolean) {
+            val result = runCatching { messageOf(visibility).requireVisibleTo(scope) }
+
+            assertThat(result.isSuccess).isEqualTo(visible)
+            if (!visible) {
+                assertThat((result.exceptionOrNull() as DailyMessageException).errorCode)
+                    .isEqualTo(DailyMessageErrorCode.DAILY_MESSAGE_NOT_FOUND)
+            }
+        }
+
+        @Test
+        @DisplayName("생성은 받은 공개 상태로 만들고, 내용 수정(update)은 공개 상태를 그대로 둔다")
+        fun `생성과 수정의 공개 상태`() {
+            val created = DailyMessage.create("제목", "내용", LocalDate.of(2026, 1, 1), ContentVisibility.TESTER_ONLY)
+            val updated = messageOf(ContentVisibility.PRIVATE).update("새 제목", "새 내용", LocalDate.of(2026, 2, 1))
+
+            assertThat(created.visibility).isEqualTo(ContentVisibility.TESTER_ONLY)
+            assertThat(updated.visibility).isEqualTo(ContentVisibility.PRIVATE)
+        }
+
+        private fun messageOf(visibility: ContentVisibility): DailyMessage = DailyMessage.reconstitute(
+            DailyMessageId(1L), "덕담", "내용", LocalDate.of(2026, 1, 1),
+            LocalDateTime.of(2026, 1, 1, 9, 0), LocalDateTime.of(2026, 1, 1, 9, 0), visibility
+        )
+    }
+
     private fun createDailyMessage(content: String = "테스트 내용"): DailyMessage {
         return DailyMessage.create(
             title = "테스트 제목",
             content = content,
-            date = LocalDate.of(2025, 1, 26)
+            date = LocalDate.of(2025, 1, 26),
+            visibility = ContentVisibility.PUBLIC
         )
     }
 

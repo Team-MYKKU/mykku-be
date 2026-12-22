@@ -25,7 +25,7 @@ class ReportTargetResolver(
         return when (targetType) {
             ReportTargetType.FEED -> resolveFeedAuthorPk(targetId, scope)
             ReportTargetType.FEED_COMMENT -> resolveFeedCommentAuthorPk(targetId, scope)
-            ReportTargetType.DAILY_MESSAGE_COMMENT -> resolveDailyMessageCommentAuthorPk(targetId)
+            ReportTargetType.DAILY_MESSAGE_COMMENT -> resolveDailyMessageCommentAuthorPk(targetId, scope)
         }
     }
 
@@ -44,9 +44,11 @@ class ReportTargetResolver(
         return comment.memberPk
     }
 
-    private fun resolveDailyMessageCommentAuthorPk(targetId: Long): Long? {
-        val comment = dailyMessageCommentRepository.findById(DailyMessageCommentId.of(targetId))
-            ?: throw ReportException.targetNotFound()
+    private fun resolveDailyMessageCommentAuthorPk(targetId: Long, scope: ViewerScope): Long? {
+        val id = DailyMessageCommentId.of(targetId)
+        val comment = dailyMessageCommentRepository.findById(id) ?: throw ReportException.targetNotFound()
+        val visibility = dailyMessageCommentRepository.findDailyMessageVisibilityByCommentId(id)
+        if (visibility != null && !scope.canSee(visibility)) throw ReportException.targetNotFound()
         return comment.memberPk
     }
 }

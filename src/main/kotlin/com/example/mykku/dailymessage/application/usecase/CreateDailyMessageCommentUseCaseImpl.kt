@@ -30,7 +30,7 @@ class CreateDailyMessageCommentUseCaseImpl(
 
     override fun execute(command: CreateDailyMessageCommentCommand): CommentResult {
         validateProfileCompleted(command.memberPk)
-        validateDailyMessageExists(command.dailyMessageId)
+        requireVisibleDailyMessage(command)
         validateParentCommentExists(command)
 
         val savedComment = dailyMessageCommentRepository.save(newComment(command))
@@ -46,9 +46,10 @@ class CreateDailyMessageCommentUseCaseImpl(
         member.requireProfileCompleted()
     }
 
-    private fun validateDailyMessageExists(dailyMessageId: Long) {
-        dailyMessageRepository.findById(DailyMessageId.of(dailyMessageId))
+    private fun requireVisibleDailyMessage(command: CreateDailyMessageCommentCommand) {
+        val dailyMessage = dailyMessageRepository.findById(DailyMessageId.of(command.dailyMessageId))
             ?: throw DailyMessageException.dailyMessageNotFound()
+        dailyMessage.requireVisibleTo(command.scope.requireViewer())
     }
 
     private fun validateParentCommentExists(command: CreateDailyMessageCommentCommand) {

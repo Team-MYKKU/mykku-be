@@ -19,7 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.core.env.Environment
 import java.time.LocalDate
 
-@DisplayName("덕담 댓글 작성·수정·목록의 SQL 수 현재 동작 (P34-② MAINT-26·27 기준)")
+@DisplayName("덕담 댓글 작성·수정·목록의 SQL 수 현재 동작 (P34-② MAINT-26·27 기준, 수정은 덕담 공개 상태 조회 +1)")
 class DailyMessageCommentStatementCountTest : BaseControllerTest() {
 
     @Autowired
@@ -86,18 +86,19 @@ class DailyMessageCommentStatementCountTest : BaseControllerTest() {
     private fun authorized() = RestAssured.given().headers(createAuthHeaders(author.id))
 
     private companion object {
+        const val VISIBILITY_LOOKUP = 1L
         val EXPECTED_OSIV_ON = linkedMapOf(
             "최상위 작성" to 13L,
             "답글 작성" to 13L,
-            "다른 내용 수정" to 9L,
-            "같은 내용 수정" to 8L,
+            "다른 내용 수정" to 9L + VISIBILITY_LOOKUP,
+            "같은 내용 수정" to 8L + VISIBILITY_LOOKUP,
             "목록" to 9L
         )
         val EXPECTED_OSIV_OFF = linkedMapOf(
             "최상위 작성" to 14L,
             "답글 작성" to 14L,
-            "다른 내용 수정" to 9L,
-            "같은 내용 수정" to 8L,
+            "다른 내용 수정" to 9L + VISIBILITY_LOOKUP,
+            "같은 내용 수정" to 8L + VISIBILITY_LOOKUP,
             "목록" to 9L
         )
     }

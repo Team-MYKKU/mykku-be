@@ -1,5 +1,7 @@
 package com.example.mykku.dailymessage.domain.entity
 
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.time.DomainClock
 import com.example.mykku.dailymessage.domain.vo.DailyMessageId
 import com.example.mykku.dailymessage.exception.DailyMessageException
@@ -13,13 +15,15 @@ class DailyMessage private constructor(
     val content: String,
     val date: LocalDate,
     val createdAt: LocalDateTime,
-    val updatedAt: LocalDateTime
+    val updatedAt: LocalDateTime,
+    val visibility: ContentVisibility
 ) {
     companion object {
         fun create(
             title: String,
             content: String,
-            date: LocalDate
+            date: LocalDate,
+            visibility: ContentVisibility
         ): DailyMessage {
             validateContent(content)
             val now = DomainClock.now()
@@ -29,7 +33,8 @@ class DailyMessage private constructor(
                 content = content,
                 date = date,
                 createdAt = now,
-                updatedAt = now
+                updatedAt = now,
+                visibility = visibility
             )
         }
 
@@ -39,7 +44,8 @@ class DailyMessage private constructor(
             content: String,
             date: LocalDate,
             createdAt: LocalDateTime,
-            updatedAt: LocalDateTime
+            updatedAt: LocalDateTime,
+            visibility: ContentVisibility
         ): DailyMessage {
             return DailyMessage(
                 id = id,
@@ -47,7 +53,8 @@ class DailyMessage private constructor(
                 content = content,
                 date = date,
                 createdAt = createdAt,
-                updatedAt = updatedAt
+                updatedAt = updatedAt,
+                visibility = visibility
             )
         }
 
@@ -58,6 +65,10 @@ class DailyMessage private constructor(
         }
     }
 
+    fun requireVisibleTo(scope: ViewerScope) {
+        if (!scope.canSee(visibility)) throw DailyMessageException.dailyMessageNotFound()
+    }
+
     fun update(title: String, content: String, date: LocalDate): DailyMessage {
         validateContent(content)
         return DailyMessage(
@@ -66,7 +77,8 @@ class DailyMessage private constructor(
             content = content,
             date = date,
             createdAt = this.createdAt,
-            updatedAt = DomainClock.now()
+            updatedAt = DomainClock.now(),
+            visibility = this.visibility
         )
     }
 }
