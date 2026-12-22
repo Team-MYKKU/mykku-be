@@ -231,8 +231,8 @@ class FcmTokenRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("deleteByTokenExceptMemberPk 메서드")
-    inner class DeleteByTokenExceptMemberPk {
+    @DisplayName("deleteByTokenAndMemberIdNot 메서드")
+    inner class DeleteByTokenAndMemberIdNot {
 
         @Test
         @DisplayName("다른 회원이 가진 그 토큰 행은 모두 지우고 본인 행은 남긴다")
@@ -243,7 +243,7 @@ class FcmTokenRepositoryAdapterTest : BaseRepositoryTest() {
                 fcmTokenRepository.save(FcmToken.create(otherMember.id, token = "test-fcm-token", deviceId = it))
             }
 
-            fcmTokenRepository.deleteByTokenExceptMemberPk("test-fcm-token", memberId)
+            fcmTokenRepository.deleteByTokenAndMemberIdNot("test-fcm-token", memberId)
             flushAndClear()
 
             assertThat(fcmTokenRepository.findAllByMemberId(memberId).map { it.id }).containsExactly(mine.id)
@@ -258,7 +258,7 @@ class FcmTokenRepositoryAdapterTest : BaseRepositoryTest() {
                 fcmTokenRepository.save(FcmToken.create(memberPk = otherMember.id, token = token, deviceId = deviceId))
             }
 
-            fcmTokenRepository.deleteByTokenExceptMemberPk("token-1", memberId)
+            fcmTokenRepository.deleteByTokenAndMemberIdNot("token-1", memberId)
             flushAndClear()
 
             val remaining = fcmTokenRepository.findAllByMemberId(otherMember.id)

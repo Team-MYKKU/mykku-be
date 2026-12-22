@@ -16,7 +16,7 @@ class ManageFcmTokenUseCaseImpl(
 ) : ManageFcmTokenUseCase {
 
     override fun registerOrUpdateToken(command: RegisterFcmTokenCommand): FcmTokenResult {
-        fcmTokenRepository.deleteByTokenExceptMemberPk(command.token, command.memberPk)
+        fcmTokenRepository.deleteByTokenAndMemberIdNot(command.token, command.memberPk)
 
         val existingToken = fcmTokenRepository.findByMemberIdAndDeviceId(command.memberPk, command.deviceId)
 
