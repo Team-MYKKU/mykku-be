@@ -15,6 +15,7 @@ interface MemberRepository {
     fun updateTester(id: MemberPk, isTester: Boolean): Boolean
     fun findTesters(limit: Int): List<Member>
     fun findById(id: MemberPk): Member?
+    fun findRoleIdById(id: MemberPk): Long?
     fun findByIds(ids: List<MemberPk>): List<Member>
     fun findIdentitiesByIds(ids: List<MemberPk>): List<MemberIdentityItem>
     fun findByProviderAndSocialId(provider: SocialProvider, socialId: String): Member?

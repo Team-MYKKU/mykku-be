@@ -37,6 +37,9 @@ interface MemberJpaRepository : JpaRepository<MemberJpaEntity, Long> {
 
     fun findAllByIsTesterTrueOrderByIdAsc(pageable: Pageable): List<MemberJpaEntity>
 
+    @Query("SELECT m.role.id FROM MemberJpaEntity m WHERE m.id = :id")
+    fun findRoleIdById(@Param("id") id: Long): Long?
+
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = "DELETE FROM member WHERE id = :memberPk", nativeQuery = true)
     fun deleteByMemberPk(@Param("memberPk") memberPk: Long): Int

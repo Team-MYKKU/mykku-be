@@ -57,6 +57,6 @@ class GetNewRolesConcurrencyTest : BaseControllerTest() {
     private fun getNewRolesTask(memberPk: Long, start: CountDownLatch) =
         Callable<List<MemberRoleResult>> {
             start.await()
-            getNewRolesUseCase.getNewRoles(memberPk, null)
+            getNewRolesUseCase.getNewRoles(memberPk)
         }
 }

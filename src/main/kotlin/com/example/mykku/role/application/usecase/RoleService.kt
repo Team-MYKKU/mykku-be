@@ -43,9 +43,12 @@ class RoleService(
     }
 
     @Transactional
-    override fun getNewRoles(memberPk: Long, representativeRoleId: Long?): List<MemberRoleResult> {
-        val unchecked = memberRoleRepository.findUncheckedByMemberIdWithRole(memberPk)
-        return claimUnchecked(unchecked).map { toMemberRoleResult(it.memberRole, it.role, representativeRoleId) }
+    override fun getNewRoles(memberPk: Long): List<MemberRoleResult> {
+        val claimed = claimUnchecked(memberRoleRepository.findUncheckedByMemberIdWithRole(memberPk))
+        if (claimed.isEmpty()) return emptyList()
+
+        val representativeRoleId = roleHolderPort.findRepresentativeRoleId(memberPk)
+        return claimed.map { toMemberRoleResult(it.memberRole, it.role, representativeRoleId) }
     }
 
     @Transactional

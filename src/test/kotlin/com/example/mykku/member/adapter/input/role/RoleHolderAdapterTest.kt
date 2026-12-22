@@ -31,9 +31,14 @@ class RoleHolderAdapterTest {
     }
 
     @Test
-    @DisplayName("대표 칭호 id는 회원 조회 결과의 role_id이고, 회원이 없으면 findRepresentativeRoleId는 null이다")
+    @DisplayName(
+        "requireRepresentativeRoleId는 회원 조회 결과의 role_id이고, findRepresentativeRoleId는 role_id만 읽는 조회 결과다 " +
+            "(회원이 없으면 null, BUG-55)"
+    )
     fun `대표 칭호 id는 회원의 role_id다`() {
         whenever(memberRepository.findById(MemberPk.of(PK))).thenReturn(member(ROLE_ID))
+        whenever(memberRepository.findRoleIdById(MemberPk.of(PK))).thenReturn(ROLE_ID)
+        whenever(memberRepository.findRoleIdById(MemberPk.of(OTHER_PK))).thenReturn(null)
 
         assertThat(adapter.requireRepresentativeRoleId(PK)).isEqualTo(ROLE_ID)
         assertThat(adapter.findRepresentativeRoleId(PK)).isEqualTo(ROLE_ID)

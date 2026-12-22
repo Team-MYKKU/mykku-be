@@ -43,23 +43,39 @@ class RoleServiceCallOrderTest {
     private lateinit var service: RoleService
 
     @Test
-    @DisplayName("신규 칭호 조회는 미확인 행을 한 번 읽고 그 순서대로 행마다 markChecked를 한 번 부른 뒤 true인 행만 그 순서로 돌려준다")
+    @DisplayName(
+        "신규 칭호 조회는 미확인 행을 한 번 읽고 그 순서대로 행마다 markChecked를 한 번 부른 뒤, 잡은 행이 있으면 " +
+            "같은 트랜잭션에서 대표 칭호 id를 읽어 true인 행만 그 순서로 돌려준다 (BUG-55)"
+    )
     fun `신규 칭호 조회`() {
         val rows = listOf(row(FIRST, ROLE_A), row(SECOND, ROLE_B), row(THIRD, ROLE_C))
         whenever(memberRoleRepository.findUncheckedByMemberIdWithRole(MEMBER_PK)).thenReturn(rows)
         whenever(memberRoleRepository.markChecked(MemberRoleId.of(FIRST))).thenReturn(true)
         whenever(memberRoleRepository.markChecked(MemberRoleId.of(SECOND))).thenReturn(false)
         whenever(memberRoleRepository.markChecked(MemberRoleId.of(THIRD))).thenReturn(true)
+        whenever(roleHolderPort.findRepresentativeRoleId(MEMBER_PK)).thenReturn(ROLE_C.id.value)
 
-        val results = service.getNewRoles(MEMBER_PK, ROLE_C.id.value)
+        val results = service.getNewRoles(MEMBER_PK)
 
         assertThat(results).containsExactly(result(FIRST, ROLE_A, false), result(THIRD, ROLE_C, true))
         assertThat(calls()).containsExactly(
             call("findUncheckedByMemberIdWithRole", MEMBER_PK),
             call("markChecked", MemberRoleId.of(FIRST)),
             call("markChecked", MemberRoleId.of(SECOND)),
-            call("markChecked", MemberRoleId.of(THIRD))
+            call("markChecked", MemberRoleId.of(THIRD)),
+            call("findRepresentativeRoleId", MEMBER_PK)
         )
+    }
+
+    @Test
+    @DisplayName("잡은 신규 칭호가 없으면 대표 칭호 id를 읽지 않고 빈 목록이다 (BUG-55)")
+    fun `잡은 신규 칭호가 없으면 대표 칭호를 읽지 않는다`() {
+        val rows = listOf(row(FIRST, ROLE_A))
+        whenever(memberRoleRepository.findUncheckedByMemberIdWithRole(MEMBER_PK)).thenReturn(rows)
+        whenever(memberRoleRepository.markChecked(MemberRoleId.of(FIRST))).thenReturn(false)
+
+        assertThat(service.getNewRoles(MEMBER_PK)).isEmpty()
+        assertThat(calls().map { it.first }).containsExactly("findUncheckedByMemberIdWithRole", "markChecked")
     }
 
     @Test
