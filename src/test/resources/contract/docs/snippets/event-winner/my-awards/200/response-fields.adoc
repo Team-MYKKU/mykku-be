@@ -33,6 +33,10 @@
 |`+String+`
 |O
 
+|`+data.content[].acceptanceSpeech+`
+|`+String+`
+|O
+
 |`+data.page+`
 |`+Number+`
 |O

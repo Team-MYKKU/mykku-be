@@ -159,6 +159,35 @@ class EventParticipationTest {
         }
     }
 
+    @Nested
+    @DisplayName("isOwnedBy 메서드")
+    inner class IsOwnedBy {
+
+        @Test
+        @DisplayName("참여 회원 PK와 같은 회원만 주인이다")
+        fun `참여 회원만 주인이다`() {
+            val participation = createEventParticipation()
+
+            assertThat(participation.isOwnedBy(100L)).isTrue()
+            assertThat(participation.isOwnedBy(101L)).isFalse()
+        }
+
+        @Test
+        @DisplayName("탈퇴해 회원 PK가 없는(null) 참여는 어느 회원의 것도 아니다")
+        fun `탈퇴한 회원의 참여는 누구의 것도 아니다`() {
+            val now = LocalDateTime.now()
+            val participation = EventParticipation.reconstitute(
+                id = EventParticipationId(1L),
+                eventId = EventId(1L),
+                memberPk = null,
+                createdAt = now,
+                updatedAt = now
+            )
+
+            assertThat(listOf(0L, 1L, 100L).map { participation.isOwnedBy(it) }).containsOnly(false)
+        }
+    }
+
     private fun createEventParticipation(): EventParticipation {
         return EventParticipation.create(
             eventId = EventId(1L),

@@ -29,19 +29,20 @@ class GetMyAwardEventsUseCaseImpl(
 
         val results = winnerPage.content.mapNotNull { winner ->
             val event = eventsMap[winner.eventId.value] ?: return@mapNotNull null
-            toResult(event)
+            toResult(winner, event)
         }
 
         return toPagedResult(winnerPage, results)
     }
 
-    private fun toResult(event: Event): MyAwardEventResult {
+    private fun toResult(winner: EventWinner, event: Event): MyAwardEventResult {
         return MyAwardEventResult(
             eventId = event.id.value,
             eventTitle = event.title,
             thumbnailUrl = event.thumbnailUrl,
             startedAt = event.startedAt,
-            expiredAt = event.expiredAt
+            expiredAt = event.expiredAt,
+            acceptanceSpeech = winner.acceptanceSpeech
         )
     }
 

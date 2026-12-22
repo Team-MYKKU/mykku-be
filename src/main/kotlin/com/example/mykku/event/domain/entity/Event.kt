@@ -107,8 +107,10 @@ class Event private constructor(
         if (!isInProgress(now)) throw EventException.eventNotActive()
     }
 
+    fun isVisibleTo(scope: ViewerScope): Boolean = scope.canSee(visibility)
+
     fun requireVisibleTo(scope: ViewerScope) {
-        if (!scope.canSee(visibility)) throw EventException.eventNotFound()
+        if (!isVisibleTo(scope)) throw EventException.eventNotFound()
     }
 
     fun requireType(expected: EventType) {

@@ -5,6 +5,7 @@ import com.example.mykku.event.application.dto.EventWinnersResult
 import com.example.mykku.event.application.dto.MyAwardEventResult
 import com.example.mykku.event.application.dto.MyEventWinnerStatusResult
 import com.example.mykku.event.application.dto.PagedMyAwardEventsResult
+import com.example.mykku.event.application.dto.UpdateEventAcceptanceSpeechResult
 import java.time.LocalDateTime
 
 data class EventWinnersResponse(
@@ -27,7 +28,8 @@ data class EventWinnerResponse(
     val winnerId: Long,
     val memberId: String?,
     val nickname: String?,
-    val profileImage: String
+    val profileImage: String,
+    val acceptanceSpeech: String
 ) {
     companion object {
         fun from(result: EventWinnerResult): EventWinnerResponse {
@@ -35,7 +37,8 @@ data class EventWinnerResponse(
                 winnerId = result.winnerId,
                 memberId = result.memberId,
                 nickname = result.nickname,
-                profileImage = result.profileImage
+                profileImage = result.profileImage,
+                acceptanceSpeech = result.acceptanceSpeech
             )
         }
     }
@@ -55,12 +58,27 @@ data class MyEventWinnerStatusResponse(
     }
 }
 
+data class UpdateEventAcceptanceSpeechResponse(
+    val winnerId: Long,
+    val acceptanceSpeech: String
+) {
+    companion object {
+        fun from(result: UpdateEventAcceptanceSpeechResult): UpdateEventAcceptanceSpeechResponse {
+            return UpdateEventAcceptanceSpeechResponse(
+                winnerId = result.winnerId,
+                acceptanceSpeech = result.acceptanceSpeech
+            )
+        }
+    }
+}
+
 data class MyAwardEventResponse(
     val eventId: Long,
     val eventTitle: String,
     val thumbnailUrl: String,
     val startedAt: LocalDateTime,
-    val expiredAt: LocalDateTime
+    val expiredAt: LocalDateTime,
+    val acceptanceSpeech: String
 ) {
     companion object {
         fun from(result: MyAwardEventResult): MyAwardEventResponse {
@@ -69,7 +87,8 @@ data class MyAwardEventResponse(
                 eventTitle = result.eventTitle,
                 thumbnailUrl = result.thumbnailUrl,
                 startedAt = result.startedAt,
-                expiredAt = result.expiredAt
+                expiredAt = result.expiredAt,
+                acceptanceSpeech = result.acceptanceSpeech
             )
         }
     }

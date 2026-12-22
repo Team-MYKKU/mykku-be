@@ -47,6 +47,7 @@ import com.example.mykku.event.application.port.input.GetMyAwardEventsUseCase
 import com.example.mykku.event.application.port.input.GetMyEventStatusUseCase
 import com.example.mykku.event.application.port.input.GetMyEventWinnerStatusUseCase
 import com.example.mykku.event.application.port.input.ListEventsUseCase
+import com.example.mykku.event.application.port.input.UpdateEventAcceptanceSpeechUseCase
 import com.example.mykku.fannote.application.port.input.GetFanNoteDetailUseCase
 import com.example.mykku.fannote.application.port.input.GetFanNoteListUseCase
 import com.example.mykku.feed.application.port.input.CreateFeedCommentUseCase
@@ -277,6 +278,9 @@ abstract class BaseDocumentTest : SnippetIdentifierSource, RequestResponseLogSou
 
     @MockitoBean
     protected lateinit var getMyAwardEventsUseCase: GetMyAwardEventsUseCase
+
+    @MockitoBean
+    protected lateinit var updateEventAcceptanceSpeechUseCase: UpdateEventAcceptanceSpeechUseCase
 
     @MockitoBean
     protected lateinit var attendEventUseCase: AttendEventUseCase

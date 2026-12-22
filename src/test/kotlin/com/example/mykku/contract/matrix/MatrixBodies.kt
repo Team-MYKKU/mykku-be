@@ -50,6 +50,8 @@ object MatrixBodies {
         "PUT /api/v1/daily-messages/comments/{commentId}" to JsonBody(COMMENT),
         "PATCH /api/v1/contests/winners/{winnerId}/acceptance-speech" to
             JsonBody("""{"acceptanceSpeech":"matrix speech"}"""),
+        "PATCH /api/v1/events/winners/{winnerId}/acceptance-speech" to
+            JsonBody("""{"acceptanceSpeech":"matrix speech"}"""),
         "POST /api/v1/reports" to JsonBody("""{"targetType":"FEED","targetId":999999,"reason":"SPAM"}""")
     )
 

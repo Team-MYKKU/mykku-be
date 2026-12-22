@@ -480,6 +480,12 @@ Content-Type: application/json
     "status" : 404,
     "message" : "이벤트를 찾을 수 없습니다"
   }, {
+    "code" : "EV002",
+    "domain" : "event",
+    "name" : "EVENT_WINNER_NOT_FOUND",
+    "status" : 404,
+    "message" : "이벤트 당첨자를 찾을 수 없습니다"
+  }, {
     "code" : "EV101",
     "domain" : "event",
     "name" : "EVENT_IMAGE_LIMIT_EXCEEDED",
@@ -533,6 +539,12 @@ Content-Type: application/json
     "name" : "INVALID_EVENT_TYPE_SETTING",
     "status" : 400,
     "message" : "이벤트 유형 설정이 올바르지 않습니다"
+  }, {
+    "code" : "EV201",
+    "domain" : "event",
+    "name" : "NOT_EVENT_WINNER_OWNER",
+    "status" : 403,
+    "message" : "수상 소감을 수정할 권한이 없습니다"
   }, {
     "code" : "EV301",
     "domain" : "event",

@@ -12,6 +12,7 @@ import com.example.mykku.event.application.port.output.EventWinnerRepository
 import com.example.mykku.event.domain.entity.EventWinner
 import com.example.mykku.event.domain.vo.EventId
 import com.example.mykku.event.domain.vo.EventParticipationId
+import com.example.mykku.event.domain.vo.EventWinnerId
 import com.example.mykku.event.exception.EventException
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -36,6 +37,17 @@ class EventWinnerRepositoryAdapter(
         val jpaEntities = winners.map { winner -> toJpaEntity(winner, eventMap, participationMap) }
 
         return eventWinnerJpaRepository.saveAll(jpaEntities).map { it.toDomain() }
+    }
+
+    override fun findById(id: EventWinnerId): EventWinner? {
+        return eventWinnerJpaRepository.findById(id.value).orElse(null)?.toDomain()
+    }
+
+    override fun updateAcceptanceSpeech(id: EventWinnerId, speech: String): EventWinner {
+        val jpaEntity = eventWinnerJpaRepository.findById(id.value)
+            .orElseThrow { EventException.eventWinnerNotFound() }
+        jpaEntity.updateAcceptanceSpeech(speech)
+        return jpaEntity.toDomain()
     }
 
     private fun toJpaEntity(

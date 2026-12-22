@@ -1,0 +1,13 @@
+[source,http,options="nowrap"]
+----
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "message" : "수상 소감이 성공적으로 등록되었습니다.",
+  "data" : {
+    "winnerId" : 1,
+    "acceptanceSpeech" : "당첨되어 정말 기쁩니다. 함께해 주신 모든 분께 감사드립니다."
+  }
+}
+----

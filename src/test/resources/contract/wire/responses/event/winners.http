@@ -12,12 +12,14 @@ X-Request-ID: <REQ-ID:8hex>
       "winnerId" : 1,
       "memberId" : "snapgoogle",
       "nickname" : "구글회원",
-      "profileImage" : "https://cdn.example.com/profile/1.png"
+      "profileImage" : "https://cdn.example.com/profile/1.png",
+      "acceptanceSpeech" : ""
     }, {
       "winnerId" : 2,
       "memberId" : null,
       "nickname" : null,
-      "profileImage" : ""
+      "profileImage" : "",
+      "acceptanceSpeech" : ""
     } ]
   }
 }

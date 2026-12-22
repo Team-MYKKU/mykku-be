@@ -14,6 +14,7 @@ PUT /api/v1/daily-messages/comments/999999 body={"content":"matrix comment"} | 4
 GET /api/v1/daily-messages/999999/comments | 404 application/json {"code":"DM001","message":"일상 메시지를 찾을 수 없습니다"}
 POST /api/v1/daily-messages/999999/comments body={"content":"matrix comment"} | 404 application/json {"code":"DM001","message":"일상 메시지를 찾을 수 없습니다"}
 GET /api/v1/daily-messages/999999 | 404 application/json {"code":"DM001","message":"일상 메시지를 찾을 수 없습니다"}
+PATCH /api/v1/events/winners/999999/acceptance-speech body={"acceptanceSpeech":"matrix speech"} | 404 application/json {"code":"EV002","message":"이벤트 당첨자를 찾을 수 없습니다"}
 GET /api/v1/events/999999 | 404 application/json {"code":"EV001","message":"이벤트를 찾을 수 없습니다"}
 POST /api/v1/events/999999/attendance | 404 application/json {"code":"EV001","message":"이벤트를 찾을 수 없습니다"}
 POST /api/v1/events/999999/entry | 404 application/json {"code":"EV001","message":"이벤트를 찾을 수 없습니다"}

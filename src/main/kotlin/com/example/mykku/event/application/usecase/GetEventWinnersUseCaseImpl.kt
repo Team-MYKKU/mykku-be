@@ -61,7 +61,8 @@ class GetEventWinnersUseCaseImpl(
             winnerId = winner.id.value,
             memberId = member?.memberId,
             nickname = member?.nickname,
-            profileImage = member?.profileImage ?: ""
+            profileImage = member?.profileImage ?: "",
+            acceptanceSpeech = winner.acceptanceSpeech
         )
     }
 
