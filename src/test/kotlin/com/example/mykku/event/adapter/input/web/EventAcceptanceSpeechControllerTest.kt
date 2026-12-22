@@ -34,7 +34,7 @@ import org.springframework.jdbc.core.JdbcTemplate
 import java.nio.charset.StandardCharsets.UTF_8
 import java.time.LocalDateTime
 
-@DisplayName("이벤트 수상 소감 등록 API 통합 테스트 - PATCH /api/v1/events/winners/{winnerId}/acceptance-speech")
+@DisplayName("이벤트 수상 소감 등록·조회 노출 통합 테스트 - PATCH /api/v1/events/winners/{winnerId}/acceptance-speech")
 class EventAcceptanceSpeechControllerTest : BaseControllerTest() {
 
     @Autowired
@@ -400,28 +400,29 @@ class EventAcceptanceSpeechControllerTest : BaseControllerTest() {
     inner class Exposure {
 
         @Test
-        @DisplayName("당첨자 목록 - 등록한 소감은 그 당첨 행 항목에 나오고, 등록하지 않은 당첨자는 null이 아닌 빈 문자열이다")
-        fun `당첨자 목록 항목에 그 당첨 행의 소감이 나온다`() {
+        @DisplayName("당첨자 목록 - 등록한 소감은 그 당첨 행 항목에 등록한 문자열 그대로 나오고, 등록하지 않은 당첨자는 null이 아닌 빈 문자열이다")
+        fun `당첨자 목록 항목에 그 당첨 행의 소감이 그대로 나온다`() {
             val fixture = saveWinnerFixture()
             assertDistinctIds(fixture)
 
-            register(fixture.winnerId, owner, "목록에 나올 소감")
+            register(fixture.winnerId, owner, RAW_SPEECH)
 
             assertThat(listedSpeeches(fixture.eventId))
-                .isEqualTo(mapOf(fixture.winnerId to "목록에 나올 소감", fixture.otherWinnerId to ""))
+                .isEqualTo(mapOf(fixture.winnerId to RAW_SPEECH, fixture.otherWinnerId to ""))
         }
 
         @Test
-        @DisplayName("내 당첨 목록 - 항목의 소감은 그 이벤트의 내 당첨 행 소감이라 같은 이벤트 다른 당첨자의 소감이 섞이지 않고, 등록하지 않은 당첨은 빈 문자열이다")
+        @DisplayName("내 당첨 목록 - 소감은 내 당첨 행의 것이라 내 행이 이벤트의 첫 행이든 끝 행이든 다른 당첨자 소감이 섞이지 않고, 미등록은 빈 문자열이다")
         fun `내 당첨 목록 항목에 그 이벤트의 내 당첨 행 소감이 나온다`() {
-            val registered = saveWinnerFixture()
-            val unregistered = saveWinnerFixture()
-            register(registered.otherWinnerId, other, "다른 당첨자의 소감")
-            register(registered.winnerId, owner, "내 소감")
-            register(unregistered.otherWinnerId, other, "다른 당첨자의 다른 소감")
+            val ownerLast = saveWinnerFixture()
+            val ownerFirst = saveAnnouncedEvent(ContentVisibility.PUBLIC)
+            saveWinner(ownerFirst, owner)
+            register(saveWinner(ownerFirst, other), other, "다른 당첨자의 다른 소감")
+            register(ownerLast.otherWinnerId, other, "다른 당첨자의 소감")
+            register(ownerLast.winnerId, owner, "내 소감\n")
 
             assertThat(myAwardSpeeches(owner))
-                .isEqualTo(mapOf(registered.eventId to "내 소감", unregistered.eventId to ""))
+                .isEqualTo(mapOf(ownerLast.eventId to "내 소감\n", requireNotNull(ownerFirst.id) to ""))
         }
 
         private fun listedSpeeches(eventId: Long): Map<Long, Any?> = speechesById(
@@ -542,6 +543,7 @@ class EventAcceptanceSpeechControllerTest : BaseControllerTest() {
         private const val BLANK_MESSAGE = "수상 소감은 필수입니다"
         private const val TOO_LONG_MESSAGE = "수상 소감은 1000자 이하여야 합니다"
         private const val ORIGINAL_SPEECH = "처음 쓴 소감"
+        private const val RAW_SPEECH = "  목록에 나올 소감\n<b>둘째 줄</b> &amp; \uD83D\uDE00 "
         private const val MISSING_WINNER_ID = 999_999L
         private const val SPACER_EVENT_COUNT = 4
         private const val SELECT_WINNER_ID_OF_MEMBER = "SELECT w.id FROM event_winner w " +
