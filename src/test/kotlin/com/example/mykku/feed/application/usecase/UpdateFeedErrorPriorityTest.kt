@@ -12,13 +12,13 @@ import com.example.mykku.feed.application.port.output.FeedBlockFilterPort
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
 import com.example.mykku.feed.application.port.output.FeedContestTagPort
 import com.example.mykku.feed.application.port.output.FeedImageRepository
+import com.example.mykku.feed.application.port.output.FeedOwner
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.application.port.output.FeedTagRepository
 import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.entity.FeedImage
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.exception.FeedErrorCode
-import com.example.mykku.feed.exception.FeedException
 import com.example.mykku.image.ImageCleanupPort
 import com.example.mykku.image.ImageUploadService
 import com.example.mykku.image.dto.ImageUploadResult
@@ -48,7 +48,8 @@ import java.time.LocalDateTime
 @DisplayName(
     "피드 수정 에러 우선순위 현재 동작 - FD001→FD201→FD102→FD101→FD103→업로드(IM1xx)→FD108→C101(태그 null 원소)→FD104→" +
         "FD106/107→저장→BO001 " +
-        "(두 오류를 함께 넣어 앞 코드가 나오고 뒤 단계 포트를 부르지 않음을 고정, READ-22 기준)"
+        "(두 오류를 함께 넣어 앞 코드가 나오고 뒤 단계 포트를 부르지 않음을 고정, READ-22 기준. " +
+        "FD103까지는 업로드 전 사전 검사, FD108부터는 피드 행을 잠근 쓰기 트랜잭션이다 BUG-20)"
 )
 class UpdateFeedErrorPriorityTest {
 
@@ -90,15 +91,14 @@ class UpdateFeedErrorPriorityTest {
             boardRepository, representativeRoleReader, feedContestTagPort, likeFeedRepository, feedCommentRepository,
             feedBlockFilterPort
         )
-        UpdateFeedUseCaseImpl(
-            feedRepository, feedImageRepository, feedTagRepository, imageUploadService, imageCleanupPort, assembler
-        )
+        val writer = FeedUpdateWriter(feedRepository, feedImageRepository, feedTagRepository, imageCleanupPort, assembler)
+        UpdateFeedUseCaseImpl(feedRepository, feedImageRepository, imageUploadService, writer)
     }
 
     @Test
     @DisplayName("FD001 - 없는 피드면 작성자·이미지 수가 함께 틀려도 FD001이고 다른 포트를 부르지 않는다")
     fun `FD001이 FD201·FD102보다 먼저다`() {
-        whenever(feedRepository.findByIdOrThrow(FeedId.of(FEED_ID))).thenThrow(FeedException.feedNotFound())
+        whenever(feedRepository.findOwner(FeedId.of(FEED_ID))).thenReturn(null)
 
         assertCode(command(newImages = images(11)), OTHER_PK, FeedErrorCode.FEED_NOT_FOUND)
 
@@ -109,7 +109,7 @@ class UpdateFeedErrorPriorityTest {
     @Test
     @DisplayName("FD201 - 작성자가 아니면 이미지 수가 10장을 넘어도 FD201이고 이미지 수를 세지 않는다")
     fun `FD201이 FD102보다 먼저다`() {
-        stubFeed()
+        stubOwner()
 
         assertCode(command(newImages = images(11)), OTHER_PK, FeedErrorCode.FEED_FORBIDDEN_ACCESS)
 
@@ -119,8 +119,8 @@ class UpdateFeedErrorPriorityTest {
     @Test
     @DisplayName("FD102 - 최종 이미지가 10장을 넘으면 내용이 1000자를 넘어도 FD102이고 삭제·업로드하지 않는다")
     fun `FD102가 FD101보다 먼저다`() {
-        stubFeed()
-        stubExistingImages(10)
+        stubOwner()
+        whenever(feedImageRepository.countByFeedId(FeedId.of(FEED_ID))).thenReturn(10)
 
         val command = command(content = TOO_LONG_CONTENT, newImages = images(1))
 
@@ -133,8 +133,8 @@ class UpdateFeedErrorPriorityTest {
     @Test
     @DisplayName("FD101 - 내용이 1000자를 넘으면 남의 이미지 ID를 지우려 해도 FD101이고 삭제할 이미지를 찾지 않는다")
     fun `FD101이 FD103보다 먼저다`() {
-        stubFeed()
-        stubExistingImages(1)
+        stubOwner()
+        whenever(feedImageRepository.countByFeedId(FeedId.of(FEED_ID))).thenReturn(1)
 
         val command = command(content = TOO_LONG_CONTENT, deleteImageIds = listOf(99L))
 
@@ -147,10 +147,9 @@ class UpdateFeedErrorPriorityTest {
     @Test
     @DisplayName("FD103 - 지울 이미지가 이 피드 것이 아니면 새 이미지가 업로드에 실패할 파일이어도 FD103이고 업로드하지 않는다")
     fun `FD103이 업로드 오류보다 먼저다`() {
-        stubFeed()
-        stubExistingImages(1)
-        whenever(feedImageRepository.findAllByIdInAndFeedId(listOf(99L), FeedId.of(FEED_ID)))
-            .thenReturn(emptyList())
+        stubOwner()
+        whenever(feedImageRepository.countByFeedId(FeedId.of(FEED_ID))).thenReturn(1)
+        whenever(feedImageRepository.countByIdInAndFeedId(listOf(99L), FeedId.of(FEED_ID))).thenReturn(0)
 
         val command = command(deleteImageIds = listOf(99L), newImages = images(1))
 
@@ -162,8 +161,7 @@ class UpdateFeedErrorPriorityTest {
     @Test
     @DisplayName("IM1xx - 업로드가 실패하면 태그가 8개여도 업로드 오류이고 태그를 지우지 않는다")
     fun `업로드 오류가 FD104보다 먼저다`() {
-        stubFeed()
-        stubExistingImages(0)
+        stubOwner()
         whenever(imageUploadService.uploadImages(any(), any())).thenThrow(ImageException.imageInvalidFormat())
 
         assertCode(command(newImages = images(1), tags = EIGHT_TAGS), OWNER_PK, ImageErrorCode.IMAGE_INVALID_FORMAT)
@@ -174,7 +172,7 @@ class UpdateFeedErrorPriorityTest {
     @Test
     @DisplayName("FD108 - 업로드 결과 크기가 0이면 태그가 8개여도 FD108이고 정리 등록 뒤 태그를 지우지 않는다")
     fun `FD108이 FD104보다 먼저다`() {
-        stubFeed()
+        stubWritable()
         stubExistingImages(0)
         stubUpload(width = 0)
 
@@ -192,7 +190,7 @@ class UpdateFeedErrorPriorityTest {
     @Test
     @DisplayName("FD104 - 태그가 8개면 21자 태그가 섞여도 FD104이고, 지금은 개수 검사 전에 기존 태그 삭제를 먼저 부른다")
     fun `FD104가 FD106보다 먼저다`() {
-        stubFeed()
+        stubWritable()
         stubExistingImages(0)
 
         val command = command(tags = EIGHT_TAGS.dropLast(1) + LONG_TAG)
@@ -207,7 +205,7 @@ class UpdateFeedErrorPriorityTest {
     @Test
     @DisplayName("C101 - 태그에 null 원소가 있으면 8개여도 FD104가 아니라 C101이고, 기존 태그 삭제를 먼저 부른 뒤 저장하지 않는다 (BUG-19)")
     fun `태그 null 원소의 C101이 FD104보다 먼저다`() {
-        stubFeed()
+        stubWritable()
         stubExistingImages(0)
 
         assertCode(command(tags = withNullElement(EIGHT_TAGS)), OWNER_PK, CommonErrorCode.INVALID_INPUT)
@@ -220,7 +218,7 @@ class UpdateFeedErrorPriorityTest {
     @Test
     @DisplayName("FD106/FD107 - 태그 이름이 틀리면 피드를 저장하지 않는다")
     fun `FD106·FD107이 저장보다 먼저다`() {
-        stubFeed()
+        stubWritable()
         stubExistingImages(0)
 
         assertCode(command(tags = listOf("정상", LONG_TAG)), OWNER_PK, FeedErrorCode.TAG_TITLE_TOO_LONG)
@@ -232,7 +230,7 @@ class UpdateFeedErrorPriorityTest {
     @Test
     @DisplayName("BO001 - 저장 뒤 응답 조립에서 게시판이 없으면 BO001이고 피드 저장은 이미 불렀다")
     fun `BO001은 저장 뒤다`() {
-        stubFeed()
+        stubWritable()
         whenever(feedImageRepository.findByFeedId(FeedId.of(FEED_ID))).thenReturn(emptyList())
         whenever(feedTagRepository.saveAll(any(), FeedId(any()))).thenAnswer { it.getArgument(0) }
         whenever(feedRepository.update(any())).thenAnswer { it.getArgument<Feed>(0) }
@@ -252,8 +250,13 @@ class UpdateFeedErrorPriorityTest {
         assertThat(exception.errorCode).isEqualTo(expected)
     }
 
-    private fun stubFeed() {
-        whenever(feedRepository.findByIdOrThrow(FeedId.of(FEED_ID))).thenReturn(feed())
+    private fun stubOwner() {
+        whenever(feedRepository.findOwner(FeedId.of(FEED_ID))).thenReturn(FeedOwner(OWNER_PK))
+    }
+
+    private fun stubWritable() {
+        stubOwner()
+        whenever(feedRepository.findByIdForUpdate(FeedId.of(FEED_ID))).thenReturn(feed())
     }
 
     private fun stubExistingImages(count: Int) {

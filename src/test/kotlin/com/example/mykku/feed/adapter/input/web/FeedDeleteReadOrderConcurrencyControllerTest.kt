@@ -57,10 +57,11 @@ class FeedDeleteReadOrderConcurrencyControllerTest : BaseControllerTest() {
     }
 
     @ParameterizedTest(name = "{0}")
-    @EnumSource(DeletePath::class)
+    @EnumSource(DeletePath::class, names = ["ADMIN", "BULK"])
     @DisplayName(
-        "댓글 좋아요 삭제가 잠금을 기다리는 동안 지울 댓글에 새 답글이 커밋되면, 지울 댓글은 그 전에 읽었으므로 " +
-            "부모 댓글 삭제가 외래 키에 걸려 409 C302이고 새 답글과 모든 행이 남는다"
+        "어드민 삭제의 댓글 좋아요 삭제가 잠금을 기다리는 동안 지울 댓글에 새 답글이 커밋되면, 지울 댓글은 그 전에 읽었으므로 " +
+            "부모 댓글 삭제가 외래 키에 걸려 409 C302이고 새 답글과 모든 행이 남는다(앱 삭제는 피드 행을 먼저 잠가 " +
+            "답글이 삭제를 기다린다, FeedSameFeedLockControllerTest, BUG-20)"
     )
     fun `댓글 좋아요 삭제 대기 중 새 답글`(path: DeletePath) {
         val tree = rows.tree(boardId, members, contests, "reply")
@@ -77,10 +78,11 @@ class FeedDeleteReadOrderConcurrencyControllerTest : BaseControllerTest() {
     }
 
     @ParameterizedTest(name = "{0}")
-    @EnumSource(DeletePath::class)
+    @EnumSource(DeletePath::class, names = ["ADMIN", "BULK"])
     @DisplayName(
-        "좋아요 삭제가 잠금을 기다리는 동안 작성자가 태그를 바꾸면, 태그는 그 전에 읽었으므로 옛 태그 삭제가 0행이라 " +
-            "500 C402로 전부 롤백되고 작성자의 태그 수정은 그대로 남는다"
+        "어드민 삭제의 좋아요 삭제가 잠금을 기다리는 동안 작성자가 태그를 바꾸면, 태그는 그 전에 읽었으므로 옛 태그 삭제가 " +
+            "0행이라 500 C402로 전부 롤백되고 작성자의 태그 수정은 그대로 남는다(앱 삭제는 피드 행을 먼저 잠가 수정이 " +
+            "삭제를 기다린 뒤 404 FD001이다, FeedSameFeedLockControllerTest, BUG-20)"
     )
     fun `좋아요 삭제 대기 중 태그 교체`(path: DeletePath) {
         val tree = rows.tree(boardId, members, contests, "tags")

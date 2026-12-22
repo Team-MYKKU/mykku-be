@@ -9,6 +9,7 @@ import com.example.mykku.feed.application.port.output.FeedBlockFilterPort
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
 import com.example.mykku.feed.application.port.output.FeedContestTagPort
 import com.example.mykku.feed.application.port.output.FeedImageRepository
+import com.example.mykku.feed.application.port.output.FeedOwner
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.application.port.output.FeedTagRepository
 import com.example.mykku.feed.domain.entity.Feed
@@ -80,14 +81,13 @@ class UpdateFeedUseCaseImplTest {
             boardRepository, representativeRoleReader, feedContestTagPort, likeFeedRepository, feedCommentRepository,
             feedBlockFilterPort
         )
-        UpdateFeedUseCaseImpl(
-            feedRepository, feedImageRepository, feedTagRepository, imageUploadService, imageCleanupPort, assembler
-        )
+        val writer = FeedUpdateWriter(feedRepository, feedImageRepository, feedTagRepository, imageCleanupPort, assembler)
+        UpdateFeedUseCaseImpl(feedRepository, feedImageRepository, imageUploadService, writer)
     }
 
     @BeforeEach
     fun setUp() {
-        whenever(feedRepository.findByIdOrThrow(FeedId.of(FEED_ID))).thenReturn(feed())
+        whenever(feedRepository.findOwner(FeedId.of(FEED_ID))).thenReturn(FeedOwner(OWNER_PK))
     }
 
     @Test
@@ -110,6 +110,9 @@ class UpdateFeedUseCaseImplTest {
     @DisplayName("이미지 삭제 포트에는 조회 결과가 아니라 요청한 deleteImageIds를 순서 그대로 넘긴다")
     fun `deleteAllByIds에는 요청한 deleteImageIds를 순서 그대로 넘긴다`() {
         val requested = listOf(3L, 1L, 2L)
+        whenever(feedImageRepository.countByFeedId(FeedId.of(FEED_ID))).thenReturn(3)
+        whenever(feedImageRepository.countByIdInAndFeedId(requested, FeedId.of(FEED_ID))).thenReturn(3)
+        whenever(feedRepository.findByIdForUpdate(FeedId.of(FEED_ID))).thenReturn(feed())
         whenever(feedImageRepository.findByFeedId(FeedId.of(FEED_ID))).thenReturn(images(1L, 2L, 3L))
         whenever(feedImageRepository.findAllByIdInAndFeedId(requested, FeedId.of(FEED_ID)))
             .thenReturn(images(1L, 2L, 3L))

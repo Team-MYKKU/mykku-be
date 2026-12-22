@@ -18,7 +18,7 @@ class DeleteFeedUseCaseImpl(
 ) : DeleteFeedUseCase {
 
     override fun execute(command: DeleteFeedCommand, member: Member) {
-        val feed = feedRepository.findByIdOrThrow(FeedId.of(command.feedId))
+        val feed = feedRepository.findByIdForUpdate(FeedId.of(command.feedId)) ?: throw FeedException.feedNotFound()
         validateFeedOwner(feed, member)
         feedCascadeDeleter.deleteFeed(feed)
     }

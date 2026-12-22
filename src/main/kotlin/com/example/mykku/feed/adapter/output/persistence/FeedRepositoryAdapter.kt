@@ -4,6 +4,7 @@ import com.example.mykku.board.adapter.output.persistence.repository.BoardJpaRep
 import com.example.mykku.common.adapter.persistence.toCountMap
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
+import com.example.mykku.feed.application.port.output.FeedOwner
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.vo.FeedId
@@ -57,6 +58,11 @@ class FeedRepositoryAdapter(
             .map { it.toDomain() }
             .orElseThrow { FeedException.feedNotFound() }
     }
+
+    override fun findByIdForUpdate(id: FeedId): Feed? = feedJpaRepository.findByIdForUpdate(id.value)?.toDomain()
+
+    override fun findOwner(id: FeedId): FeedOwner? =
+        feedJpaRepository.findOwnerById(id.value)?.let { FeedOwner(it.getMemberId()) }
 
     override fun findByBoardId(boardId: Long, pageable: Pageable): Page<Feed> {
         val board = boardJpaRepository.findById(boardId)

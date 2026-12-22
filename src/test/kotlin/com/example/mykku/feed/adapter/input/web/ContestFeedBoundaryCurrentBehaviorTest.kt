@@ -267,6 +267,7 @@ class ContestFeedBoundaryCurrentBehaviorTest : BaseControllerTest() {
             "select like_feed", "select like_feed", "select member_block", "select member_block", "select feed_comment"
         )
         val UPDATE_SQL = arrayOf(
+            "select feed", "select feed_image",
             "select feed", "select feed_image", "select feed_tag", "insert feed_tag", "insert feed_tag",
             "select feed_image", "select board", "select contest_tag", "select like_feed", "select like_feed",
             "select member_block", "select member_block", "select feed_comment", "delete feed_tag", "delete feed_tag"

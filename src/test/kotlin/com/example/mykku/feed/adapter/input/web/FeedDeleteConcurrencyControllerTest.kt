@@ -28,7 +28,8 @@ import javax.sql.DataSource
 
 @DisplayName(
     "피드 삭제 경합 기준 - 읽은 행을 다른 트랜잭션이 지우면 500 C402·전체 롤백·이미지 정리 없음, " +
-        "읽은 뒤 새 좋아요는 200, 같은 피드 삭제 겹침은 한쪽 500 C402 (P39-② MAINT-43)"
+        "어드민 삭제가 읽은 뒤 새 좋아요는 200 (P39-② MAINT-43). 앱 삭제끼리·앱 삭제와 좋아요의 겹침은 " +
+        "피드 행 잠금으로 차례로 처리된다(FeedSameFeedLockControllerTest, BUG-20)"
 )
 class FeedDeleteConcurrencyControllerTest : BaseControllerTest() {
 
@@ -103,8 +104,11 @@ class FeedDeleteConcurrencyControllerTest : BaseControllerTest() {
     }
 
     @ParameterizedTest(name = "{0}")
-    @EnumSource(DeletePath::class)
-    @DisplayName("삭제가 좋아요를 읽고 지운 뒤 다른 회원의 새 좋아요가 커밋되면 200이고, 그 좋아요도 피드 삭제의 DB CASCADE로 함께 지워진다")
+    @EnumSource(DeletePath::class, names = ["ADMIN", "BULK"])
+    @DisplayName(
+        "어드민 삭제가 좋아요를 읽고 지운 뒤 다른 회원의 새 좋아요가 커밋되면 200이고, 그 좋아요도 피드 삭제의 DB CASCADE로 " +
+            "함께 지워진다(앱 삭제는 피드 행을 먼저 잠가 그동안의 좋아요가 409 C302다, BUG-20)"
+    )
     fun `읽은 뒤 새 좋아요는 200`(path: DeletePath) {
         val newcomer = createAndSaveMember(memberId = "racenew", email = "new@example.com", socialId = "new")
         val tree = rows.tree(boardId, members, contests, "race")
@@ -113,20 +117,6 @@ class FeedDeleteConcurrencyControllerTest : BaseControllerTest() {
         val response = deleteWhileLiked(path, tree, newcomer.id)
 
         assertThat(response.statusCode).isEqualTo(200)
-        TableSnapshot.take(jdbcTemplate).assertSameAs(before.withoutRows(tree.rowIds()))
-        assertThat(cleanupCalls()).containsExactly(tree.imageUrls)
-    }
-
-    @Test
-    @DisplayName("같은 피드를 두 번 겹쳐 지우면 한쪽은 200, 다른 쪽은 이미 지워진 행을 지우다 500 C402이고, 이미지 정리는 이긴 쪽 한 번이다")
-    fun `같은 피드 삭제 겹침`() {
-        val tree = rows.tree(boardId, members, contests, "twice")
-        val before = TableSnapshot.take(jdbcTemplate)
-
-        val responses = deleteTwice(tree)
-
-        assertThat(responses.map { it.statusCode }).containsExactlyInAnyOrder(200, 500)
-        ErrorResponseBytes.assertExact(responses.single { it.statusCode == 500 }, CommonErrorCode.INTERNAL_SERVER_ERROR)
         TableSnapshot.take(jdbcTemplate).assertSameAs(before.withoutRows(tree.rowIds()))
         assertThat(cleanupCalls()).containsExactly(tree.imageUrls)
     }
@@ -181,17 +171,6 @@ class FeedDeleteConcurrencyControllerTest : BaseControllerTest() {
             blocker.insert(NEW_FEED_LIKE, newcomerId, tree.feedId)
             blocker.commit()
             deletion.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        }
-
-    private fun deleteTwice(tree: FeedTree): List<Response> =
-        RowLockBlocker(dataSource, jdbcTemplate).use { blocker ->
-            blocker.lock("like_feed_comment", tree.commentLikeIds.first())
-            val first = CompletableFuture.supplyAsync { delete(DeletePath.USER, tree.feedId) }
-            blocker.awaitWaiting("like_feed_comment", 1)
-            val second = CompletableFuture.supplyAsync { delete(DeletePath.USER, tree.feedId) }
-            blocker.awaitWaiting("like_feed_comment", 2)
-            blocker.commit()
-            listOf(first, second).map { it.get(TIMEOUT_SECONDS, TimeUnit.SECONDS) }
         }
 
     private fun rowToRace(tree: FeedTree, table: String): Long = when (table) {

@@ -10,6 +10,8 @@ interface FeedRepository {
     fun update(feed: Feed): Feed
     fun findById(id: FeedId): Feed?
     fun findByIdOrThrow(id: FeedId): Feed
+    fun findByIdForUpdate(id: FeedId): Feed?
+    fun findOwner(id: FeedId): FeedOwner?
     fun findByBoardId(boardId: Long, pageable: Pageable): Page<Feed>
     fun findAllByIds(ids: List<FeedId>): List<Feed>
     fun findByMemberId(memberPk: Long, pageable: Pageable): Page<Feed>
