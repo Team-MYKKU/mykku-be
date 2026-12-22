@@ -19,45 +19,46 @@ class EventWinnerAcceptanceSpeechMigrationTest : BaseRepositoryTest() {
     private lateinit var dataSource: DataSource
 
     @Test
-    @DisplayName("V44 스키마에 있던 당첨 행은 V45를 올리면 소감이 빈 문자열이고 다른 컬럼은 그대로이며 기록은 성공이다")
-    fun `V44에서 올리면 기존 당첨 행의 소감은 빈 문자열이다`() {
+    @DisplayName(
+        "V44 스키마에 있던 당첨 행은 V45를 올리면 소감이 빈 문자열이고 다른 컬럼은 그대로이며 기록은 성공이고, " +
+            "V45 뒤 acceptance_speech는 varchar(1000) NOT NULL DEFAULT ''라 소감을 빼고 넣은 당첨 행(이전 이미지 INSERT)도 " +
+            "빈 문자열이며, V45 파일이 없는 이전 마이그레이션 목록(되돌린 이전 이미지)으로도 검증·마이그레이션이 그대로 끝난다"
+    )
+    fun `V44에서 올리면 기존 당첨 행 소감은 빈 문자열이고 빼고 넣어도 빈 문자열이며 이전 이미지도 검증을 지난다`(
+        @TempDir previous: File
+    ) {
         ScratchSchema(dataSource, SCHEMA_SUFFIX).use { scratch ->
             scratch.migrateTo("44")
             insertWinner(scratch, 7L)
             scratch.migrateTo(VERSION)
 
-            assertThat(scratch.rows("SELECT $WINNER_COLUMNS, acceptance_speech FROM ${scratch.table(WINNER)}"))
-                .containsExactly(listOf(7L, 7L, 7L, CREATED_AT, UPDATED_AT, ""))
-            assertThat(history(scratch)).containsExactly(listOf(VERSION, "add acceptance speech to event winner", true))
+            assertExistingWinnerHasEmptySpeech(scratch)
+            assertSpeechColumnAndDefault(scratch)
+            assertPreviousImagePasses(scratch, previous)
         }
     }
 
-    @Test
-    @DisplayName("V45 뒤 acceptance_speech는 varchar(1000) NOT NULL DEFAULT ''이고, 소감을 빼고 넣은 당첨 행(이전 이미지 INSERT)은 빈 문자열이다")
-    fun `acceptance_speech 컬럼 정의와 기본값`() {
-        ScratchSchema(dataSource, SCHEMA_SUFFIX).use { scratch ->
-            scratch.migrateTo(VERSION)
-            insertWinner(scratch, 9L)
-
-            assertThat(column(scratch)).containsExactly(listOf("varchar(1000)", "NO", ""))
-            val rows = scratch.rows("SELECT acceptance_speech FROM ${scratch.table(WINNER)}")
-            assertThat(rows).containsExactly(listOf(""))
-        }
+    private fun assertExistingWinnerHasEmptySpeech(scratch: ScratchSchema) {
+        assertThat(scratch.rows("SELECT $WINNER_COLUMNS, acceptance_speech FROM ${scratch.table(WINNER)}"))
+            .containsExactly(listOf(7L, 7L, 7L, CREATED_AT, UPDATED_AT, ""))
+        assertThat(history(scratch)).containsExactly(listOf(VERSION, "add acceptance speech to event winner", true))
     }
 
-    @Test
-    @DisplayName("V45 파일이 없는 이전 마이그레이션 목록(되돌린 이전 이미지)으로도 V45가 적용된 스키마의 검증·마이그레이션이 그대로 끝난다")
-    fun `V45가 없는 이전 이미지로 기동해도 검증을 지난다`(@TempDir previous: File) {
+    private fun assertSpeechColumnAndDefault(scratch: ScratchSchema) {
+        insertWinner(scratch, 9L)
+
+        assertThat(column(scratch)).containsExactly(listOf("varchar(1000)", "NO", ""))
+        assertThat(scratch.rows("SELECT acceptance_speech FROM ${scratch.table(WINNER)} WHERE id = 9"))
+            .containsExactly(listOf(""))
+    }
+
+    private fun assertPreviousImagePasses(scratch: ScratchSchema, previous: File) {
         assertThat(PreviousImageFlyway.copyMigrationsBefore(VERSION.toInt(), previous)).hasSize(VERSION.toInt() - 1)
+        val flyway = PreviousImageFlyway.of(dataSource, scratch.name, previous)
 
-        ScratchSchema(dataSource, SCHEMA_SUFFIX).use { scratch ->
-            scratch.migrateTo(VERSION)
-            val flyway = PreviousImageFlyway.of(dataSource, scratch.name, previous)
-
-            flyway.validate()
-            assertThat(flyway.migrate().migrationsExecuted).isZero()
-            assertThat(flyway.info().current().version.version).isEqualTo(VERSION)
-        }
+        flyway.validate()
+        assertThat(flyway.migrate().migrationsExecuted).isZero()
+        assertThat(flyway.info().current().version.version).isEqualTo(VERSION)
     }
 
     private fun insertWinner(scratch: ScratchSchema, id: Long) {
