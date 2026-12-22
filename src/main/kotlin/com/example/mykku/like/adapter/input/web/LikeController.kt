@@ -103,7 +103,8 @@ class LikeController(
         val command = LikeFeedCommand(
             memberPk = member.id.value,
             feedId = feedId,
-            likerNickname = member.nickname.takeIf { member.isProfileComplete }
+            likerNickname = member.nickname.takeIf { member.isProfileComplete },
+            scope = member.viewerScope()
         )
         val result = likeFeedUseCase.likeFeed(command)
         return ResponseEntity.ok(
@@ -175,7 +176,8 @@ class LikeController(
     ): ResponseEntity<ApiResponse<LikeFeedCommentResponse>> {
         val command = LikeFeedCommentCommand(
             memberPk = member.id.value,
-            feedCommentId = feedCommentId
+            feedCommentId = feedCommentId,
+            scope = member.viewerScope()
         )
         val result = likeFeedCommentUseCase.likeFeedComment(command)
         return ResponseEntity.ok(

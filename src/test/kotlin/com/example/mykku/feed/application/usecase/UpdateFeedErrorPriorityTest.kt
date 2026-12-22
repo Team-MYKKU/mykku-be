@@ -1,8 +1,11 @@
 package com.example.mykku.feed.application.usecase
 
 import com.example.mykku.board.application.port.output.BoardRepository
+import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.board.exception.BoardErrorCode
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.exception.BaseException
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.exception.DomainErrorCode
@@ -38,6 +41,7 @@ import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.inOrder
+import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
@@ -91,11 +95,12 @@ class UpdateFeedErrorPriorityTest {
 
     private val useCase: UpdateFeedUseCaseImpl by lazy {
         val assembler = FeedDetailAssembler(
-            boardRepository, representativeRoleReader, feedContestTagPort, likeFeedRepository, feedCommentRepository,
-            feedBlockFilterPort
+            representativeRoleReader, feedContestTagPort, likeFeedRepository, feedCommentRepository, feedBlockFilterPort
         )
-        val writer =
-            FeedUpdateWriter(feedRepository, feedImageRepository, feedTagRepository, imageCleanupPort, assembler)
+        val writer = FeedUpdateWriter(
+            feedRepository, feedImageRepository, feedTagRepository, imageCleanupPort, assembler,
+            FeedVisibilityGuard(boardRepository, feedCommentRepository)
+        )
         UpdateFeedUseCaseImpl(
             FeedUpdatePrecheck(feedRepository, feedImageRepository), imageUploadService, imageCleanupPort, writer
         )
@@ -196,6 +201,46 @@ class UpdateFeedErrorPriorityTest {
     }
 
     @Test
+    @DisplayName("FD001(숨김) - 사전 검사가 피드 바로 뒤에 게시판 공개 상태를 읽어 범위 밖이면 남의 글·이미지 초과여도 FD001이다")
+    fun `숨김 게시판 FD001이 FD201보다 먼저다`() {
+        whenever(feedRepository.findOwner(FeedId.of(FEED_ID))).thenReturn(FeedOwner(OWNER_PK))
+        whenever(feedRepository.findBoardVisibilityById(FeedId.of(FEED_ID))).thenReturn(ContentVisibility.PRIVATE)
+
+        assertCode(command(newImages = images(11)), OTHER_PK, FeedErrorCode.FEED_NOT_FOUND)
+
+        verifyNoMoreInteractions(feedRepository)
+        verifyNoInteractions(feedImageRepository, feedTagRepository, imageUploadService, imageCleanupPort)
+    }
+
+    @Test
+    @DisplayName("사전 검사가 FD102로 거절했어도 피드 행을 잠그고 다시 볼 때 게시판이 숨겨졌으면 다시 검사한 결과인 FD001이다")
+    fun `잠근 뒤 다시 검사한 숨김 FD001을 낸다`() {
+        whenever(feedRepository.findOwner(FeedId.of(FEED_ID))).thenReturn(FeedOwner(OWNER_PK))
+        whenever(feedRepository.findBoardVisibilityById(FeedId.of(FEED_ID)))
+            .thenReturn(ContentVisibility.PUBLIC, ContentVisibility.PRIVATE)
+        whenever(feedRepository.findByIdForUpdate(FeedId.of(FEED_ID))).thenReturn(feed())
+        whenever(feedImageRepository.countByFeedId(FeedId.of(FEED_ID))).thenReturn(10)
+
+        assertCode(command(newImages = images(1)), OWNER_PK, FeedErrorCode.FEED_NOT_FOUND)
+
+        verify(feedImageRepository, times(1)).countByFeedId(FeedId.of(FEED_ID))
+        verifyNoInteractions(feedTagRepository, imageUploadService, imageCleanupPort)
+    }
+
+    @Test
+    @DisplayName("사전 검사 뒤 게시판이 숨겨지면 피드 행을 잠근 쓰기가 게시판을 다시 읽어 FD001이고 이미지·태그·피드를 바꾸지 않는다")
+    fun `잠근 쓰기의 숨김 FD001`() {
+        stubWritable()
+        whenever(boardRepository.findById(BoardId(BOARD_ID))).thenReturn(board(ContentVisibility.TESTER_ONLY))
+
+        assertCode(command(tags = listOf("정상")), OWNER_PK, FeedErrorCode.FEED_NOT_FOUND)
+
+        verify(feedImageRepository, never()).findByFeedId(FeedId.of(FEED_ID))
+        verify(feedRepository, never()).update(any())
+        verifyNoInteractions(feedTagRepository)
+    }
+
+    @Test
     @DisplayName("IM1xx - 업로드가 실패하면 태그가 8개여도 업로드 오류이고 태그를 지우지 않는다")
     fun `업로드 오류가 FD104보다 먼저다`() {
         stubOwner()
@@ -265,7 +310,7 @@ class UpdateFeedErrorPriorityTest {
     }
 
     @Test
-    @DisplayName("BO001 - 저장 뒤 응답 조립에서 게시판이 없으면 BO001이고 피드 저장은 이미 불렀다")
+    @DisplayName("BO001 - 게시판은 피드 바로 뒤에 읽고(공개 판정), 없으면(고아) 저장 뒤 응답 조립에서 BO001이며 피드 저장은 이미 불렀다")
     fun `BO001은 저장 뒤다`() {
         stubWritable()
         whenever(feedImageRepository.findByFeedId(FeedId.of(FEED_ID))).thenReturn(emptyList())
@@ -276,9 +321,10 @@ class UpdateFeedErrorPriorityTest {
         assertCode(command(tags = listOf("정상")), OWNER_PK, BoardErrorCode.BOARD_NOT_FOUND)
 
         inOrder(feedRepository, feedImageRepository, boardRepository) {
+            verify(feedRepository).findByIdForUpdate(FeedId.of(FEED_ID))
+            verify(boardRepository).findById(BoardId(BOARD_ID))
             verify(feedRepository).update(any())
             verify(feedImageRepository).findByFeedId(FeedId.of(FEED_ID))
-            verify(boardRepository).findById(BoardId(BOARD_ID))
         }
     }
 
@@ -298,6 +344,7 @@ class UpdateFeedErrorPriorityTest {
 
     private fun stubOwner() {
         whenever(feedRepository.findOwner(FeedId.of(FEED_ID))).thenReturn(FeedOwner(OWNER_PK))
+        whenever(feedRepository.findBoardVisibilityById(FeedId.of(FEED_ID))).thenReturn(ContentVisibility.PUBLIC)
     }
 
     private fun stubWritable() {
@@ -322,13 +369,16 @@ class UpdateFeedErrorPriorityTest {
         tags: List<String>? = null,
         deleteImageIds: List<Long> = emptyList(),
         newImages: List<UploadFile> = emptyList()
-    ) = UpdateFeedCommand(FEED_ID, null, content, tags, deleteImageIds, newImages)
+    ) = UpdateFeedCommand(FEED_ID, null, content, tags, deleteImageIds, newImages, ViewerScope.GENERAL)
 
     @Suppress("UNCHECKED_CAST")
     private fun withNullElement(tags: List<String>): List<String> = (tags + null) as List<String>
 
     private fun images(count: Int): List<UploadFile> =
         (1..count).map { MockMultipartFile("images", "new$it.png", "image/png", "img".toByteArray()).toUploadFile() }
+
+    private fun board(visibility: ContentVisibility): Board =
+        Board.reconstitute(BoardId(BOARD_ID), "게시판", "logo.png", NOW, NOW, visibility = visibility)
 
     private fun feed(): Feed = Feed.reconstitute(
         id = FEED_ID,

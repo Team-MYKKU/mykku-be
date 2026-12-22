@@ -86,9 +86,9 @@ class FeedDeleteStatementCountTest : BaseControllerTest() {
 
     private companion object {
         const val LIKERS = 3
-        const val EXPECTED_STATEMENTS = 16L
+        const val EXPECTED_STATEMENTS = 17L
         val EXPECTED_SHAPES = listOf(
-            "select member", "select feed", "select feed_image", "select like_feed_comment", "select feed_comment",
+            "select member", "select feed", "select board", "select feed_image", "select like_feed_comment", "select feed_comment",
             "delete like_feed_comment", "delete feed_comment", "delete feed_comment",
             "select like_feed", "select contest_participation", "select feed_tag", "delete like_feed",
             "delete feed_tag", "delete feed_image", "update board", "delete feed"

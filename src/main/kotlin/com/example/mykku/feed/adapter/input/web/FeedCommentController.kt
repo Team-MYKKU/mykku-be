@@ -1,6 +1,7 @@
 package com.example.mykku.feed.adapter.input.web
 
 import com.example.mykku.auth.config.CurrentMember
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.comment.adapter.input.web.CommentPageResponse
 import com.example.mykku.comment.adapter.input.web.CommentResponse
 import com.example.mykku.common.dto.ApiResponse
@@ -64,7 +65,8 @@ class FeedCommentController(
         return GetFeedCommentsQuery(
             feedId = feedId,
             memberPk = member?.id?.value,
-            pageable = pageable
+            pageable = pageable,
+            scope = member?.viewerScope() ?: ViewerScope.GENERAL
         )
     }
 

@@ -114,7 +114,7 @@ operation::feed/detail/200[snippets='http-request,request-headers,path-parameter
 [[feed-detail-error]]
 ==== 에러 응답
 
-.`FEED_NOT_FOUND` · 404 · FD001 — 존재하지 않는 피드 ID
+.`FEED_NOT_FOUND` · 404 · FD001 — 존재하지 않거나 보는 회원에게 공개되지 않은 피드 ID(관리자가 비공개로 두었거나 테스터가 아닌 회원에게 테스터만으로 둔 게시판의 피드, 작성자 본인 포함)
 [%collapsible]
 ====
 include::{snippets}/feed/detail/FEED_NOT_FOUND/http-response.adoc[]
@@ -139,7 +139,7 @@ operation::feed/comments/200[snippets='http-request,request-headers,path-paramet
 [[feed-comments-error]]
 ==== 에러 응답
 
-.`FEED_NOT_FOUND` · 404 · FD001 — 존재하지 않는 피드 ID
+.`FEED_NOT_FOUND` · 404 · FD001 — 존재하지 않거나 보는 회원에게 공개되지 않은 피드 ID(관리자가 비공개로 두었거나 테스터가 아닌 회원에게 테스터만으로 둔 게시판의 피드, 작성자 본인 포함)
 [%collapsible]
 ====
 include::{snippets}/feed/comments/FEED_NOT_FOUND/http-response.adoc[]
@@ -168,7 +168,7 @@ operation::feed/update/200[snippets='http-request,request-headers,path-parameter
 [[feed-update-error]]
 ==== 에러 응답
 
-.`FEED_NOT_FOUND` · 404 · FD001 — 존재하지 않는 피드 ID
+.`FEED_NOT_FOUND` · 404 · FD001 — 존재하지 않거나 보는 회원에게 공개되지 않은 피드 ID(관리자가 비공개로 두었거나 테스터가 아닌 회원에게 테스터만으로 둔 게시판의 피드, 작성자 본인 포함)
 [%collapsible]
 ====
 include::{snippets}/feed/update/FEED_NOT_FOUND/http-response.adoc[]
@@ -237,7 +237,7 @@ operation::feed/delete/200[snippets='http-request,request-headers,path-parameter
 [[feed-delete-error]]
 ==== 에러 응답
 
-.`FEED_NOT_FOUND` · 404 · FD001 — 존재하지 않는 피드 ID
+.`FEED_NOT_FOUND` · 404 · FD001 — 존재하지 않거나 보는 회원에게 공개되지 않은 피드 ID(관리자가 비공개로 두었거나 테스터가 아닌 회원에게 테스터만으로 둔 게시판의 피드, 작성자 본인 포함)
 [%collapsible]
 ====
 include::{snippets}/feed/delete/FEED_NOT_FOUND/http-response.adoc[]

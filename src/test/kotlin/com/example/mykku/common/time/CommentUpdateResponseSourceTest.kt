@@ -11,6 +11,7 @@ import com.example.mykku.dailymessage.domain.vo.DailyMessageId
 import com.example.mykku.feed.application.dto.UpdateFeedCommentCommand
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
 import com.example.mykku.feed.application.usecase.FeedCommentResultReader
+import com.example.mykku.feed.application.usecase.FeedVisibilityGuard
 import com.example.mykku.feed.application.usecase.UpdateFeedCommentUseCaseImpl
 import com.example.mykku.feed.domain.entity.FeedComment
 import com.example.mykku.member.domain.entity.Member
@@ -44,7 +45,7 @@ class CommentUpdateResponseSourceTest {
         whenever(repository.findByIdOrThrow(any())).thenReturn(feedComment(PAST))
         whenever(repository.update(any())).thenReturn(feedComment(SAVED))
         whenever(reader.readOne(any(), anyOrNull())).thenReturn(mock<CommentResult>())
-        val useCase = UpdateFeedCommentUseCaseImpl(repository, reader)
+        val useCase = UpdateFeedCommentUseCaseImpl(repository, reader, FeedVisibilityGuard(mock(), repository))
 
         DomainClock.withClock(T1_CLOCK) { useCase.execute(UpdateFeedCommentCommand(COMMENT_ID, "수정"), member()) }
 

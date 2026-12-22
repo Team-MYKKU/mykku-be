@@ -1,6 +1,7 @@
 package com.example.mykku.feed.adapter.output.persistence
 
 import com.example.mykku.common.adapter.persistence.toCountMap
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.repository.FeedCommentJpaRepository
@@ -54,6 +55,10 @@ class FeedCommentRepositoryAdapter(
         return feedCommentJpaRepository.findById(id.value)
             .map { it.toDomain() }
             .orElseThrow { FeedException.feedCommentNotFound() }
+    }
+
+    override fun findBoardVisibilityByCommentId(id: FeedCommentId): ContentVisibility? {
+        return feedCommentJpaRepository.findBoardVisibilityByCommentId(id.value)
     }
 
     override fun findByFeedIdAndParentCommentIsNull(

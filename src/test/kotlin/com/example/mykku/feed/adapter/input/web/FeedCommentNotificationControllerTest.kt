@@ -411,8 +411,9 @@ class FeedCommentNotificationControllerTest : CommunityNotificationControllerTes
         const val MAX_CONTENT_LENGTH = 500
         const val RELATED_RESOURCE_TYPE = "FEED"
         const val MASKED_TIME = "<TIME>"
-        const val OFF_COMMENT_STATEMENTS = 13L
-        const val OFF_REPLY_STATEMENTS = 13L
+        const val BOARD_VISIBILITY_LOOKUP = 1L
+        const val OFF_COMMENT_STATEMENTS = 13L + BOARD_VISIBILITY_LOOKUP
+        const val OFF_REPLY_STATEMENTS = 13L + BOARD_VISIBILITY_LOOKUP
         const val LISTENER_STATEMENTS = 7L
         val TIMESTAMP = Regex(
             "\"(createdAt|updatedAt)\":\"\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?\""

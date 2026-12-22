@@ -81,7 +81,7 @@ operation::like/feed-create/200[snippets='http-request,request-headers,path-para
 [[like-feed-create-error]]
 ==== 에러 응답
 
-.`FEED_NOT_FOUND` · 404 · FD001 — 존재하지 않거나 삭제된 피드 ID
+.`FEED_NOT_FOUND` · 404 · FD001 — 존재하지 않거나 삭제된 피드 ID, 보는 회원에게 공개되지 않은 게시판의 피드
 [%collapsible]
 ====
 include::{snippets}/like/feed-create/FEED_NOT_FOUND/http-response.adoc[]
@@ -127,7 +127,7 @@ operation::like/comment-create/200[snippets='http-request,request-headers,path-p
 [[like-comment-create-error]]
 ==== 에러 응답
 
-.`FEED_COMMENT_NOT_FOUND` · 404 · FD002 — 존재하지 않거나 삭제된 피드 댓글(답글) ID
+.`FEED_COMMENT_NOT_FOUND` · 404 · FD002 — 존재하지 않거나 삭제된 피드 댓글(답글) ID, 보는 회원에게 공개되지 않은 게시판 피드의 댓글
 [%collapsible]
 ====
 include::{snippets}/like/comment-create/FEED_COMMENT_NOT_FOUND/http-response.adoc[]

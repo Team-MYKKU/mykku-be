@@ -26,7 +26,7 @@ class LikeFeedCommentUseCaseImpl(
     @Transactional
     override fun likeFeedComment(command: LikeFeedCommentCommand): LikeFeedCommentResult {
         requireNotLiked(command.memberPk, command.feedCommentId)
-        validateFeedCommentExists(command.feedCommentId)
+        requireVisibleFeedComment(command)
 
         val likeFeedComment = LikeFeedCommentEntity.create(
             memberPk = command.memberPk,
@@ -60,7 +60,10 @@ class LikeFeedCommentUseCaseImpl(
         }
     }
 
-    private fun validateFeedCommentExists(feedCommentId: Long) {
-        feedCommentRepository.findById(FeedCommentId.of(feedCommentId)) ?: throw FeedException.feedCommentNotFound()
+    private fun requireVisibleFeedComment(command: LikeFeedCommentCommand) {
+        val id = FeedCommentId.of(command.feedCommentId)
+        feedCommentRepository.findById(id) ?: throw FeedException.feedCommentNotFound()
+        val visibility = feedCommentRepository.findBoardVisibilityByCommentId(id) ?: return
+        if (!command.scope.requireViewer().canSee(visibility)) throw FeedException.feedCommentNotFound()
     }
 }

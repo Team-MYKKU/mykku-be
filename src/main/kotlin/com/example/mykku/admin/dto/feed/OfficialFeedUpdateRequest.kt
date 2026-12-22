@@ -1,5 +1,6 @@
 package com.example.mykku.admin.dto.feed
 
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.web.toUploadFiles
 import com.example.mykku.feed.application.dto.UpdateFeedCommand
 import com.example.mykku.feed.policy.FeedLimits
@@ -41,7 +42,8 @@ data class OfficialFeedUpdateRequest(
         content = content,
         tags = tags?.filterNotNull(),
         deleteImageIds = deleteImageIds.orEmpty().filterNotNull(),
-        newImages = images.toUploadFiles()
+        newImages = images.toUploadFiles(),
+        boardScope = ViewerScope.ADMIN
     )
 
     companion object {

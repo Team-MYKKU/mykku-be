@@ -12,11 +12,13 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 @Transactional
 class DeleteFeedCommentUseCaseImpl(
-    private val feedCommentRepository: FeedCommentRepository
+    private val feedCommentRepository: FeedCommentRepository,
+    private val feedVisibilityGuard: FeedVisibilityGuard
 ) : DeleteFeedCommentUseCase {
 
     override fun execute(command: DeleteFeedCommentCommand, member: Member) {
         val comment = feedCommentRepository.findByIdOrThrow(FeedCommentId.of(command.commentId))
+        feedVisibilityGuard.requireVisibleComment(comment.requireId(), member.viewerScope())
 
         if (!comment.isOwnedBy(member.id.value)) {
             throw FeedException.feedCommentForbiddenAccess()

@@ -117,7 +117,7 @@ class PublicPathStatementCountTest : BaseControllerTest() {
     enum class PathCase(val path: String, val viewer: Viewer, val expected: Long, val osivOffExtra: Long = 0) {
         FEED_DETAIL_ANONYMOUS("/api/v1/feeds/{feedId}", Viewer.ANONYMOUS, 8),
         FEED_DETAIL_MEMBER("/api/v1/feeds/{feedId}", Viewer.AUTHOR, 11, osivOffExtra = 1),
-        FEED_UPDATE("/api/v1/feeds/{feedId}", Viewer.AUTHOR, 21),
+        FEED_UPDATE("/api/v1/feeds/{feedId}", Viewer.AUTHOR, 21 + UPDATE_PRECHECK_VISIBILITY),
         BOARD_FEEDS("/api/v1/boards/{boardId}/feeds", Viewer.ANONYMOUS, 13),
         BOARD_FEEDS_FULL_PAGE("/api/v1/boards/{boardId}/feeds?size=1", Viewer.AUTHOR, 17),
         PINNED_FEEDS("/api/v1/boards/{boardId}/feeds/pinned", Viewer.AUTHOR, 17),
@@ -149,3 +149,4 @@ class PublicPathStatementCountTest : BaseControllerTest() {
 
 private const val DAILY_MESSAGE_LIST = "/api/v1/daily-messages?date=2026-12-01&size=1"
 private const val HIDDEN_BOARD_IDS = 1L
+private const val UPDATE_PRECHECK_VISIBILITY = 1L

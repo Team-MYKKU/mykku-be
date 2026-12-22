@@ -19,16 +19,18 @@ class GetFeedDetailUseCaseImpl(
     private val feedImageRepository: FeedImageRepository,
     private val feedTagRepository: FeedTagRepository,
     private val memberRepository: MemberRepository,
-    private val feedDetailAssembler: FeedDetailAssembler
+    private val feedDetailAssembler: FeedDetailAssembler,
+    private val feedVisibilityGuard: FeedVisibilityGuard
 ) : GetFeedDetailUseCase {
 
     override fun execute(query: GetFeedDetailQuery): FeedDetailResult {
         val feed = feedRepository.findByIdOrThrow(FeedId.of(query.feedId))
+        val board = feedVisibilityGuard.requireVisibleBoard(feed, query.scope.requireViewer())
 
         val feedImages = feedImageRepository.findByFeedId(feed.requireId())
         val feedTags = feedTagRepository.findByFeedId(feed.requireId())
 
-        return feedDetailAssembler.assemble(feed, feedImages, feedTags, query.memberPk) {
+        return feedDetailAssembler.assemble(feed, board, feedImages, feedTags, query.memberPk) {
             feed.memberPk?.let { memberRepository.findById(MemberPk.of(it)) }
         }
     }

@@ -1,5 +1,6 @@
 package com.example.mykku.feed.application.port.output
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.feed.domain.entity.FeedComment
 import com.example.mykku.feed.domain.vo.FeedCommentId
 import com.example.mykku.feed.domain.vo.FeedId
@@ -11,6 +12,7 @@ interface FeedCommentRepository {
     fun update(feedComment: FeedComment): FeedComment
     fun findById(id: FeedCommentId): FeedComment?
     fun findByIdOrThrow(id: FeedCommentId): FeedComment
+    fun findBoardVisibilityByCommentId(id: FeedCommentId): ContentVisibility?
     fun findByFeedIdAndParentCommentIsNull(
         feedId: FeedId,
         excludedMemberPks: Set<Long>,

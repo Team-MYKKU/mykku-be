@@ -14,11 +14,13 @@ import org.springframework.transaction.annotation.Transactional
 @Transactional
 class UpdateFeedCommentUseCaseImpl(
     private val feedCommentRepository: FeedCommentRepository,
-    private val feedCommentResultReader: FeedCommentResultReader
+    private val feedCommentResultReader: FeedCommentResultReader,
+    private val feedVisibilityGuard: FeedVisibilityGuard
 ) : UpdateFeedCommentUseCase {
 
     override fun execute(command: UpdateFeedCommentCommand, member: Member): CommentResult {
         val comment = feedCommentRepository.findByIdOrThrow(FeedCommentId.of(command.commentId))
+        feedVisibilityGuard.requireVisibleComment(comment.requireId(), member.viewerScope())
 
         if (!comment.isOwnedBy(member.id.value)) {
             throw FeedException.feedCommentForbiddenAccess()

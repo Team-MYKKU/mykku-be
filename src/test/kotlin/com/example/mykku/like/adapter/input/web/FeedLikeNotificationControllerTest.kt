@@ -1,5 +1,6 @@
 package com.example.mykku.like.adapter.input.web
 
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contract.header.HeaderSummary
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageCommentJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageJpaEntity
@@ -161,7 +162,7 @@ class FeedLikeNotificationControllerTest : CommunityNotificationControllerTestSu
     fun `좋아요를 부른 바깥 트랜잭션이 롤백되면 좋아요 행과 알림이 없다`() {
         val logs = CommunityNotificationLogs.during {
             transactionTemplate.executeWithoutResult { status ->
-                likeFeedUseCase.likeFeed(LikeFeedCommand(actor.id, feed.id!!, ACTOR_NICKNAME))
+                likeFeedUseCase.likeFeed(LikeFeedCommand(actor.id, feed.id!!, ACTOR_NICKNAME, scope = ViewerScope.GENERAL))
                 status.setRollbackOnly()
             }
         }
@@ -175,7 +176,7 @@ class FeedLikeNotificationControllerTest : CommunityNotificationControllerTestSu
         val logs = CommunityNotificationLogs.during {
             assertThrows<NestedRuntimeException> {
                 transactionTemplate.executeWithoutResult {
-                    likeFeedUseCase.likeFeed(LikeFeedCommand(actor.id, feed.id!!, ACTOR_NICKNAME))
+                    likeFeedUseCase.likeFeed(LikeFeedCommand(actor.id, feed.id!!, ACTOR_NICKNAME, scope = ViewerScope.GENERAL))
                     memberJpaRepository.findById(actor.id).get().nickname = TOO_LONG_NICKNAME
                 }
             }
@@ -421,7 +422,8 @@ class FeedLikeNotificationControllerTest : CommunityNotificationControllerTestSu
         const val TOO_LONG_NICKNAME = "컬럼 길이 10자를 넘는 닉네임입니다"
         const val TIMEOUT_SECONDS = 30L
         const val MISSING_MEMBER_PK = 999_999_999L
-        const val OFF_LIKE_STATEMENTS = 8L
+        const val BOARD_VISIBILITY_LOOKUP = 1L
+        const val OFF_LIKE_STATEMENTS = 8L + BOARD_VISIBILITY_LOOKUP
         const val LISTENER_STATEMENTS = 8L
         const val LIKE_BODY = """{"message":"피드 좋아요가 성공적으로 처리되었습니다.",""" +
             """"data":{"id":1,"memberId":"cnactor","feedId":1}}"""

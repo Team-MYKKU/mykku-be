@@ -1,5 +1,6 @@
 package com.example.mykku.feed.application.port.output
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.vo.FeedId
 import org.springframework.data.domain.Page
@@ -12,6 +13,7 @@ interface FeedRepository {
     fun findByIdOrThrow(id: FeedId): Feed
     fun findByIdForUpdate(id: FeedId): Feed?
     fun findOwner(id: FeedId): FeedOwner?
+    fun findBoardVisibilityById(id: FeedId): ContentVisibility?
     fun findByBoardId(boardId: Long, pageable: Pageable): Page<Feed>
     fun findAllByIds(ids: List<FeedId>): List<Feed>
     fun findAllByIdsForUpdate(ids: List<FeedId>): List<Feed>

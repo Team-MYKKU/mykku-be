@@ -16,11 +16,13 @@ class GetFeedCommentsUseCaseImpl(
     private val feedRepository: FeedRepository,
     private val feedCommentRepository: FeedCommentRepository,
     private val feedCommentResultReader: FeedCommentResultReader,
-    private val feedBlockFilterPort: FeedBlockFilterPort
+    private val feedBlockFilterPort: FeedBlockFilterPort,
+    private val feedVisibilityGuard: FeedVisibilityGuard
 ) : GetFeedCommentsUseCase {
 
     override fun execute(query: GetFeedCommentsQuery): CommentPageResult {
         val feed = feedRepository.findByIdOrThrow(FeedId.of(query.feedId))
+        feedVisibilityGuard.requireVisibleBoard(feed, query.scope.requireViewer())
         val hiddenMemberPks = feedBlockFilterPort.getHiddenMemberIds(query.memberPk)
         val page = feedCommentRepository
             .findByFeedIdAndParentCommentIsNull(feed.requireId(), hiddenMemberPks, query.pageable)

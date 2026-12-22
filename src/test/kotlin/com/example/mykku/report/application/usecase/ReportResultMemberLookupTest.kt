@@ -1,5 +1,6 @@
 package com.example.mykku.report.application.usecase
 
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.MemberPk
@@ -117,7 +118,8 @@ class ReportResultMemberLookupTest {
     }
 
     private fun stubCreate(targetPk: Long?, reporterPk: Long = REPORTER_PK) {
-        whenever(reportTargetResolver.resolveAuthorPk(ReportTargetType.FEED, TARGET_ID)).thenReturn(targetPk)
+        whenever(reportTargetResolver.resolveAuthorPk(ReportTargetType.FEED, TARGET_ID, ViewerScope.GENERAL))
+            .thenReturn(targetPk)
         whenever(reportRepository.existsByReporterPkAndTarget(reporterPk, ReportTargetType.FEED, TARGET_ID))
             .thenReturn(false)
         whenever(reportRepository.save(any())).thenReturn(report(reporterPk, targetPk, ReportStatus.PENDING, null))
@@ -192,7 +194,9 @@ class ReportResultMemberLookupTest {
         const val NO_ID_PK = 3L
         val SAVED_CREATED_AT: LocalDateTime = LocalDateTime.of(2026, 12, 18, 9, 0, 0, 123_456_789)
         val UPDATED_PROCESSED_AT: LocalDateTime = LocalDateTime.of(2026, 12, 18, 9, 30, 0, 987_654_321)
-        val CREATE_COMMAND = CreateReportCommand(REPORTER_PK, ReportTargetType.FEED, TARGET_ID, ReportReason.SPAM, null)
+        val CREATE_COMMAND = CreateReportCommand(
+            REPORTER_PK, ReportTargetType.FEED, TARGET_ID, ReportReason.SPAM, null, ViewerScope.GENERAL
+        )
         val PROCESS_COMMAND = ProcessReportCommand(REPORT_ID, ReportStatus.RESOLVED)
         val MEMBERS: Map<Long, Member> = mapOf(
             REPORTER_PK to member(REPORTER_PK, "reporterid", "신고자"),

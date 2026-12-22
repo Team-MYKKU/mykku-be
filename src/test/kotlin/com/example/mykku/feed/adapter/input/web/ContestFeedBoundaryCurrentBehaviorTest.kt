@@ -263,17 +263,18 @@ class ContestFeedBoundaryCurrentBehaviorTest : BaseControllerTest() {
             "select member_activity_count", "select role", "select role"
         )
         val DETAIL_SQL = arrayOf(
-            "select feed", "select feed_image", "select feed_tag", "select board", "select contest_tag",
+            "select feed", "select board", "select feed_image", "select feed_tag", "select contest_tag",
             "select like_feed", "select like_feed", "select member_block", "select member_block", "select feed_comment"
         )
         val UPDATE_SQL = arrayOf(
-            "select feed", "select feed_image",
-            "select feed", "select feed_image", "select feed_tag", "insert feed_tag", "insert feed_tag",
-            "select feed_image", "select board", "select contest_tag", "select like_feed", "select like_feed",
+            "select feed", "select feed", "select feed_image",
+            "select feed", "select board", "select feed_image", "select feed_tag", "insert feed_tag", "insert feed_tag",
+            "select feed_image", "select contest_tag", "select like_feed", "select like_feed",
             "select member_block", "select member_block", "select feed_comment", "delete feed_tag", "delete feed_tag"
         )
         val DELETE_SQL = arrayOf(
-            "select feed", "select feed_image", "select like_feed_comment", "select feed_comment", "select like_feed",
+            "select feed", "select board", "select feed_image", "select like_feed_comment", "select feed_comment",
+            "select like_feed",
             "select contest_participation", "select contest_winner", "select feed_tag",
             "delete contest_winner", "delete contest_participation", "delete feed_tag", "update board", "delete feed"
         )

@@ -1,6 +1,7 @@
 package com.example.mykku.like.application.usecase
 
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
 import com.example.mykku.feed.domain.vo.FeedCommentId
 import com.example.mykku.feed.exception.FeedErrorCode
@@ -82,7 +83,7 @@ class LikeFeedCommentUseCaseImplTest {
 
         val exception = assertThrows<FeedException> {
             likeFeedCommentService.likeFeedComment(
-                LikeFeedCommentCommand(memberPk = MEMBER_ID, feedCommentId = COMMENT_ID)
+                LikeFeedCommentCommand(memberPk = MEMBER_ID, feedCommentId = COMMENT_ID, scope = ViewerScope.GENERAL)
             )
         }
 
@@ -115,7 +116,7 @@ class LikeFeedCommentUseCaseImplTest {
         verifyNoInteractions(feedCommentRepository)
     }
 
-    private fun likeCommand() = LikeFeedCommentCommand(memberPk = MEMBER_ID, feedCommentId = COMMENT_ID)
+    private fun likeCommand() = LikeFeedCommentCommand(memberPk = MEMBER_ID, feedCommentId = COMMENT_ID, scope = ViewerScope.GENERAL)
 
     private fun unlikeCommand() = UnlikeFeedCommentCommand(memberPk = MEMBER_ID, feedCommentId = COMMENT_ID)
 

@@ -3,6 +3,9 @@ package com.example.mykku.like.application.usecase
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
+import com.example.mykku.board.application.port.output.BoardRepository
+import com.example.mykku.board.domain.vo.BoardId
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.vo.FeedId
@@ -23,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional
 class LikeFeedUseCaseImpl(
     private val likeFeedRepository: LikeFeedRepository,
     private val feedRepository: FeedRepository,
+    private val boardRepository: BoardRepository,
     private val activityEventPublisher: ActivityEventPublisher,
     private val notificationEventPublisher: NotificationEventPublisher
 ) : LikeFeedUseCase {
@@ -30,7 +34,7 @@ class LikeFeedUseCaseImpl(
     @Transactional
     override fun likeFeed(command: LikeFeedCommand): LikeFeedResult {
         requireNotLiked(command.memberPk, command.feedId)
-        val feed = findFeedOrThrow(command.feedId)
+        val feed = findVisibleFeed(command.feedId, command.scope.requireViewer())
 
         val saved = likeFeedRepository.save(LikeFeedEntity.create(memberPk = command.memberPk, feedId = command.feedId))
 
@@ -56,8 +60,12 @@ class LikeFeedUseCaseImpl(
         }
     }
 
-    private fun findFeedOrThrow(feedId: Long): Feed =
-        feedRepository.findById(FeedId.of(feedId)) ?: throw FeedException.feedNotFound()
+    private fun findVisibleFeed(feedId: Long, scope: ViewerScope): Feed {
+        val feed = feedRepository.findById(FeedId.of(feedId)) ?: throw FeedException.feedNotFound()
+        val board = boardRepository.findById(BoardId(feed.boardId))
+        if (board?.isVisibleTo(scope) == false) throw FeedException.feedNotFound()
+        return feed
+    }
 
     private fun publishLikeNotification(command: LikeFeedCommand, feed: Feed) {
         val nickname = command.likerNickname ?: return

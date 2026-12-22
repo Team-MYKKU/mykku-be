@@ -1,5 +1,6 @@
 package com.example.mykku.feed.application.usecase
 
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.feed.application.dto.UpdateFeedCommand
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
@@ -20,6 +21,7 @@ class FeedUpdatePrecheck(
     fun check(command: UpdateFeedCommand, member: Member) {
         val feedId = FeedId.of(command.feedId)
         val owner = feedRepository.findOwner(feedId) ?: throw FeedException.feedNotFound()
+        requireVisibleBoard(feedId, command.boardScope)
         checkFeed(owner.memberPk, feedId, command, member)
     }
 
@@ -27,7 +29,13 @@ class FeedUpdatePrecheck(
     fun checkLocked(command: UpdateFeedCommand, member: Member) {
         val feedId = FeedId.of(command.feedId)
         val feed = feedRepository.findByIdForUpdate(feedId) ?: throw FeedException.feedNotFound()
+        requireVisibleBoard(feedId, command.boardScope)
         checkFeed(feed.memberPk, feedId, command, member)
+    }
+
+    private fun requireVisibleBoard(feedId: FeedId, scope: ViewerScope) {
+        val visibility = feedRepository.findBoardVisibilityById(feedId) ?: return
+        if (!scope.canSee(visibility)) throw FeedException.feedNotFound()
     }
 
     private fun checkFeed(ownerPk: Long?, feedId: FeedId, command: UpdateFeedCommand, member: Member) {

@@ -32,6 +32,9 @@ class UpdateFeedCommentTimeSourceTest {
     @Mock
     private lateinit var feedCommentResultReader: FeedCommentResultReader
 
+    @Mock
+    private lateinit var feedVisibilityGuard: FeedVisibilityGuard
+
     @InjectMocks
     private lateinit var useCase: UpdateFeedCommentUseCaseImpl
 

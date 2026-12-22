@@ -5,6 +5,7 @@ import com.example.mykku.achievement.application.port.output.ActivityEventPublis
 import com.example.mykku.achievement.domain.vo.ActivityType
 import com.example.mykku.comment.application.dto.CommentAuthorResult
 import com.example.mykku.comment.application.dto.CommentResult
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.feed.application.dto.CreateFeedCommentCommand
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
@@ -54,6 +55,9 @@ class CreateFeedCommentActivityPublishTest {
     @Mock
     private lateinit var notificationEventPublisher: NotificationEventPublisher
 
+    @Mock
+    private lateinit var feedVisibilityGuard: FeedVisibilityGuard
+
     @InjectMocks
     private lateinit var useCase: CreateFeedCommentUseCaseImpl
 
@@ -100,6 +104,8 @@ class CreateFeedCommentActivityPublishTest {
     fun `execute - 다른 피드 댓글이 부모면 save에 넘긴 FeedComment의 피드는 부모 댓글의 피드다`() {
         stubCreation()
         stubParent(feedId = OTHER_FEED_ID)
+        whenever(feedVisibilityGuard.isCommentVisible(FeedCommentId.of(PARENT_COMMENT_ID), ViewerScope.GENERAL))
+            .thenReturn(true)
 
         useCase.execute(command(parentCommentId = PARENT_COMMENT_ID), member())
 

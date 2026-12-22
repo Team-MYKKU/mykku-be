@@ -2,6 +2,7 @@ package com.example.mykku.feed.adapter.output.persistence.repository
 
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.common.adapter.persistence.IdCountRow
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.feed.adapter.output.persistence.FeedOwnerRow
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import jakarta.persistence.LockModeType
@@ -23,6 +24,9 @@ interface FeedJpaRepository : JpaRepository<FeedJpaEntity, Long> {
 
     @Query(value = "SELECT id AS id, member_id AS memberId FROM feed WHERE id = :id", nativeQuery = true)
     fun findOwnerById(@Param("id") id: Long): FeedOwnerRow?
+
+    @Query("SELECT b.visibility FROM FeedJpaEntity f LEFT JOIN f.board b WHERE f.id = :feedId")
+    fun findBoardVisibilityByFeedId(@Param("feedId") feedId: Long): ContentVisibility?
 
     @Query("""
         SELECT f FROM FeedJpaEntity f

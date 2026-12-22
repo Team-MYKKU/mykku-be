@@ -26,13 +26,15 @@ class CreateFeedCommentUseCaseImpl(
     private val feedCommentRepository: FeedCommentRepository,
     private val activityEventPublisher: ActivityEventPublisher,
     private val feedCommentResultReader: FeedCommentResultReader,
-    private val notificationEventPublisher: NotificationEventPublisher
+    private val notificationEventPublisher: NotificationEventPublisher,
+    private val feedVisibilityGuard: FeedVisibilityGuard
 ) : CreateFeedCommentUseCase {
 
     override fun execute(command: CreateFeedCommentCommand, member: Member): CommentResult {
         member.requireProfileCompleted()
         val feed = feedRepository.findByIdOrThrow(FeedId.of(command.feedId))
-        val parent = command.parentCommentId?.let { feedCommentRepository.findById(FeedCommentId.of(it)) }
+        feedVisibilityGuard.requireVisibleBoard(feed, member.viewerScope())
+        val parent = findVisibleParent(command, feed, member)
         val comment = newComment(command, member, feed, parent)
         warnIfParentInOtherFeed(feed, parent, member)
         val savedComment = feedCommentRepository.save(comment)
@@ -41,6 +43,12 @@ class CreateFeedCommentUseCaseImpl(
         publishCommentNotification(feed, member, savedComment, parent)
 
         return feedCommentResultReader.readOne(savedComment, member.id.value)
+    }
+
+    private fun findVisibleParent(command: CreateFeedCommentCommand, feed: Feed, member: Member): FeedComment? {
+        val parent = command.parentCommentId?.let { feedCommentRepository.findById(FeedCommentId.of(it)) }
+        if (parent == null || parent.feedId == feed.requireId()) return parent
+        return parent.takeIf { feedVisibilityGuard.isCommentVisible(it.requireId(), member.viewerScope()) }
     }
 
     private fun newComment(command: CreateFeedCommentCommand, member: Member, feed: Feed, parent: FeedComment?) =

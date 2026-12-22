@@ -1,6 +1,8 @@
 package com.example.mykku.like.application.usecase
 
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
+import com.example.mykku.board.application.port.output.BoardRepository
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.vo.FeedId
@@ -39,6 +41,9 @@ class LikeFeedNotificationPublishTest {
     private lateinit var feedRepository: FeedRepository
 
     @Mock
+    private lateinit var boardRepository: BoardRepository
+
+    @Mock
     private lateinit var activityEventPublisher: ActivityEventPublisher
 
     @Mock
@@ -51,7 +56,7 @@ class LikeFeedNotificationPublishTest {
     fun `좋아요를 저장하면 피드 id·피드 작성자·좋아요한 회원 PK·닉네임으로 알림 이벤트를 낸다`() {
         stubLike(feed(authorId = AUTHOR_ID))
 
-        likeFeedService.likeFeed(LikeFeedCommand(MEMBER_ID, FEED_ID, NICKNAME))
+        likeFeedService.likeFeed(LikeFeedCommand(MEMBER_ID, FEED_ID, NICKNAME, scope = ViewerScope.GENERAL))
 
         verify(notificationEventPublisher).publish(FeedLikedEvent(FEED_ID, AUTHOR_ID, MEMBER_ID, NICKNAME))
     }
@@ -60,7 +65,7 @@ class LikeFeedNotificationPublishTest {
     fun `작성자가 탈퇴해 없는 피드도 작성자 null로 이벤트를 내고 거르는 일은 리스너에 맡긴다`() {
         stubLike(feed(authorId = null))
 
-        likeFeedService.likeFeed(LikeFeedCommand(MEMBER_ID, FEED_ID, NICKNAME))
+        likeFeedService.likeFeed(LikeFeedCommand(MEMBER_ID, FEED_ID, NICKNAME, scope = ViewerScope.GENERAL))
 
         verify(notificationEventPublisher).publish(FeedLikedEvent(FEED_ID, null, MEMBER_ID, NICKNAME))
     }
@@ -69,7 +74,7 @@ class LikeFeedNotificationPublishTest {
     fun `닉네임이 없는 명령(프로필 미완료 회원)이면 좋아요는 저장하고 알림 이벤트는 내지 않는다`() {
         stubLike(feed(authorId = AUTHOR_ID))
 
-        likeFeedService.likeFeed(LikeFeedCommand(MEMBER_ID, FEED_ID, null))
+        likeFeedService.likeFeed(LikeFeedCommand(MEMBER_ID, FEED_ID, null, scope = ViewerScope.GENERAL))
 
         verify(likeFeedRepository).save(any())
         verifyNoInteractions(notificationEventPublisher)
@@ -80,7 +85,7 @@ class LikeFeedNotificationPublishTest {
         whenever(likeFeedRepository.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(true)
 
         val exception = assertThrows<LikeException> {
-            likeFeedService.likeFeed(LikeFeedCommand(MEMBER_ID, FEED_ID, NICKNAME))
+            likeFeedService.likeFeed(LikeFeedCommand(MEMBER_ID, FEED_ID, NICKNAME, scope = ViewerScope.GENERAL))
         }
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_FEED_ALREADY_LIKED)
@@ -92,7 +97,7 @@ class LikeFeedNotificationPublishTest {
         whenever(likeFeedRepository.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(false)
 
         val exception = assertThrows<FeedException> {
-            likeFeedService.likeFeed(LikeFeedCommand(MEMBER_ID, FEED_ID, NICKNAME))
+            likeFeedService.likeFeed(LikeFeedCommand(MEMBER_ID, FEED_ID, NICKNAME, scope = ViewerScope.GENERAL))
         }
 
         assertThat(exception.errorCode).isEqualTo(FeedErrorCode.FEED_NOT_FOUND)

@@ -230,7 +230,7 @@ class FeedSameFeedLockControllerTest : BaseControllerTest() {
     }
 
     @Test
-    fun `수정은 엔티티 없는 사전 검사 세 쿼리 뒤 쓰기 트랜잭션의 첫 쿼리로 피드 행을 잠근다`() {
+    fun `수정은 엔티티 없는 사전 검사 네 쿼리 뒤 쓰기 트랜잭션의 첫 쿼리로 피드 행을 잠근다`() {
         val feedId = rows.feed(boardId, members.author)
         val imageId = rows.image(feedId, "remove.jpg").id
 
@@ -240,6 +240,7 @@ class FeedSameFeedLockControllerTest : BaseControllerTest() {
 
         assertThat(patchSql.subList(1, PATCH_LOCK_INDEX)).satisfiesExactly(
             { assertThat(it).isEqualTo("select id as id, member_id as memberid from feed where id = ?") },
+            { assertThat(it).matches("select [a-z0-9_]+\\.visibility from feed [a-z0-9_]+ left join board .*") },
             { assertThat(it).startsWith("select count(").contains(" from feed_image ").doesNotContain(" in (") },
             { assertThat(it).startsWith("select count(").contains(" from feed_image ").contains(" in (?)") }
         )
@@ -315,7 +316,7 @@ class FeedSameFeedLockControllerTest : BaseControllerTest() {
         const val LOCK_WAIT_SECONDS = 1
         const val EXISTING_IMAGES = 5
         const val MAX_IMAGES = 10
-        const val PATCH_LOCK_INDEX = 4
+        const val PATCH_LOCK_INDEX = 5
         const val NO_CHANGE = "{}"
         const val TAG_TITLES = "SELECT title FROM feed_tag WHERE feed_id = ? ORDER BY id"
         const val TAGS_A = """{"tags":["a"]}"""

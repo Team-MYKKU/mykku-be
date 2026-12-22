@@ -1,6 +1,7 @@
 package com.example.mykku.feed.application.usecase
 
 import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.web.toUploadFile
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.entity.Board
@@ -79,11 +80,12 @@ class UpdateFeedUseCaseImplTest {
 
     private val useCase: UpdateFeedUseCaseImpl by lazy {
         val assembler = FeedDetailAssembler(
-            boardRepository, representativeRoleReader, feedContestTagPort, likeFeedRepository, feedCommentRepository,
-            feedBlockFilterPort
+            representativeRoleReader, feedContestTagPort, likeFeedRepository, feedCommentRepository, feedBlockFilterPort
         )
-        val writer =
-            FeedUpdateWriter(feedRepository, feedImageRepository, feedTagRepository, imageCleanupPort, assembler)
+        val writer = FeedUpdateWriter(
+            feedRepository, feedImageRepository, feedTagRepository, imageCleanupPort, assembler,
+            FeedVisibilityGuard(boardRepository, feedCommentRepository)
+        )
         UpdateFeedUseCaseImpl(
             FeedUpdatePrecheck(feedRepository, feedImageRepository), imageUploadService, imageCleanupPort, writer
         )
@@ -138,7 +140,8 @@ class UpdateFeedUseCaseImplTest {
         content = "새 내용",
         tags = tags,
         deleteImageIds = deleteImageIds,
-        newImages = newImages
+        newImages = newImages,
+        boardScope = ViewerScope.GENERAL
     )
 
     private fun newImage(): UploadFile =

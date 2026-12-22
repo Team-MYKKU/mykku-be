@@ -75,7 +75,7 @@ class LikeRegisterStatementControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("피드 좋아요 - 있는 피드는 200이고 SQL 수가 그대로다")
+    @DisplayName("피드 좋아요 - 있는 피드는 200이고 SQL 수는 게시판 공개 판정 1문장만 는다")
     fun `likeFeed - 있는 피드`() {
         assertRegistered(FEED_PATH, saveFeed().id!!, "like_feed", expectedStatements = FEED_OK)
     }
@@ -87,7 +87,7 @@ class LikeRegisterStatementControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("피드 댓글 좋아요 - 있는 댓글은 200이고 SQL 수가 그대로다")
+    @DisplayName("피드 댓글 좋아요 - 있는 댓글은 200이고 SQL 수는 게시판 공개 판정 1문장만 는다")
     fun `likeFeedComment - 있는 댓글`() {
         val comment = feedCommentJpaRepository.save(
             FeedCommentJpaEntity(content = "댓글", feed = saveFeed(), member = author)
@@ -193,8 +193,9 @@ class LikeRegisterStatementControllerTest : BaseControllerTest() {
 
         // 회원 조회(@CurrentMember), 중복 확인, 대상 조회, INSERT. 게시판 외에는 커밋 뒤 활동 기록 SQL 4번이 더 나간다
         const val BOARD_OK = 4L
-        const val FEED_OK = 8L
-        const val FEED_COMMENT_OK = 8L
+        const val VISIBILITY_LOOKUP = 1L
+        const val FEED_OK = 8L + VISIBILITY_LOOKUP
+        const val FEED_COMMENT_OK = 8L + VISIBILITY_LOOKUP
         const val DAILY_MESSAGE_COMMENT_OK = 8L
 
         // 회원 조회(@CurrentMember), 중복 확인, 서비스의 대상 조회까지만 나가는 SQL 수
