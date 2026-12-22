@@ -1,5 +1,6 @@
 package com.example.mykku.contest.application.usecase
 
+import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contest.application.dto.GetMyAwardsQuery
@@ -38,6 +39,7 @@ class GetMyAwardContestsUseCaseImplTest {
     private val contestParticipationRepository = mock<ContestParticipationRepository>()
     private val feedRepository = mock<FeedRepository>()
     private val feedImageRepository = mock<FeedImageRepository>()
+    private val awardFeedReader = AwardFeedReader(feedRepository, mock<BoardRepository>())
 
     @Test
     @DisplayName("수상 → 콘테스트(중복 없이) → 참여 기록 → 피드 → 썸네일 순서로 한 번씩 읽고, 피드 ID는 참여 기록 조회 결과 순서다")
@@ -95,7 +97,7 @@ class GetMyAwardContestsUseCaseImplTest {
 
     private fun execute(): PagedMyAwardsResult {
         val useCase = GetMyAwardContestsUseCaseImpl(
-            contestWinnerRepository, contestRepository, contestParticipationRepository, feedRepository,
+            contestWinnerRepository, contestRepository, contestParticipationRepository, awardFeedReader,
             feedImageRepository
         )
         return useCase.execute(GetMyAwardsQuery(MEMBER_PK, PAGEABLE, ViewerScope.GENERAL))

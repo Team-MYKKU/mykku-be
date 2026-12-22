@@ -54,7 +54,10 @@ class ContestVisibilityStatementCountTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("C7 내 수상 - 덜 찬 첫 쪽 6문장·꽉 찬 첫 쪽 7문장(기준 커밋 d692221c에서 잰 값)이고, 콘테스트 조인으로 늘지 않으며 범위마다 같다")
+    @DisplayName(
+        "C7 내 수상 - 덜 찬 첫 쪽 6문장·꽉 찬 첫 쪽 7문장(기준 커밋 d692221c에서 잰 값)에 숨김 게시판 id 조회 1문장(2차 CT4)이 " +
+            "붙고, 콘테스트 조인으로 늘지 않으며 범위마다 같다"
+    )
     fun `내 수상 문장 수`() {
         listOf(general, tester).forEach { member -> repeat(2) { saveContest(PUBLIC, member) } }
         val before = listOf(statements(general, MY_AWARDS, 20), statements(general, MY_AWARDS, 1))
@@ -62,7 +65,7 @@ class ContestVisibilityStatementCountTest : BaseControllerTest() {
 
         val after = listOf(general, tester).map { listOf(statements(it, MY_AWARDS, 20), statements(it, MY_AWARDS, 1)) }
 
-        assertThat(before).containsExactly(6L, 7L)
+        assertThat(before).containsExactly(6L + HIDDEN_BOARD_IDS, 7L + HIDDEN_BOARD_IDS)
         assertThat(after).containsOnly(before)
     }
 
@@ -90,6 +93,7 @@ class ContestVisibilityStatementCountTest : BaseControllerTest() {
         const val PRIVATE = "PRIVATE"
         const val TESTER_ONLY = "TESTER_ONLY"
         const val PUBLIC = "PUBLIC"
+        const val HIDDEN_BOARD_IDS = 1L
         const val LIST = "/api/v1/contests?status=ALL"
         const val MY_AWARDS = "/api/v1/contests/my-awards"
         const val INSERT_FEED = "INSERT INTO feed (title, content, like_count, comment_count, board_id, member_id, " +

@@ -11,7 +11,6 @@ import com.example.mykku.contest.domain.entity.Contest
 import com.example.mykku.contest.domain.entity.ContestParticipation
 import com.example.mykku.contest.domain.entity.ContestWinner
 import com.example.mykku.feed.application.port.output.FeedImageRepository
-import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.vo.FeedId
 import org.slf4j.LoggerFactory
@@ -24,7 +23,7 @@ class GetMyAwardContestsUseCaseImpl(
     private val contestWinnerRepository: ContestWinnerRepository,
     private val contestRepository: ContestRepository,
     private val contestParticipationRepository: ContestParticipationRepository,
-    private val feedRepository: FeedRepository,
+    private val awardFeedReader: AwardFeedReader,
     private val feedImageRepository: FeedImageRepository
 ) : GetMyAwardContestsUseCase {
 
@@ -37,12 +36,12 @@ class GetMyAwardContestsUseCaseImpl(
         val participationsMap = resolveParticipations(winnerPage.content)
 
         val feedIds = participationsMap.values.map { FeedId(it.feedId) }
-        val feedsMap = resolveFeeds(feedIds)
+        val feeds = awardFeedReader.read(feedIds, query.scope.requireViewer())
 
         val thumbnailUrls = feedImageRepository.findThumbnailUrlsByFeedIds(feedIds)
 
         val results = winnerPage.content
-            .map { winner -> toResult(winner, contestsMap, participationsMap, feedsMap, thumbnailUrls) }
+            .map { winner -> toResult(winner, contestsMap, participationsMap, feeds, thumbnailUrls) }
 
         return toPagedResult(winnerPage, results)
     }
@@ -65,21 +64,16 @@ class GetMyAwardContestsUseCaseImpl(
             .associateBy { it.id.value }
     }
 
-    private fun resolveFeeds(feedIds: List<FeedId>): Map<Long, Feed> {
-        return feedRepository.findAllByIds(feedIds)
-            .associateBy { it.requireId().value }
-    }
-
     private fun toResult(
         winner: ContestWinner,
         contestsMap: Map<Long, Contest>,
         participationsMap: Map<Long, ContestParticipation>,
-        feedsMap: Map<Long, Feed>,
+        feeds: AwardFeeds,
         thumbnailUrls: Map<FeedId, String>
     ): MyAwardContestResult {
         val contest = contestsMap[winner.contestId.value] ?: missingContest(winner)
         val participation = participationsMap[winner.participationId.value] ?: missingParticipation(winner)
-        val feed = participation?.let { feedsMap[it.feedId] ?: missingFeed(winner, it) }
+        val feed = participation?.let { feeds.visibleFeed(it.feedId) ?: missingFeed(winner, it, feeds) }
 
         return MyAwardContestResult(
             contestId = winner.contestId.value,
@@ -122,8 +116,8 @@ class GetMyAwardContestsUseCaseImpl(
         return null
     }
 
-    private fun missingFeed(winner: ContestWinner, participation: ContestParticipation): Feed? {
-        log.warn(MISSING_FEED, winner.id.value, participation.feedId)
+    private fun missingFeed(winner: ContestWinner, participation: ContestParticipation, feeds: AwardFeeds): Feed? {
+        if (!feeds.isHidden(participation.feedId)) log.warn(MISSING_FEED, winner.id.value, participation.feedId)
         return null
     }
 

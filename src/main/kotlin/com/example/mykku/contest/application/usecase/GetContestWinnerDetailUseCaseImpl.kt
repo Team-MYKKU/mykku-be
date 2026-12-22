@@ -1,5 +1,6 @@
 package com.example.mykku.contest.application.usecase
 
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contest.application.dto.ContestWinnerDetailResult
 import com.example.mykku.contest.application.dto.GetContestWinnerDetailQuery
 import com.example.mykku.contest.application.dto.WinnerDetailResult
@@ -13,7 +14,6 @@ import com.example.mykku.contest.domain.entity.ContestWinner
 import com.example.mykku.contest.domain.vo.ContestId
 import com.example.mykku.contest.exception.ContestException
 import com.example.mykku.feed.application.port.output.FeedImageRepository
-import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.member.application.port.output.MemberRepository
@@ -28,7 +28,7 @@ class GetContestWinnerDetailUseCaseImpl(
     private val contestRepository: ContestRepository,
     private val contestWinnerRepository: ContestWinnerRepository,
     private val contestParticipationRepository: ContestParticipationRepository,
-    private val feedRepository: FeedRepository,
+    private val awardFeedReader: AwardFeedReader,
     private val feedImageRepository: FeedImageRepository,
     private val memberRepository: MemberRepository
 ) : GetContestWinnerDetailUseCase {
@@ -45,22 +45,22 @@ class GetContestWinnerDetailUseCaseImpl(
             return ContestWinnerDetailResult(contest.id.value, contest.title, emptyList())
         }
 
-        val context = buildContext(contest, winners)
+        val context = buildContext(contest, winners, scope)
         val winnerDetails = winners.sortedBy { it.winnerRank }
             .mapNotNull { toWinnerDetail(it, context) }
 
         return ContestWinnerDetailResult(contest.id.value, contest.title, winnerDetails)
     }
 
-    private fun buildContext(contest: Contest, winners: List<ContestWinner>): WinnerContext {
+    private fun buildContext(contest: Contest, winners: List<ContestWinner>, scope: ViewerScope): WinnerContext {
         val participationsMap = contestParticipationRepository
             .findAllByIdIn(winners.map { it.participationId })
             .associateBy { it.id.value }
         val feedIds = participationsMap.values.map { FeedId(it.feedId) }
-        val feedsMap = feedRepository.findAllByIds(feedIds).associateBy { it.requireId().value }
+        val feeds = awardFeedReader.read(feedIds, scope)
         val thumbnailUrls = feedImageRepository.findThumbnailUrlsByFeedIds(feedIds)
         val membersMap = resolveMembers(participationsMap.values)
-        return WinnerContext(participationsMap, feedsMap, thumbnailUrls, membersMap, contest.thumbnailUrl)
+        return WinnerContext(participationsMap, feeds, thumbnailUrls, membersMap, contest.thumbnailUrl)
     }
 
     private fun resolveMembers(participations: Collection<ContestParticipation>): Map<Long, Member> =
@@ -68,19 +68,16 @@ class GetContestWinnerDetailUseCaseImpl(
             .associateBy { it.id.value }
 
     private fun toWinnerDetail(winner: ContestWinner, context: WinnerContext): WinnerDetailResult? {
-        val participation = context.participationsMap[winner.participationId.value]
-            ?: return null
-        val feed = context.feedsMap[participation.feedId] ?: missingFeed(winner, participation)
-        val feedImageUrl = feed?.id?.let { context.thumbnailUrls[it] }
+        val participation = context.participationsMap[winner.participationId.value] ?: return null
+        val feed = resolveFeed(winner, participation, context.feeds)
         val member = participation.memberPk?.let { context.membersMap[it] }
-
         return WinnerDetailResult(
             winnerId = winner.id.value,
             winnerRank = winner.winnerRank,
             awardTitle = winner.awardTitle,
             feedId = participation.feedId,
             feedTitle = feed?.title ?: "",
-            feedImageUrl = feedImageUrl ?: context.contestThumbnailUrl,
+            feedImageUrl = feed?.id?.let { context.thumbnailUrls[it] } ?: context.contestThumbnailUrl,
             authorNickname = member?.nickname ?: "",
             authorProfileImage = member?.profileImage ?: "",
             description = winner.description,
@@ -88,14 +85,17 @@ class GetContestWinnerDetailUseCaseImpl(
         )
     }
 
-    private fun missingFeed(winner: ContestWinner, participation: ContestParticipation): Feed? {
-        log.warn(MISSING_FEED, winner.id.value, participation.feedId)
-        return null
+    private fun resolveFeed(winner: ContestWinner, participation: ContestParticipation, feeds: AwardFeeds): Feed? {
+        val feed = feeds.visibleFeed(participation.feedId)
+        if (feed == null && !feeds.isHidden(participation.feedId)) {
+            log.warn(MISSING_FEED, winner.id.value, participation.feedId)
+        }
+        return feed
     }
 
     private data class WinnerContext(
         val participationsMap: Map<Long, ContestParticipation>,
-        val feedsMap: Map<Long, Feed>,
+        val feeds: AwardFeeds,
         val thumbnailUrls: Map<FeedId, String>,
         val membersMap: Map<Long, Member>,
         val contestThumbnailUrl: String

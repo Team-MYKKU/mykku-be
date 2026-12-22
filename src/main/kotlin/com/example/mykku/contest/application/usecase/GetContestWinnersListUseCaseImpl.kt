@@ -1,5 +1,6 @@
 package com.example.mykku.contest.application.usecase
 
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contest.application.dto.ContestWinnerPreviewResult
 import com.example.mykku.contest.application.dto.ContestWinnersListResult
 import com.example.mykku.contest.application.dto.GetContestWinnersListQuery
@@ -21,14 +22,15 @@ class GetContestWinnersListUseCaseImpl(
     private val contestRepository: ContestRepository,
     private val contestWinnerRepository: ContestWinnerRepository,
     private val contestParticipationRepository: ContestParticipationRepository,
-    private val feedImageRepository: FeedImageRepository
+    private val feedImageRepository: FeedImageRepository,
+    private val awardFeedReader: AwardFeedReader
 ) : GetContestWinnersListUseCase {
 
     @Transactional(readOnly = true)
     override fun execute(query: GetContestWinnersListQuery): ContestWinnersListResult {
-        val visibilities = query.scope.requireViewer().visibilities
-        val contests =
-            contestRepository.findByStatusAndVisibilityInOrderByIdAsc(ContestStatusType.WINNER_SELECTED, visibilities)
+        val scope = query.scope.requireViewer()
+        val contests = contestRepository
+            .findByStatusAndVisibilityInOrderByIdAsc(ContestStatusType.WINNER_SELECTED, scope.visibilities)
 
         if (contests.isEmpty()) {
             return ContestWinnersListResult(emptyList())
@@ -36,19 +38,22 @@ class GetContestWinnersListUseCaseImpl(
 
         val winnersByContestId = contestWinnerRepository.findByContestIds(contests.map { it.id })
             .groupBy { it.contestId.value }
-        val feedImageByParticipationId = resolveFeedImages(winnersByContestId.values.flatten())
+        val feedImageByParticipationId = resolveFeedImages(winnersByContestId.values.flatten(), scope)
 
         val contestPreviews = toContestPreviews(contests, winnersByContestId, feedImageByParticipationId)
 
         return ContestWinnersListResult(contestPreviews)
     }
 
-    private fun resolveFeedImages(winners: List<ContestWinner>): Map<Long, String?> {
+    private fun resolveFeedImages(winners: List<ContestWinner>, scope: ViewerScope): Map<Long, String?> {
         val participationIds = winners.map { it.participationId }
         val participations = contestParticipationRepository.findAllByIdIn(participationIds)
-        val thumbnailUrls = feedImageRepository.findThumbnailUrlsByFeedIds(participations.map { FeedId(it.feedId) })
-        return participations.associate {
-            it.id.value to thumbnailUrls[FeedId(it.feedId)]
+        val feedIds = participations.map { FeedId(it.feedId) }
+        val hiddenFeedIds = awardFeedReader.hiddenFeedIds(feedIds, scope)
+        val thumbnailUrls = feedImageRepository.findThumbnailUrlsByFeedIds(feedIds)
+        return participations.associate { participation ->
+            val feedId = FeedId(participation.feedId)
+            participation.id.value to thumbnailUrls[feedId].takeUnless { feedId in hiddenFeedIds }
         }
     }
 

@@ -1,5 +1,6 @@
 package com.example.mykku.contest.application.usecase
 
+import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contest.application.dto.GetContestQuery
 import com.example.mykku.contest.application.dto.GetContestWinnerDetailQuery
@@ -42,14 +43,17 @@ class ContestViewerScopeUseCaseTest {
     @Mock private lateinit var feedImageRepository: FeedImageRepository
     @Mock private lateinit var memberRepository: MemberRepository
     @Mock private lateinit var awardFeedPort: AwardFeedPort
+    @Mock private lateinit var boardRepository: BoardRepository
 
     private val clock: Clock = Clock.systemDefaultZone()
+    private val awardFeedReader: AwardFeedReader by lazy { AwardFeedReader(feedRepository, boardRepository) }
 
     @AfterEach
     fun noRepositoryCalls() {
         verifyNoInteractions(
             contestRepository, contestImageRepository, contestTagRepository, contestWinnerRepository,
-            contestParticipationRepository, feedRepository, feedImageRepository, memberRepository, awardFeedPort
+            contestParticipationRepository, feedRepository, feedImageRepository, memberRepository, awardFeedPort,
+            boardRepository
         )
     }
 
@@ -62,7 +66,7 @@ class ContestViewerScopeUseCaseTest {
         }
         assertThrows<IllegalStateException> {
             GetContestWinnerDetailUseCaseImpl(
-                contestRepository, contestWinnerRepository, contestParticipationRepository, feedRepository,
+                contestRepository, contestWinnerRepository, contestParticipationRepository, awardFeedReader,
                 feedImageRepository, memberRepository
             ).execute(GetContestWinnerDetailQuery(CONTEST_ID, ADMIN))
         }
@@ -77,12 +81,13 @@ class ContestViewerScopeUseCaseTest {
     fun `전체 수상자와 내 수상`() {
         assertThrows<IllegalStateException> {
             GetContestWinnersListUseCaseImpl(
-                contestRepository, contestWinnerRepository, contestParticipationRepository, feedImageRepository
+                contestRepository, contestWinnerRepository, contestParticipationRepository, feedImageRepository,
+                awardFeedReader
             ).execute(GetContestWinnersListQuery(ADMIN))
         }
         assertThrows<IllegalStateException> {
             GetMyAwardContestsUseCaseImpl(
-                contestWinnerRepository, contestRepository, contestParticipationRepository, feedRepository,
+                contestWinnerRepository, contestRepository, contestParticipationRepository, awardFeedReader,
                 feedImageRepository
             ).execute(GetMyAwardsQuery(MEMBER_PK, PAGE, ADMIN))
         }
