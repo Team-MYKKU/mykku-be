@@ -90,7 +90,7 @@ class SingleFlightTest {
 
     @Test
     fun `시작 허용 조건이 거짓이고 진행 중인 조회가 없으면 조회하지 않고 null이다`() {
-        val flight = flights.joinIfAllowed({ false }) { fetches.incrementAndGet() }
+        val flight = flights.joinOrStartIf({ false }) { fetches.incrementAndGet() }
 
         assertThat(flight).isNull()
         assertThat(fetches.get()).isZero()
@@ -98,7 +98,7 @@ class SingleFlightTest {
 
     @Test
     fun `시작 허용 조건이 참이고 진행 중인 조회가 없으면 부른 스레드가 직접 조회한다`() {
-        val flight = flights.joinIfAllowed({ true }) { fetches.incrementAndGet() }
+        val flight = flights.joinOrStartIf({ true }) { fetches.incrementAndGet() }
 
         assertThat(flight?.leader).isTrue()
         assertThat(fetches.get()).isEqualTo(1)
@@ -111,7 +111,7 @@ class SingleFlightTest {
         val leader = ConcurrentCall("flight-leader") { flights.join { fetchAndWait(release) } }
         awaitFetchStarted()
         val follower = ConcurrentCall("flight-follower") {
-            flights.joinIfAllowed({ asked.incrementAndGet() > 0 }) { fetches.incrementAndGet() }?.also { it.failure() }
+            flights.joinOrStartIf({ asked.incrementAndGet() > 0 }) { fetches.incrementAndGet() }?.also { it.failure() }
         }
         follower.awaitWaitingForSharedFetch()
 

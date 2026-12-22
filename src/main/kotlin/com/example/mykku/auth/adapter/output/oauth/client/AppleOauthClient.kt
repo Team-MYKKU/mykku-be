@@ -108,7 +108,7 @@ class AppleOauthClient(
             return cachedAppleKeys.getValue(kid)
         }
         val arrivedAt = clock.instant()
-        val flight = joinJwksFlight(kid, now) ?: throw refetchThrottled()
+        val flight = joinJwksFlight(kid, now) ?: return cachedAppleKeys[kid] ?: throw refetchThrottled()
         flight.failure()?.let { return afterFailedFlight(flight, it, kid, arrivedAt) }
         return cachedAppleKeys[kid] ?: throw kidNotFound()
     }
@@ -117,11 +117,14 @@ class AppleOauthClient(
         if (cachedAppleKeys.containsKey(kid)) {
             return jwksFlights.join { fetchAndCacheKeys(now) }
         }
-        return jwksFlights.joinIfAllowed({ !fetchedWithinRefetchInterval(now) }) { fetchAndCacheKeys(now) }
+        return jwksFlights.joinOrStartIf({ !fetchedWithinRefetchInterval(now) }) { fetchAndCacheKeys(now) }
     }
 
     private fun fetchedWithinRefetchInterval(now: LocalDateTime): Boolean {
         val fetchedAt = cacheTimestamp ?: return false
+        if (now.isBefore(fetchedAt)) {
+            return false
+        }
         return now.isBefore(fetchedAt.plus(jwksProperties.effectiveUnknownKidRefetchInterval()))
     }
 

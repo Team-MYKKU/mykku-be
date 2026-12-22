@@ -1,6 +1,7 @@
 package com.example.mykku.auth.adapter.output.oauth.client
 
 import ch.qos.logback.classic.Level
+import com.example.mykku.auth.adapter.output.oauth.audience.OauthAudienceGuard
 import com.example.mykku.auth.adapter.output.oauth.dto.AppleUserInfo
 import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.auth.exception.AuthException
@@ -14,6 +15,7 @@ import com.example.mykku.auth.support.AppleIdTokenFixtures.SPARE_KEY
 import com.example.mykku.auth.support.AppleIdTokenFixtures.SPARE_KID
 import com.example.mykku.auth.support.AppleIdTokenFixtures.SUB
 import com.example.mykku.auth.support.MutableClock
+import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.util.LogCapture
 import com.example.mykku.config.Jackson2CompatibleDefaults
 import org.assertj.core.api.Assertions.assertThat
@@ -38,7 +40,7 @@ class AppleRetiredKeyObservationTest {
     private val builder = RestClient.builder()
     private val server = MockRestServiceServer.bindTo(builder).build()
     private val clock = MutableClock(T0)
-    private val client = AppleOauthClient(builder.build(), MAPPER, clock = clock)
+    private val client = AppleOauthClient(builder.build(), MAPPER, audienceGuard = REJECTING_AUDIENCE, clock = clock)
 
     @AfterEach
     fun verifyJwksRequests() {
@@ -68,6 +70,24 @@ class AppleRetiredKeyObservationTest {
         val warnings = LogCapture(AppleOauthClient::class.java).use { capture ->
             assertRejected(expired, AuthErrorCode.OAUTH_USER_INFO_FAILED)
             assertRejected(foreign, AuthErrorCode.OAUTH_INVALID_TOKEN)
+            capture.messages(Level.WARN)
+        }
+
+        assertThat(warnings).isEmpty()
+    }
+
+    @Test
+    fun `빠진 지 G가 지난 키라도 exp·sub가 없거나 발급 대상이 거부된 토큰은 지금 매핑대로 거부하고 경고하지 않는다`() {
+        retireSigningKey()
+        advanceKeepingCache(SEVEN_DAYS.multipliedBy(2))
+        val noExp = AppleIdTokenFixtures.idToken(Claims(expiresAt = null))
+        val noSub = AppleIdTokenFixtures.idToken(Claims(subject = null))
+        val rejectedAudience = AppleIdTokenFixtures.idToken(Claims(audience = listOf(REJECTED_AUDIENCE)))
+
+        val warnings = LogCapture(AppleOauthClient::class.java).use { capture ->
+            assertRejected(noExp, AuthErrorCode.OAUTH_USER_INFO_FAILED)
+            assertRejected(noSub, AuthErrorCode.OAUTH_USER_INFO_FAILED)
+            assertRejected(rejectedAudience, AuthErrorCode.OAUTH_INVALID_TOKEN)
             capture.messages(Level.WARN)
         }
 
@@ -132,5 +152,14 @@ class AppleRetiredKeyObservationTest {
         val MAPPER = Jackson2CompatibleDefaults.jsonMapper()
         val T0: Instant = Instant.parse("2026-11-01T00:00:00Z")
         val SEVEN_DAYS: Duration = Duration.ofDays(7)
+        const val REJECTED_AUDIENCE = "rejected.audience"
+        val REJECTING_AUDIENCE = object : OauthAudienceGuard {
+            override fun checkAccessToken(provider: SocialProvider, accessToken: String, userInfoStartedNanos: Long) =
+                Unit
+
+            override fun checkAppleAudience(audience: Collection<String>?) {
+                if (audience.orEmpty().contains(REJECTED_AUDIENCE)) throw AuthException.oauthInvalidToken()
+            }
+        }
     }
 }

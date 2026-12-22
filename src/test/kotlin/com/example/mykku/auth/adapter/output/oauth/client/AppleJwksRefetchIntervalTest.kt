@@ -21,6 +21,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.springframework.http.HttpMethod
+import org.springframework.test.util.ReflectionTestUtils
 import org.springframework.test.web.client.MockRestServiceServer
 import org.springframework.test.web.client.ResponseCreator
 import org.springframework.test.web.client.match.MockRestRequestMatchers.method
@@ -28,8 +29,11 @@ import org.springframework.test.web.client.match.MockRestRequestMatchers.request
 import org.springframework.test.web.client.response.MockRestResponseCreators.withRawStatus
 import org.springframework.web.client.RestClient
 import java.time.Duration
+import java.security.PublicKey
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 @Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 @DisplayName("Apple JWKS 재조회 간격 - 캐시에 없는 kid는 마지막으로 성공한 조회 뒤 30초가 지나야 다시 조회하고 그 안에서는 503 AU402다 (SEC-17)")
@@ -148,6 +152,49 @@ class AppleJwksRefetchIntervalTest {
         assertThat(shortIntervalClient.verifyAndGetUserInfo(rotatedToken()).sub).isEqualTo(SUB)
     }
 
+    @Test
+    fun `재조회 간격 설정이 0 이하이면 기본 30초로 막는다`() {
+        val properties = AppleJwksProperties().apply { unknownKidRefetchInterval = Duration.ZERO }
+        val zeroIntervalClient = AppleOauthClient(builder.build(), MAPPER, clock = clock, jwksProperties = properties)
+        expectJwks(AppleIdTokenFixtures.jwks(KID to SIGNING_KEY))
+        zeroIntervalClient.verifyAndGetUserInfo(idToken())
+        clock.advance(Duration.ofSeconds(29))
+
+        assertServerError(runCatching { zeroIntervalClient.verifyAndGetUserInfo(rotatedToken()) })
+    }
+
+    @Test
+    fun `시계가 마지막 조회보다 뒤로 돌아가면 간격 밖으로 보고 캐시에 없는 kid로 다시 조회한다`() {
+        expectJwks(AppleIdTokenFixtures.jwks(KID to SIGNING_KEY))
+        expectJwks(AppleIdTokenFixtures.jwks(KID to SIGNING_KEY, ROTATED_KID to ROTATED_KEY))
+        client.verifyAndGetUserInfo(idToken())
+        clock.advance(Duration.ofHours(-1))
+
+        assertThat(client.verifyAndGetUserInfo(rotatedToken()).sub).isEqualTo(SUB)
+    }
+
+    @Test
+    fun `새 조회 시작이 거절된 사이 다른 조회가 그 kid를 캐시했으면 거절하지 않고 그 키로 검증한다`() {
+        expectJwks(AppleIdTokenFixtures.jwks(KID to SIGNING_KEY, ROTATED_KID to ROTATED_KEY))
+        client.verifyAndGetUserInfo(idToken())
+        ReflectionTestUtils.setField(client, "cachedAppleKeys", CachedAfterChecks(cachedKeys(), ROTATED_KID))
+
+        assertThat(client.verifyAndGetUserInfo(rotatedToken()).sub).isEqualTo(SUB)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun cachedKeys(): Map<String, PublicKey> =
+        ReflectionTestUtils.getField(client, "cachedAppleKeys") as Map<String, PublicKey>
+
+    private class CachedAfterChecks(keys: Map<String, PublicKey>, private val kid: String) :
+        ConcurrentHashMap<String, PublicKey>(keys) {
+
+        private val checks = AtomicInteger()
+
+        override fun containsKey(key: String): Boolean =
+            if (key == kid && checks.getAndIncrement() < CHECKS_BEFORE_GATE) false else super.containsKey(key)
+    }
+
     private fun assertServerError(outcome: Result<AppleUserInfo>): AuthException {
         val exception = outcome.exceptionOrNull()
         assertThat(exception).isInstanceOf(AuthException::class.java)
@@ -170,5 +217,6 @@ class AppleJwksRefetchIntervalTest {
         val MAPPER = Jackson2CompatibleDefaults.jsonMapper()
         val T0: Instant = Instant.parse("2026-11-01T00:00:00Z")
         val INTERVAL: Duration = Duration.ofSeconds(30)
+        const val CHECKS_BEFORE_GATE = 2
     }
 }

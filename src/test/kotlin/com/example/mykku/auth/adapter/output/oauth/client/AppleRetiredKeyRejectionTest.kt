@@ -84,6 +84,19 @@ class AppleRetiredKeyRejectionTest {
         assertThat(exception.errorCode).isEqualTo(AuthErrorCode.OAUTH_SERVER_ERROR)
     }
 
+    @Test
+    fun `G 설정이 0 이하이면 기본 7일을 쓴다`() {
+        properties.retiredKeyRejectAfter = Duration.ZERO
+        retireSigningKey()
+        advanceKeepingCache(SEVEN_DAYS.minusSeconds(1))
+        assertThat(client.verifyAndGetUserInfo(AppleIdTokenFixtures.idToken()).sub).isEqualTo(SUB)
+
+        advanceKeepingCache(Duration.ofSeconds(1))
+
+        val exception = assertThrows<AuthException> { client.verifyAndGetUserInfo(AppleIdTokenFixtures.idToken()) }
+        assertThat(exception.errorCode).isEqualTo(AuthErrorCode.OAUTH_SERVER_ERROR)
+    }
+
     private fun retireSigningKey() {
         expectJwks(AppleIdTokenFixtures.jwks(KID to SIGNING_KEY))
         expectJwks(AppleIdTokenFixtures.jwks(ROTATED_KID to ROTATED_KEY))
