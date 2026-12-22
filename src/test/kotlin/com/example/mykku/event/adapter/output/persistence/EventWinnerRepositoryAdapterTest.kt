@@ -66,9 +66,21 @@ class EventWinnerRepositoryAdapterTest : BaseRepositoryTest() {
             val savedWinners = eventWinnerRepository.saveAll(winners)
 
             assertThat(savedWinners).hasSize(2)
-            assertThat(savedWinners.map { it.acceptanceSpeech }).containsOnly("")
+        }
+
+        @Test
+        @DisplayName("새로 만든 당첨자의 소감은 빈 문자열로 저장된다")
+        fun saveAllWinnersWithEmptySpeech() {
+            val event = createAndSaveEvent()
+            val participation = createAndSaveParticipation(event, createAndSaveMember())
+
+            val saved = eventWinnerRepository.saveAll(
+                listOf(EventWinner.create(EventId(event.id!!), EventParticipationId(participation.id!!)))
+            )
+
+            assertThat(saved.single().acceptanceSpeech).isEmpty()
             assertThat(jdbcTemplate.queryForList("SELECT acceptance_speech FROM event_winner", String::class.java))
-                .containsOnly("")
+                .containsExactly("")
         }
 
         @Test
@@ -154,13 +166,19 @@ class EventWinnerRepositoryAdapterTest : BaseRepositoryTest() {
         }
 
         @Test
-        @DisplayName("없는 당첨 행 ID면 EV002 예외이고 아무 행도 바뀌지 않는다")
+        @DisplayName("없는 당첨 행 ID면 EV002 예외이고 다른 당첨 행의 소감은 그대로다")
         fun updateAcceptanceSpeechWithMissingWinner() {
+            val event = createAndSaveEvent()
+            val winnerId = createAndSaveWinner(event, createAndSaveParticipation(event, createAndSaveMember())).id!!
+            flushAndClear()
+
             val exception = assertThrows<EventException> {
                 eventWinnerRepository.updateAcceptanceSpeech(EventWinnerId(MISSING_ID), "감사합니다")
             }
+            flushAndClear()
 
             assertThat(exception.errorCode).isEqualTo(EventErrorCode.EVENT_WINNER_NOT_FOUND)
+            assertThat(eventWinnerRepository.findById(EventWinnerId(winnerId))!!.acceptanceSpeech).isEmpty()
         }
     }
 

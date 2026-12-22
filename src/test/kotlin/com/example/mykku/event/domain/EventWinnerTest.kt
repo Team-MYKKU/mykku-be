@@ -70,7 +70,7 @@ class EventWinnerTest {
                 id = id,
                 eventId = eventId,
                 participationId = participationId,
-                acceptanceSpeech = "저장된 소감",
+                acceptanceSpeech = "",
                 createdAt = now,
                 updatedAt = now
             )
@@ -78,9 +78,23 @@ class EventWinnerTest {
             assertThat(winner.id).isEqualTo(id)
             assertThat(winner.eventId).isEqualTo(eventId)
             assertThat(winner.participationId).isEqualTo(participationId)
-            assertThat(winner.acceptanceSpeech).isEqualTo("저장된 소감")
             assertThat(winner.createdAt).isEqualTo(now)
             assertThat(winner.updatedAt).isEqualTo(now)
+        }
+
+        @Test
+        @DisplayName("저장된 수상 소감을 그대로 복원한다")
+        fun `복원 - 수상 소감`() {
+            val winner = EventWinner.reconstitute(
+                id = EventWinnerId(1L),
+                eventId = EventId(10L),
+                participationId = EventParticipationId(100L),
+                acceptanceSpeech = "저장된 소감",
+                createdAt = LocalDateTime.of(2024, 1, 1, 10, 0),
+                updatedAt = LocalDateTime.of(2024, 1, 2, 15, 30)
+            )
+
+            assertThat(winner.acceptanceSpeech).isEqualTo("저장된 소감")
         }
 
         @Test

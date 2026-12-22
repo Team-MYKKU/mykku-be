@@ -476,16 +476,7 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
 
             val documentFilter = document("event-winner/update-acceptance-speech", 200)
                 .request(request().applyConfig(apiConfig))
-                .response(
-                    response()
-                        .responseBodyField(
-                            fieldWithPath("message").type(JsonFieldType.STRING).description("응답 메시지"),
-                            fieldWithPath("data").type(JsonFieldType.OBJECT).description("응답 데이터"),
-                            fieldWithPath("data.winnerId").type(JsonFieldType.NUMBER).description("당첨 기록 ID"),
-                            fieldWithPath("data.acceptanceSpeech").type(JsonFieldType.STRING)
-                                .description("저장된 수상 소감 (기존 소감을 덮어쓴 결과)")
-                        )
-                )
+                .response(speechResponse())
                 .build()
 
             performPatch(winnerId, speech)
@@ -526,6 +517,15 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                 .andDo(documentFilter)
                 .andExpect(status().`is`(403))
         }
+
+        private fun speechResponse() = response()
+            .responseBodyField(
+                fieldWithPath("message").type(JsonFieldType.STRING).description("응답 메시지"),
+                fieldWithPath("data").type(JsonFieldType.OBJECT).description("응답 데이터"),
+                fieldWithPath("data.winnerId").type(JsonFieldType.NUMBER).description("당첨 기록 ID"),
+                fieldWithPath("data.acceptanceSpeech").type(JsonFieldType.STRING)
+                    .description("저장된 수상 소감 (기존 소감을 덮어쓴 결과)")
+            )
 
         private fun performPatch(winnerId: Long, speech: String) = mockMvc.perform(
             patch("/api/v1/events/winners/{winnerId}/acceptance-speech", winnerId)

@@ -81,6 +81,7 @@ class EventParticipationRepositoryAdapterTest : BaseRepositoryTest() {
         fun `참여 ID로 조회`() {
             val participation = createEventParticipation(EventId(savedEvent.id!!), savedMember.id)
             val saved = eventParticipationRepository.save(participation)
+            flushAndClear()
 
             val found = eventParticipationRepository.findById(saved.id)!!
 

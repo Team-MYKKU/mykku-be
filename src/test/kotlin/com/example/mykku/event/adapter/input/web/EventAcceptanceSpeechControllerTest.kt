@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import java.nio.charset.StandardCharsets.UTF_8
@@ -137,11 +138,25 @@ class EventAcceptanceSpeechControllerTest : BaseControllerTest() {
         @DisplayName("비었거나 공백만 있거나 1000자를 넘는 소감은 400 C101과 검증 메시지이고 DB의 소감은 그대로다")
         fun `받지 않는 소감은 400 C101이다`(speech: String, message: String) {
             val fixture = saveWinnerFixture()
+            register(fixture.winnerId, owner, ORIGINAL_SPEECH)
 
             val response = patchSpeech(fixture.winnerId, owner, speech)
 
             ErrorResponseBytes.assertExact(response, CommonErrorCode.INVALID_INPUT, message)
-            assertThat(storedSpeech(fixture.winnerId)).isEmpty()
+            assertThat(storedSpeech(fixture.winnerId)).isEqualTo(ORIGINAL_SPEECH)
+        }
+
+        @Test
+        @DisplayName("공백만 1000자를 넘게 보내면 두 검증 메시지가 쉼표로 이어진 400 C101이다(이어지는 순서는 보지 않는다)")
+        fun `두 검증에 함께 걸리면 두 메시지가 이어진다`() {
+            val fixture = saveWinnerFixture()
+
+            val response = patchSpeech(fixture.winnerId, owner, " ".repeat(1001))
+
+            assertThat(response.statusCode).isEqualTo(400)
+            assertThat(response.jsonPath().getString("code")).isEqualTo(CommonErrorCode.INVALID_INPUT.code)
+            assertThat(response.jsonPath().getString("message").split(", "))
+                .containsExactlyInAnyOrder(BLANK_MESSAGE, TOO_LONG_MESSAGE)
         }
 
         @ParameterizedTest(name = "{displayName} [{0}]")
@@ -149,23 +164,25 @@ class EventAcceptanceSpeechControllerTest : BaseControllerTest() {
         @DisplayName("필드가 없거나 null이거나 JSON이 깨진 본문은 400 C101 기본 메시지이고 DB의 소감은 그대로다")
         fun `읽을 수 없는 본문은 400 C101이다`(body: String) {
             val fixture = saveWinnerFixture()
+            register(fixture.winnerId, owner, ORIGINAL_SPEECH)
 
             val response = patchRaw(fixture.winnerId, owner, body)
 
             ErrorResponseBytes.assertExact(response, CommonErrorCode.INVALID_INPUT)
-            assertThat(storedSpeech(fixture.winnerId)).isEmpty()
+            assertThat(storedSpeech(fixture.winnerId)).isEqualTo(ORIGINAL_SPEECH)
         }
 
         @Test
         @DisplayName("토큰이 없으면 본문이 틀려도 401 AU201이고 DB의 소감은 그대로다")
         fun `토큰이 없으면 401 AU201이다`() {
             val fixture = saveWinnerFixture()
+            register(fixture.winnerId, owner, ORIGINAL_SPEECH)
 
             val response = RestAssured.given().contentType(ContentType.JSON).body("""{"acceptanceSpeech":""}""")
                 .patch(SPEECH_PATH, fixture.winnerId)
 
             ErrorResponseBytes.assertExact(response, AuthErrorCode.UNAUTHORIZED)
-            assertThat(storedSpeech(fixture.winnerId)).isEmpty()
+            assertThat(storedSpeech(fixture.winnerId)).isEqualTo(ORIGINAL_SPEECH)
         }
 
         @Test
@@ -183,12 +200,13 @@ class EventAcceptanceSpeechControllerTest : BaseControllerTest() {
     @DisplayName("당첨 행과 본인 확인")
     inner class Ownership {
 
-        @Test
-        @DisplayName("없는 winnerId는 404 EV002다")
-        fun `없는 winnerId는 404 EV002다`() {
+        @ParameterizedTest(name = "{displayName} [{0}]")
+        @ValueSource(longs = [MISSING_WINNER_ID, 0L, -1L])
+        @DisplayName("없는 winnerId는 0·음수도 404 EV002다")
+        fun `없는 winnerId는 404 EV002다`(winnerId: Long) {
             assertDistinctIds(saveWinnerFixture())
 
-            val response = patchSpeech(MISSING_WINNER_ID, owner, "새 수상 소감")
+            val response = patchSpeech(winnerId, owner, "새 수상 소감")
 
             ErrorResponseBytes.assertExact(response, EventErrorCode.EVENT_WINNER_NOT_FOUND)
         }
@@ -357,6 +375,23 @@ class EventAcceptanceSpeechControllerTest : BaseControllerTest() {
 
             register(sameNumber, owner, "경로 소감")
             assertThat(storedSpeech(sameNumber)).isEqualTo("경로 소감")
+        }
+
+        @Test
+        @DisplayName("내 당첨 여부 조회와 당첨자 목록이 주는 winnerId로 등록한다 - 회원·이벤트·참여·당첨 행 ID가 모두 다를 때")
+        fun `조회 API가 주는 winnerId로 등록한다`() {
+            val fixture = saveWinnerFixture()
+            assertDistinctIds(fixture)
+
+            val myStatusWinnerId = RestAssured.given().headers(createAuthHeaders(owner.id))
+                .get("/api/v1/events/{eventId}/my-winner-status", fixture.eventId)
+                .then().statusCode(200).extract().jsonPath().getLong("data.winnerId")
+            val listedWinnerId = RestAssured.given().get("/api/v1/events/{eventId}/winners", fixture.eventId)
+                .then().statusCode(200).extract().jsonPath()
+                .getLong("data.winners.find { it.memberId == '${owner.memberId}' }.winnerId")
+
+            assertThat(listOf(myStatusWinnerId, listedWinnerId)).containsOnly(fixture.winnerId)
+            register(myStatusWinnerId, owner, "흐름 소감")
         }
     }
 
