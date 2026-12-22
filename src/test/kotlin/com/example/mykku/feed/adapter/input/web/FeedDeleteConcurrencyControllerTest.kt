@@ -168,12 +168,12 @@ class FeedDeleteConcurrencyControllerTest : BaseControllerTest() {
         createAndSaveMember(memberId = "extra$it", email = "extra$it@example.com", socialId = "extra$it").id
     }
 
-    private fun deleteWhileLiked(path: DeletePath, tree: FeedTree, newcomerId: Long): Pair<Response, Response> =
+    private fun deleteWhileLiked(path: DeletePath, tree: FeedTree, newcomerPk: Long): Pair<Response, Response> =
         RowLockBlocker(dataSource, jdbcTemplate).use { blocker ->
             blocker.lock("feed_tag", tree.tagIds.last())
             val deletion = CompletableFuture.supplyAsync { delete(path, tree.feedId) }
             blocker.awaitWaiting("feed_tag")
-            val like = CompletableFuture.supplyAsync { like(newcomerId, tree.feedId) }
+            val like = CompletableFuture.supplyAsync { like(newcomerPk, tree.feedId) }
             LockWaits(jdbcTemplate).awaitRowLockWaitsOrDone(BOTH_WAITING, like)
             assertThat(like.isDone).isFalse()
             blocker.commit()

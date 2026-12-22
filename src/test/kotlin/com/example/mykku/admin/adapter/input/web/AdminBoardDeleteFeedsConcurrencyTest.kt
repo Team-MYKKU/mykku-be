@@ -29,8 +29,8 @@ import javax.sql.DataSource
 
 @DisplayName(
     "게시판 삭제(feedAction=DELETE) 경합 기준 - 읽은 행이 사라지면 500 C402·전체 롤백·이미지 정리 없음(취소된 좋아요는 " +
-        "200, BUG-25) (P39-② BUG-49). 글 행을 id 오름차순으로 먼저 잠가, 그동안의 좋아요·답글·작성자 삭제는 게시판 삭제를 " +
-        "기다린 뒤 차례로 보낸 결과다 (BUG-20 교차 리뷰)"
+        "200, BUG-25) (P39-② BUG-49). 글 행을 id 오름차순으로 먼저 잠가, 그동안의 작성자 삭제는 기다린 뒤 404 FD001, " +
+        "좋아요는 409 C302, 답글은 교착 409 C301이다 (BUG-20 교차 리뷰)"
 )
 class AdminBoardDeleteFeedsConcurrencyTest : BaseControllerTest() {
 
@@ -62,7 +62,7 @@ class AdminBoardDeleteFeedsConcurrencyTest : BaseControllerTest() {
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = ["feed_comment", "contest_winner", "contest_participation", "feed_tag", "feed_image"])
     @DisplayName(
-        "삭제가 읽은 행(좋아요·댓글 좋아요 밖)을 다른 트랜잭션이 지우고 커밋하면 500 C402 바이트이고, 그 행 말고는 게시판까지 " +
+        "삭제가 읽은 행(글 행·좋아요·댓글 좋아요 밖)을 다른 트랜잭션이 지우고 커밋하면 500 C402 바이트이고, 그 행 말고는 게시판까지 " +
             "모두 남으며 이미지 정리를 하지 않는다"
     )
     fun `읽은 행이 사라지면 C402`(table: String) {

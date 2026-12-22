@@ -170,6 +170,32 @@ class UpdateFeedErrorPriorityTest {
     }
 
     @Test
+    @DisplayName("사전 검사가 FD102로 거절했어도 피드 행을 잠그고 다시 보니 그사이 지워졌으면 다시 검사한 결과인 FD001이다")
+    fun `잠근 뒤 다시 검사한 FD001을 낸다`() {
+        stubOwner()
+        whenever(feedImageRepository.countByFeedId(FeedId.of(FEED_ID))).thenReturn(10)
+
+        assertCode(command(newImages = images(1)), OWNER_PK, FeedErrorCode.FEED_NOT_FOUND)
+
+        verify(feedRepository).findByIdForUpdate(FeedId.of(FEED_ID))
+        verifyNoInteractions(feedTagRepository, imageUploadService, imageCleanupPort)
+    }
+
+    @Test
+    @DisplayName("사전 검사가 FD101로 거절했어도 잠그고 다시 세니 이미지가 10장을 넘으면 앞 순위인 FD102다(차례로 보낸 결과)")
+    fun `잠근 뒤 다시 검사한 앞 순위 오류를 낸다`() {
+        stubWritable()
+        whenever(feedImageRepository.countByFeedId(FeedId.of(FEED_ID))).thenReturn(1, 10)
+
+        val command = command(content = TOO_LONG_CONTENT, newImages = images(1))
+
+        assertCode(command, OWNER_PK, FeedErrorCode.FEED_IMAGE_LIMIT_EXCEEDED)
+
+        verifyLockedRecount()
+        verifyNoInteractions(feedTagRepository, imageUploadService, imageCleanupPort)
+    }
+
+    @Test
     @DisplayName("IM1xx - 업로드가 실패하면 태그가 8개여도 업로드 오류이고 태그를 지우지 않는다")
     fun `업로드 오류가 FD104보다 먼저다`() {
         stubOwner()

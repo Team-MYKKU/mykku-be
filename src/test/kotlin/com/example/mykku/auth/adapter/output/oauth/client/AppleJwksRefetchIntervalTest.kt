@@ -1,5 +1,6 @@
 package com.example.mykku.auth.adapter.output.oauth.client
 
+import com.example.mykku.auth.adapter.output.oauth.OauthFailureCause
 import com.example.mykku.auth.adapter.output.oauth.dto.AppleUserInfo
 import com.example.mykku.auth.config.AppleJwksProperties
 import com.example.mykku.auth.exception.AuthErrorCode
@@ -279,7 +280,7 @@ class AppleJwksRefetchIntervalTest {
 
     private companion object {
         const val APPLE_KEYS_URL = "https://appleid.apple.com/auth/keys"
-        const val THROTTLED_TAG = "cause=KID_REFETCH_THROTTLED"
+        val THROTTLED_TAG = OauthFailureCause.KID_REFETCH_THROTTLED.tag
         val MAPPER = Jackson2CompatibleDefaults.jsonMapper()
         val T0: Instant = Instant.parse("2026-11-01T00:00:00Z")
         val INTERVAL: Duration = Duration.ofSeconds(30)
