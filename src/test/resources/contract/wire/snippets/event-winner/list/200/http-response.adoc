@@ -12,17 +12,20 @@ Content-Type: application/json
       "winnerId" : 1,
       "memberId" : "winner1",
       "nickname" : "당첨자1",
-      "profileImage" : "https://example.com/profile1.jpg"
+      "profileImage" : "https://example.com/profile1.jpg",
+      "acceptanceSpeech" : "당첨되어 정말 기쁩니다. 감사합니다!"
     }, {
       "winnerId" : 2,
       "memberId" : "winner2",
       "nickname" : "당첨자2",
-      "profileImage" : "https://example.com/profile2.jpg"
+      "profileImage" : "https://example.com/profile2.jpg",
+      "acceptanceSpeech" : ""
     }, {
       "winnerId" : 3,
       "memberId" : null,
       "nickname" : null,
-      "profileImage" : ""
+      "profileImage" : "",
+      "acceptanceSpeech" : "즐거운 이벤트였어요."
     } ]
   }
 }

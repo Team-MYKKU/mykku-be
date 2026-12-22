@@ -11,7 +11,8 @@ Content-Type: application/json
       "eventTitle" : "첫 번째 이벤트",
       "thumbnailUrl" : "https://example.com/thumbnail1.jpg",
       "startedAt" : "2025-09-01T10:00:00",
-      "expiredAt" : "2025-09-30T23:59:59"
+      "expiredAt" : "2025-09-30T23:59:59",
+      "acceptanceSpeech" : "당첨되어 정말 기쁩니다. 감사합니다!"
     } ],
     "page" : 0,
     "size" : 20,
