@@ -349,6 +349,11 @@ code kotlin=code type=String default=none jackson-required=true
 purpose kotlin=purpose type=enum[SIGNUP,PASSWORD_RESET] default=none jackson-required=true
   @NotNull(message="인증 목적은 필수입니다")
 
+## PATCH /api/v1/events/winners/{winnerId}/acceptance-speech body:json valid
+acceptanceSpeech kotlin=acceptanceSpeech type=String default=none jackson-required=true
+  @NotBlank(message="수상 소감은 필수입니다")
+  @Size(max=1000, message="수상 소감은 1000자 이하여야 합니다", min=0)
+
 ## POST /api/v1/fcm-tokens body:json valid
 token kotlin=token type=String default=none jackson-required=true
   @NotBlank(message="FCM 토큰은 필수입니다")

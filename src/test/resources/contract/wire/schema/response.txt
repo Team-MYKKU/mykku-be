@@ -1190,6 +1190,13 @@ $.data.totalElements integer non-null
 $.data.totalPages integer non-null
 $.data.isLast boolean non-null
 
+## PATCH /api/v1/events/winners/{winnerId}/acceptance-speech
+$ object non-null
+$.message string non-null
+$.data object non-null
+$.data.winnerId integer non-null
+$.data.acceptanceSpeech string non-null
+
 ## GET /api/v1/events/{eventId}
 $ object non-null
 $.message string non-null
