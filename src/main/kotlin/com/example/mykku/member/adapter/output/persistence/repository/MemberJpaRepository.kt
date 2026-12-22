@@ -41,8 +41,8 @@ interface MemberJpaRepository : JpaRepository<MemberJpaEntity, Long> {
     fun findRoleIdById(@Param("id") id: Long): Long?
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query(value = "DELETE FROM member WHERE id = :memberPk", nativeQuery = true)
-    fun deleteByMemberPk(@Param("memberPk") memberPk: Long): Int
+    @Query(value = "DELETE FROM member WHERE id = :id", nativeQuery = true)
+    fun deleteMemberById(@Param("id") id: Long): Int
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE MemberJpaEntity m SET m.password = :password, m.updatedAt = :updatedAt WHERE m.id = :memberId")

@@ -121,6 +121,6 @@ class MemberRepositoryAdapter(
     }
 
     override fun deleteById(id: MemberPk): Boolean {
-        return memberJpaRepository.deleteByMemberPk(id.value) == 1
+        return memberJpaRepository.deleteMemberById(id.value) == 1
     }
 }
