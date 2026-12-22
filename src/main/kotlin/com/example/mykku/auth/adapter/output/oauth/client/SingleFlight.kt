@@ -8,16 +8,21 @@ class SingleFlight {
     private val lock = Any()
     private var inFlight: CompletableFuture<Unit>? = null
 
-    fun join(fetch: () -> Unit): Flight {
-        val (future, leader) = synchronized(lock) { joinOrStart() }
+    fun join(fetch: () -> Unit): Flight = checkNotNull(joinOrStartIf({ true }, fetch))
+
+    fun joinOrStartIf(mayStart: () -> Boolean, fetch: () -> Unit): Flight? {
+        val (future, leader) = synchronized(lock) { joinOrStart(mayStart) } ?: return null
         if (leader) {
             run(future, fetch)
         }
         return Flight(future, leader)
     }
 
-    private fun joinOrStart(): Pair<CompletableFuture<Unit>, Boolean> {
+    private fun joinOrStart(mayStart: () -> Boolean): Pair<CompletableFuture<Unit>, Boolean>? {
         inFlight?.let { return it to false }
+        if (!mayStart()) {
+            return null
+        }
         val started = CompletableFuture<Unit>()
         inFlight = started
         return started to true

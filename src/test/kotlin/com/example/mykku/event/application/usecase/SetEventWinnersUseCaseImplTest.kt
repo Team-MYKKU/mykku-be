@@ -64,7 +64,7 @@ class SetEventWinnersUseCaseImplTest {
     @ValueSource(booleans = [true, false])
     @DisplayName("마감 1ns 전이면 dryRun과 상관없이 다른 검증보다 먼저 EV103이고 회원·당첨자를 읽지 않는다")
     fun `마감 1ns 전이면 EV103`(dryRun: Boolean) {
-        whenever(eventRepository.findById(EventId(EVENT_ID))).thenReturn(event())
+        stubEvent(dryRun)
 
         val exception = assertThrows<EventException> {
             useCase(EXPIRED_AT.minusNanos(1)).execute(SetEventWinnersCommand(EVENT_ID, emptyList(), dryRun))
@@ -78,7 +78,7 @@ class SetEventWinnersUseCaseImplTest {
     @ValueSource(booleans = [true, false])
     @DisplayName("마감 시각과 같은 순간이면 dryRun과 상관없이 종료로 보고 다음 검증(빈 목록 EV401)으로 넘어간다")
     fun `마감 시각과 같으면 종료로 본다`(dryRun: Boolean) {
-        whenever(eventRepository.findById(EventId(EVENT_ID))).thenReturn(event())
+        stubEvent(dryRun)
 
         val exception = assertThrows<EventException> {
             useCase(EXPIRED_AT).execute(SetEventWinnersCommand(EVENT_ID, listOf(" "), dryRun))
@@ -117,8 +117,16 @@ class SetEventWinnersUseCaseImplTest {
         }
     }
 
+    private fun stubEvent(dryRun: Boolean) {
+        if (dryRun) {
+            whenever(eventRepository.findById(EventId(EVENT_ID))).thenReturn(event())
+            return
+        }
+        whenever(eventRepository.findByIdForUpdate(EventId(EVENT_ID))).thenReturn(event())
+    }
+
     private fun stubWinnerSelection() {
-        whenever(eventRepository.findById(EventId(EVENT_ID))).thenReturn(event())
+        whenever(eventRepository.findByIdForUpdate(EventId(EVENT_ID))).thenReturn(event())
         whenever(memberRepository.findByMemberIds(listOf("winner"))).thenReturn(listOf(member()))
         whenever(eventParticipationRepository.findAllByEventId(EventId(EVENT_ID))).thenReturn(emptyList())
         whenever(eventWinnerRepository.findByEventId(EventId(EVENT_ID))).thenReturn(emptyList())

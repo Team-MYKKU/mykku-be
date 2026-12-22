@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 @Timeout(value = 30, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
-@DisplayName("SingleFlight - 진행 중인 조회 하나를 함께 쓰고, 끝난 조회에는 다시 합류하지 않는다 (SEC-17)")
+@DisplayName("SingleFlight - 진행 중인 조회 하나를 함께 쓰고, 끝난 조회에는 다시 합류하지 않으며, 새 조회는 허용 조건이 참일 때만 시작한다 (SEC-17)")
 class SingleFlightTest {
 
     private val flights = SingleFlight()
@@ -86,6 +86,41 @@ class SingleFlightTest {
         assertThat(leader.outcome().getOrThrow().leader).isTrue()
         assertThat(rejoined.get().leader).isTrue()
         assertThat(fetches.get()).isEqualTo(2)
+    }
+
+    @Test
+    fun `시작 허용 조건이 거짓이고 진행 중인 조회가 없으면 조회하지 않고 null이다`() {
+        val flight = flights.joinOrStartIf({ false }) { fetches.incrementAndGet() }
+
+        assertThat(flight).isNull()
+        assertThat(fetches.get()).isZero()
+    }
+
+    @Test
+    fun `시작 허용 조건이 참이고 진행 중인 조회가 없으면 부른 스레드가 직접 조회한다`() {
+        val flight = flights.joinOrStartIf({ true }) { fetches.incrementAndGet() }
+
+        assertThat(flight?.leader).isTrue()
+        assertThat(fetches.get()).isEqualTo(1)
+    }
+
+    @Test
+    fun `진행 중인 조회가 있으면 시작 허용 조건을 묻지 않고 그 조회 하나를 함께 기다린다`() {
+        val release = CountDownLatch(1)
+        val asked = AtomicInteger()
+        val leader = ConcurrentCall("flight-leader") { flights.join { fetchAndWait(release) } }
+        awaitFetchStarted()
+        val follower = ConcurrentCall("flight-follower") {
+            flights.joinOrStartIf({ asked.incrementAndGet() > 0 }) { fetches.incrementAndGet() }?.also { it.failure() }
+        }
+        follower.awaitWaitingForSharedFetch()
+
+        release.countDown()
+
+        assertThat(follower.outcome().getOrThrow()?.leader).isFalse()
+        assertThat(leader.outcome().getOrThrow().leader).isTrue()
+        assertThat(asked.get()).isZero()
+        assertThat(fetches.get()).isEqualTo(1)
     }
 
     @Test

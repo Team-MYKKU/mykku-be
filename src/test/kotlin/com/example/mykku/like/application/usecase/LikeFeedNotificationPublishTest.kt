@@ -101,7 +101,7 @@ class LikeFeedNotificationPublishTest {
 
     @Test
     fun `좋아요 취소는 알림 이벤트를 내지 않는다`() {
-        whenever(likeFeedRepository.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(true)
+        whenever(likeFeedRepository.deleteByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(1)
 
         likeFeedService.unlikeFeed(UnlikeFeedCommand(MEMBER_ID, FEED_ID))
 

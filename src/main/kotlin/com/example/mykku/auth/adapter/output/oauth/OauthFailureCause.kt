@@ -12,7 +12,9 @@ enum class OauthFailureCause(private val description: String) {
     UNEXPECTED("OAuth 처리 중 예상하지 못한 오류가 났습니다"),
     JWKS_FETCH_FAILED("Apple 공개키를 가져오지 못했습니다"),
     JWKS_PARSE_FAILED("Apple 공개키 응답을 해석하지 못했습니다"),
-    KID_NOT_FOUND("Apple 공개키 목록에 idToken의 kid가 없습니다");
+    KID_NOT_FOUND("Apple 공개키 목록에 idToken의 kid가 없습니다"),
+    KID_REFETCH_THROTTLED("캐시에 없는 idToken kid이고 마지막 Apple 공개키 조회 뒤 재조회 간격이 지나지 않았습니다"),
+    KID_RETIRED("Apple 공개키 목록에서 빠진 지 기준 시간이 지난 키로 서명된 idToken입니다");
 
     val tag: String
         get() = "cause=$name"

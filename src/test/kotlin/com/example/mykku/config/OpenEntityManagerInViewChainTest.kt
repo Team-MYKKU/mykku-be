@@ -19,13 +19,18 @@ import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.context.ApplicationContext
 import org.springframework.core.annotation.AnnotationAwareOrderComparator
 import org.springframework.orm.jpa.support.OpenEntityManagerInViewInterceptor
+import org.springframework.test.context.TestPropertySource
 import org.springframework.web.method.HandlerMethod
 import org.springframework.web.servlet.HandlerExecutionChain
 import org.springframework.web.servlet.HandlerMapping
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
 
-@DisplayName("OSIV 인터셉터 체인 고정 - 요청마다 지나는 인터셉터 종류·순서 (BUG-08 email-auth OSIV 제외 전 비교 기준)")
+@DisplayName(
+    "OSIV를 켜면(spring.jpa.open-in-view=true) 요청마다 지나는 인터셉터 체인 고정 - 운영·기본 테스트는 끔(ARCH-02), " +
+        "켬 설정의 email-auth 제외 배선 (BUG-08)"
+)
+@TestPropertySource(properties = ["spring.jpa.open-in-view=true"])
 class OpenEntityManagerInViewChainTest : BaseControllerTest() {
 
     @Autowired

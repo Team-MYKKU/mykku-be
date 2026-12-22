@@ -34,6 +34,10 @@ class ReportRepositoryAdapter(
         return reportJpaRepository.findByIdOrNull(id.value)?.toDomain()
     }
 
+    override fun findByIdForUpdate(id: ReportId): Report? {
+        return reportJpaRepository.findByIdForUpdate(id.value)?.toDomain()
+    }
+
     override fun findAllByStatus(status: ReportStatus?, pageable: Pageable): Page<Report> {
         val page = if (status == null) {
             reportJpaRepository.findAllByOrderByCreatedAtDesc(pageable)

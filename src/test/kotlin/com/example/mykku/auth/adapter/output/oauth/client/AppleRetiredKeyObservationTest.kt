@@ -1,8 +1,8 @@
 package com.example.mykku.auth.adapter.output.oauth.client
 
 import ch.qos.logback.classic.Level
+import com.example.mykku.auth.adapter.output.oauth.audience.OauthAudienceGuard
 import com.example.mykku.auth.adapter.output.oauth.dto.AppleUserInfo
-import com.example.mykku.auth.config.AppleJwksProperties
 import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.auth.exception.AuthException
 import com.example.mykku.auth.support.AppleIdTokenFixtures
@@ -15,6 +15,7 @@ import com.example.mykku.auth.support.AppleIdTokenFixtures.SPARE_KEY
 import com.example.mykku.auth.support.AppleIdTokenFixtures.SPARE_KID
 import com.example.mykku.auth.support.AppleIdTokenFixtures.SUB
 import com.example.mykku.auth.support.MutableClock
+import com.example.mykku.member.domain.vo.SocialProvider
 import com.example.mykku.util.LogCapture
 import com.example.mykku.config.Jackson2CompatibleDefaults
 import org.assertj.core.api.Assertions.assertThat
@@ -33,14 +34,13 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 
-@DisplayName("Apple JWKS 퇴역 관측 - 빠진 kid는 지금처럼 검증하고, 빠진 지 G가 지난 키의 유효 토큰만 거절 없이 WARN한다 (SEC-17)")
+@DisplayName("Apple JWKS 퇴역 관측 - 다시 나온 kid는 기록을 지우고, G가 지나도 무효 토큰은 지금 매핑대로이며, 해석이 도중에 실패한 응답은 기록하지 않는다 (SEC-17)")
 class AppleRetiredKeyObservationTest {
 
     private val builder = RestClient.builder()
     private val server = MockRestServiceServer.bindTo(builder).build()
     private val clock = MutableClock(T0)
-    private val properties = AppleJwksProperties()
-    private val client = AppleOauthClient(builder.build(), MAPPER, clock = clock, jwksProperties = properties)
+    private val client = AppleOauthClient(builder.build(), MAPPER, audienceGuard = REJECTING_AUDIENCE, clock = clock)
 
     @AfterEach
     fun verifyJwksRequests() {
@@ -48,29 +48,7 @@ class AppleRetiredKeyObservationTest {
     }
 
     @Test
-    fun `빠진 지 G(7일)가 안 된 키로 서명된 유효 토큰은 지금처럼 200이고 경고하지 않는다`() {
-        retireSigningKey()
-        advanceKeepingCache(SEVEN_DAYS.minusSeconds(1))
-
-        val (result, warnings) = verifyWithWarnings(idToken())
-
-        assertThat(result.sub).isEqualTo(SUB)
-        assertThat(warnings).isEmpty()
-    }
-
-    @Test
-    fun `빠진 지 G가 지난 키로 서명된 유효 토큰도 거절하지 않고 200이며 kid·빠진 시각·G를 WARN으로 남긴다`() {
-        retireSigningKey()
-        advanceKeepingCache(SEVEN_DAYS)
-
-        val (result, warnings) = verifyWithWarnings(idToken())
-
-        assertThat(result.sub).isEqualTo(SUB)
-        assertThat(warnings.single()).contains("kid=$KID", "missingSince=$T0", "warnAfter=$SEVEN_DAYS")
-    }
-
-    @Test
-    fun `빠진 kid가 다음 JWKS에 다시 나오면 기록을 지워 G가 지나도 경고하지 않는다`() {
+    fun `빠진 kid가 다음 JWKS에 다시 나오면 기록을 지워 G가 지나도 거절하지 않고 경고하지 않는다`() {
         retireSigningKey(then = AppleIdTokenFixtures.jwks(KID to SIGNING_KEY, ROTATED_KID to ROTATED_KEY))
         moveLastJwksFetch(minutesAgo = 61)
         client.verifyAndGetUserInfo(idToken())
@@ -99,6 +77,24 @@ class AppleRetiredKeyObservationTest {
     }
 
     @Test
+    fun `빠진 지 G가 지난 키라도 exp·sub가 없거나 발급 대상이 거부된 토큰은 지금 매핑대로 거부하고 경고하지 않는다`() {
+        retireSigningKey()
+        advanceKeepingCache(SEVEN_DAYS.multipliedBy(2))
+        val noExp = AppleIdTokenFixtures.idToken(Claims(expiresAt = null))
+        val noSub = AppleIdTokenFixtures.idToken(Claims(subject = null))
+        val rejectedAudience = AppleIdTokenFixtures.idToken(Claims(audience = listOf(REJECTED_AUDIENCE)))
+
+        val warnings = LogCapture(AppleOauthClient::class.java).use { capture ->
+            assertRejected(noExp, AuthErrorCode.OAUTH_USER_INFO_FAILED)
+            assertRejected(noSub, AuthErrorCode.OAUTH_USER_INFO_FAILED)
+            assertRejected(rejectedAudience, AuthErrorCode.OAUTH_INVALID_TOKEN)
+            capture.messages(Level.WARN)
+        }
+
+        assertThat(warnings).isEmpty()
+    }
+
+    @Test
     fun `해석 도중 실패한 JWKS 응답은 빠진 kid를 기록하지 않는다`() {
         expectJwks(AppleIdTokenFixtures.jwks(KID to SIGNING_KEY))
         expectJwks(AppleIdTokenFixtures.jwksOfEntries(AppleIdTokenFixtures.jwk(SPARE_KID, SPARE_KEY), brokenKey()))
@@ -108,17 +104,6 @@ class AppleRetiredKeyObservationTest {
         assertRejected(idToken(), AuthErrorCode.OAUTH_SERVER_ERROR)
 
         assertThat(retiredKeys().missingSince(KID)).isNull()
-    }
-
-    @Test
-    fun `G는 oauth apple-jwks 설정 값을 따른다`() {
-        properties.retiredKeyWarnAfter = Duration.ofDays(1)
-        retireSigningKey()
-        advanceKeepingCache(Duration.ofDays(1))
-
-        val (_, warnings) = verifyWithWarnings(idToken())
-
-        assertThat(warnings.single()).contains("kid=$KID", "warnAfter=${Duration.ofDays(1)}")
     }
 
     private fun retireSigningKey(then: ResponseCreator? = null) {
@@ -167,5 +152,14 @@ class AppleRetiredKeyObservationTest {
         val MAPPER = Jackson2CompatibleDefaults.jsonMapper()
         val T0: Instant = Instant.parse("2026-11-01T00:00:00Z")
         val SEVEN_DAYS: Duration = Duration.ofDays(7)
+        const val REJECTED_AUDIENCE = "rejected.audience"
+        val REJECTING_AUDIENCE = object : OauthAudienceGuard {
+            override fun checkAccessToken(provider: SocialProvider, accessToken: String, userInfoStartedNanos: Long) =
+                Unit
+
+            override fun checkAppleAudience(audience: Collection<String>?) {
+                if (audience.orEmpty().contains(REJECTED_AUDIENCE)) throw AuthException.oauthInvalidToken()
+            }
+        }
     }
 }

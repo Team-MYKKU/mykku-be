@@ -3,7 +3,6 @@ package com.example.mykku.like.application.usecase
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
-import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.vo.FeedId
@@ -46,8 +45,9 @@ class LikeFeedUseCaseImpl(
 
     @Transactional
     override fun unlikeFeed(command: UnlikeFeedCommand) {
-        requireLiked(command.memberPk, command.feedId)
-        likeFeedRepository.deleteByMemberIdAndFeedId(command.memberPk, command.feedId)
+        if (likeFeedRepository.deleteByMemberIdAndFeedId(command.memberPk, command.feedId) == 0) {
+            throw LikeException.likeFeedNotFound()
+        }
     }
 
     private fun requireNotLiked(memberPk: Long, feedId: Long) {
@@ -62,11 +62,5 @@ class LikeFeedUseCaseImpl(
     private fun publishLikeNotification(command: LikeFeedCommand, feed: Feed) {
         val nickname = command.likerNickname ?: return
         notificationEventPublisher.publish(FeedLikedEvent(command.feedId, feed.memberPk, command.memberPk, nickname))
-    }
-
-    private fun requireLiked(memberPk: Long, feedId: Long) {
-        if (!likeFeedRepository.existsByMemberIdAndFeedId(memberPk, feedId)) {
-            throw LikeException.likeFeedNotFound()
-        }
     }
 }

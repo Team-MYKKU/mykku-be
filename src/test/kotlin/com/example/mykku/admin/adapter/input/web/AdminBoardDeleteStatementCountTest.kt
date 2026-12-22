@@ -15,8 +15,9 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 
 @DisplayName(
-    "게시판 삭제(feedAction=DELETE)의 문장 - 지금처럼 글 id 순으로 글마다 지우고, 글마다 댓글 좋아요·좋아요·태그·이미지는 " +
-        "SELECT 1·DELETE 1이다 (P39-② MAINT-43. BUG-49 게시판 단위 일괄 삭제는 결과가 달라져 하지 않는다)"
+    "게시판 삭제(feedAction=DELETE)의 문장 - 글 행을 id 순으로 하나씩 잠근 뒤(BUG-20 교차 리뷰) 지금처럼 글 id 순으로 글마다 " +
+        "지우고, 글마다 댓글 좋아요·좋아요·태그·이미지는 SELECT 1·DELETE 1이다 (P39-② MAINT-43. BUG-49 게시판 단위 일괄 " +
+        "삭제는 결과가 달라져 하지 않는다)"
 )
 class AdminBoardDeleteStatementCountTest : BaseControllerTest() {
 
@@ -41,12 +42,15 @@ class AdminBoardDeleteStatementCountTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("딸린 행이 모두 있는 글이 1개면 24문장, 3개면 64문장(지금 32·88)이고 문장 순서와 쓰기 문장이 글마다 같다")
+    @DisplayName(
+        "딸린 행이 모두 있는 글이 1개면 25문장, 3개면 67문장(글 행 잠금 SELECT가 글마다 하나. 교차 리뷰 전 24·64, P39-② 전 " +
+            "32·88)이고 문장 순서와 쓰기 문장이 글마다 같다"
+    )
     fun `글 수에 따른 문장`() {
         val one = measure(saveBoard(1))
         val three = measure(saveBoard(3))
 
-        assertThat(one.statements to three.statements).isEqualTo(24L to 64L)
+        assertThat(one.statements to three.statements).isEqualTo(25L to 67L)
         assertThat(one.shapes).containsExactlyElementsOf(expectedShapes(1))
         assertThat(three.shapes).containsExactlyElementsOf(expectedShapes(3))
         assertThat(one.writes).containsExactlyElementsOf(expectedWrites(1))
@@ -72,7 +76,8 @@ class AdminBoardDeleteStatementCountTest : BaseControllerTest() {
     }
 
     private fun expectedShapes(feeds: Int): List<String> =
-        HEAD_SHAPES + (0 until feeds).flatMap { feedShapes(first = it == 0) } + "delete feed" + "delete board"
+        HEAD_SHAPES + List(feeds) { "select feed" } + (0 until feeds).flatMap { feedShapes(first = it == 0) } +
+            "delete feed" + "delete board"
 
     private fun feedShapes(first: Boolean): List<String> =
         FEED_READ_SHAPES + (if (first) emptyList() else listOf("delete feed")) + FEED_WRITE_SHAPES

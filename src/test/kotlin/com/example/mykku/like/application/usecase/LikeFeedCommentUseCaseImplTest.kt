@@ -93,20 +93,20 @@ class LikeFeedCommentUseCaseImplTest {
 
     @Test
     @DisplayName("피드 댓글 좋아요 취소 - 좋아요하지 않은 댓글")
-    fun `unlikeFeedComment - 좋아요가 없으면 LIKE_FEED_COMMENT_NOT_FOUND이고 deleteByMemberIdAndFeedCommentId를 부르지 않는다`() {
-        whenever(likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)).thenReturn(false)
+    fun `unlikeFeedComment - 회원 ID와 댓글 ID로 지운 행이 없으면 LIKE_FEED_COMMENT_NOT_FOUND이다`() {
+        whenever(likeFeedCommentRepository.deleteByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)).thenReturn(0)
 
         val exception = assertThrows<LikeException> { likeFeedCommentService.unlikeFeedComment(unlikeCommand()) }
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_FEED_COMMENT_NOT_FOUND)
-        verify(likeFeedCommentRepository, never()).deleteByMemberIdAndFeedCommentId(any(), any())
+        verifyNoMoreInteractions(likeFeedCommentRepository)
         verifyNoInteractions(feedCommentRepository)
     }
 
     @Test
     @DisplayName("피드 댓글 좋아요 취소 - 정상 케이스")
-    fun `unlikeFeedComment - 좋아요가 있으면 회원 ID와 댓글 ID로 deleteByMemberIdAndFeedCommentId를 부른다`() {
-        whenever(likeFeedCommentRepository.existsByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)).thenReturn(true)
+    fun `unlikeFeedComment - 존재 확인 없이 회원 ID와 댓글 ID로 한 번 지우고 지운 행이 있으면 끝난다`() {
+        whenever(likeFeedCommentRepository.deleteByMemberIdAndFeedCommentId(MEMBER_ID, COMMENT_ID)).thenReturn(1)
 
         likeFeedCommentService.unlikeFeedComment(unlikeCommand())
 

@@ -40,6 +40,7 @@ class AppleOauthClient(
     private val appleKeysUrl = "https://appleid.apple.com/auth/keys"
 
     private val cachedAppleKeys = ConcurrentHashMap<String, PublicKey>()
+    @Volatile
     private var cacheTimestamp: LocalDateTime? = null
     private val cacheTtlMinutes = 60L
     private val jwksFlights = SingleFlight()
@@ -53,7 +54,7 @@ class AppleOauthClient(
             audienceGuard.checkAppleAudience(audienceOf(claims))
             checkExpiration(claims.expiration)
             val sub = claims.subject ?: throw AuthException.oauthUserInfoFailed()
-            warnIfRetiredKey(kid)
+            rejectIfRetiredKey(kid)
             AppleUserInfo(sub = sub, email = claims["email"] as? String)
         }
     }
@@ -102,24 +103,30 @@ class AppleOauthClient(
     }
 
     private fun getApplePublicKey(kid: String): PublicKey {
-        val now = LocalDateTime.now(clock)
-        if (isFreshlyCached(kid, now)) {
+        if (isFreshlyCached(kid, LocalDateTime.now(clock))) {
             return cachedAppleKeys.getValue(kid)
         }
         val arrivedAt = clock.instant()
-        val flight = jwksFlights.join { fetchAndCacheKeys(now) }
+        val flight = jwksFlights.joinOrStartIf({ mayStartFetch(kid) }) { fetchAndCacheKeys() }
+            ?: return cachedAppleKeys[kid] ?: throw refetchThrottled()
         flight.failure()?.let { return afterFailedFlight(flight, it, kid, arrivedAt) }
-        cachedAppleKeys[kid]?.let { return it }
-        if (flight.leader || !withinRetryGrace(arrivedAt)) {
-            throw kidNotFound()
-        }
-        return fromNextFlight(kid, arrivedAt)
+        return cachedAppleKeys[kid] ?: throw kidNotFound()
     }
 
-    private fun fromNextFlight(kid: String, arrivedAt: Instant): PublicKey {
-        val next = jwksFlights.join { fetchAndCacheKeys(LocalDateTime.now(clock)) }
-        next.failure()?.let { return afterFailedFlight(next, it, kid, arrivedAt) }
-        return cachedAppleKeys[kid] ?: throw kidNotFound()
+    private fun mayStartFetch(kid: String): Boolean {
+        val now = LocalDateTime.now(clock)
+        if (cachedAppleKeys.containsKey(kid)) {
+            return !isWithinTtl(now)
+        }
+        return !fetchedWithinRefetchInterval(now)
+    }
+
+    private fun fetchedWithinRefetchInterval(now: LocalDateTime): Boolean {
+        val fetchedAt = cacheTimestamp ?: return false
+        if (now.isBefore(fetchedAt)) {
+            return false
+        }
+        return now.isBefore(fetchedAt.plus(jwksProperties.effectiveUnknownKidRefetchInterval()))
     }
 
     private fun afterFailedFlight(
@@ -139,19 +146,23 @@ class AppleOauthClient(
 
     private fun fetchOnOwn(kid: String): PublicKey {
         try {
-            fetchAndCacheKeys(LocalDateTime.now(clock))
+            fetchAndCacheKeys()
         } catch (failure: JwksFailure) {
             throw jwksError(failure)
         }
         return cachedAppleKeys[kid] ?: throw kidNotFound()
     }
 
-    private fun isFreshlyCached(kid: String, now: LocalDateTime): Boolean {
+    private fun isFreshlyCached(kid: String, now: LocalDateTime): Boolean =
+        cacheTimestamp != null && cachedAppleKeys.containsKey(kid) && isWithinTtl(now)
+
+    private fun isWithinTtl(now: LocalDateTime): Boolean {
         val fetchedAt = cacheTimestamp ?: return false
-        return cachedAppleKeys.containsKey(kid) && now.isBefore(fetchedAt.plusMinutes(cacheTtlMinutes))
+        return now.isBefore(fetchedAt.plusMinutes(cacheTtlMinutes))
     }
 
-    private fun fetchAndCacheKeys(now: LocalDateTime) {
+    private fun fetchAndCacheKeys() {
+        val startedAt = LocalDateTime.now(clock)
         val body = fetchJwksBody()
         val published = try {
             // Jackson 3 JsonNode에는 멤버 map(Function)이 있어 Iterable.map을 가린다. 원소를 돌려면 values()를 쓴다.
@@ -159,7 +170,7 @@ class AppleOauthClient(
         } catch (exception: Exception) {
             throw JwksFailure(OauthFailureCause.JWKS_PARSE_FAILED, exception)
         }
-        cacheTimestamp = now
+        cacheTimestamp = startedAt
         retiredKeys.record(published.toSet(), cachedAppleKeys.keys.toSet(), clock.instant())
     }
 
@@ -182,13 +193,14 @@ class AppleOauthClient(
         return keyId
     }
 
-    private fun warnIfRetiredKey(kid: String) {
+    private fun rejectIfRetiredKey(kid: String) {
         val missingSince = retiredKeys.missingSince(kid) ?: return
-        val warnAfter = jwksProperties.effectiveRetiredKeyWarnAfter()
-        if (Duration.between(missingSince, clock.instant()) < warnAfter) {
+        val rejectAfter = jwksProperties.effectiveRetiredKeyRejectAfter()
+        if (Duration.between(missingSince, clock.instant()) < rejectAfter) {
             return
         }
-        logger.warn(RETIRED_KEY_ACCEPTED, kid, missingSince, warnAfter)
+        logger.warn(RETIRED_KEY_REJECTED, kid, missingSince, rejectAfter)
+        throw AuthException.oauthServerError(OauthFailureCause.KID_RETIRED.describe())
     }
 
     private fun jwksError(problem: Throwable): AuthException {
@@ -205,6 +217,11 @@ class AppleOauthClient(
         return AuthException.oauthServerError(OauthFailureCause.KID_NOT_FOUND.describe())
     }
 
+    private fun refetchThrottled(): AuthException {
+        logger.error("$PROCESS_FAILED: $REFETCH_THROTTLED [${OauthFailureCause.KID_REFETCH_THROTTLED.tag}]")
+        return AuthException.oauthServerError(OauthFailureCause.KID_REFETCH_THROTTLED.describe())
+    }
+
     private class JwksFailure(val reason: OauthFailureCause, error: Throwable?) : RuntimeException(error)
 
     private companion object {
@@ -213,8 +230,10 @@ class AppleOauthClient(
         const val FETCH_FAILED = "Failed to fetch Apple public keys"
         const val PROCESS_FAILED = "Error processing Apple public keys"
         const val EMPTY_BODY = "EMPTY_BODY"
-        const val RETIRED_KEY_ACCEPTED = "JWKS에서 빠진 지 기준 시간이 지난 Apple 키로 서명된 idToken이 검증을 통과했습니다" +
-            "(거절하지 않음, 키 유출·위조 의심): kid={}, missingSince={}, warnAfter={}"
+        const val REFETCH_THROTTLED = "idToken kid is not cached and the Apple JWKS was fetched " +
+            "within the refetch interval"
+        const val RETIRED_KEY_REJECTED = "JWKS에서 빠진 지 기준 시간이 지난 Apple 키로 서명된 idToken을 거절했습니다" +
+            "(키 유출·위조 의심): kid={}, missingSince={}, rejectAfter={}"
     }
 }
 

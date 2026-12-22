@@ -30,8 +30,10 @@ class SecurityFlagPropertiesBindingTest {
             assertThat(context.getBean(SignupMarkerProperties::class.java).ttl).isEqualTo(Duration.ofHours(24))
             assertThat(context.getBean(SessionObservationProperties::class.java).enabled).isFalse()
             assertThat(context.getBean(OauthAudienceProperties::class.java).google.enforce).isFalse()
-            assertThat(context.getBean(AppleJwksProperties::class.java).retiredKeyWarnAfter)
+            assertThat(context.getBean(AppleJwksProperties::class.java).retiredKeyRejectAfter)
                 .isEqualTo(Duration.ofDays(7))
+            assertThat(context.getBean(AppleJwksProperties::class.java).unknownKidRefetchInterval)
+                .isEqualTo(Duration.ofSeconds(30))
         }
     }
 
@@ -73,7 +75,8 @@ class SecurityFlagPropertiesBindingTest {
         val INVALID_VALUES = arrayOf(
             "email-auth.limit.enforce=ture", "email-auth.limit.code-attempts=five",
             "email-auth.signup-marker.ttl=a day", "auth.session-observation.enabled=yes please",
-            "oauth.audience.google.enforce=on!", "oauth.apple-jwks.retired-key-warn-after=week"
+            "oauth.audience.google.enforce=on!", "oauth.apple-jwks.retired-key-reject-after=week",
+            "oauth.apple-jwks.unknown-kid-refetch-interval=soon"
         )
         val STARTUP_LOG_VALUES = arrayOf(
             "email-auth.limit.enforce=true", "email-auth.limit.code-attempts=7", "email-auth.limit.sends-per-day=lots",

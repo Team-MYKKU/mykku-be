@@ -37,7 +37,7 @@ class SetContestWinnersUseCaseImpl(
     @Transactional
     override fun execute(command: SetContestWinnersCommand): SetContestWinnersResult {
         val contestId = ContestId.of(command.contestId)
-        val contest = contestRepository.findById(contestId)
+        val contest = contestRepository.findByIdForUpdate(contestId)
             ?: throw ContestException.contestNotFound()
 
         contest.requireExpired(LocalDateTime.now(clock))

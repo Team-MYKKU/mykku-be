@@ -65,7 +65,7 @@ class SetContestWinnersUseCaseImplTest {
     @ValueSource(strings = ["0", "4", "1,4"])
     @DisplayName("순위가 1~3 밖인 수상자가 있으면 CN106(DTO 검증이 먼저라 HTTP로는 C101)이고 수상자 저장·삭제와 콘테스트 저장을 하지 않는다")
     fun `execute - 순위가 1~3 밖이면 CN106`(ranks: String) {
-        whenever(contestRepository.findById(CONTEST_ID)).thenReturn(expiredContest())
+        whenever(contestRepository.findByIdForUpdate(CONTEST_ID)).thenReturn(expiredContest())
 
         val exception = assertThrows<ContestException> { useCase.execute(command(ranks)) }
 
@@ -78,7 +78,7 @@ class SetContestWinnersUseCaseImplTest {
     @Test
     @DisplayName("마감 1ns 전이면 다른 검증보다 먼저 CN110이다")
     fun `execute - 마감 1ns 전이면 CN110`() {
-        whenever(contestRepository.findById(CONTEST_ID)).thenReturn(expiredContest())
+        whenever(contestRepository.findByIdForUpdate(CONTEST_ID)).thenReturn(expiredContest())
         clock = MutableClock.fixedAt(EXPIRED_AT.minusNanos(1))
 
         val exception = assertThrows<ContestException> { useCase.execute(command("0")) }
@@ -89,7 +89,7 @@ class SetContestWinnersUseCaseImplTest {
     @Test
     @DisplayName("마감 시각과 같은 순간이면 종료로 보고 다음 검증(순위)으로 넘어간다")
     fun `execute - 마감 시각과 같으면 종료로 본다`() {
-        whenever(contestRepository.findById(CONTEST_ID)).thenReturn(expiredContest())
+        whenever(contestRepository.findByIdForUpdate(CONTEST_ID)).thenReturn(expiredContest())
         clock = MutableClock.fixedAt(EXPIRED_AT)
 
         val exception = assertThrows<ContestException> { useCase.execute(command("0")) }

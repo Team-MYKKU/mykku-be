@@ -28,6 +28,12 @@ interface FeedImageJpaRepository : JpaRepository<FeedImageJpaEntity, Long> {
 
     fun findAllByIdInAndFeed(ids: List<Long>, feed: FeedJpaEntity): List<FeedImageJpaEntity>
 
+    @Query("SELECT COUNT(fi) FROM FeedImageJpaEntity fi WHERE fi.feed.id = :feedId")
+    fun countByFeedId(@Param("feedId") feedId: Long): Long
+
+    @Query("SELECT COUNT(fi) FROM FeedImageJpaEntity fi WHERE fi.id IN :ids AND fi.feed.id = :feedId")
+    fun countByIdInAndFeedId(@Param("ids") ids: List<Long>, @Param("feedId") feedId: Long): Long
+
     @Query("SELECT fi.id AS id, fi.url AS url FROM FeedImageJpaEntity fi WHERE fi.feed.id = :feedId ORDER BY fi.id")
     fun findRefsByFeedId(@Param("feedId") feedId: Long): List<FeedImageRefRow>
 

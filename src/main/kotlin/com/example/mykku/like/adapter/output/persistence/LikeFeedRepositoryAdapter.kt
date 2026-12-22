@@ -33,8 +33,8 @@ class LikeFeedRepositoryAdapter(
         return likeFeedJpaRepository.existsByMemberIdAndFeedId(memberPk, feedId)
     }
 
-    override fun deleteByMemberIdAndFeedId(memberPk: Long, feedId: Long) {
-        likeFeedJpaRepository.deleteByMemberIdAndFeedId(memberPk, feedId)
+    override fun deleteByMemberIdAndFeedId(memberPk: Long, feedId: Long): Int {
+        return likeFeedJpaRepository.bulkDeleteByMemberIdAndFeedId(memberPk, feedId)
     }
 
     override fun findLikedIds(memberPk: Long, feedIds: List<Long>): Set<Long> {
@@ -46,8 +46,8 @@ class LikeFeedRepositoryAdapter(
         return likeFeedJpaRepository.findIdsByFeedId(feedId)
     }
 
-    override fun deleteAllByIdsExactly(ids: List<Long>) {
-        ChunkedIds.deleteExactly(LikeFeedJpaEntity::class.java, ids) { likeFeedJpaRepository.bulkDeleteByIdIn(it) }
+    override fun deleteAllByIdsIfPresent(ids: List<Long>) {
+        ChunkedIds.deleteIfPresent(ids) { likeFeedJpaRepository.bulkDeleteByIdIn(it) }
     }
 
     override fun countByFeedId(feedId: Long): Int {

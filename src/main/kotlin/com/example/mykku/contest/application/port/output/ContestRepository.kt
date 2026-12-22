@@ -14,6 +14,7 @@ import java.time.LocalDateTime
 interface ContestRepository {
     fun save(contest: Contest): Contest
     fun findById(id: ContestId): Contest?
+    fun findByIdForUpdate(id: ContestId): Contest?
     fun findByStatusAndVisibilityInOrderByIdAsc(
         status: ContestStatusType,
         visibilities: Set<ContentVisibility>

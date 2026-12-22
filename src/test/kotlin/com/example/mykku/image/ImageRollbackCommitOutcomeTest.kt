@@ -114,7 +114,7 @@ class ImageRollbackCommitOutcomeTest : BaseControllerTest() {
     }
 
     @Test
-    fun `OSIV 요청 경로의 피드 작성에서도 COMMIT 연결이 끊기면 500 C402 그대로이고 올린 이미지를 지우지 않으며 WARN을 남긴다`() {
+    fun `HTTP 요청 경로의 피드 작성에서도 COMMIT 연결이 끊기면 500 C402 그대로이고 올린 이미지를 지우지 않으며 WARN을 남긴다`() {
         val member = createAndSaveMember()
         val boardId = createAndSaveBoard().id!!
 

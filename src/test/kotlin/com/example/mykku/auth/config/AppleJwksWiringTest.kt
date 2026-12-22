@@ -10,7 +10,7 @@ import org.springframework.test.util.ReflectionTestUtils
 import java.time.Clock
 import java.time.Duration
 
-@DisplayName("Apple JWKS 퇴역 관측 배선 - 공유 컨텍스트의 Apple 클라이언트는 Clock 빈과 기본 G 7일을 쓴다 (SEC-17)")
+@DisplayName("Apple JWKS 설정 배선 - 공유 컨텍스트의 Apple 클라이언트는 Clock 빈과 기본 재조회 간격 30초·G 7일을 쓴다 (SEC-17)")
 class AppleJwksWiringTest : OauthLoginTestSupport() {
 
     @Autowired
@@ -23,9 +23,10 @@ class AppleJwksWiringTest : OauthLoginTestSupport() {
     private lateinit var appleJwksProperties: AppleJwksProperties
 
     @Test
-    fun `Apple 클라이언트는 Clock 빈과 oauth apple-jwks 설정 빈을 받고 테스트 설정의 G는 기본 7일이다`() {
+    fun `Apple 클라이언트는 Clock 빈과 oauth apple-jwks 설정 빈을 받고 테스트 설정은 기본 30초와 7일이다`() {
         assertThat(ReflectionTestUtils.getField(appleOauthClient, "clock")).isSameAs(clock)
         assertThat(ReflectionTestUtils.getField(appleOauthClient, "jwksProperties")).isSameAs(appleJwksProperties)
-        assertThat(appleJwksProperties.effectiveRetiredKeyWarnAfter()).isEqualTo(Duration.ofDays(7))
+        assertThat(appleJwksProperties.effectiveUnknownKidRefetchInterval()).isEqualTo(Duration.ofSeconds(30))
+        assertThat(appleJwksProperties.effectiveRetiredKeyRejectAfter()).isEqualTo(Duration.ofDays(7))
     }
 }

@@ -241,7 +241,7 @@ class ContestMissingReferenceWarnLogTest {
     }
 
     private fun givenSetWinners(participation: ContestParticipation, feeds: List<Feed>) {
-        whenever(contestRepository.findById(ContestId.of(CONTEST))).thenReturn(CONTEST_ROW)
+        whenever(contestRepository.findByIdForUpdate(ContestId.of(CONTEST))).thenReturn(CONTEST_ROW)
         whenever(contestParticipationRepository.findAllByIdIn(any())).thenReturn(listOf(participation))
         whenever(contestWinnerRepository.saveAll(any())).thenReturn(listOf(WINNER))
         whenever(feedRepository.findAllByIds(any())).thenReturn(feeds)

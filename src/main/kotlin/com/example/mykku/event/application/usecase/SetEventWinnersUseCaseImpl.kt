@@ -34,8 +34,7 @@ class SetEventWinnersUseCaseImpl(
 
     @Transactional
     override fun execute(command: SetEventWinnersCommand): SetEventWinnersResult {
-        val event = eventRepository.findById(EventId.of(command.eventId))
-            ?: throw EventException.eventNotFound()
+        val event = findEvent(command) ?: throw EventException.eventNotFound()
         event.requireExpired(LocalDateTime.now(clock))
         val entries = resolveEntries(normalizeInputs(command.memberIds))
         val plan = planChanges(event.id, entries)
@@ -44,6 +43,14 @@ class SetEventWinnersUseCaseImpl(
             applyChanges(event, plan)
         }
         return buildResult(event, command.dryRun, entries, plan)
+    }
+
+    private fun findEvent(command: SetEventWinnersCommand): Event? {
+        val eventId = EventId.of(command.eventId)
+        if (command.dryRun) {
+            return eventRepository.findById(eventId)
+        }
+        return eventRepository.findByIdForUpdate(eventId)
     }
 
     private fun normalizeInputs(memberIds: List<String>): List<String> {

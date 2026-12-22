@@ -14,6 +14,7 @@ import java.time.LocalDateTime
 interface EventRepository {
     fun save(event: Event): Event
     fun findById(id: EventId): Event?
+    fun findByIdForUpdate(id: EventId): Event?
     fun findAllByIds(ids: List<EventId>): List<Event>
     fun findTypesByIds(ids: List<EventId>): Map<Long, EventType>
     fun findParticipatedByMemberPk(

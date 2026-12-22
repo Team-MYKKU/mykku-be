@@ -19,7 +19,7 @@ class RoleHolderAdapter(
     override fun requireRepresentativeRoleId(memberPk: Long): Long? = findMember(memberPk).roleId
 
     override fun findRepresentativeRoleId(memberPk: Long): Long? =
-        memberRepository.findById(MemberPk.of(memberPk))?.roleId
+        memberRepository.findRoleIdById(MemberPk.of(memberPk))
 
     override fun assignRepresentativeRole(memberPk: Long, roleId: Long) {
         memberRepository.assignRole(MemberPk.of(memberPk), roleId)

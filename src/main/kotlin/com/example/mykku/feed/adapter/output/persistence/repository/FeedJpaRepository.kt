@@ -2,10 +2,13 @@ package com.example.mykku.feed.adapter.output.persistence.repository
 
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
 import com.example.mykku.common.adapter.persistence.IdCountRow
+import com.example.mykku.feed.adapter.output.persistence.FeedOwnerRow
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
+import jakarta.persistence.LockModeType
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
@@ -14,6 +17,13 @@ import java.time.LocalDateTime
 
 @Repository
 interface FeedJpaRepository : JpaRepository<FeedJpaEntity, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT f FROM FeedJpaEntity f WHERE f.id = :id")
+    fun findByIdForUpdate(@Param("id") id: Long): FeedJpaEntity?
+
+    @Query(value = "SELECT id AS id, member_id AS memberId FROM feed WHERE id = :id", nativeQuery = true)
+    fun findOwnerById(@Param("id") id: Long): FeedOwnerRow?
+
     @Query("""
         SELECT f FROM FeedJpaEntity f
         WHERE f.board = :board
@@ -26,7 +36,8 @@ interface FeedJpaRepository : JpaRepository<FeedJpaEntity, Long> {
 
     fun findAllByIdIn(ids: List<Long>): List<FeedJpaEntity>
 
-    fun findAllByBoardIdOrderByIdAsc(boardId: Long): List<FeedJpaEntity>
+    @Query("SELECT f.id FROM FeedJpaEntity f WHERE f.board.id = :boardId ORDER BY f.id")
+    fun findIdsByBoardIdOrderByIdAsc(@Param("boardId") boardId: Long): List<Long>
 
     @Query("""
         SELECT f.board.id AS entityId, COUNT(f) AS countValue

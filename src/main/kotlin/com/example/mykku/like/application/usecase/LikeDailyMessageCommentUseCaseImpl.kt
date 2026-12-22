@@ -3,7 +3,6 @@ package com.example.mykku.like.application.usecase
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
-import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
 import com.example.mykku.dailymessage.domain.vo.DailyMessageCommentId
 import com.example.mykku.dailymessage.exception.DailyMessageException
@@ -50,11 +49,13 @@ class LikeDailyMessageCommentUseCaseImpl(
 
     @Transactional
     override fun unlikeDailyMessageComment(command: UnlikeDailyMessageCommentCommand) {
-        requireLiked(command.memberPk, command.dailyMessageCommentId)
-        likeDailyMessageCommentRepository.deleteByMemberIdAndDailyMessageCommentId(
+        val deleted = likeDailyMessageCommentRepository.deleteByMemberIdAndDailyMessageCommentId(
             command.memberPk,
             command.dailyMessageCommentId
         )
+        if (deleted == 0) {
+            throw LikeException.likeDailyMessageCommentNotFound()
+        }
     }
 
     private fun requireNotLiked(memberPk: Long, dailyMessageCommentId: Long) {
@@ -68,13 +69,5 @@ class LikeDailyMessageCommentUseCaseImpl(
     private fun validateDailyMessageCommentExists(dailyMessageCommentId: Long) {
         dailyMessageCommentRepository.findById(DailyMessageCommentId.of(dailyMessageCommentId))
             ?: throw DailyMessageException.dailyMessageCommentNotFound()
-    }
-
-    private fun requireLiked(memberPk: Long, dailyMessageCommentId: Long) {
-        if (
-            !likeDailyMessageCommentRepository.existsByMemberIdAndDailyMessageCommentId(memberPk, dailyMessageCommentId)
-        ) {
-            throw LikeException.likeDailyMessageCommentNotFound()
-        }
     }
 }

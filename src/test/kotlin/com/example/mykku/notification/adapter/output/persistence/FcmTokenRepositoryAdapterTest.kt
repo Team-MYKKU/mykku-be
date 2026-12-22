@@ -174,30 +174,6 @@ class FcmTokenRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("findByToken 메서드")
-    inner class FindByToken {
-
-        @Test
-        @DisplayName("토큰 값으로 FCM 토큰을 조회할 수 있다")
-        fun `토큰으로 조회 - 정상 케이스`() {
-            fcmTokenRepository.save(createFcmToken())
-
-            val found = fcmTokenRepository.findByToken("test-fcm-token")
-
-            assertThat(found).isNotNull()
-            assertThat(found!!.token).isEqualTo("test-fcm-token")
-        }
-
-        @Test
-        @DisplayName("존재하지 않는 토큰으로 조회하면 null을 반환한다")
-        fun `토큰으로 조회 - 없는 경우`() {
-            val found = fcmTokenRepository.findByToken("non-existent-token")
-
-            assertThat(found).isNull()
-        }
-    }
-
-    @Nested
     @DisplayName("deleteByMemberIdAndDeviceId 메서드")
     inner class DeleteByMemberIdAndDeviceId {
 
@@ -255,41 +231,37 @@ class FcmTokenRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("deleteByToken 메서드")
-    inner class DeleteByToken {
+    @DisplayName("deleteByTokenAndMemberIdNot 메서드")
+    inner class DeleteByTokenAndMemberIdNot {
 
         @Test
-        @DisplayName("토큰 값으로 FCM 토큰을 삭제할 수 있다")
-        fun `토큰으로 삭제 - 정상 케이스`() {
-            fcmTokenRepository.save(createFcmToken())
+        @DisplayName("다른 회원이 가진 그 토큰 행은 모두 지우고 본인 행은 남긴다")
+        fun `토큰으로 삭제 - 다른 회원의 행만`() {
+            val otherMember = createAndSaveMember(memberId = "fcm_other", email = "other@example.com")
+            val mine = fcmTokenRepository.save(createFcmToken())
+            listOf("d1", "d2").forEach {
+                fcmTokenRepository.save(FcmToken.create(otherMember.id, token = "test-fcm-token", deviceId = it))
+            }
 
-            fcmTokenRepository.deleteByToken("test-fcm-token")
+            fcmTokenRepository.deleteByTokenAndMemberIdNot("test-fcm-token", memberId)
+            flushAndClear()
 
-            val found = fcmTokenRepository.findByToken("test-fcm-token")
-            assertThat(found).isNull()
+            assertThat(fcmTokenRepository.findAllByMemberId(memberId).map { it.id }).containsExactly(mine.id)
+            assertThat(fcmTokenRepository.findAllByMemberId(otherMember.id)).isEmpty()
         }
 
         @Test
         @DisplayName("다른 토큰은 삭제되지 않는다")
         fun `토큰으로 삭제 - 다른 토큰`() {
-            fcmTokenRepository.save(
-                FcmToken.create(
-                    memberPk = memberId,
-                    token = "token-1",
-                    deviceId = "device-001"
-                )
-            )
-            fcmTokenRepository.save(
-                FcmToken.create(
-                    memberPk = memberId,
-                    token = "token-2",
-                    deviceId = "device-002"
-                )
-            )
+            val otherMember = createAndSaveMember(memberId = "fcm_other", email = "other@example.com")
+            listOf("token-1" to "device-001", "token-2" to "device-002").forEach { (token, deviceId) ->
+                fcmTokenRepository.save(FcmToken.create(memberPk = otherMember.id, token = token, deviceId = deviceId))
+            }
 
-            fcmTokenRepository.deleteByToken("token-1")
+            fcmTokenRepository.deleteByTokenAndMemberIdNot("token-1", memberId)
+            flushAndClear()
 
-            val remaining = fcmTokenRepository.findAllByMemberId(memberId)
+            val remaining = fcmTokenRepository.findAllByMemberId(otherMember.id)
             assertThat(remaining).hasSize(1)
             assertThat(remaining[0].token).isEqualTo("token-2")
         }

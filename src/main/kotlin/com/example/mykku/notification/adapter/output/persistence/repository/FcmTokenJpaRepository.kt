@@ -20,12 +20,18 @@ interface FcmTokenJpaRepository : JpaRepository<FcmTokenJpaEntity, Long> {
         @Param("deviceId") deviceId: String
     ): Optional<FcmTokenJpaEntity>
 
-    fun findByToken(token: String): Optional<FcmTokenJpaEntity>
-
     @Modifying
     @Query("DELETE FROM FcmTokenJpaEntity f WHERE f.member.id = :memberId AND f.deviceId = :deviceId")
     fun deleteByMemberIdAndDeviceId(@Param("memberId") memberId: Long, @Param("deviceId") deviceId: String)
 
+    @Query("SELECT f.id FROM FcmTokenJpaEntity f WHERE f.token = :token AND f.member.id <> :memberId")
+    fun findIdsByTokenAndMemberIdNot(@Param("token") token: String, @Param("memberId") memberId: Long): List<Long>
+
     @Modifying
-    fun deleteByToken(token: String)
+    @Query("DELETE FROM FcmTokenJpaEntity f WHERE f.id = :id AND f.token = :token AND f.member.id <> :memberId")
+    fun deleteByIdAndTokenAndMemberIdNot(
+        @Param("id") id: Long,
+        @Param("token") token: String,
+        @Param("memberId") memberId: Long
+    ): Int
 }

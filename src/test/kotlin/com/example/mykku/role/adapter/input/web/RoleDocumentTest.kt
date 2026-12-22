@@ -154,7 +154,7 @@ class RoleDocumentTest : BaseDocumentTest() {
                 )
             )
 
-            `when`(getNewRolesUseCase.getNewRoles(any<Long>(), anyOrNull())).thenReturn(newRoles)
+            `when`(getNewRolesUseCase.getNewRoles(any<Long>())).thenReturn(newRoles)
 
             val documentFilter = document("role/new-roles", 200)
                 .request(request().applyConfig(apiConfig))

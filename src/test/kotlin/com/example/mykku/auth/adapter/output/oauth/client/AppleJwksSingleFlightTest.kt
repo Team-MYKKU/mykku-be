@@ -29,7 +29,7 @@ import org.springframework.web.client.RestClient
 import java.util.concurrent.TimeUnit
 
 @Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
-@DisplayName("Apple JWKS single-flight - 동시 캐시 미스는 조회 하나를 함께 쓰고 결과는 각자 조회한 경우와 같다 (SEC-17)")
+@DisplayName("Apple JWKS single-flight - 동시 캐시 미스는 조회 하나를 함께 쓰고, 함께 기다린 조회가 실패하면 각자 한 번 더 조회한다 (SEC-17)")
 class AppleJwksSingleFlightTest {
 
     private val builder = RestClient.builder()
@@ -61,27 +61,6 @@ class AppleJwksSingleFlightTest {
 
         assertServerError(outcomes.first())
         assertThat(outcomes.drop(1).map { it.getOrThrow().sub }).containsOnly(SUB)
-    }
-
-    @Test
-    fun `도착 전에 시작된 조회 결과에 kid가 없으면 그 뒤 조회를 기다려 직렬로 처리한 결과와 같은 200이다`() {
-        expectJwks(gate.hold(AppleIdTokenFixtures.jwks(KID to SIGNING_KEY)))
-        expectJwks(AppleIdTokenFixtures.jwks(KID to SIGNING_KEY, ROTATED_KID to ROTATED_KEY))
-
-        val outcomes = missTogether(idToken(), rotatedToken())
-
-        assertThat(outcomes.map { it.getOrThrow().sub }).containsOnly(SUB)
-    }
-
-    @Test
-    fun `도착 뒤에 시작된 조회에도 kid가 없으면 다시 조회하지 않고 지금처럼 503 AU402다`() {
-        expectJwks(gate.hold(AppleIdTokenFixtures.jwks(KID to SIGNING_KEY)))
-        expectJwks(AppleIdTokenFixtures.jwks(KID to SIGNING_KEY))
-
-        val outcomes = missTogether(idToken(), rotatedToken())
-
-        assertThat(outcomes.first().getOrThrow().sub).isEqualTo(SUB)
-        assertServerError(outcomes.last())
     }
 
     @Test

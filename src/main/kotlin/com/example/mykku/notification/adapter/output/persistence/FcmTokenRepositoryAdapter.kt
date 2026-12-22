@@ -39,17 +39,13 @@ class FcmTokenRepositoryAdapter(
             .orElse(null)
     }
 
-    override fun findByToken(token: String): FcmToken? {
-        return fcmTokenJpaRepository.findByToken(token)
-            .map { it.toDomain() }
-            .orElse(null)
-    }
-
     override fun deleteByMemberIdAndDeviceId(memberPk: Long, deviceId: String) {
         fcmTokenJpaRepository.deleteByMemberIdAndDeviceId(memberPk, deviceId)
     }
 
-    override fun deleteByToken(token: String) {
-        fcmTokenJpaRepository.deleteByToken(token)
+    override fun deleteByTokenAndMemberIdNot(token: String, memberPk: Long) {
+        fcmTokenJpaRepository.findIdsByTokenAndMemberIdNot(token, memberPk).forEach { id ->
+            fcmTokenJpaRepository.deleteByIdAndTokenAndMemberIdNot(id, token, memberPk)
+        }
     }
 }

@@ -28,19 +28,20 @@ class UpdateMemberProfileUseCaseImpl(
 
         val previousProfileImage = member.profileImage
         val newProfileImage = resolveProfileImageUrl(command)
-        member.updateProfile(command.nickname, newProfileImage)
-        val savedMember = memberRepository.save(member)
+        val savedMember = memberRepository.saveOnLatest(member) { it.updateProfile(command.nickname, newProfileImage) }
         newProfileImage?.let { profileImageObservation.profileImageSaved(member.id.value, previousProfileImage, it) }
 
         return MemberProfileResult.from(savedMember, representativeRoleReader.read(savedMember.roleId))
     }
 
     private fun validateNicknameNotDuplicated(member: Member, newNickname: String?) {
-        if (newNickname == null || newNickname == member.nickname) return
+        if (newNickname == null || newNickname == latestNicknameOf(member)) return
         if (memberRepository.existsByNickname(newNickname)) {
             throw MemberException.nicknameAlreadyExists()
         }
     }
+
+    private fun latestNicknameOf(member: Member): String? = memberRepository.findById(member.id)?.nickname
 
     private fun resolveProfileImageUrl(command: UpdateProfileCommand): String? {
         val file = command.profileImageFile?.takeIf { !it.isEmpty } ?: return command.profileImage

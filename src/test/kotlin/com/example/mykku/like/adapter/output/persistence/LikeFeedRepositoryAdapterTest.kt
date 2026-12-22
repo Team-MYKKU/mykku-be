@@ -166,8 +166,8 @@ class LikeFeedRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("findIdsByFeedId·deleteAllByIdsExactly 메서드")
-    inner class FindIdsByFeedIdAndDeleteAllByIdsExactly {
+    @DisplayName("findIdsByFeedId·deleteAllByIdsIfPresent 메서드")
+    inner class FindIdsByFeedIdAndDeleteAllByIdsIfPresent {
 
         @Test
         @DisplayName("피드의 좋아요 id만 읽어 그 id로 지우고 다른 피드의 좋아요는 남긴다")
@@ -179,11 +179,24 @@ class LikeFeedRepositoryAdapterTest : BaseRepositoryTest() {
             likeFeedRepository.save(LikeFeedEntity.create(member2.id, otherFeed.id!!))
 
             val ids = likeFeedRepository.findIdsByFeedId(savedFeed.id!!)
-            likeFeedRepository.deleteAllByIdsExactly(ids)
+            likeFeedRepository.deleteAllByIdsIfPresent(ids)
 
             assertThat(ids).hasSize(2)
             assertThat(likeFeedRepository.countByFeedId(savedFeed.id!!)).isZero()
             assertThat(likeFeedRepository.existsByMemberIdAndFeedId(member2.id, otherFeed.id!!)).isTrue()
+        }
+
+        @Test
+        @DisplayName("읽은 id 가운데 이미 지워진(다른 요청이 취소한) 좋아요가 있어도 예외 없이 남은 좋아요만 지운다 (BUG-25)")
+        fun `피드 좋아요 전체 삭제 - 읽은 뒤 취소된 행`() {
+            val member2 = createAndSaveMember(memberId = "testMember2", email = "test2@example.com", socialId = "22222")
+            likeFeedRepository.save(LikeFeedEntity.create(savedMember.id, savedFeed.id!!))
+            likeFeedRepository.save(LikeFeedEntity.create(member2.id, savedFeed.id!!))
+            val ids = likeFeedRepository.findIdsByFeedId(savedFeed.id!!)
+            likeFeedRepository.deleteByMemberIdAndFeedId(member2.id, savedFeed.id!!)
+
+            assertDoesNotThrow { likeFeedRepository.deleteAllByIdsIfPresent(ids) }
+            assertThat(likeFeedRepository.countByFeedId(savedFeed.id!!)).isZero()
         }
 
         @Test
@@ -194,7 +207,7 @@ class LikeFeedRepositoryAdapterTest : BaseRepositoryTest() {
             val ids = likeFeedRepository.findIdsByFeedId(savedFeed.id!! + 1)
 
             assertThat(ids).isEmpty()
-            assertDoesNotThrow { likeFeedRepository.deleteAllByIdsExactly(ids) }
+            assertDoesNotThrow { likeFeedRepository.deleteAllByIdsIfPresent(ids) }
             assertThat(likeFeedRepository.countByFeedId(savedFeed.id!!)).isEqualTo(1)
         }
     }

@@ -22,8 +22,7 @@ class ChangeMemberIdUseCaseImpl(
             throw MemberException.memberIdAlreadyExists()
         }
 
-        member.changeMemberId(command.memberId)
-        val savedMember = memberRepository.save(member)
+        val savedMember = memberRepository.saveOnLatest(member) { it.changeMemberId(command.memberId) }
 
         val roleResult = representativeRoleReader.read(savedMember.roleId)
         return MemberProfileResult.from(savedMember, roleResult)

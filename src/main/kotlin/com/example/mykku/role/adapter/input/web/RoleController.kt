@@ -53,7 +53,7 @@ class RoleController(
     fun getNewRoles(
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<List<MemberRoleResponse>>> {
-        val results = getNewRolesUseCase.getNewRoles(member.id.value, member.roleId)
+        val results = getNewRolesUseCase.getNewRoles(member.id.value)
         return ResponseEntity.ok(
             ApiResponse(
                 message = "새로 획득한 칭호 조회 성공",

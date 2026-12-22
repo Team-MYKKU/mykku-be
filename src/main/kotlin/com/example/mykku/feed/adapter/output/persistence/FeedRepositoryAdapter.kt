@@ -4,6 +4,7 @@ import com.example.mykku.board.adapter.output.persistence.repository.BoardJpaRep
 import com.example.mykku.common.adapter.persistence.toCountMap
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
+import com.example.mykku.feed.application.port.output.FeedOwner
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.vo.FeedId
@@ -58,6 +59,11 @@ class FeedRepositoryAdapter(
             .orElseThrow { FeedException.feedNotFound() }
     }
 
+    override fun findByIdForUpdate(id: FeedId): Feed? = feedJpaRepository.findByIdForUpdate(id.value)?.toDomain()
+
+    override fun findOwner(id: FeedId): FeedOwner? =
+        feedJpaRepository.findOwnerById(id.value)?.let { FeedOwner(it.getMemberId()) }
+
     override fun findByBoardId(boardId: Long, pageable: Pageable): Page<Feed> {
         val board = boardJpaRepository.findById(boardId)
             .orElseThrow { IllegalArgumentException("Board not found") }
@@ -70,6 +76,9 @@ class FeedRepositoryAdapter(
         return feedJpaRepository.findAllByIdIn(ids.map { it.value })
             .map { it.toDomain() }
     }
+
+    override fun findAllByIdsForUpdate(ids: List<FeedId>): List<Feed> =
+        ids.map { it.value }.distinct().sorted().mapNotNull { feedJpaRepository.findByIdForUpdate(it)?.toDomain() }
 
     override fun findByMemberId(memberPk: Long, pageable: Pageable): Page<Feed> {
         return feedJpaRepository.findAllByMemberIdOrderByCreatedAtDesc(memberPk, pageable)
@@ -85,9 +94,8 @@ class FeedRepositoryAdapter(
             .map { it.toDomain() }
     }
 
-    override fun findAllByBoardId(boardId: Long): List<Feed> {
-        return feedJpaRepository.findAllByBoardIdOrderByIdAsc(boardId).map { it.toDomain() }
-    }
+    override fun findIdsByBoardId(boardId: Long): List<FeedId> =
+        feedJpaRepository.findIdsByBoardIdOrderByIdAsc(boardId).map { FeedId.of(it) }
 
     override fun countByBoardIdIn(boardIds: List<Long>): Map<Long, Int> {
         if (boardIds.isEmpty()) return emptyMap()

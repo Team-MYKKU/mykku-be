@@ -227,7 +227,7 @@ class AdminBoundaryWriteSqlCurrentBehaviorTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("DELETE 삭제는 글을 지운 뒤 게시판을 지우고 다른 게시판 글은 남긴다")
+    @DisplayName("DELETE 삭제는 글 행을 잠근 뒤(교차 리뷰) 글을 지우고 게시판을 지우며 다른 게시판 글은 남긴다")
     fun `DELETE 게시판 삭제 SQL`() {
         val board = createAndSaveBoard(title = "지울 게시판")
         val other = createAndSaveBoard(title = "남는 게시판")
@@ -316,9 +316,9 @@ class AdminBoundaryWriteSqlCurrentBehaviorTest : BaseControllerTest() {
             "select feed", "select board", "select board", "update board", "update feed", "select board", "delete board"
         )
         val DELETE_DELETE_SQL = arrayOf(
-            "select feed", "select board", "select feed", "select feed_image", "select like_feed_comment",
-            "select feed_comment", "select like_feed", "select contest_participation", "select feed_tag",
-            "update board", "delete feed", "delete board"
+            "select feed", "select board", "select feed", "select feed", "select feed_image",
+            "select like_feed_comment", "select feed_comment", "select like_feed", "select contest_participation",
+            "select feed_tag", "update board", "delete feed", "delete board"
         )
     }
 }

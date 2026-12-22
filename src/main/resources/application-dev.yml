@@ -37,6 +37,7 @@ spring:
     username: ${secret.datasource.username}
     password: ${secret.datasource.password}
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: validate
     show-sql: false
@@ -92,6 +93,11 @@ admin:
 
 firebase:
   service-account-key-path: ${secret.firebase.service_account_key_path}
+
+oauth:
+  apple-jwks:
+    unknown-kid-refetch-interval: 30s
+    retired-key-reject-after: 7d
 
 management:
   endpoints:

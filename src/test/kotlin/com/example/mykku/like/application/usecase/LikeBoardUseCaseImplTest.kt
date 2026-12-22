@@ -93,22 +93,22 @@ class LikeBoardUseCaseImplTest {
 
     @Test
     @DisplayName("게시판 즐겨찾기 해제 - 즐겨찾기하지 않은 게시판")
-    fun `unlikeBoard - 즐겨찾기가 없으면 LIKE_BOARD_NOT_FOUND이고 deleteByMemberIdAndBoardId를 부르지 않는다`() {
-        whenever(likeBoardRepository.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(false)
+    fun `unlikeBoard - 회원 ID와 게시판 ID로 지운 행이 없으면 LIKE_BOARD_NOT_FOUND이다`() {
+        whenever(likeBoardRepository.deleteByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(0)
 
         val exception = assertThrows<LikeException> {
             likeBoardService.unlikeBoard(UnlikeBoardCommand(memberPk = MEMBER_ID, boardId = BOARD_ID))
         }
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_BOARD_NOT_FOUND)
-        verify(likeBoardRepository, never()).deleteByMemberIdAndBoardId(any(), any())
+        verifyNoMoreInteractions(likeBoardRepository)
         verifyNoInteractions(boardRepository)
     }
 
     @Test
     @DisplayName("게시판 즐겨찾기 해제 - 정상 케이스")
-    fun `unlikeBoard - 즐겨찾기가 있으면 회원 ID와 게시판 ID로 deleteByMemberIdAndBoardId를 부른다`() {
-        whenever(likeBoardRepository.existsByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(true)
+    fun `unlikeBoard - 존재 확인 없이 회원 ID와 게시판 ID로 한 번 지우고 지운 행이 있으면 끝난다`() {
+        whenever(likeBoardRepository.deleteByMemberIdAndBoardId(MEMBER_ID, BOARD_ID)).thenReturn(1)
 
         likeBoardService.unlikeBoard(UnlikeBoardCommand(memberPk = MEMBER_ID, boardId = BOARD_ID))
 

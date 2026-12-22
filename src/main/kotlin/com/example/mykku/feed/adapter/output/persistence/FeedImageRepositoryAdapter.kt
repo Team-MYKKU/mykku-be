@@ -48,6 +48,13 @@ class FeedImageRepositoryAdapter(
         return feedImageJpaRepository.findAllByIdInAndFeed(ids, feed).map { it.toDomain() }
     }
 
+    override fun countByFeedId(feedId: FeedId): Int = feedImageJpaRepository.countByFeedId(feedId.value).toInt()
+
+    override fun countByIdInAndFeedId(ids: List<Long>, feedId: FeedId): Int {
+        if (ids.isEmpty()) return 0
+        return feedImageJpaRepository.countByIdInAndFeedId(ids, feedId.value).toInt()
+    }
+
     override fun findRefsByFeedId(feedId: FeedId): List<FeedImageRef> =
         feedImageJpaRepository.findRefsByFeedId(feedId.value).map { FeedImageRef(it.getId(), it.getUrl()) }
 

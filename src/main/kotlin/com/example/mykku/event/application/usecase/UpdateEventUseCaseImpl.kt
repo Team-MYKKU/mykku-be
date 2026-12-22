@@ -22,7 +22,7 @@ class UpdateEventUseCaseImpl(
 
     @Transactional
     override fun execute(command: UpdateEventCommand) {
-        val event = eventRepository.findById(EventId.of(command.eventId))
+        val event = eventRepository.findByIdForUpdate(EventId.of(command.eventId))
             ?: throw EventException.eventNotFound()
         val replacement = planImageReplacement(event, command)
         val previousThumbnailUrl = event.thumbnailUrl

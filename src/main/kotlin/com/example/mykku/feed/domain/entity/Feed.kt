@@ -64,6 +64,10 @@ class Feed private constructor(
             )
         }
 
+        fun validateUpdatedContent(content: String?) {
+            content?.let { validateContent(it) }
+        }
+
         private fun validateContent(content: String) {
             if (content.length > FeedLimits.CONTENT_MAX_LENGTH) {
                 throw FeedException.feedContentTooLong()
@@ -75,10 +79,8 @@ class Feed private constructor(
         title: String? = null,
         content: String? = null
     ): Feed {
+        validateUpdatedContent(content)
         val newContent = content ?: this.content
-        if (content != null) {
-            validateContent(newContent)
-        }
         return Feed(
             id = this.id,
             title = title ?: this.title,

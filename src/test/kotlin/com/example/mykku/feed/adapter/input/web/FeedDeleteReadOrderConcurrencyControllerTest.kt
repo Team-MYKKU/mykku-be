@@ -3,9 +3,11 @@ package com.example.mykku.feed.adapter.input.web
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.common.exception.CommonErrorCode
+import com.example.mykku.feed.exception.FeedErrorCode
 import com.example.mykku.util.ErrorResponseBytes
 import com.example.mykku.util.FeedFixtureRows
 import com.example.mykku.util.FeedTree
+import com.example.mykku.util.LockWaits
 import com.example.mykku.util.RowLockBlocker
 import com.example.mykku.util.SqlShapes
 import com.example.mykku.util.TableSnapshot
@@ -29,7 +31,8 @@ import javax.sql.DataSource
 
 @DisplayName(
     "피드 삭제가 행을 읽는 시점 기준 - 댓글·이미지·댓글 좋아요는 첫 쓰기 전에, 좋아요·수상·참여·태그는 댓글 삭제 뒤 " +
-        "좋아요 삭제 전에 읽어, 그 사이 다른 트랜잭션의 쓰기에 대한 응답이 지금과 같다 (P39-② 교차 리뷰)"
+        "좋아요 삭제 전에 읽어, 그 사이 다른 트랜잭션의 쓰기에 대한 응답이 지금과 같다 (P39-② 교차 리뷰). 앱·어드민 삭제 " +
+        "모두 피드 행을 먼저 잠가 그 피드의 답글·수정은 삭제를 기다린다 (BUG-20, 어드민 경로는 PB6 교차 리뷰)"
 )
 class FeedDeleteReadOrderConcurrencyControllerTest : BaseControllerTest() {
 
@@ -57,43 +60,46 @@ class FeedDeleteReadOrderConcurrencyControllerTest : BaseControllerTest() {
     }
 
     @ParameterizedTest(name = "{0}")
-    @EnumSource(DeletePath::class)
+    @EnumSource(DeletePath::class, names = ["ADMIN", "BULK"])
     @DisplayName(
-        "댓글 좋아요 삭제가 잠금을 기다리는 동안 지울 댓글에 새 답글이 커밋되면, 지울 댓글은 그 전에 읽었으므로 " +
-            "부모 댓글 삭제가 외래 키에 걸려 409 C302이고 새 답글과 모든 행이 남는다"
+        "어드민 삭제가 피드 행을 먼저 잠그고 댓글 좋아요 삭제를 기다리는 동안 지울 댓글에 단 답글은 부모 댓글 잠금과 교착해 " +
+            "409 C301이고 삭제는 200으로 모든 행을 지운다(앱 삭제와 같다, FeedSameFeedLockControllerTest. 교차 리뷰 전에는 " +
+            "답글이 커밋되고 삭제가 409 C302였다)"
     )
     fun `댓글 좋아요 삭제 대기 중 새 답글`(path: DeletePath) {
         val tree = rows.tree(boardId, members, contests, "reply")
         val before = TableSnapshot.take(jdbcTemplate)
 
-        val (response, replyId) = deleteWhileWaiting(path, tree, "like_feed_comment", tree.commentLikeIds.first()) {
-            rows.comment(tree.feedId, tree.comments.sibling, members.liker)
+        val (response, reply) = deleteWhileRequested(path, tree, "like_feed_comment", tree.commentLikeIds.first()) {
+            reply(tree.feedId, tree.comments.sibling)
         }
 
-        ErrorResponseBytes.assertExact(response, CommonErrorCode.DATA_INTEGRITY_VIOLATION)
-        assertThat(rows.commentLink(replyId)).isEqualTo(FeedFixtureRows.CommentLink(tree.feedId, tree.comments.sibling))
-        TableSnapshot.take(jdbcTemplate).withoutRows("feed_comment", listOf(replyId)).assertSameAs(before)
-        assertThat(cleanupCalls()).isEmpty()
+        assertThat(response.statusCode).isEqualTo(200)
+        ErrorResponseBytes.assertExact(reply, CommonErrorCode.RESOURCE_LOCK_CONFLICT)
+        TableSnapshot.take(jdbcTemplate).assertSameAs(before.withoutRows(tree.rowIds()))
+        assertThat(cleanupCalls()).containsExactly(tree.imageUrls)
     }
 
     @ParameterizedTest(name = "{0}")
-    @EnumSource(DeletePath::class)
+    @EnumSource(DeletePath::class, names = ["ADMIN", "BULK"])
     @DisplayName(
-        "좋아요 삭제가 잠금을 기다리는 동안 작성자가 태그를 바꾸면, 태그는 그 전에 읽었으므로 옛 태그 삭제가 0행이라 " +
-            "500 C402로 전부 롤백되고 작성자의 태그 수정은 그대로 남는다"
+        "어드민 삭제가 피드 행을 먼저 잠그고 좋아요 삭제를 기다리는 동안 작성자가 태그를 바꾸면 수정은 삭제를 기다린 뒤 " +
+            "404 FD001이고 삭제는 200으로 모든 행을 지운다(앱 삭제와 같다, FeedSameFeedLockControllerTest. 교차 리뷰 전에는 " +
+            "수정 200·삭제 500 C402였다)"
     )
     fun `좋아요 삭제 대기 중 태그 교체`(path: DeletePath) {
         val tree = rows.tree(boardId, members, contests, "tags")
+        val before = TableSnapshot.take(jdbcTemplate)
 
-        val (response, afterEdit) = deleteWhileWaiting(path, tree, "like_feed", tree.feedLikeIds.first()) {
-            assertThat(replaceTags(tree.feedId).statusCode).isEqualTo(200)
-            TableSnapshot.take(jdbcTemplate)
+        val (response, edited) = deleteWhileRequested(path, tree, "like_feed", tree.feedLikeIds.first()) {
+            replaceTags(tree.feedId)
         }
 
-        ErrorResponseBytes.assertExact(response, CommonErrorCode.INTERNAL_SERVER_ERROR)
-        TableSnapshot.take(jdbcTemplate).assertSameAs(afterEdit)
-        assertThat(tagTitles(tree.feedId)).containsExactly(NEW_TAG)
-        assertThat(cleanupCalls()).isEmpty()
+        assertThat(response.statusCode).isEqualTo(200)
+        ErrorResponseBytes.assertExact(edited, FeedErrorCode.FEED_NOT_FOUND)
+        TableSnapshot.take(jdbcTemplate).assertSameAs(before.withoutRows(tree.rowIds()))
+        assertThat(tagTitles(tree.feedId)).isEmpty()
+        assertThat(cleanupCalls()).containsExactly(tree.imageUrls)
     }
 
     @ParameterizedTest(name = "{0}")
@@ -119,7 +125,8 @@ class FeedDeleteReadOrderConcurrencyControllerTest : BaseControllerTest() {
     @MethodSource("pathsAndLaterReadTables")
     @DisplayName(
         "댓글 삭제가 잠금을 기다리는 동안 좋아요·태그·수상 한 행이 지워지면, 그 표는 댓글 삭제 뒤에 읽으므로 " +
-            "READ COMMITTED 일괄 삭제는 그 행 없이 200으로 지우고, REPEATABLE READ 경로는 읽은 행이 0행이라 500 C402다"
+            "READ COMMITTED 일괄 삭제는 그 행 없이 200으로 지우고, REPEATABLE READ 경로는 읽은 행이 0행이라 500 C402다. " +
+            "좋아요는 취소된 행이 없어도 지우므로 모든 경로가 200이다(BUG-25)"
     )
     fun `댓글 삭제 대기 중 나중에 읽는 행 삭제`(path: DeletePath, table: String) {
         val tree = rows.tree(boardId, members, contests, "later")
@@ -130,7 +137,7 @@ class FeedDeleteReadOrderConcurrencyControllerTest : BaseControllerTest() {
             rows.deleteRow(table, deletedId)
         }
 
-        if (path == DeletePath.BULK) return assertDeletedAll(response, tree, before)
+        if (path == DeletePath.BULK || table == "like_feed") return assertDeletedAll(response, tree, before)
         ErrorResponseBytes.assertExact(response, CommonErrorCode.INTERNAL_SERVER_ERROR)
         TableSnapshot.take(jdbcTemplate).assertSameAs(before.withoutRows(table, listOf(deletedId)))
         assertThat(cleanupCalls()).isEmpty()
@@ -166,6 +173,28 @@ class FeedDeleteReadOrderConcurrencyControllerTest : BaseControllerTest() {
         blocker.commit()
         deletion.get(TIMEOUT_SECONDS, TimeUnit.SECONDS) to written
     }
+
+    private fun deleteWhileRequested(
+        path: DeletePath,
+        tree: FeedTree,
+        table: String,
+        lockedId: Long,
+        request: () -> Response
+    ): Pair<Response, Response> = RowLockBlocker(dataSource, jdbcTemplate).use { blocker ->
+        blocker.lock(table, lockedId)
+        val deletion = CompletableFuture.supplyAsync { delete(path, tree.feedId) }
+        blocker.awaitWaiting(table)
+        val requested = CompletableFuture.supplyAsync(request)
+        LockWaits(jdbcTemplate).awaitRowLockWaitsOrDone(BOTH_WAITING, requested)
+        assertThat(requested.isDone).isFalse()
+        blocker.commit()
+        deletion.get(TIMEOUT_SECONDS, TimeUnit.SECONDS) to requested.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+    }
+
+    private fun reply(feedId: Long, parentId: Long): Response =
+        RestAssured.given().headers(createAuthHeaders(members.liker)).contentType(ContentType.JSON)
+            .body("""{"content":"삭제 중 답글","parentCommentId":$parentId}""")
+            .post("/api/v1/feeds/{feedId}/comments", feedId)
 
     private fun assertDeletedAll(response: Response, tree: FeedTree, before: TableSnapshot) {
         assertThat(response.statusCode).isEqualTo(200)
@@ -212,6 +241,7 @@ class FeedDeleteReadOrderConcurrencyControllerTest : BaseControllerTest() {
         private const val ADMIN_PATH = "/admin/api/v1/feeds/{feedId}"
         private const val BULK_PATH = "/admin/api/v1/boards/{boardId}/feeds/bulk-delete"
         private const val POOL_CONNECTIONS = 5
+        private const val BOTH_WAITING = 2
         private const val TIMEOUT_SECONDS = 30L
         private const val EXTRA_COMMENTS = 1_001
         private const val NEW_TAG = "바뀐태그"

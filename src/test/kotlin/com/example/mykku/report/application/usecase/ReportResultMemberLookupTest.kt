@@ -125,7 +125,7 @@ class ReportResultMemberLookupTest {
     }
 
     private fun stubProcess(reporterPk: Long?, targetPk: Long?) {
-        whenever(reportRepository.findById(ReportId.of(REPORT_ID)))
+        whenever(reportRepository.findByIdForUpdate(ReportId.of(REPORT_ID)))
             .thenReturn(report(reporterPk, targetPk, ReportStatus.PENDING, null))
         whenever(reportRepository.update(any()))
             .thenReturn(report(reporterPk, targetPk, ReportStatus.RESOLVED, UPDATED_PROCESSED_AT))
@@ -159,13 +159,14 @@ class ReportResultMemberLookupTest {
         assertThat(result.id).isEqualTo(REPORT_ID)
         assertThat(result.createdAt).isEqualTo(SAVED_CREATED_AT)
         verify(reportRepository, never()).findById(any())
+        verify(reportRepository, never()).findByIdForUpdate(any())
     }
 
     private fun assertUpdatedSource(result: ReportResult) {
         assertThat(result.status).isEqualTo(ReportStatus.RESOLVED.name)
         assertThat(result.processedAt).isEqualTo(UPDATED_PROCESSED_AT)
         assertThat(result.createdAt).isEqualTo(SAVED_CREATED_AT)
-        verify(reportRepository, times(1)).findById(any())
+        verify(reportRepository, times(1)).findByIdForUpdate(any())
     }
 
     private fun report(reporterPk: Long?, targetPk: Long?, status: ReportStatus, processedAt: LocalDateTime?): Report =

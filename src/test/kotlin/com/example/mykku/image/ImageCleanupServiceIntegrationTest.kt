@@ -88,6 +88,19 @@ class ImageCleanupServiceIntegrationTest : BaseControllerTest() {
         assertThat(testImageUploadService.deletedUrls).isEmpty()
     }
 
+    @Test
+    @DisplayName("버리기(discard)는 커밋·롤백을 기다리지 않고 빈 값과 중복을 뺀 이미지를 보상 삭제 실행기에 바로 맡겨 한 번에 지운다")
+    fun `버리기는 트랜잭션 결과와 상관없이 바로 지운다`() {
+        transactionTemplate.executeWithoutResult { status ->
+            imageCleanupPort.discard(listOf(URL_1, " ", URL_1, URL_2))
+            assertThat(testImageUploadService.deleteAllCalls.map { it.urls }).containsExactly(listOf(URL_1, URL_2))
+            status.setRollbackOnly()
+        }
+        awaitImageCleanup()
+
+        assertThat(testImageUploadService.deletedUrls).containsExactly(URL_1, URL_2)
+    }
+
     companion object {
         private const val URL_1 = "https://test-bucket.s3.amazonaws.com/feed-images/1.jpg"
         private const val URL_2 = "https://test-bucket.s3.amazonaws.com/feed-images/2.jpg"

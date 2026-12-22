@@ -3,7 +3,6 @@ package com.example.mykku.like.application.usecase
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.board.exception.BoardException
-import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.like.application.dto.GetLikedBoardsQuery
 import com.example.mykku.like.application.dto.LikeBoardCommand
 import com.example.mykku.like.application.dto.LikeBoardInfoResult
@@ -43,8 +42,9 @@ class LikeBoardUseCaseImpl(
 
     @Transactional
     override fun unlikeBoard(command: UnlikeBoardCommand) {
-        requireLiked(command.memberPk, command.boardId)
-        likeBoardRepository.deleteByMemberIdAndBoardId(command.memberPk, command.boardId)
+        if (likeBoardRepository.deleteByMemberIdAndBoardId(command.memberPk, command.boardId) == 0) {
+            throw LikeException.likeBoardNotFound()
+        }
     }
 
     @Transactional(readOnly = true)
@@ -61,11 +61,5 @@ class LikeBoardUseCaseImpl(
 
     private fun validateBoardExists(boardId: Long) {
         boardRepository.findById(BoardId.of(boardId)) ?: throw BoardException.boardNotFound()
-    }
-
-    private fun requireLiked(memberPk: Long, boardId: Long) {
-        if (!likeBoardRepository.existsByMemberIdAndBoardId(memberPk, boardId)) {
-            throw LikeException.likeBoardNotFound()
-        }
     }
 }
