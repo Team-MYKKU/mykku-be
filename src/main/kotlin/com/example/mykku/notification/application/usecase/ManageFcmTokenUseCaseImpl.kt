@@ -16,7 +16,7 @@ class ManageFcmTokenUseCaseImpl(
 ) : ManageFcmTokenUseCase {
 
     override fun registerOrUpdateToken(command: RegisterFcmTokenCommand): FcmTokenResult {
-        releaseTokenFromPreviousOwner(command.token, command.memberPk)
+        fcmTokenRepository.deleteByTokenExceptMemberPk(command.token, command.memberPk)
 
         val existingToken = fcmTokenRepository.findByMemberIdAndDeviceId(command.memberPk, command.deviceId)
 
@@ -38,14 +38,6 @@ class ManageFcmTokenUseCaseImpl(
 
     override fun deleteToken(command: DeleteFcmTokenCommand) {
         fcmTokenRepository.deleteByMemberIdAndDeviceId(command.memberPk, command.deviceId)
-    }
-
-    private fun releaseTokenFromPreviousOwner(token: String, currentMemberPk: Long) {
-        fcmTokenRepository.findByToken(token)?.let { existingToken ->
-            if (existingToken.memberPk != currentMemberPk) {
-                fcmTokenRepository.deleteByToken(token)
-            }
-        }
     }
 
     private fun newFcmToken(command: RegisterFcmTokenCommand): FcmToken {

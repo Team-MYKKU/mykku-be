@@ -31,6 +31,9 @@ class GrayZoneSnapshotTest : ContractSnapshotTest(), GrayZoneSession {
 
     companion object {
         private val CREATED_AT = SnapshotRules.masks(jvmTime("/data/createdAt"))
+        private val FCM_LIST_TIMES = SnapshotRules.masks(
+            jvmTime("/data/1/createdAt"), jvmTime("/data/2/createdAt"), jvmTime("/data/3/createdAt")
+        )
         private val PASSWORD_72 = "Aa1!" + "a".repeat(68)
         private val PASSWORD_73 = "Aa1!" + "a".repeat(69)
         private val EMAIL_CALLER = Caller.Member(EMAIL_MEMBER)
@@ -107,14 +110,12 @@ class GrayZoneSnapshotTest : ContractSnapshotTest(), GrayZoneSession {
 
         private fun fcmTokenDuplicate(): GrayZoneCase = case(
             "bug-31-fcm-token-duplicate", "BUG-31",
-            "같은 FCM 토큰을 다른 deviceId로 등록(지금 중복 행이 생긴 뒤 등록 500 C402)",
+            "같은 FCM 토큰을 다른 deviceId로 등록(중복 행이 생긴 뒤 등록도 200. 수정 전에는 500 C402)",
             listOf(
                 GrayZoneStep(CREATED_AT) { registerFcm("snap-device-1", "ANDROID") },
                 GrayZoneStep(CREATED_AT) { registerFcm("snap-device-2", null) },
-                GrayZoneStep { registerFcm("snap-device-3", null) },
-                GrayZoneStep(SnapshotRules.masks(jvmTime("/data/1/createdAt"), jvmTime("/data/2/createdAt"))) {
-                    get("/api/v1/fcm-tokens", GOOGLE)
-                }
+                GrayZoneStep(CREATED_AT) { registerFcm("snap-device-3", null) },
+                GrayZoneStep(FCM_LIST_TIMES) { get("/api/v1/fcm-tokens", GOOGLE) }
             )
         )
 

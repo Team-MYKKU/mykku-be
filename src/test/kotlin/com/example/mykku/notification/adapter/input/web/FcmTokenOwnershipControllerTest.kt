@@ -1,7 +1,6 @@
 package com.example.mykku.notification.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
-import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.notification.adapter.output.persistence.entity.FcmTokenJpaEntity
 import com.example.mykku.notification.adapter.output.persistence.repository.FcmTokenJpaRepository
@@ -57,22 +56,27 @@ class FcmTokenOwnershipControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("현재 동작 - 같은 token 행이 둘이면 그 token 등록은 새 기기·이미 등록된 기기·다른 회원 모두 500 C402이고 행은 그대로다 (BUG-31)")
-    fun `registerToken - 현재 동작 - 같은 token 행이 둘이면 누가 어느 기기로 등록해도 500 C402이고 행을 지우거나 만들지 않는다`() {
+    @DisplayName(
+        "같은 token 행이 둘이어도 본인 새 기기·본인 기존 기기 등록은 200이고 행을 지우지 않으며, 다른 회원 등록은 200이고 " +
+            "앞 회원의 그 token 행을 모두 지운다 (BUG-31 좁은 안, 수정 전에는 500 C402)"
+    )
+    fun `registerToken - 같은 token 행이 둘이어도 등록은 200이고 다른 회원 등록만 앞 회원의 행을 지운다`() {
         val member = createMember("fcmduplicate")
         val otherMember = createMember("fcmdupother")
         val first = createFcmToken(member, SHARED_TOKEN, "first_device")
         val second = createFcmToken(member, SHARED_TOKEN, "second_device")
 
-        listOf(member to "third_device", member to "first_device", otherMember to "other_device")
-            .map { (requester, deviceId) -> register(requester, SHARED_TOKEN, deviceId) }
-            .forEach { assertInternalServerError(it) }
-
+        val third = registeredIdOf(register(member, SHARED_TOKEN, "third_device"))
+        assertThat(registeredIdOf(register(member, SHARED_TOKEN, "first_device"))).isEqualTo(first.id)
         assertThat(rowsOf(member)).containsExactlyInAnyOrder(
             tuple(first.id, "first_device", SHARED_TOKEN),
-            tuple(second.id, "second_device", SHARED_TOKEN)
+            tuple(second.id, "second_device", SHARED_TOKEN),
+            tuple(third, "third_device", SHARED_TOKEN)
         )
-        assertThat(rowsOf(otherMember)).isEmpty()
+
+        val other = registeredIdOf(register(otherMember, SHARED_TOKEN, "other_device"))
+        assertThat(rowsOf(member)).isEmpty()
+        assertThat(rowsOf(otherMember)).containsExactly(tuple(other, "other_device", SHARED_TOKEN))
     }
 
     private fun createMember(memberId: String): MemberJpaEntity =
@@ -99,11 +103,6 @@ class FcmTokenOwnershipControllerTest : BaseControllerTest() {
             .extract()
             .jsonPath()
             .getLong("data.id")
-
-    private fun assertInternalServerError(response: ValidatableResponse) {
-        response.statusCode(500)
-            .body("code", equalTo(CommonErrorCode.INTERNAL_SERVER_ERROR.code))
-    }
 
     companion object {
         private const val SHARED_TOKEN = "shared_fcm_token"

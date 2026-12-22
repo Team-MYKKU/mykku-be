@@ -6,7 +6,6 @@ interface FcmTokenRepository {
     fun save(fcmToken: FcmToken): FcmToken
     fun findAllByMemberId(memberPk: Long): List<FcmToken>
     fun findByMemberIdAndDeviceId(memberPk: Long, deviceId: String): FcmToken?
-    fun findByToken(token: String): FcmToken?
     fun deleteByMemberIdAndDeviceId(memberPk: Long, deviceId: String)
-    fun deleteByToken(token: String)
+    fun deleteByTokenExceptMemberPk(token: String, memberPk: Long)
 }
