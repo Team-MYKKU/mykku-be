@@ -4,7 +4,6 @@ import ch.qos.logback.classic.Level
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.common.exception.BaseExceptionHandler
 import com.example.mykku.common.exception.CommonErrorCode
-import com.example.mykku.contract.header.HeaderSummary
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.preference.application.port.output.PreferenceRepository
 import com.example.mykku.preference.application.usecase.PreferenceService
@@ -24,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.MethodSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -38,14 +38,11 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
-private val THIRD_VALUES = mapOf(
-    PreferenceKind.GENRE to GenreType.GAME_ESPORTS.name,
-    PreferenceKind.GOODS to GoodsType.DESK_TERIOR.name,
-    PreferenceKind.MOOD to MoodType.FRESH.name
+@DisplayName(
+    "취향 교체 경합 - 같은 회원의 교체 두 건이 기존 행을 함께 읽은 뒤 차례로 커밋하면 늦은 쪽은 새 트랜잭션으로 다시 실행해 " +
+        "차례로 보낸 결과(200, 앞 결과와 겹치면 409 C302)다 (BUG-34, 래치로 결정적)"
 )
-
-@DisplayName("취향 교체 경합 - 같은 회원의 교체 두 건이 기존 행을 함께 읽은 뒤 차례로 커밋하면 늦은 쪽이 500 C402다 (BUG-34 현재 동작, 래치로 결정적)")
-class PreferenceConcurrentReplaceControllerTest : BaseControllerTest() {
+class PreferenceReplaceRetryControllerTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var preferenceService: PreferenceService
@@ -55,7 +52,7 @@ class PreferenceConcurrentReplaceControllerTest : BaseControllerTest() {
 
     private val requests: ExecutorService = Executors.newFixedThreadPool(PARTIES)
     private val submitted = mutableListOf<CompletableFuture<Response>>()
-    private val gate = DeleteGate()
+    private val gate = FirstDeletesGate(PARTIES)
     private lateinit var member: MemberJpaEntity
 
     @BeforeEach
@@ -74,31 +71,36 @@ class PreferenceConcurrentReplaceControllerTest : BaseControllerTest() {
 
     @ParameterizedTest(name = "{displayName} [{0} · {1}]")
     @MethodSource("kindsAndLists")
-    @DisplayName("현재 동작 - [A]가 저장된 회원의 교체 두 건이 둘 다 [A]를 읽은 뒤 먼저 커밋한 쪽은 200, 늦게 커밋한 쪽은 500 C402이고 먼저 커밋한 목록이 남는다")
-    fun `현재 동작 - 기존 행을 함께 읽은 두 교체 중 늦게 커밋한 쪽은 C402이고 먼저 커밋한 목록이 남는다`(
-        kind: PreferenceKind,
-        lists: DisjointLists
-    ) {
+    @DisplayName("[A]가 저장된 회원의 교체 두 건이 둘 다 [A]를 읽은 뒤 차례로 커밋하면 둘 다 200이고 늦은 요청의 목록이 남는다")
+    fun `기존 행을 함께 읽은 두 교체는 둘 다 200이고 늦은 목록이 남는다`(kind: PreferenceKind, lists: DisjointLists) {
         saveExisting(kind)
         val (earlyList, lateList) = lists.of(kind)
 
-        val (early, late) = replaceInCommitOrderCapturingLog(kind, earlyList, lateList)
+        val (early, late) = LogCapture(BaseExceptionHandler::class.java).use { logs ->
+            withGatedDelete(kind) { replaceInCommitOrder(kind, earlyList, lateList) }
+                .also { assertThat(logs.events(Level.ERROR)).isEmpty() }
+        }
 
         assertSaved(kind, early)
-        assertServerError(late)
-        assertThat(storedValues(kind)).containsExactlyInAnyOrderElementsOf(earlyList)
-        assertThat(readValues(kind)).containsExactlyInAnyOrderElementsOf(earlyList)
+        assertSaved(kind, late)
+        assertThat(storedValues(kind)).containsExactlyInAnyOrderElementsOf(lateList)
         assertThat(gate.timedOut()).isZero()
     }
 
-    private fun replaceInCommitOrderCapturingLog(
-        kind: PreferenceKind,
-        earlyList: List<String>,
-        lateList: List<String>
-    ): Pair<Response, Response> = LogCapture(BaseExceptionHandler::class.java).use { logs ->
-        val responses = withGatedDelete(kind) { replaceInCommitOrder(kind, earlyList, lateList) }
-        assertLoggedAsServerError(logs)
-        responses
+    @ParameterizedTest(name = "{displayName} [{0}]")
+    @EnumSource(PreferenceKind::class)
+    @DisplayName("늦은 요청의 목록이 앞 요청이 남긴 값을 다시 넣으면 차례로 보낸 두 번째처럼 409 C302이고 앞 목록이 남는다")
+    fun `앞 결과와 겹치는 늦은 교체는 409 C302다`(kind: PreferenceKind) {
+        saveExisting(kind)
+
+        val (early, late) = withGatedDelete(kind) {
+            replaceInCommitOrder(kind, listOf(kind.second), listOf(kind.second))
+        }
+
+        assertSaved(kind, early)
+        ErrorResponseBytes.assertExact(late, CommonErrorCode.DATA_INTEGRITY_VIOLATION)
+        assertThat(storedValues(kind)).containsExactly(kind.second)
+        assertThat(gate.timedOut()).isZero()
     }
 
     private fun replaceInCommitOrder(
@@ -118,7 +120,9 @@ class PreferenceConcurrentReplaceControllerTest : BaseControllerTest() {
 
     private fun <T> withGatedDelete(kind: PreferenceKind, action: () -> T): T {
         val original = checkNotNull(ReflectionTestUtils.getField(preferenceService, REPOSITORIES_FIELD)) as Map<*, *>
-        ReflectionTestUtils.setField(preferenceService, REPOSITORIES_FIELD, gated(categoryOf(kind), original))
+        val category = categoryOf(kind)
+        val gated = original + (category to GatedRepository(original[category] as PreferenceRepository<*>, gate))
+        ReflectionTestUtils.setField(preferenceService, REPOSITORIES_FIELD, gated)
         try {
             return action()
         } finally {
@@ -132,9 +136,6 @@ class PreferenceConcurrentReplaceControllerTest : BaseControllerTest() {
         PreferenceKind.MOOD -> PreferenceCategory.MOOD
     }
 
-    private fun gated(category: PreferenceCategory<*>, original: Map<*, *>): Map<*, *> =
-        original + (category to GatedRepository(original[category] as PreferenceRepository<*>, gate))
-
     private fun submit(kind: PreferenceKind, values: List<String>): CompletableFuture<Response> {
         val headers = createAuthHeaders(member.id)
         return CompletableFuture.supplyAsync({ post(kind, values, headers) }, requests).also { submitted.add(it) }
@@ -145,29 +146,11 @@ class PreferenceConcurrentReplaceControllerTest : BaseControllerTest() {
     }
 
     private fun post(kind: PreferenceKind, values: List<String>, headers: Map<String, String>): Response =
-        RestAssured.given()
-            .headers(headers)
-            .contentType(ContentType.JSON)
-            .body(mapOf(kind.bodyField to values))
-            .`when`()
+        RestAssured.given().headers(headers).contentType(ContentType.JSON).body(mapOf(kind.bodyField to values))
             .post(kind.path)
-
-    private fun readValues(kind: PreferenceKind): List<String> {
-        val response = RestAssured.given().headers(createAuthHeaders(member.id)).`when`().get(kind.path)
-        assertThat(response.statusCode).isEqualTo(200)
-        return response.path<List<String>>(kind.responsePath)
-    }
 
     private fun storedValues(kind: PreferenceKind): List<String> =
         jdbcTemplate.queryForList(kind.storedValuesSql, String::class.java, member.id).requireNoNulls()
-
-    private fun assertLoggedAsServerError(logs: LogCapture) {
-        val lockFailures = (logs.events(Level.ERROR) + logs.events(Level.WARN))
-            .filter { it.formattedMessage.contains(LOCK_FAILURE_TYPE) }
-        assertThat(lockFailures.map { it.level }).containsExactly(Level.ERROR)
-        assertThat(lockFailures.single().throwableProxy.className).isEqualTo(LOCK_FAILURE_CLASS)
-        assertThat(lockFailures.single().throwableProxy.cause.className).isEqualTo(LOCK_FAILURE_CAUSE_CLASS)
-    }
 
     private fun assertSaved(kind: PreferenceKind, response: Response) {
         assertThat(response.statusCode).isEqualTo(200)
@@ -175,23 +158,21 @@ class PreferenceConcurrentReplaceControllerTest : BaseControllerTest() {
         assertThat(String(response.asByteArray(), UTF_8)).isEqualTo("""{"message":"${kind.saveMessage}","data":{}}""")
     }
 
-    private fun assertServerError(response: Response) {
-        ErrorResponseBytes.assertExact(response, CommonErrorCode.INTERNAL_SERVER_ERROR)
-        assertThat(HeaderSummary.of(response, null)).isEqualTo(SERVER_ERROR_HEADERS)
-    }
-
     enum class DisjointLists(val of: (PreferenceKind) -> Pair<List<String>, List<String>>) {
         BOTH_EMPTY({ emptyList<String>() to emptyList() }),
-        DIFFERENT_NEW_VALUES({ listOf(it.second) to listOf(THIRD_VALUES.getValue(it)) })
+        DIFFERENT_NEW_VALUES({ listOf(it.second) to listOf(THIRD_VALUES.getValue(it)) }),
+        RE_ADD_STORED({ emptyList<String>() to listOf(it.first) })
     }
 
-    private class DeleteGate {
+    private class FirstDeletesGate(private val held: Int) {
 
         private val arrivals = LinkedBlockingQueue<CountDownLatch>()
         private val releases = LinkedBlockingQueue<CountDownLatch>()
+        private val count = AtomicInteger()
         private val timeouts = AtomicInteger()
 
         fun hold() {
+            if (count.incrementAndGet() > held) return
             val release = CountDownLatch(1)
             releases.add(release)
             arrivals.add(release)
@@ -209,7 +190,7 @@ class PreferenceConcurrentReplaceControllerTest : BaseControllerTest() {
 
     private class GatedRepository<T : Enum<T>>(
         private val delegate: PreferenceRepository<T>,
-        private val gate: DeleteGate
+        private val gate: FirstDeletesGate
     ) : PreferenceRepository<T> by delegate {
         override fun deleteByMemberId(memberPk: Long) {
             delegate.deleteByMemberId(memberPk)
@@ -221,11 +202,11 @@ class PreferenceConcurrentReplaceControllerTest : BaseControllerTest() {
         private const val REPOSITORIES_FIELD = "repositoryByCategory"
         private const val PARTIES = 2
         private const val TIMEOUT_SECONDS = 20L
-        private const val LOCK_FAILURE_TYPE = "ObjectOptimisticLockingFailureException"
-        private const val LOCK_FAILURE_CLASS = "org.springframework.orm.ObjectOptimisticLockingFailureException"
-        private const val LOCK_FAILURE_CAUSE_CLASS = "org.hibernate.StaleObjectStateException"
-        private const val SERVER_ERROR_HEADERS = "HTTP 500 | 헤더 [Content-Type, X-Request-ID] | " +
-            "Content-Type application/json | X-Request-ID 생성값(^[0-9a-f]{8}\$)"
+        private val THIRD_VALUES = mapOf(
+            PreferenceKind.GENRE to GenreType.GAME_ESPORTS.name,
+            PreferenceKind.GOODS to GoodsType.DESK_TERIOR.name,
+            PreferenceKind.MOOD to MoodType.FRESH.name
+        )
 
         @JvmStatic
         fun kindsAndLists(): List<Arguments> = ArgumentGrid.of(PreferenceKind.entries, DisjointLists.entries)
