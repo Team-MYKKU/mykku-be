@@ -11,6 +11,7 @@ interface ReportRepository {
     fun save(report: Report): Report
     fun update(report: Report): Report
     fun findById(id: ReportId): Report?
+    fun findByIdForUpdate(id: ReportId): Report?
     fun findAllByStatus(status: ReportStatus?, pageable: Pageable): Page<Report>
     fun existsByReporterPkAndTarget(
         reporterPk: Long,

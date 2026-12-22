@@ -162,6 +162,7 @@
 
 - 콘테스트 수상자 지정 `POST /admin/api/v1/contests/{contestId}/winners`: 콘테스트 행을 잠근다. 둘 다 200이고 참여작마다 수상 행은 하나다. 최종 수상자는 나중에 잠금을 얻은 요청의 목록이다. 뒤 요청의 응답에서 앞 요청이 이미 수상자로 둔 참여작의 `winnerId`는 앞 요청의 것이다.
 - 이벤트 당첨자 지정 `PUT /admin/api/v1/events/{eventId}/winners`(`dryRun`이 `false`일 때): 이벤트 행을 잠근다. 둘 다 200이고 최종 당첨자는 나중에 잠금을 얻은 요청의 목록이다. 그 요청의 `addedCount`·`keptCount`·`removedCount`는 앞 요청이 커밋한 당첨자를 기준으로 센다. `dryRun`이 `true`인 확인 요청은 잠그지 않아 기다리지 않는다.
+- 신고 처리 `PATCH /admin/api/v1/reports/{reportId}`: 신고 행을 잠근다. 같은 신고의 처리가 겹치면 뒤 요청은 차례로 보낸 두 번째 요청처럼 409 RP302 `이미 처리된 신고입니다`이고 DB에는 먼저 처리한 값(`status`·`processedAt`)이 남는다.
 - 하루덕담 생성 `POST /admin/api/v1/dailymessages`·수정 `PUT /admin/api/v1/dailymessages/{id}`: 보낸 날짜(`date`)의 이름 잠금을 잡고 커밋·롤백 뒤에 푼다. 같은 날짜로 생성·수정이 겹치면 뒤 요청은 차례로 보낸 두 번째 요청처럼 409 DM301 `해당 날짜의 일상 메시지가 이미 존재합니다`이고 그 날짜 행은 하나다. 날짜가 다르면 서로 기다리지 않는다. 수정은 옮겨 가는 날짜만 잠그고 원래 날짜는 잠그지 않는다.
 
 ## 테스터 지정·해제 — `PUT·DELETE /admin/api/v1/members/{memberId}/tester`

@@ -19,7 +19,7 @@ class ProcessReportUseCaseImpl(
     override fun execute(command: ProcessReportCommand): ReportResult {
         if (command.reportId <= 0) throw ReportException.reportNotFound()
 
-        val report = reportRepository.findById(ReportId.of(command.reportId))
+        val report = reportRepository.findByIdForUpdate(ReportId.of(command.reportId))
             ?: throw ReportException.reportNotFound()
 
         report.process(command.status)
