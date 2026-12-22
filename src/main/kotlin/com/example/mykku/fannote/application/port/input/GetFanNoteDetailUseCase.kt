@@ -1,7 +1,8 @@
 package com.example.mykku.fannote.application.port.input
 
 import com.example.mykku.fannote.application.dto.FanNoteDetailResult
+import com.example.mykku.fannote.application.dto.GetFanNoteDetailQuery
 
 interface GetFanNoteDetailUseCase {
-    fun execute(fanNoteId: Long, memberPk: Long?): FanNoteDetailResult
+    fun execute(query: GetFanNoteDetailQuery): FanNoteDetailResult
 }

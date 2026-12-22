@@ -1,6 +1,7 @@
 package com.example.mykku.admin.controller
 
 import com.example.mykku.admin.service.AdminFanNoteService
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.fannote.adapter.input.web.FanNoteDetailResponse
 import com.example.mykku.fannote.adapter.input.web.FanNoteListResponse
 import org.springframework.data.domain.Pageable
@@ -24,19 +25,23 @@ class AdminFanNoteViewController(
         pageable: Pageable,
         model: Model
     ): String {
-        val fanNotes = adminFanNoteService.findAll(pageable).map { FanNoteListResponse.from(it) }
-        model.addAttribute("fanNotes", fanNotes)
+        val results = adminFanNoteService.findAll(pageable)
+        model.addAttribute("fanNotes", results.map { FanNoteListResponse.from(it) })
+        model.addAttribute("visibilityById", results.content.associate { it.id to it.visibility })
         return "admin/fannote/list"
     }
 
     @GetMapping("/create")
-    fun createForm(): String {
+    fun createForm(model: Model): String {
+        model.addAttribute("visibilityOptions", ContentVisibility.entries)
         return "admin/fannote/create"
     }
 
     @GetMapping("/{id}/edit")
     fun editForm(@PathVariable id: Long, model: Model): String {
-        model.addAttribute("fanNote", FanNoteDetailResponse.from(adminFanNoteService.findById(id)))
+        val fanNote = adminFanNoteService.findById(id)
+        model.addAttribute("fanNote", FanNoteDetailResponse.from(fanNote))
+        model.addAttribute("fanNoteVisibility", fanNote.visibility)
         return "admin/fannote/edit"
     }
 }

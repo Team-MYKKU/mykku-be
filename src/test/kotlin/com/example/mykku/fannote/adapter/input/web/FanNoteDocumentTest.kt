@@ -1,13 +1,17 @@
 package com.example.mykku.fannote.adapter.input.web
 
 import com.example.mykku.BaseDocumentTest
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.RestDocumentationResponse
 import com.example.mykku.fannote.application.dto.FanNoteDetailResult
 import com.example.mykku.fannote.application.dto.FanNoteListResult
 import com.example.mykku.fannote.application.dto.FanNotePageResult
+import com.example.mykku.fannote.application.dto.GetFanNoteDetailQuery
 import com.example.mykku.fannote.exception.FanNoteErrorCode
 import com.example.mykku.fannote.exception.FanNoteException
+import org.mockito.kotlin.argThat
 import java.time.LocalDate
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.DisplayName
@@ -15,8 +19,6 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
 import org.mockito.kotlin.any
-import org.mockito.kotlin.anyOrNull
-import org.mockito.kotlin.eq
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
@@ -52,7 +54,8 @@ class FanNoteDocumentTest : BaseDocumentTest() {
                     subtitle = "서브타이틀 1",
                     content = "덕질노트 내용입니다",
                     productionDate = LocalDate.of(2024, 1, 15),
-                    coverImageUrl = "https://s3.amazonaws.com/mykku/covers/cover1.jpg"
+                    coverImageUrl = "https://s3.amazonaws.com/mykku/covers/cover1.jpg",
+                    visibility = ContentVisibility.PUBLIC
                 ),
                 FanNoteListResult(
                     id = 2L,
@@ -60,7 +63,8 @@ class FanNoteDocumentTest : BaseDocumentTest() {
                     subtitle = "서브타이틀 2",
                     content = "또 다른 덕질노트 내용",
                     productionDate = LocalDate.of(2024, 1, 10),
-                    coverImageUrl = "https://s3.amazonaws.com/mykku/covers/cover2.jpg"
+                    coverImageUrl = "https://s3.amazonaws.com/mykku/covers/cover2.jpg",
+                    visibility = ContentVisibility.PUBLIC
                 )
             )
             val pageRequest = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "productionDate"))
@@ -177,10 +181,11 @@ class FanNoteDocumentTest : BaseDocumentTest() {
                     FanNotePageResult(1, "https://s3.amazonaws.com/mykku/pages/page1.jpg"),
                     FanNotePageResult(2, "https://s3.amazonaws.com/mykku/pages/page2.jpg"),
                     FanNotePageResult(3, "https://s3.amazonaws.com/mykku/pages/page3.jpg")
-                )
+                ),
+                visibility = ContentVisibility.PUBLIC
             )
 
-            `when`(getFanNoteDetailUseCase.execute(eq(fanNoteId), anyOrNull())).thenReturn(fanNoteDetail)
+            `when`(getFanNoteDetailUseCase.execute(generalDetailQuery(fanNoteId))).thenReturn(fanNoteDetail)
 
             val documentFilter = document("fan-note/detail", 200)
                 .request(request().applyConfig(apiConfig))
@@ -222,7 +227,7 @@ class FanNoteDocumentTest : BaseDocumentTest() {
         fun `존재하지 않는 덕질노트`() {
             val fanNoteId = 999L
 
-            `when`(getFanNoteDetailUseCase.execute(eq(fanNoteId), anyOrNull()))
+            `when`(getFanNoteDetailUseCase.execute(generalDetailQuery(fanNoteId)))
                 .thenThrow(FanNoteException(FanNoteErrorCode.FAN_NOTE_NOT_FOUND))
 
             val documentFilter = document("fan-note/detail", "FAN_NOTE_NOT_FOUND")
@@ -239,4 +244,7 @@ class FanNoteDocumentTest : BaseDocumentTest() {
                 .andExpect(jsonPath("$.code", equalTo(FanNoteErrorCode.FAN_NOTE_NOT_FOUND.code)))
         }
     }
+
+    private fun generalDetailQuery(fanNoteId: Long): GetFanNoteDetailQuery =
+        argThat { this.fanNoteId == fanNoteId && scope == ViewerScope.GENERAL }
 }

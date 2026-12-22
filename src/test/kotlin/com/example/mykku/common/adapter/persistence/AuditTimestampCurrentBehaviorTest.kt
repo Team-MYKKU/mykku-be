@@ -1,6 +1,7 @@
 package com.example.mykku.common.adapter.persistence
 
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.fannote.application.port.output.FanNotePageRepository
 import com.example.mykku.fannote.application.port.output.FanNoteRepository
 import com.example.mykku.fannote.domain.entity.FanNote
@@ -48,7 +49,9 @@ class AuditTimestampCurrentBehaviorTest : BaseRepositoryTest() {
         @Test
         @DisplayName("삽입하면 감사 시각이 created_at·updated_at에 같은 값으로 남는다")
         fun `삽입`() {
-            val fanNote = FanNote.reconstitute(FanNoteId(0), TITLE, null, null, PRODUCTION_DATE, null)
+            val fanNote = FanNote.reconstitute(
+                FanNoteId(0), TITLE, null, null, PRODUCTION_DATE, null, ContentVisibility.PUBLIC
+            )
             val id = fanNoteRepository.save(fanNote).id.value
             flushAndClear()
 
@@ -133,7 +136,7 @@ class AuditTimestampCurrentBehaviorTest : BaseRepositoryTest() {
     }
 
     private fun saveFanNote(): FanNote =
-        fanNoteRepository.save(FanNote.create(TITLE, null, null, PRODUCTION_DATE, null))
+        fanNoteRepository.save(FanNote.create(TITLE, null, null, PRODUCTION_DATE, null, ContentVisibility.PUBLIC))
 
     private fun savePastFanNote(): Long {
         val id = saveFanNote().id.value

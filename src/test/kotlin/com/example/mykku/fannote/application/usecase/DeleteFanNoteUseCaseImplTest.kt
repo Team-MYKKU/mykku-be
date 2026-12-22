@@ -1,5 +1,6 @@
 package com.example.mykku.fannote.application.usecase
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.fannote.application.port.output.FanNotePageRepository
 import com.example.mykku.fannote.application.port.output.FanNoteRepository
 import com.example.mykku.fannote.domain.entity.FanNote
@@ -81,7 +82,7 @@ class DeleteFanNoteUseCaseImplTest {
     }
 
     private fun fanNote(cover: String?): FanNote =
-        FanNote.reconstitute(ID, "덕질노트", null, null, LocalDate.of(2026, 1, 1), cover)
+        FanNote.reconstitute(ID, "덕질노트", null, null, LocalDate.of(2026, 1, 1), cover, ContentVisibility.PUBLIC)
 
     private fun pages(vararg urls: String): List<FanNotePage> =
         urls.mapIndexed { index, url -> FanNotePage.reconstitute(FanNotePageId(index + 1L), ID.value, index + 1, url) }

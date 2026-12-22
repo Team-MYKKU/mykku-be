@@ -1,7 +1,13 @@
 package com.example.mykku.fannote.domain
 
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.fannote.domain.entity.FanNote
 import com.example.mykku.fannote.domain.vo.FanNoteId
+import com.example.mykku.fannote.exception.FanNoteErrorCode
+import com.example.mykku.fannote.exception.FanNoteException
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import java.time.LocalDate
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
@@ -25,7 +31,8 @@ class FanNoteTest {
                 subtitle = "부제목입니다",
                 content = "본문 내용입니다",
                 productionDate = productionDate,
-                coverImageUrl = "https://example.com/cover.jpg"
+                coverImageUrl = "https://example.com/cover.jpg",
+                visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(fanNote.id.value).isEqualTo(0L)
@@ -46,7 +53,8 @@ class FanNoteTest {
                 subtitle = null,
                 content = null,
                 productionDate = productionDate,
-                coverImageUrl = null
+                coverImageUrl = null,
+                visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(fanNote.title).isEqualTo("테스트 팬노트")
@@ -74,7 +82,8 @@ class FanNoteTest {
                 subtitle = null,
                 content = "본문은 있습니다",
                 productionDate = productionDate,
-                coverImageUrl = "https://example.com/image.jpg"
+                coverImageUrl = "https://example.com/image.jpg",
+                visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(fanNote.title).isEqualTo("제목만 있는 팬노트")
@@ -93,7 +102,8 @@ class FanNoteTest {
                 subtitle = "부제목",
                 content = null,
                 productionDate = productionDate,
-                coverImageUrl = "https://example.com/image.jpg"
+                coverImageUrl = "https://example.com/image.jpg",
+                visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(fanNote.subtitle).isEqualTo("부제목")
@@ -110,7 +120,8 @@ class FanNoteTest {
                 subtitle = "부제목",
                 content = "본문",
                 productionDate = productionDate,
-                coverImageUrl = null
+                coverImageUrl = null,
+                visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(fanNote.subtitle).isEqualTo("부제목")
@@ -187,7 +198,8 @@ class FanNoteTest {
                 subtitle = null,
                 content = null,
                 productionDate = LocalDate.of(2024, 1, 1),
-                coverImageUrl = null
+                coverImageUrl = null,
+                visibility = ContentVisibility.PUBLIC
             )
 
             val updatedFanNote = fanNote.updateInfo(
@@ -237,7 +249,8 @@ class FanNoteTest {
                 subtitle = "복원된 부제목",
                 content = "복원된 본문",
                 productionDate = productionDate,
-                coverImageUrl = "https://example.com/restored.jpg"
+                coverImageUrl = "https://example.com/restored.jpg",
+                visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(fanNote.id).isEqualTo(id)
@@ -261,7 +274,8 @@ class FanNoteTest {
                 subtitle = null,
                 content = null,
                 productionDate = productionDate,
-                coverImageUrl = null
+                coverImageUrl = null,
+                visibility = ContentVisibility.PUBLIC
             )
 
             assertThat(fanNote.id).isEqualTo(id)
@@ -278,7 +292,8 @@ class FanNoteTest {
             subtitle = "테스트 부제목",
             content = "테스트 본문",
             productionDate = LocalDate.of(2024, 1, 15),
-            coverImageUrl = "https://example.com/cover.jpg"
+            coverImageUrl = "https://example.com/cover.jpg",
+            visibility = ContentVisibility.PUBLIC
         )
     }
 
@@ -289,7 +304,43 @@ class FanNoteTest {
             subtitle = "테스트 부제목",
             content = "테스트 본문",
             productionDate = LocalDate.of(2024, 1, 15),
-            coverImageUrl = "https://example.com/cover.jpg"
+            coverImageUrl = "https://example.com/cover.jpg",
+            visibility = ContentVisibility.PUBLIC
+        )
+    }
+
+    @Nested
+    @DisplayName("공개 상태")
+    inner class Visibility {
+
+        @ParameterizedTest(name = "{0} 범위 · {1} 덕질노트 → {2}")
+        @CsvSource(
+            "GENERAL, PRIVATE, false", "GENERAL, TESTER_ONLY, false", "GENERAL, PUBLIC, true",
+            "TESTER, PRIVATE, false", "TESTER, TESTER_ONLY, true", "TESTER, PUBLIC, true",
+            "ADMIN, PRIVATE, true", "ADMIN, TESTER_ONLY, true", "ADMIN, PUBLIC, true"
+        )
+        @DisplayName("보는 범위 밖이면 없는 덕질노트와 같은 FAN_NOTE_NOT_FOUND이고 범위 안이면 통과한다")
+        fun `보는 범위별 판정`(scope: ViewerScope, visibility: ContentVisibility, visible: Boolean) {
+            val result = runCatching { noteOf(visibility).requireVisibleTo(scope) }
+
+            assertThat(result.isSuccess).isEqualTo(visible)
+            if (!visible) {
+                assertThat((result.exceptionOrNull() as FanNoteException).errorCode)
+                    .isEqualTo(FanNoteErrorCode.FAN_NOTE_NOT_FOUND)
+            }
+        }
+
+        @Test
+        @DisplayName("내용 수정(updateInfo)은 공개 상태를 그대로 둔다")
+        fun `수정은 공개 상태를 바꾸지 않는다`() {
+            val updated = noteOf(ContentVisibility.TESTER_ONLY)
+                .updateInfo("새 제목", null, null, LocalDate.of(2026, 2, 1), null)
+
+            assertThat(updated.visibility).isEqualTo(ContentVisibility.TESTER_ONLY)
+        }
+
+        private fun noteOf(visibility: ContentVisibility): FanNote = FanNote.reconstitute(
+            FanNoteId(1L), "덕질노트", null, null, LocalDate.of(2026, 1, 1), null, visibility
         )
     }
 }

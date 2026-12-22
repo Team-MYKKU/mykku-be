@@ -23,7 +23,8 @@ class CreateFanNoteUseCaseImpl(
             subtitle = command.subtitle,
             content = command.content,
             productionDate = command.productionDate,
-            coverImageUrl = command.coverImageUrl
+            coverImageUrl = command.coverImageUrl,
+            visibility = command.visibility
         )
 
         val savedFanNote = fanNoteRepository.save(fanNote)

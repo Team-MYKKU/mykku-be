@@ -1,8 +1,11 @@
 package com.example.mykku.fannote.adapter.input.web
 
 import com.example.mykku.auth.config.CurrentMember
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.common.util.PageableValidator
+import com.example.mykku.fannote.application.dto.GetFanNoteDetailQuery
+import com.example.mykku.fannote.application.dto.GetFanNoteListQuery
 import com.example.mykku.fannote.application.port.input.GetFanNoteDetailUseCase
 import com.example.mykku.fannote.application.port.input.GetFanNoteListUseCase
 import com.example.mykku.member.domain.entity.Member
@@ -32,7 +35,7 @@ class FanNoteController(
             sortProperty = "productionDate",
             direction = Sort.Direction.DESC
         )
-        val result = getFanNoteListUseCase.execute(pageable)
+        val result = getFanNoteListUseCase.execute(GetFanNoteListQuery(pageable, ViewerScope.GENERAL))
         return ApiResponse(
             message = "덕질노트 목록 조회 성공",
             data = result.map { FanNoteListResponse.from(it) }
@@ -44,7 +47,8 @@ class FanNoteController(
         @PathVariable fanNoteId: Long,
         @CurrentMember(required = false) member: Member?
     ): ApiResponse<FanNoteDetailResponse> {
-        val result = getFanNoteDetailUseCase.execute(fanNoteId, member?.id?.value)
+        val scope = member?.viewerScope() ?: ViewerScope.GENERAL
+        val result = getFanNoteDetailUseCase.execute(GetFanNoteDetailQuery(fanNoteId, member?.id?.value, scope))
         return ApiResponse(
             message = "덕질노트 상세 조회 성공",
             data = FanNoteDetailResponse.from(result)

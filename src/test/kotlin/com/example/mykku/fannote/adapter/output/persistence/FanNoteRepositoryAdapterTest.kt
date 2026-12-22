@@ -1,6 +1,8 @@
 package com.example.mykku.fannote.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.fannote.application.port.output.FanNoteRepository
 import com.example.mykku.fannote.domain.entity.FanNote
 import com.example.mykku.fannote.domain.vo.FanNoteId
@@ -31,7 +33,8 @@ class FanNoteRepositoryAdapterTest : BaseRepositoryTest() {
             subtitle = subtitle,
             content = content,
             productionDate = productionDate,
-            coverImageUrl = coverImageUrl
+            coverImageUrl = coverImageUrl,
+            visibility = ContentVisibility.PUBLIC
         )
     }
 
@@ -160,7 +163,7 @@ class FanNoteRepositoryAdapterTest : BaseRepositoryTest() {
 
             val pageable = PageRequest.of(0, 2, Sort.by(Sort.Direction.DESC, "productionDate"))
 
-            val page = fanNoteRepository.findAll(pageable)
+            val page = fanNoteRepository.findAll(pageable, ViewerScope.GENERAL)
 
             assertThat(page.content).hasSize(2)
             assertThat(page.totalElements).isEqualTo(3)
@@ -174,7 +177,7 @@ class FanNoteRepositoryAdapterTest : BaseRepositoryTest() {
         fun `빈 목록을 조회한다`() {
             val pageable = PageRequest.of(0, 10)
 
-            val page = fanNoteRepository.findAll(pageable)
+            val page = fanNoteRepository.findAll(pageable, ViewerScope.GENERAL)
 
             assertThat(page.content).isEmpty()
             assertThat(page.totalElements).isEqualTo(0)
@@ -194,7 +197,7 @@ class FanNoteRepositoryAdapterTest : BaseRepositoryTest() {
 
             val pageable = PageRequest.of(1, 2, Sort.by(Sort.Direction.DESC, "productionDate"))
 
-            val page = fanNoteRepository.findAll(pageable)
+            val page = fanNoteRepository.findAll(pageable, ViewerScope.GENERAL)
 
             assertThat(page.content).hasSize(2)
             assertThat(page.totalElements).isEqualTo(5)

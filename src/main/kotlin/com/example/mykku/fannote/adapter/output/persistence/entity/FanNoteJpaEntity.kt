@@ -2,10 +2,13 @@ package com.example.mykku.fannote.adapter.output.persistence.entity
 
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
 import com.example.mykku.common.domain.requirePersistedId
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.fannote.domain.entity.FanNote
 import com.example.mykku.fannote.domain.vo.FanNoteId
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
@@ -32,7 +35,11 @@ class FanNoteJpaEntity(
     var productionDate: LocalDate,
 
     @Column(nullable = true, length = 500)
-    var coverImageUrl: String? = null
+    var coverImageUrl: String? = null,
+
+    @Column(name = "visibility", length = 20, nullable = false, updatable = false)
+    @Enumerated(EnumType.STRING)
+    val visibility: ContentVisibility = ContentVisibility.PUBLIC
 ) : BaseJpaEntity() {
 
     fun toDomain(): FanNote {
@@ -42,7 +49,8 @@ class FanNoteJpaEntity(
             subtitle = subtitle,
             content = content,
             productionDate = productionDate,
-            coverImageUrl = coverImageUrl
+            coverImageUrl = coverImageUrl,
+            visibility = visibility
         )
     }
 
@@ -62,7 +70,8 @@ class FanNoteJpaEntity(
                 subtitle = fanNote.subtitle,
                 content = fanNote.content,
                 productionDate = fanNote.productionDate,
-                coverImageUrl = fanNote.coverImageUrl
+                coverImageUrl = fanNote.coverImageUrl,
+                visibility = fanNote.visibility
             )
         }
     }

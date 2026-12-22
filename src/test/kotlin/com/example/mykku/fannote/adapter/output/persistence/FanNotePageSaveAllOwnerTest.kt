@@ -1,6 +1,7 @@
 package com.example.mykku.fannote.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.fannote.application.port.output.FanNotePageRepository
 import com.example.mykku.fannote.application.port.output.FanNoteRepository
 import com.example.mykku.fannote.domain.entity.FanNote
@@ -36,7 +37,9 @@ class FanNotePageSaveAllOwnerTest : BaseRepositoryTest() {
     }
 
     private fun saveFanNote(title: String): FanNote =
-        fanNoteRepository.save(FanNote.create(title, null, null, LocalDate.of(2026, 1, 1), null))
+        fanNoteRepository.save(
+            FanNote.create(title, null, null, LocalDate.of(2026, 1, 1), null, ContentVisibility.PUBLIC)
+        )
 
     private fun page(owner: FanNote, number: Int, url: String): FanNotePage =
         FanNotePage.create(fanNoteId = owner.id.value, pageNumber = number, imageUrl = url)

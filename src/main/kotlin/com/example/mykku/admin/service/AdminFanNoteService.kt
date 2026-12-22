@@ -4,10 +4,13 @@ import com.example.mykku.common.web.toUploadFile
 import com.example.mykku.common.web.toUploadFiles
 import com.example.mykku.admin.dto.fannote.FanNoteCreateRequest
 import com.example.mykku.admin.dto.fannote.FanNoteUpdateRequest
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.util.blankToNull
 import com.example.mykku.fannote.application.dto.CreateFanNoteCommand
 import com.example.mykku.fannote.application.dto.FanNoteDetailResult
 import com.example.mykku.fannote.application.dto.FanNoteListResult
+import com.example.mykku.fannote.application.dto.GetFanNoteDetailQuery
+import com.example.mykku.fannote.application.dto.GetFanNoteListQuery
 import com.example.mykku.fannote.application.dto.UpdateFanNoteCommand
 import com.example.mykku.fannote.application.port.input.CreateFanNoteUseCase
 import com.example.mykku.fannote.application.port.input.DeleteFanNoteUseCase
@@ -58,7 +61,8 @@ class AdminFanNoteService(
             content = request.content,
             productionDate = request.productionDate!!,
             coverImageUrl = upload.coverImageUrl,
-            pageImageUrls = upload.pageImageUrls
+            pageImageUrls = upload.pageImageUrls,
+            visibility = request.visibility
         )
     }
 
@@ -96,11 +100,11 @@ class AdminFanNoteService(
     }
 
     fun findAll(pageable: Pageable): Page<FanNoteListResult> {
-        return getFanNoteListUseCase.execute(pageable)
+        return getFanNoteListUseCase.execute(GetFanNoteListQuery(pageable, ViewerScope.ADMIN))
     }
 
     fun findById(id: Long): FanNoteDetailResult {
-        return getFanNoteDetailUseCase.execute(id, null)
+        return getFanNoteDetailUseCase.execute(GetFanNoteDetailQuery(id, null, ViewerScope.ADMIN))
     }
 
     @Transactional

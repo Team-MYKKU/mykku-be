@@ -1,5 +1,6 @@
 package com.example.mykku.admin.dto.fannote
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
@@ -23,5 +24,7 @@ data class FanNoteCreateRequest(
 
     val coverImage: MultipartFile?,
 
-    val pageImages: List<MultipartFile>?
+    val pageImages: List<MultipartFile>?,
+
+    val visibility: ContentVisibility = ContentVisibility.PUBLIC
 )
