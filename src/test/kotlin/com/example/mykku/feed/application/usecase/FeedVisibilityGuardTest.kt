@@ -42,6 +42,19 @@ class FeedVisibilityGuardTest {
     }
 
     @Test
+    @DisplayName("숨김 게시판 id 집합 판정 - 피드 게시판이 집합에 있으면 FEED_NOT_FOUND, 없으면(고아 포함) 읽은 집합을 그대로 돌려준다")
+    fun `숨김 게시판 id 집합 판정`() {
+        val hidden = setOf(BoardId(BOARD_ID), BoardId(OTHER_BOARD_ID))
+        whenever(boardRepository.findIdsHiddenFrom(ViewerScope.GENERAL.visibilities)).thenReturn(hidden)
+        whenever(boardRepository.findIdsHiddenFrom(ViewerScope.TESTER.visibilities)).thenReturn(setOf(BoardId(9L)))
+
+        val exception = assertThrows<FeedException> { guard.requireNotOnHiddenBoard(feed(), ViewerScope.GENERAL) }
+
+        assertThat(exception.errorCode).isEqualTo(FeedErrorCode.FEED_NOT_FOUND)
+        assertThat(guard.requireNotOnHiddenBoard(feed(), ViewerScope.TESTER)).containsExactly(BoardId(9L))
+    }
+
+    @Test
     @DisplayName("댓글은 게시판 공개 상태로 판정하고, 범위 밖이면 FEED_COMMENT_NOT_FOUND, 공개 상태를 못 읽는 고아 댓글은 보인다")
     fun `댓글 판정`() {
         whenever(feedCommentRepository.findBoardVisibilityByCommentId(HIDDEN)).thenReturn(ContentVisibility.PRIVATE)
@@ -64,6 +77,7 @@ class FeedVisibilityGuardTest {
 
     private companion object {
         const val BOARD_ID = 5L
+        const val OTHER_BOARD_ID = 6L
         val HIDDEN = FeedCommentId(1L)
         val OPEN = FeedCommentId(2L)
         val AT: LocalDateTime = LocalDateTime.of(2026, 12, 1, 9, 0)

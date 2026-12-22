@@ -160,7 +160,7 @@ class CreateFeedCommentNotificationPublishTest {
         whenever(feedRepository.findByIdOrThrow(FeedId.of(FEED_ID))).thenReturn(feed())
         whenever(feedCommentRepository.save(argThat { feedId == FeedId(savedFeedId) && memberPk == MEMBER_PK }))
             .thenReturn(saved)
-        whenever(feedCommentResultReader.readOne(saved, MEMBER_PK)).thenReturn(result())
+        whenever(feedCommentResultReader.readOne(saved, MEMBER_PK, ViewerScope.GENERAL)).thenReturn(result())
     }
 
     private fun stubParent(parent: FeedComment) {

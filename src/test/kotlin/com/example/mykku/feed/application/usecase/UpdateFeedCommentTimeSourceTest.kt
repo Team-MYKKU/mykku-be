@@ -2,6 +2,7 @@ package com.example.mykku.feed.application.usecase
 
 import com.example.mykku.comment.application.dto.CommentAuthorResult
 import com.example.mykku.comment.application.dto.CommentResult
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.feed.application.dto.UpdateFeedCommentCommand
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
 import com.example.mykku.feed.domain.entity.FeedComment
@@ -47,14 +48,14 @@ class UpdateFeedCommentTimeSourceTest {
             .thenReturn(comment(STORED_UPDATED_AT))
         whenever(feedCommentRepository.update(any()))
             .thenReturn(comment(AUDITED_UPDATED_AT))
-        whenever(feedCommentResultReader.readOne(any(), eq(MEMBER_PK))).thenReturn(RESULT)
+        whenever(feedCommentResultReader.readOne(any(), eq(MEMBER_PK), eq(ViewerScope.GENERAL))).thenReturn(RESULT)
 
         val before = LocalDateTime.now()
         val result = useCase.execute(UpdateFeedCommentCommand(commentId = COMMENT_ID, content = "수정"), member())
         val after = LocalDateTime.now()
 
         val captor = argumentCaptor<FeedComment>()
-        verify(feedCommentResultReader).readOne(captor.capture(), eq(MEMBER_PK))
+        verify(feedCommentResultReader).readOne(captor.capture(), eq(MEMBER_PK), eq(ViewerScope.GENERAL))
         val read = captor.firstValue
         assertThat(read.content).isEqualTo("수정")
         assertThat(read.createdAt).isEqualTo(STORED_CREATED_AT)

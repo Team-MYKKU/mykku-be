@@ -22,6 +22,12 @@ class FeedVisibilityGuard(
         return board
     }
 
+    fun requireNotOnHiddenBoard(feed: Feed, scope: ViewerScope): Set<BoardId> {
+        val hiddenBoardIds = boardRepository.findIdsHiddenFrom(scope.visibilities)
+        if (BoardId(feed.boardId) in hiddenBoardIds) throw FeedException.feedNotFound()
+        return hiddenBoardIds
+    }
+
     fun requireVisibleComment(commentId: FeedCommentId, scope: ViewerScope) {
         if (!isCommentVisible(commentId, scope)) throw FeedException.feedCommentNotFound()
     }

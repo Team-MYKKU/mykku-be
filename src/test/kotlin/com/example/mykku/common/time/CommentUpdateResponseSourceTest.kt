@@ -46,13 +46,13 @@ class CommentUpdateResponseSourceTest {
         val reader = mock<FeedCommentResultReader>()
         whenever(repository.findByIdOrThrow(any())).thenReturn(feedComment(PAST))
         whenever(repository.update(any())).thenReturn(feedComment(SAVED))
-        whenever(reader.readOne(any(), anyOrNull())).thenReturn(mock<CommentResult>())
+        whenever(reader.readOne(any(), anyOrNull(), any())).thenReturn(mock<CommentResult>())
         val useCase = UpdateFeedCommentUseCaseImpl(repository, reader, FeedVisibilityGuard(mock(), repository))
 
         DomainClock.withClock(T1_CLOCK) { useCase.execute(UpdateFeedCommentCommand(COMMENT_ID, "수정"), member()) }
 
         val captor = argumentCaptor<FeedComment>()
-        verify(reader).readOne(captor.capture(), eq(MEMBER_ID))
+        verify(reader).readOne(captor.capture(), eq(MEMBER_ID), eq(ViewerScope.GENERAL))
         assertThat(captor.firstValue.updatedAt).isEqualTo(T1)
         assertThat(captor.firstValue.content).isEqualTo("수정")
     }

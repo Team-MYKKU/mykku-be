@@ -43,7 +43,7 @@ class CreateFeedCommentUseCaseImpl(
         activityEventPublisher.publish(ActivityEvent(member.id.value, ActivityType.COMMENT_CREATE))
         publishCommentNotification(feed, member, savedComment, parent, visibility ?: ContentVisibility.PUBLIC)
 
-        return feedCommentResultReader.readOne(savedComment, member.id.value)
+        return feedCommentResultReader.readOne(savedComment, member.id.value, member.viewerScope())
     }
 
     private fun findVisibleParent(command: CreateFeedCommentCommand, feed: Feed, member: Member): FeedComment? {

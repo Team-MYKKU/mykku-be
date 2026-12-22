@@ -23,11 +23,11 @@ class GetFeedCommentsUseCaseImpl(
     override fun execute(query: GetFeedCommentsQuery): CommentPageResult {
         val scope = query.scope.requireViewer()
         val feed = feedRepository.findByIdOrThrow(FeedId.of(query.feedId))
-        feedVisibilityGuard.requireVisibleBoard(feed, scope)
+        val hiddenBoardIds = feedVisibilityGuard.requireNotOnHiddenBoard(feed, scope)
         val hiddenMemberPks = feedBlockFilterPort.getHiddenMemberIds(query.memberPk)
         val page = feedCommentRepository
             .findByFeedIdAndParentCommentIsNull(feed.requireId(), hiddenMemberPks, query.pageable)
-        val comments = feedCommentResultReader.readAll(page.content, query.memberPk, hiddenMemberPks)
+        val comments = feedCommentResultReader.readAll(page.content, query.memberPk, hiddenMemberPks, hiddenBoardIds)
         return CommentPageResult.of(page, comments)
     }
 }

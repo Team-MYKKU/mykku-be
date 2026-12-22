@@ -179,7 +179,7 @@ class CreateFeedCommentActivityPublishTest {
         val result = commentResult()
         whenever(feedRepository.findByIdOrThrow(FeedId.of(FEED_ID))).thenReturn(feed())
         whenever(feedCommentRepository.save(any())).thenReturn(savedComment)
-        whenever(feedCommentResultReader.readOne(savedComment, MEMBER_PK)).thenReturn(result)
+        whenever(feedCommentResultReader.readOne(savedComment, MEMBER_PK, ViewerScope.GENERAL)).thenReturn(result)
         return result
     }
 
