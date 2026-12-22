@@ -1166,7 +1166,7 @@ ce7b6f0ec0321f8574da819b95638fa2dea059dc9bf15fab30dd83667edde214  wire/snippets/
 64504ea1b26add0d97b8d78372beca86d1a724a68af726b0f39e617e19237bde  wire/snippets/daily-message/list/200/http-request.adoc
 e963de4b289befac6cea401b5527cd87c076948cbe3785745dfb95947051b0d4  wire/snippets/daily-message/list/200/http-response.adoc
 230743515265d244638b04bf70fb4581be88c41720855f9f34f80ddd9fe37628  wire/snippets/daily-message/list/tester/http-request.adoc
-67a251803ae7bad120c38c069d1eef6dd4c57541f3b0c9b090a9d8d100dc0364  wire/snippets/daily-message/list/tester/http-response.adoc
+7eadb2c059e45f03fdc3d535ca8068277b48ebd976e4068458f9cc3f14ab7c95  wire/snippets/daily-message/list/tester/http-response.adoc
 88919c4533d3a8a316b33e7251d73a273b138965f5b529242b4872f4cbece9a5  wire/snippets/email-auth/login/200/http-request.adoc
 34664a57087194154b71b65579b5c95dd559fad274cdcd86568c6f030a0e7d19  wire/snippets/email-auth/login/200/http-response.adoc
 b867053d600d664ecf515f86e74bca950cf33d2140e327b0f425ab769a01704a  wire/snippets/email-auth/login/INVALID_EMAIL_OR_PASSWORD/http-request.adoc
