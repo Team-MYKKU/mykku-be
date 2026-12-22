@@ -33,6 +33,7 @@ import java.security.PublicKey
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 @Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
@@ -182,6 +183,71 @@ class AppleJwksRefetchIntervalTest {
         assertThat(client.verifyAndGetUserInfo(rotatedToken()).sub).isEqualTo(SUB)
     }
 
+    @Test
+    fun `캐시 확인 뒤 다른 요청의 조회가 끝났는데 kid가 여전히 없으면 멈췄던 요청은 그 조회 뒤 30초 안이라 다시 조회하지 않는다`() {
+        expectJwks(AppleIdTokenFixtures.jwks(KID to SIGNING_KEY))
+        expectJwks(AppleIdTokenFixtures.jwks(KID to SIGNING_KEY))
+        client.verifyAndGetUserInfo(idToken())
+        clock.advance(BEYOND_INTERVAL)
+        val refresher = refreshByOtherRequestAfterFirstCheck()
+
+        val exception = assertServerError(runCatching { client.verifyAndGetUserInfo(rotatedToken()) })
+
+        assertThat(exception.message).contains(THROTTLED_TAG)
+        assertServerError(refresher.outcome())
+    }
+
+    @Test
+    fun `캐시 확인 뒤 다른 요청의 조회가 그 kid를 캐시했으면 멈췄던 요청은 다시 조회하지 않고 그 키로 검증한다`() {
+        expectJwks(AppleIdTokenFixtures.jwks(KID to SIGNING_KEY))
+        expectJwks(AppleIdTokenFixtures.jwks(KID to SIGNING_KEY, ROTATED_KID to ROTATED_KEY))
+        client.verifyAndGetUserInfo(idToken())
+        clock.advance(BEYOND_INTERVAL)
+        val refresher = refreshByOtherRequestAfterFirstCheck()
+
+        val resumed = client.verifyAndGetUserInfo(rotatedToken())
+
+        assertThat(listOf(resumed.sub, refresher.outcome().getOrThrow().sub)).containsOnly(SUB)
+    }
+
+    private fun refreshByOtherRequestAfterFirstCheck(): Refresher {
+        val refresher = Refresher()
+        val keys = RefreshedAfterFirstCheck(cachedKeys(), ROTATED_KID) {
+            clock.advance(OTHER_REQUEST_DELAY)
+            refresher.run { client.verifyAndGetUserInfo(rotatedToken()) }
+        }
+        ReflectionTestUtils.setField(client, "cachedAppleKeys", keys)
+        return refresher
+    }
+
+    private class Refresher {
+
+        @Volatile
+        private var call: ConcurrentCall<AppleUserInfo>? = null
+
+        fun run(block: () -> AppleUserInfo) {
+            call = ConcurrentCall("apple-other-request", block).also { it.outcome() }
+        }
+
+        fun outcome(): Result<AppleUserInfo> = checkNotNull(call) { "다른 요청이 실행되지 않았습니다" }.outcome()
+    }
+
+    private class RefreshedAfterFirstCheck(
+        keys: Map<String, PublicKey>,
+        private val kid: String,
+        private val otherRequest: () -> Unit
+    ) : ConcurrentHashMap<String, PublicKey>(keys) {
+
+        private val fired = AtomicBoolean()
+
+        override fun containsKey(key: String): Boolean {
+            if (key != kid || !fired.compareAndSet(false, true)) return super.containsKey(key)
+            val cachedBefore = super.containsKey(key)
+            otherRequest()
+            return cachedBefore
+        }
+    }
+
     @Suppress("UNCHECKED_CAST")
     private fun cachedKeys(): Map<String, PublicKey> =
         ReflectionTestUtils.getField(client, "cachedAppleKeys") as Map<String, PublicKey>
@@ -217,6 +283,8 @@ class AppleJwksRefetchIntervalTest {
         val MAPPER = Jackson2CompatibleDefaults.jsonMapper()
         val T0: Instant = Instant.parse("2026-11-01T00:00:00Z")
         val INTERVAL: Duration = Duration.ofSeconds(30)
+        val BEYOND_INTERVAL: Duration = Duration.ofSeconds(60)
+        val OTHER_REQUEST_DELAY: Duration = Duration.ofSeconds(5)
         const val CHECKS_BEFORE_GATE = 2
     }
 }

@@ -103,21 +103,22 @@ class AppleOauthClient(
     }
 
     private fun getApplePublicKey(kid: String): PublicKey {
-        val now = LocalDateTime.now(clock)
-        if (isFreshlyCached(kid, now)) {
+        if (isFreshlyCached(kid, LocalDateTime.now(clock))) {
             return cachedAppleKeys.getValue(kid)
         }
         val arrivedAt = clock.instant()
-        val flight = joinJwksFlight(kid, now) ?: return cachedAppleKeys[kid] ?: throw refetchThrottled()
+        val flight = jwksFlights.joinOrStartIf({ mayStartFetch(kid) }) { fetchAndCacheKeys() }
+            ?: return cachedAppleKeys[kid] ?: throw refetchThrottled()
         flight.failure()?.let { return afterFailedFlight(flight, it, kid, arrivedAt) }
         return cachedAppleKeys[kid] ?: throw kidNotFound()
     }
 
-    private fun joinJwksFlight(kid: String, now: LocalDateTime): SingleFlight.Flight? {
+    private fun mayStartFetch(kid: String): Boolean {
+        val now = LocalDateTime.now(clock)
         if (cachedAppleKeys.containsKey(kid)) {
-            return jwksFlights.join { fetchAndCacheKeys(now) }
+            return !isWithinTtl(now)
         }
-        return jwksFlights.joinOrStartIf({ !fetchedWithinRefetchInterval(now) }) { fetchAndCacheKeys(now) }
+        return !fetchedWithinRefetchInterval(now)
     }
 
     private fun fetchedWithinRefetchInterval(now: LocalDateTime): Boolean {
@@ -145,19 +146,23 @@ class AppleOauthClient(
 
     private fun fetchOnOwn(kid: String): PublicKey {
         try {
-            fetchAndCacheKeys(LocalDateTime.now(clock))
+            fetchAndCacheKeys()
         } catch (failure: JwksFailure) {
             throw jwksError(failure)
         }
         return cachedAppleKeys[kid] ?: throw kidNotFound()
     }
 
-    private fun isFreshlyCached(kid: String, now: LocalDateTime): Boolean {
+    private fun isFreshlyCached(kid: String, now: LocalDateTime): Boolean =
+        cacheTimestamp != null && cachedAppleKeys.containsKey(kid) && isWithinTtl(now)
+
+    private fun isWithinTtl(now: LocalDateTime): Boolean {
         val fetchedAt = cacheTimestamp ?: return false
-        return cachedAppleKeys.containsKey(kid) && now.isBefore(fetchedAt.plusMinutes(cacheTtlMinutes))
+        return now.isBefore(fetchedAt.plusMinutes(cacheTtlMinutes))
     }
 
-    private fun fetchAndCacheKeys(now: LocalDateTime) {
+    private fun fetchAndCacheKeys() {
+        val startedAt = LocalDateTime.now(clock)
         val body = fetchJwksBody()
         val published = try {
             // Jackson 3 JsonNode에는 멤버 map(Function)이 있어 Iterable.map을 가린다. 원소를 돌려면 values()를 쓴다.
@@ -165,7 +170,7 @@ class AppleOauthClient(
         } catch (exception: Exception) {
             throw JwksFailure(OauthFailureCause.JWKS_PARSE_FAILED, exception)
         }
-        cacheTimestamp = now
+        cacheTimestamp = startedAt
         retiredKeys.record(published.toSet(), cachedAppleKeys.keys.toSet(), clock.instant())
     }
 
