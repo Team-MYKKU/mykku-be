@@ -35,11 +35,13 @@ class UpdateMemberProfileUseCaseImpl(
     }
 
     private fun validateNicknameNotDuplicated(member: Member, newNickname: String?) {
-        if (newNickname == null || newNickname == member.nickname) return
+        if (newNickname == null || newNickname == latestNicknameOf(member)) return
         if (memberRepository.existsByNickname(newNickname)) {
             throw MemberException.nicknameAlreadyExists()
         }
     }
+
+    private fun latestNicknameOf(member: Member): String? = memberRepository.findById(member.id)?.nickname
 
     private fun resolveProfileImageUrl(command: UpdateProfileCommand): String? {
         val file = command.profileImageFile?.takeIf { !it.isEmpty } ?: return command.profileImage
