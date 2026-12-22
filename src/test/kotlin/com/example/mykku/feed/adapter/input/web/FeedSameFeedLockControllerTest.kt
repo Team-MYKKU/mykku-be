@@ -189,17 +189,24 @@ class FeedSameFeedLockControllerTest : BaseControllerTest() {
     }
 
     @Test
-    fun `삭제는 인증 다음 첫 쿼리로 피드 행을 잠그고, 수정은 엔티티 없는 사전 검사 뒤 쓰기 트랜잭션의 첫 쿼리로 잠근다`() {
-        val deleteTree = rows.tree(boardId, members, contests, "deletesql")
-        val patchFeed = rows.feed(boardId, members.author)
-        val imageId = rows.image(patchFeed, "remove.jpg").id
+    fun `삭제는 인증 다음 첫 쿼리로 피드 행을 잠근다`() {
+        val tree = rows.tree(boardId, members, contests, "deletesql")
 
-        val deleteSql = SqlShapes.capture { assertThat(delete(deleteTree.feedId).statusCode).isEqualTo(OK) }
+        val sql = SqlShapes.capture { assertThat(delete(tree.feedId).statusCode).isEqualTo(OK) }
+
+        assertThat(sql[1]).startsWith("select").contains(" from feed ").contains(" for update")
+        assertThat(sql.filter { it.contains(" for update") }).hasSize(1)
+    }
+
+    @Test
+    fun `수정은 엔티티 없는 사전 검사 세 쿼리 뒤 쓰기 트랜잭션의 첫 쿼리로 피드 행을 잠근다`() {
+        val feedId = rows.feed(boardId, members.author)
+        val imageId = rows.image(feedId, "remove.jpg").id
+
         val patchSql = SqlShapes.capture {
-            assertThat(patch(patchFeed, """{"tags":["a"],"deleteImageIds":[$imageId]}""", 1).statusCode).isEqualTo(OK)
+            assertThat(patch(feedId, """{"tags":["a"],"deleteImageIds":[$imageId]}""", 1).statusCode).isEqualTo(OK)
         }
 
-        assertThat(deleteSql[1]).startsWith("select").contains(" from feed ").contains(" for update")
         assertThat(patchSql.subList(1, PATCH_LOCK_INDEX)).satisfiesExactly(
             { assertThat(it).isEqualTo("select id as id, member_id as memberid from feed where id = ?") },
             { assertThat(it).startsWith("select count(").contains(" from feed_image ").doesNotContain(" in (") },

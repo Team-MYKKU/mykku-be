@@ -48,11 +48,7 @@ class RoleServiceCallOrderTest {
             "같은 트랜잭션에서 대표 칭호 id를 읽어 true인 행만 그 순서로 돌려준다 (BUG-55)"
     )
     fun `신규 칭호 조회`() {
-        val rows = listOf(row(FIRST, ROLE_A), row(SECOND, ROLE_B), row(THIRD, ROLE_C))
-        whenever(memberRoleRepository.findUncheckedByMemberIdWithRole(MEMBER_PK)).thenReturn(rows)
-        whenever(memberRoleRepository.markChecked(MemberRoleId.of(FIRST))).thenReturn(true)
-        whenever(memberRoleRepository.markChecked(MemberRoleId.of(SECOND))).thenReturn(false)
-        whenever(memberRoleRepository.markChecked(MemberRoleId.of(THIRD))).thenReturn(true)
+        stubUnchecked(FIRST to true, SECOND to false, THIRD to true)
         whenever(roleHolderPort.findRepresentativeRoleId(MEMBER_PK)).thenReturn(ROLE_C.id.value)
 
         val results = service.getNewRoles(MEMBER_PK)
@@ -70,9 +66,7 @@ class RoleServiceCallOrderTest {
     @Test
     @DisplayName("잡은 신규 칭호가 없으면 대표 칭호 id를 읽지 않고 빈 목록이다 (BUG-55)")
     fun `잡은 신규 칭호가 없으면 대표 칭호를 읽지 않는다`() {
-        val rows = listOf(row(FIRST, ROLE_A))
-        whenever(memberRoleRepository.findUncheckedByMemberIdWithRole(MEMBER_PK)).thenReturn(rows)
-        whenever(memberRoleRepository.markChecked(MemberRoleId.of(FIRST))).thenReturn(false)
+        stubUnchecked(FIRST to false)
 
         assertThat(service.getNewRoles(MEMBER_PK)).isEmpty()
         assertThat(calls().map { it.first }).containsExactly("findUncheckedByMemberIdWithRole", "markChecked")
@@ -117,6 +111,15 @@ class RoleServiceCallOrderTest {
         whenever(roleHolderPort.requireRepresentativeRoleId(MEMBER_PK)).thenReturn(currentRoleId)
         whenever(memberRoleRepository.saveIfAbsent(MEMBER_PK, ROLE_A.id)).thenReturn(acquired)
         whenever(memberRoleRepository.findByMemberIdAndRoleId(MEMBER_PK, ROLE_A.id)).thenReturn(reloaded)
+    }
+
+    private fun stubUnchecked(vararg claims: Pair<Long, Boolean>) {
+        val roles = mapOf(FIRST to ROLE_A, SECOND to ROLE_B, THIRD to ROLE_C)
+        val rows = claims.map { (id, _) -> row(id, roles.getValue(id)) }
+        whenever(memberRoleRepository.findUncheckedByMemberIdWithRole(MEMBER_PK)).thenReturn(rows)
+        claims.forEach { (id, claimed) ->
+            whenever(memberRoleRepository.markChecked(MemberRoleId.of(id))).thenReturn(claimed)
+        }
     }
 
     private fun calls(): List<Pair<String, List<Any?>>> =

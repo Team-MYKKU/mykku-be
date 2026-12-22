@@ -164,7 +164,8 @@ class MemberUpdateLostUpdateControllerTest : BaseControllerTest() {
         val password = passwordEncoder.encode(OLD_PASSWORD)!!
         val target = createAndSaveEmailMember("gone$index@example.com", password, "gone$index", "탈퇴$index")
 
-        val response = AfterAuthentication(memberArgumentResolver).once({ withdrawOnAnotherThread(target) }) { request(target.id) }
+        val response = AfterAuthentication(memberArgumentResolver)
+            .once({ withdrawOnAnotherThread(target) }) { request(target.id) }
 
         ErrorResponseBytes.assertExact(response, CommonErrorCode.INTERNAL_SERVER_ERROR)
         assertThat(memberJpaRepository.existsById(target.id)).isFalse()

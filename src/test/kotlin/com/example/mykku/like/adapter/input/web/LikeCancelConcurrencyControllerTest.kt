@@ -62,15 +62,7 @@ class LikeCancelConcurrencyControllerTest : BaseControllerTest() {
         val targetId = targetOf(target)
         val likeId = insertLike(target, targetId)
 
-        val responses = RowLockBlocker(dataSource, jdbcTemplate).use { blocker ->
-            blocker.lock(target.table, likeId)
-            val first = CompletableFuture.supplyAsync { cancel(target, targetId) }
-            blocker.awaitWaiting(target.table)
-            val second = CompletableFuture.supplyAsync { cancel(target, targetId) }
-            lockWaits.awaitRowLockWaitsOrDone(BOTH_WAITING, second)
-            blocker.commit()
-            listOf(first, second).map { it.get(TIMEOUT_SECONDS, TimeUnit.SECONDS) }
-        }
+        val responses = cancelTwiceBehindRowLock(target, targetId, likeId)
 
         assertThat(responses.map { it.statusCode }).containsExactlyInAnyOrder(OK, NOT_FOUND)
         ErrorResponseBytes.assertExact(responses.single { it.statusCode == NOT_FOUND }, target.notLiked)
@@ -153,6 +145,17 @@ class LikeCancelConcurrencyControllerTest : BaseControllerTest() {
             assertThat(SqlShapes.shapes(sql)).containsExactly("select member", "delete ${target.table}")
         }
     }
+
+    private fun cancelTwiceBehindRowLock(target: Target, targetId: Long, likeId: Long): List<Response> =
+        RowLockBlocker(dataSource, jdbcTemplate).use { blocker ->
+            blocker.lock(target.table, likeId)
+            val first = CompletableFuture.supplyAsync { cancel(target, targetId) }
+            blocker.awaitWaiting(target.table)
+            val second = CompletableFuture.supplyAsync { cancel(target, targetId) }
+            lockWaits.awaitRowLockWaitsOrDone(BOTH_WAITING, second)
+            blocker.commit()
+            listOf(first, second).map { it.get(TIMEOUT_SECONDS, TimeUnit.SECONDS) }
+        }
 
     private fun deleteWhileLikeCancelled(table: String, likeId: Long, delete: () -> Response): Response =
         RowLockBlocker(dataSource, jdbcTemplate).use { blocker ->

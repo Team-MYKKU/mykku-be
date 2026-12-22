@@ -81,7 +81,8 @@ class UpdateFeedUseCaseImplTest {
             boardRepository, representativeRoleReader, feedContestTagPort, likeFeedRepository, feedCommentRepository,
             feedBlockFilterPort
         )
-        val writer = FeedUpdateWriter(feedRepository, feedImageRepository, feedTagRepository, imageCleanupPort, assembler)
+        val writer =
+            FeedUpdateWriter(feedRepository, feedImageRepository, feedTagRepository, imageCleanupPort, assembler)
         UpdateFeedUseCaseImpl(feedRepository, feedImageRepository, imageUploadService, writer)
     }
 
