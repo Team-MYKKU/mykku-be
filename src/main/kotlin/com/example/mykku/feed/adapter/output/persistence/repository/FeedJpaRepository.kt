@@ -70,6 +70,24 @@ interface FeedJpaRepository : JpaRepository<FeedJpaEntity, Long> {
 
     @Query("""
         SELECT f FROM FeedJpaEntity f
+        WHERE f.member.id = :memberId
+        AND f.board.id NOT IN :boardIds
+        ORDER BY f.createdAt DESC
+    """)
+    fun findAllByMemberIdAndBoardIdNotInOrderByCreatedAtDesc(
+        @Param("memberId") memberId: Long,
+        @Param("boardIds") boardIds: List<Long>,
+        pageable: Pageable
+    ): Page<FeedJpaEntity>
+
+    @Query("SELECT f.id FROM FeedJpaEntity f WHERE f.id IN :feedIds AND f.board.id IN :boardIds")
+    fun findIdsByIdInAndBoardIdIn(
+        @Param("feedIds") feedIds: List<Long>,
+        @Param("boardIds") boardIds: List<Long>
+    ): List<Long>
+
+    @Query("""
+        SELECT f FROM FeedJpaEntity f
         WHERE f.board = :board
         AND f.createdAt >= :since
         ORDER BY (SELECT COUNT(l) FROM LikeFeedJpaEntity l WHERE l.feed = f) DESC, f.createdAt DESC

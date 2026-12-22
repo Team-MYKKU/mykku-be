@@ -30,7 +30,7 @@ class SearchFeedController(
         @RequestParam keyword: String,
         @CurrentMember(required = false) member: Member?
     ): ResponseEntity<ApiResponse<FeedSearchResponse>> {
-        val query = SearchFeedsQuery(keyword = keyword, memberPk = member?.id?.value)
+        val query = SearchFeedsQuery(keyword = keyword, memberPk = member?.id?.value, scope = scopeOf(member))
         val result = searchFeedsUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(

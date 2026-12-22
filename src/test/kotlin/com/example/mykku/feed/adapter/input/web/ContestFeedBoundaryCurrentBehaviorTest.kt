@@ -126,7 +126,7 @@ class ContestFeedBoundaryCurrentBehaviorTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("내 수상 피드는 수상 → 참여 → 피드를 읽고 조립한다. 수상이 없으면 수상 조회 뒤 hasPrevious=false로 끝난다")
+    @DisplayName("내 수상 피드는 수상 → 참여 → 숨김 게시판 id → 피드를 읽고 조립한다. 수상이 없으면 수상 조회 뒤 hasPrevious=false로 끝난다")
     fun `내 수상 피드 SQL과 빈 결과 두 갈래`() {
         val member = createAndSaveMember()
         val contest = saveContest(listOf("태그A"))
@@ -282,12 +282,13 @@ class ContestFeedBoundaryCurrentBehaviorTest : BaseControllerTest() {
             "select contest_winner"
         )
         val AWARD_SQL = arrayOf(
-            "select contest_winner", "select contest_participation", "select feed", "select feed", "select feed_tag",
+            "select contest_winner", "select contest_participation", "select board", "select feed", "select feed",
+            "select feed_tag",
             "select member_block", "select member_block", "select feed_comment", "select feed", "select feed_image",
             "select contest_tag", "select board", "select like_feed", "select feed_comment", "select like_feed"
         )
         val AWARD_BEYOND_SQL = arrayOf(
-            "select contest_winner", "select contest_participation", "select feed"
+            "select contest_winner", "select contest_participation", "select board", "select feed"
         )
     }
 }

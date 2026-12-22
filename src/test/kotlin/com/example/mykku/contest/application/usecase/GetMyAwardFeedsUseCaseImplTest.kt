@@ -64,7 +64,7 @@ class GetMyAwardFeedsUseCaseImplTest {
             listOf(participation(11, 5), participation(12, 3), participation(13, 5))
         )
         val expected = mock<PagedFeedsResult>()
-        whenever(awardFeedPort.findPagedFeeds(listOf(5L, 3L), MEMBER_ID, pageable)).thenReturn(expected)
+        whenever(awardFeedPort.findPagedFeeds(listOf(5L, 3L), MEMBER_ID, pageable, ViewerScope.GENERAL)).thenReturn(expected)
 
         assertThat(useCase.execute(GetMyAwardFeedsQuery(MEMBER_ID, pageable, ViewerScope.GENERAL))).isSameAs(expected)
     }

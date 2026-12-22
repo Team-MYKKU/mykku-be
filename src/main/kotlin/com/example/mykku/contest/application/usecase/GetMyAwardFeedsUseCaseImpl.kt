@@ -19,9 +19,10 @@ class GetMyAwardFeedsUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun execute(query: GetMyAwardFeedsQuery): PagedFeedsResult {
-        val feedIds = getAwardFeedIds(query.memberPk, query.scope.requireViewer().visibilities)
+        val scope = query.scope.requireViewer()
+        val feedIds = getAwardFeedIds(query.memberPk, scope.visibilities)
         if (feedIds.isEmpty()) return emptyPagedResult(query)
-        return awardFeedPort.findPagedFeeds(feedIds, query.memberPk, query.pageable)
+        return awardFeedPort.findPagedFeeds(feedIds, query.memberPk, query.pageable, scope)
     }
 
     private fun getAwardFeedIds(memberPk: Long, visibilities: Set<ContentVisibility>): List<Long> {
