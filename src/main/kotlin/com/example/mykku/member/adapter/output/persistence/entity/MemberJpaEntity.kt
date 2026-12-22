@@ -15,8 +15,10 @@ import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
+import org.hibernate.annotations.DynamicUpdate
 
 @Entity
+@DynamicUpdate
 @Table(name = "member")
 class MemberJpaEntity(
     @Id
@@ -30,8 +32,8 @@ class MemberJpaEntity(
     var nickname: String?,
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "role_id")
-    var role: RoleJpaEntity? = null,
+    @JoinColumn(name = "role_id", updatable = false)
+    val role: RoleJpaEntity? = null,
 
     @Column(name = "profile_image")
     var profileImage: String,

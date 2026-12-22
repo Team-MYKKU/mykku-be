@@ -27,8 +27,7 @@ class ChangePasswordUseCaseImpl(
         PasswordPolicy.requireWithinMaxBytes(command.newPassword)
 
         val encodedNewPassword = passwordEncoder.encode(command.newPassword)!!
-        member.changePassword(encodedNewPassword)
-        memberRepository.save(member)
+        if (!memberRepository.updatePassword(member.id, encodedNewPassword)) throw memberGone(member.id)
         sessionObservationPort.credentialChanged(member.id.value, CredentialChange.PASSWORD_CHANGE)
     }
 }

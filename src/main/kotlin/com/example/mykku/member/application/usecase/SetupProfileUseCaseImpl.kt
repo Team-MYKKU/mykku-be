@@ -22,8 +22,8 @@ class SetupProfileUseCaseImpl(
             throw MemberException.memberIdAlreadyExists()
         }
 
-        member.setupProfile(command.memberId, command.nickname)
-        val savedMember = memberRepository.save(member)
+        val latest = memberRepository.applyToLatest(member) { it.setupProfile(command.memberId, command.nickname) }
+        val savedMember = memberRepository.save(latest)
 
         val roleResult = representativeRoleReader.read(savedMember.roleId)
         return MemberProfileResult.from(savedMember, roleResult)

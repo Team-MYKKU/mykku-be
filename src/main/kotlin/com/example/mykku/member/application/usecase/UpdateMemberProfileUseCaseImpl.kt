@@ -28,8 +28,8 @@ class UpdateMemberProfileUseCaseImpl(
 
         val previousProfileImage = member.profileImage
         val newProfileImage = resolveProfileImageUrl(command)
-        member.updateProfile(command.nickname, newProfileImage)
-        val savedMember = memberRepository.save(member)
+        val latest = memberRepository.applyToLatest(member) { it.updateProfile(command.nickname, newProfileImage) }
+        val savedMember = memberRepository.save(latest)
         newProfileImage?.let { profileImageObservation.profileImageSaved(member.id.value, previousProfileImage, it) }
 
         return MemberProfileResult.from(savedMember, representativeRoleReader.read(savedMember.roleId))
