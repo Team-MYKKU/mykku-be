@@ -144,6 +144,7 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
 - 피드·피드 댓글에는 공개 상태가 없다. 피드는 자기 게시판의 공개 상태를, 덕담 댓글은 덕담의 공개 상태를 따른다
   - 판정은 새 메서드로 한다(게시판 PK 조회, 댓글 → 피드 → 게시판 `LEFT JOIN` 한 문장. 게시판이 없는 고아는 보인다)
   - 피드 댓글 목록은 게시판 PK 조회 대신 숨김 게시판 id 집합(`FeedVisibilityGuard.requireNotOnHiddenBoard`)으로 판정하고, 같은 집합으로 답글 트리의 옛 교차 답글(#281 전에 부모와 다른 피드에 저장된 답글)을 답글 자신의 피드 게시판으로 거른다. 댓글 작성·수정 응답의 답글 트리는 교차 답글이 있을 때만 집합을 읽는다(`FeedCommentTreeSource.hidingCrossFeedReplies`). 교차 답글이 없으면 SQL 수가 그대로다
+  - 커뮤니티 알림(`FEED_LIKE`·`FEED_COMMENT`)은 커밋 뒤 비동기로 만든다. 저장 직전에 피드의 지금 게시판 공개 상태(`FeedRepository.findBoardVisibilityById`, 피드 → 게시판 `LEFT JOIN` 한 문장)를 다시 읽어, 이벤트에 담긴 쓰기 때 공개 상태와 둘 다 받는 회원이 볼 수 있을 때만 만든다. 피드·게시판을 못 읽으면(삭제된 피드·고아) 쓰기 때 값으로만 판정한다
   - 공유 포트(`BoardRepository.findAll`·`findByIds`·`findById`, `FeedRepository.findById`·`findByIdOrThrow`·`findAllByIds`, `FeedCommentRepository.findById`)에는 조건을 넣지 않는다. 어드민·콘테스트·신고 상세가 같이 써서 거르면 폴백 값과 WARN이 생긴다
 - 범위를 정하는 자리는 하나다
   - `Member`를 받는 포트(출석·응모·구글폼·피드 작성의 콘테스트 자동 참여·피드 삭제·피드 댓글 작성·수정·삭제)는 UseCase가 `member.viewerScope()`로 정한다

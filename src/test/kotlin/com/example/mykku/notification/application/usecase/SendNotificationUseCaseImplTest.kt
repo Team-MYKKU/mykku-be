@@ -4,6 +4,8 @@ import ch.qos.logback.classic.Level
 import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.exception.CommonException
+import com.example.mykku.feed.application.port.output.FeedRepository
+import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.MemberPk
@@ -37,6 +39,7 @@ import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.inOrder
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
@@ -62,11 +65,15 @@ class SendNotificationUseCaseImplTest {
     @Mock
     private lateinit var memberRepository: MemberRepository
 
+    @Mock
+    private lateinit var feedRepository: FeedRepository
+
     private val clock: Clock = MutableClock.fixedAt(NOW)
 
     private val sendNotificationService: SendNotificationUseCaseImpl by lazy {
         SendNotificationUseCaseImpl(
-            notificationRepository, notificationSettingRepository, pushNotificationPort, memberRepository, clock
+            notificationRepository, notificationSettingRepository, pushNotificationPort, memberRepository,
+            feedRepository, clock
         )
     }
 
@@ -459,25 +466,46 @@ class SendNotificationUseCaseImplTest {
         )
 
     @Test
-    @DisplayName("알림 생성 - 공개가 아닌 게시판 피드의 알림은 받는 회원이 볼 수 없으면 만들지 않고 사유를 남긴다")
-    fun `createAndSendNotification - 받는 회원이 볼 수 없는 콘텐츠면 null`() {
-        val hidden = command(NotificationType.FEED_LIKE).copy(contentVisibility = ContentVisibility.TESTER_ONLY)
+    @DisplayName("알림 생성 - 피드의 지금 게시판 공개 상태를 받는 회원이 볼 수 없으면 만들지 않고 사유를 남긴다(푸시도 없다)")
+    fun `createAndSendNotification - 받는 회원이 볼 수 없는 지금 공개 상태면 null`() {
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+        stubCurrentVisibility(ContentVisibility.TESTER_ONLY)
         whenever(memberRepository.findById(MemberPk.of(RECEIVER_ID))).thenReturn(receiver(isTester = false))
 
         LogCapture(SendNotificationUseCaseImpl::class.java).use { capture ->
-            assertThat(sendNotificationService.createAndSendNotification(hidden)).isNull()
+            assertThat(sendNotificationService.createAndSendNotification(command(NotificationType.FEED_LIKE))).isNull()
             assertThat(capture.messages(Level.INFO)).anyMatch { it.startsWith("알림을 만들지 않습니다: reason=HIDDEN_CONTENT") }
         }
         verify(notificationRepository, never()).save(any())
-        verify(memberRepository, never()).findById(MemberPk.of(SENDER_ID))
+        verifyNoInteractions(pushNotificationPort)
     }
 
     @Test
-    @DisplayName("알림 생성 - 공개 피드의 알림은 받는 회원을 읽지 않고 지금처럼 만든다")
+    @DisplayName("알림 생성 - 지금 공개 상태는 설정·보낸 회원·쿨다운을 본 뒤 저장 바로 전에 읽는다")
+    fun `createAndSendNotification - 지금 공개 상태는 저장 직전에 읽는다`() {
+        val command = command(NotificationType.FEED_LIKE)
+        stubSettingAndSave(command.type, setting(command.type, isEnabled = true))
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+        stubCurrentVisibility(ContentVisibility.PUBLIC)
+
+        sendNotificationService.createAndSendNotification(command)
+
+        inOrder(notificationSettingRepository, memberRepository, notificationRepository, feedRepository) {
+            verify(notificationSettingRepository).findByMemberIdAndNotificationType(RECEIVER_ID, command.type)
+            verify(memberRepository).findById(MemberPk.of(SENDER_ID))
+            verify(notificationRepository).existsRecentForPush(any(), anyOrNull(), any(), anyOrNull(), any())
+            verify(feedRepository).findBoardVisibilityById(FeedId.of(FEED_ID))
+            verify(notificationRepository).save(any())
+        }
+    }
+
+    @Test
+    @DisplayName("알림 생성 - 지금 공개 게시판의 피드면 받는 회원을 읽지 않고 지금처럼 만든다")
     fun `createAndSendNotification - 공개 콘텐츠는 받는 회원 조회 없음`() {
         val command = command(NotificationType.FEED_LIKE)
         stubSettingAndSave(command.type, setting(command.type, isEnabled = true))
         whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+        stubCurrentVisibility(ContentVisibility.PUBLIC)
 
         assertThat(sendNotificationService.createAndSendNotification(command)).isNotNull()
 
@@ -485,17 +513,63 @@ class SendNotificationUseCaseImplTest {
     }
 
     @Test
-    @DisplayName("알림 생성 - 테스터만 게시판 피드라도 받는 회원이 테스터면 지금처럼 만들고, 받는 회원이 없으면(탈퇴) 만들지 않는다")
+    @DisplayName("알림 생성 - 지금 테스터만 게시판의 피드라도 받는 회원이 테스터면 만들고, 받는 회원이 없으면(탈퇴) 만들지 않는다")
     fun `createAndSendNotification - 테스터 받는 회원과 탈퇴 받는 회원`() {
-        val hidden = command(NotificationType.FEED_LIKE).copy(contentVisibility = ContentVisibility.TESTER_ONLY)
-        stubSettingAndSave(hidden.type, setting = null)
+        val command = command(NotificationType.FEED_LIKE)
+        stubSettingAndSave(command.type, setting = null)
         whenever(memberRepository.findById(MemberPk.of(RECEIVER_ID))).thenReturn(receiver(isTester = true), null)
         whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+        stubCurrentVisibility(ContentVisibility.TESTER_ONLY)
 
-        assertThat(sendNotificationService.createAndSendNotification(hidden)).isNotNull()
-        assertThat(sendNotificationService.createAndSendNotification(hidden)).isNull()
+        assertThat(sendNotificationService.createAndSendNotification(command)).isNotNull()
+        assertThat(sendNotificationService.createAndSendNotification(command)).isNull()
 
         verify(notificationRepository).save(any())
+    }
+
+    @Test
+    @DisplayName("알림 생성 - 쓰기 때 공개 상태가 받는 회원에게 숨김이면 지금 공개 게시판이어도 만들지 않는다(둘 중 좁은 쪽)")
+    fun `createAndSendNotification - 쓰기 때 숨김이면 지금 공개여도 null`() {
+        val command = command(NotificationType.FEED_LIKE).copy(contentVisibility = ContentVisibility.TESTER_ONLY)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+        stubCurrentVisibility(ContentVisibility.PUBLIC)
+        whenever(memberRepository.findById(MemberPk.of(RECEIVER_ID))).thenReturn(receiver(isTester = false))
+
+        assertThat(sendNotificationService.createAndSendNotification(command)).isNull()
+
+        verify(notificationRepository, never()).save(any())
+    }
+
+    @Test
+    @DisplayName("알림 생성 - 피드·게시판이 없어 지금 공개 상태를 못 읽으면(삭제된 피드·고아) 쓰기 때 공개 상태로만 판정한다")
+    fun `createAndSendNotification - 지금 공개 상태를 못 읽으면 쓰기 때 값으로`() {
+        val public = command(NotificationType.FEED_COMMENT)
+        val hidden = public.copy(contentVisibility = ContentVisibility.TESTER_ONLY)
+        stubSettingAndSave(public.type, setting = null)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+        whenever(memberRepository.findById(MemberPk.of(RECEIVER_ID))).thenReturn(receiver(isTester = false))
+
+        assertThat(sendNotificationService.createAndSendNotification(public)).isNotNull()
+        assertThat(sendNotificationService.createAndSendNotification(hidden)).isNull()
+
+        verify(feedRepository, times(2)).findBoardVisibilityById(FeedId.of(FEED_ID))
+        verify(notificationRepository).save(any())
+    }
+
+    @Test
+    @DisplayName("알림 생성 - 관련 리소스가 피드가 아니면 피드 공개 상태를 읽지 않는다")
+    fun `createAndSendNotification - 피드가 아닌 리소스는 공개 상태를 읽지 않는다`() {
+        val command = command(NotificationType.FEED_LIKE).copy(relatedResourceType = null)
+        stubSettingAndSave(command.type, setting = null)
+        whenever(memberRepository.findById(MemberPk.of(SENDER_ID))).thenReturn(sender())
+
+        assertThat(sendNotificationService.createAndSendNotification(command)).isNotNull()
+
+        verifyNoInteractions(feedRepository)
+    }
+
+    private fun stubCurrentVisibility(visibility: ContentVisibility) {
+        whenever(feedRepository.findBoardVisibilityById(FeedId.of(FEED_ID))).thenReturn(visibility)
     }
 
     private fun receiver(isTester: Boolean): Member = Member.reconstitute(

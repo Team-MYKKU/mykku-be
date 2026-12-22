@@ -80,7 +80,7 @@ class FeedLikeNotificationControllerTest : CommunityNotificationControllerTestSu
     }
 
     @Test
-    fun `켠 상태 좋아요의 SQL 수 - 끈 상태 수에 리스너의 차단·설정·보낸 회원·중복·쿨다운 확인과 저장만 더해진다`() {
+    fun `켠 상태 좋아요의 SQL 수 - 끈 상태 수에 리스너의 차단·설정·보낸 회원·중복·쿨다운·지금 게시판 공개 상태 확인과 저장만 더해진다`() {
         val statements = HibernateStatisticsDelta(entityManagerFactory).statements { likeOk(actor, feed) }
 
         assertThat(statements).isEqualTo(OFF_LIKE_STATEMENTS + LISTENER_STATEMENTS + osivOffExtra())
@@ -431,7 +431,8 @@ class FeedLikeNotificationControllerTest : CommunityNotificationControllerTestSu
         const val MISSING_MEMBER_PK = 999_999_999L
         const val BOARD_VISIBILITY_LOOKUP = 1L
         const val OFF_LIKE_STATEMENTS = 8L + BOARD_VISIBILITY_LOOKUP
-        const val LISTENER_STATEMENTS = 8L
+        const val LISTENER_BOARD_VISIBILITY_RECHECK = 1L
+        const val LISTENER_STATEMENTS = 8L + LISTENER_BOARD_VISIBILITY_RECHECK
         const val LIKE_BODY = """{"message":"피드 좋아요가 성공적으로 처리되었습니다.",""" +
             """"data":{"id":1,"memberId":"cnactor","feedId":1}}"""
     }
