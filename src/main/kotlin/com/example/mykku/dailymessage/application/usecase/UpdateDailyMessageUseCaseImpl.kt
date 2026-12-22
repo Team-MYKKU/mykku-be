@@ -16,6 +16,7 @@ class UpdateDailyMessageUseCaseImpl(
 
     @Transactional
     override fun execute(command: UpdateDailyMessageCommand): DailyMessageResult {
+        dailyMessageRepository.lockDate(command.date)
         val id = DailyMessageId.of(command.id)
         val dailyMessage = dailyMessageRepository.findById(id)
             ?: throw DailyMessageException.dailyMessageNotFound()

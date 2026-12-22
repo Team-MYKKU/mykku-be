@@ -13,4 +13,5 @@ interface DailyMessageRepository {
     fun findAll(pageable: Pageable): Page<DailyMessage>
     fun deleteById(id: DailyMessageId)
     fun findAllByDate(date: LocalDate): List<DailyMessage>
+    fun lockDate(date: LocalDate)
 }

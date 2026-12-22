@@ -17,4 +17,17 @@ interface DailyMessageJpaRepository : JpaRepository<DailyMessageJpaEntity, Long>
     )
     fun findByDateBeforeOrEqual(@Param("date") date: LocalDate, pageable: Pageable): Page<DailyMessageJpaEntity>
     fun findAllByDate(date: LocalDate): List<DailyMessageJpaEntity>
+
+    @Query(
+        value = "SELECT GET_LOCK($DATE_LOCK_NAME, @@SESSION.innodb_lock_wait_timeout)",
+        nativeQuery = true
+    )
+    fun acquireDateLock(@Param("date") date: String): Long?
+
+    @Query(value = "SELECT RELEASE_LOCK($DATE_LOCK_NAME)", nativeQuery = true)
+    fun releaseDateLock(@Param("date") date: String): Long?
+
+    companion object {
+        const val DATE_LOCK_NAME = "CONCAT('daily_message:', :date, ':', LEFT(SHA2(DATABASE(), 256), 16))"
+    }
 }

@@ -16,6 +16,7 @@ class CreateDailyMessageUseCaseImpl(
 ) : CreateDailyMessageUseCase {
 
     override fun execute(command: CreateDailyMessageCommand): DailyMessageResult {
+        dailyMessageRepository.lockDate(command.date)
         if (dailyMessageRepository.findAllByDate(command.date).isNotEmpty()) {
             throw DailyMessageException.dailyMessageDateAlreadyExists()
         }
