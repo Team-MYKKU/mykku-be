@@ -4,10 +4,7 @@ import com.example.mykku.auth.adapter.output.oauth.dto.AppleUserInfo
 import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.auth.exception.AuthException
 import com.example.mykku.auth.support.AppleIdTokenFixtures
-import com.example.mykku.auth.support.AppleIdTokenFixtures.Claims
 import com.example.mykku.auth.support.AppleIdTokenFixtures.KID
-import com.example.mykku.auth.support.AppleIdTokenFixtures.ROTATED_KEY
-import com.example.mykku.auth.support.AppleIdTokenFixtures.ROTATED_KID
 import com.example.mykku.auth.support.AppleIdTokenFixtures.SIGNING_KEY
 import com.example.mykku.auth.support.AppleIdTokenFixtures.SUB
 import com.example.mykku.auth.support.ConcurrentCall
@@ -28,7 +25,7 @@ import org.springframework.web.client.RestClient
 import java.util.concurrent.TimeUnit
 
 @Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
-@DisplayName("Apple JWKS 동시 캐시 미스의 요청별 결과 고정 — 먼저 시작한 조회 실패·다음 조회 성공 주입 (SEC-17 고정)")
+@DisplayName("Apple JWKS 동시 캐시 미스의 요청별 결과 — 먼저 시작한 조회 실패·다음 조회 성공 주입 (SEC-17)")
 class AppleJwksConcurrentMissTest {
 
     private val builder = RestClient.builder()
@@ -76,17 +73,6 @@ class AppleJwksConcurrentMissTest {
         assertServerError(first)
         assertThat(others.map { it.isSuccess }).containsExactlyInAnyOrder(true, false)
         others.filter { it.isFailure }.forEach { assertServerError(it) }
-    }
-
-    @Test
-    fun `먼저 시작한 조회 결과에 없는 새 kid의 요청은 그 뒤 조회의 결과로 검증해 둘 다 200이다`() {
-        expectJwks(gate.hold(AppleIdTokenFixtures.jwks(KID to SIGNING_KEY)))
-        expectJwks(AppleIdTokenFixtures.jwks(KID to SIGNING_KEY, ROTATED_KID to ROTATED_KEY))
-
-        val rotated = AppleIdTokenFixtures.idToken(Claims(kid = ROTATED_KID, signer = ROTATED_KEY.private))
-        val (first, others) = missTogether(idToken(), rotated)
-
-        assertThat(listOf(first.getOrThrow().sub, others.single().getOrThrow().sub)).containsOnly(SUB)
     }
 
     private fun missTogether(firstToken: String, vararg laterTokens: String): Outcomes {

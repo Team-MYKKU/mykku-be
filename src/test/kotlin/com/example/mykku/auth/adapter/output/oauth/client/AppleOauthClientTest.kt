@@ -3,6 +3,7 @@ package com.example.mykku.auth.adapter.output.oauth.client
 import com.example.mykku.auth.adapter.output.oauth.dto.AppleUserInfo
 import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.auth.exception.AuthException
+import com.example.mykku.auth.support.MutableClock
 import com.example.mykku.util.Jackson2Mappers
 import io.jsonwebtoken.Jwts
 import org.assertj.core.api.Assertions.assertThat
@@ -34,6 +35,8 @@ import java.security.KeyPair
 import java.security.KeyPairGenerator
 import java.security.PrivateKey
 import java.security.interfaces.RSAPublicKey
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalDateTime
 import java.util.Base64
 import java.util.Date
@@ -126,8 +129,8 @@ class AppleOauthClientTest {
     }
 
     @Test
-    fun `현재 동작 - 헤더 kid가 JWKS에 없으면 401 AU203이 아니라 503 AU402이고 요청마다 JWKS를 다시 조회한다`() {
-        expectJwks(jwksOf(KID to SIGNING_KEY), ExpectedCount.times(2))
+    fun `헤더 kid가 JWKS에 없으면 401 AU203이 아니라 503 AU402이고 재조회 간격 안의 다음 요청은 JWKS를 다시 부르지 않는다`() {
+        expectJwks(jwksOf(KID to SIGNING_KEY))
 
         repeat(2) { assertRejected(idToken(kid = UNKNOWN_KID), AuthErrorCode.OAUTH_SERVER_ERROR) }
     }
@@ -169,20 +172,23 @@ class AppleOauthClientTest {
     }
 
     @Test
-    fun `캐시에 없는 kid는 60분 안이라도 JWKS를 다시 조회하고 그 뒤 두 kid 모두 다시 부르지 않는다`() {
+    fun `캐시에 없는 kid는 60분 안이라도 재조회 간격 30초가 지나면 JWKS를 다시 조회하고 그 뒤 두 kid 모두 다시 부르지 않는다`() {
+        val clock = MutableClock(Instant.now())
+        val clockedClient = AppleOauthClient(builder.build(), MAPPER, clock = clock)
         expectJwks(jwksOf(KID to SIGNING_KEY))
         expectJwks(jwksOf(KID to SIGNING_KEY, ROTATED_KID to OTHER_KEY))
-        client.verifyAndGetUserInfo(idToken())
+        clockedClient.verifyAndGetUserInfo(idToken())
+        clock.advance(Duration.ofSeconds(30))
 
-        val rotated = client.verifyAndGetUserInfo(idToken(kid = ROTATED_KID, signer = OTHER_KEY.private))
-        val rotatedAgain = client.verifyAndGetUserInfo(idToken(kid = ROTATED_KID, signer = OTHER_KEY.private))
-        val cached = client.verifyAndGetUserInfo(idToken())
+        val rotated = clockedClient.verifyAndGetUserInfo(idToken(kid = ROTATED_KID, signer = OTHER_KEY.private))
+        val rotatedAgain = clockedClient.verifyAndGetUserInfo(idToken(kid = ROTATED_KID, signer = OTHER_KEY.private))
+        val cached = clockedClient.verifyAndGetUserInfo(idToken())
 
         assertThat(listOf(rotated.sub, rotatedAgain.sub, cached.sub)).containsOnly(SUB)
     }
 
     @Test
-    fun `현재 동작 - 60분 뒤 다시 받은 JWKS에서 빠진 kid도 캐시에 남은 키로 검증한다`() {
+    fun `60분 뒤 다시 받은 JWKS에서 빠진 kid도 G가 지나기 전에는 캐시에 남은 키로 검증한다`() {
         expectJwks(jwksOf(KID to SIGNING_KEY))
         expectJwks(jwksOf(ROTATED_KID to OTHER_KEY))
         client.verifyAndGetUserInfo(idToken())

@@ -1,6 +1,7 @@
 package com.example.mykku.auth.adapter.output.oauth.client
 
 import com.example.mykku.auth.adapter.output.oauth.dto.AppleUserInfo
+import com.example.mykku.auth.config.AppleJwksProperties
 import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.auth.exception.AuthException
 import com.example.mykku.auth.support.AppleIdTokenFixtures
@@ -118,6 +119,33 @@ class AppleJwksRefetchIntervalTest {
 
         assertThat(leader.outcome().getOrThrow().sub).isEqualTo(SUB)
         assertServerError(follower.outcome())
+    }
+
+    @Test
+    fun `캐시에 있는 kid는 재조회 간격과 관계없이 60분이 지나면 다시 조회한다`() {
+        val properties = AppleJwksProperties().apply { unknownKidRefetchInterval = Duration.ofHours(2) }
+        val longIntervalClient = AppleOauthClient(builder.build(), MAPPER, clock = clock, jwksProperties = properties)
+        expectJwks(AppleIdTokenFixtures.jwks(KID to SIGNING_KEY))
+        expectJwks(AppleIdTokenFixtures.jwks(KID to SIGNING_KEY))
+        longIntervalClient.verifyAndGetUserInfo(idToken())
+        clock.advance(Duration.ofMinutes(60))
+
+        assertThat(longIntervalClient.verifyAndGetUserInfo(idToken()).sub).isEqualTo(SUB)
+    }
+
+    @Test
+    fun `재조회 간격은 oauth apple-jwks unknown-kid-refetch-interval 설정 값을 따른다`() {
+        val properties = AppleJwksProperties().apply { unknownKidRefetchInterval = Duration.ofSeconds(10) }
+        val shortIntervalClient = AppleOauthClient(builder.build(), MAPPER, clock = clock, jwksProperties = properties)
+        expectJwks(AppleIdTokenFixtures.jwks(KID to SIGNING_KEY))
+        expectJwks(AppleIdTokenFixtures.jwks(KID to SIGNING_KEY, ROTATED_KID to ROTATED_KEY))
+        shortIntervalClient.verifyAndGetUserInfo(idToken())
+        clock.advance(Duration.ofSeconds(10).minusNanos(1))
+        assertServerError(runCatching { shortIntervalClient.verifyAndGetUserInfo(rotatedToken()) })
+
+        clock.advance(Duration.ofNanos(1))
+
+        assertThat(shortIntervalClient.verifyAndGetUserInfo(rotatedToken()).sub).isEqualTo(SUB)
     }
 
     private fun assertServerError(outcome: Result<AppleUserInfo>): AuthException {

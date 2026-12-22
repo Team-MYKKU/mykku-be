@@ -2,7 +2,6 @@ package com.example.mykku.auth.adapter.output.oauth.client
 
 import ch.qos.logback.classic.Level
 import com.example.mykku.auth.adapter.output.oauth.dto.AppleUserInfo
-import com.example.mykku.auth.config.AppleJwksProperties
 import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.auth.exception.AuthException
 import com.example.mykku.auth.support.AppleIdTokenFixtures
@@ -33,14 +32,13 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 
-@DisplayName("Apple JWKS 퇴역 관측 - 빠진 kid는 지금처럼 검증하고, 빠진 지 G가 지난 키의 유효 토큰만 거절 없이 WARN한다 (SEC-17)")
+@DisplayName("Apple JWKS 퇴역 관측 - 다시 나온 kid는 기록을 지우고, G가 지나도 무효 토큰은 지금 매핑대로이며, 해석이 도중에 실패한 응답은 기록하지 않는다 (SEC-17)")
 class AppleRetiredKeyObservationTest {
 
     private val builder = RestClient.builder()
     private val server = MockRestServiceServer.bindTo(builder).build()
     private val clock = MutableClock(T0)
-    private val properties = AppleJwksProperties()
-    private val client = AppleOauthClient(builder.build(), MAPPER, clock = clock, jwksProperties = properties)
+    private val client = AppleOauthClient(builder.build(), MAPPER, clock = clock)
 
     @AfterEach
     fun verifyJwksRequests() {
@@ -48,29 +46,7 @@ class AppleRetiredKeyObservationTest {
     }
 
     @Test
-    fun `빠진 지 G(7일)가 안 된 키로 서명된 유효 토큰은 지금처럼 200이고 경고하지 않는다`() {
-        retireSigningKey()
-        advanceKeepingCache(SEVEN_DAYS.minusSeconds(1))
-
-        val (result, warnings) = verifyWithWarnings(idToken())
-
-        assertThat(result.sub).isEqualTo(SUB)
-        assertThat(warnings).isEmpty()
-    }
-
-    @Test
-    fun `빠진 지 G가 지난 키로 서명된 유효 토큰도 거절하지 않고 200이며 kid·빠진 시각·G를 WARN으로 남긴다`() {
-        retireSigningKey()
-        advanceKeepingCache(SEVEN_DAYS)
-
-        val (result, warnings) = verifyWithWarnings(idToken())
-
-        assertThat(result.sub).isEqualTo(SUB)
-        assertThat(warnings.single()).contains("kid=$KID", "missingSince=$T0", "warnAfter=$SEVEN_DAYS")
-    }
-
-    @Test
-    fun `빠진 kid가 다음 JWKS에 다시 나오면 기록을 지워 G가 지나도 경고하지 않는다`() {
+    fun `빠진 kid가 다음 JWKS에 다시 나오면 기록을 지워 G가 지나도 거절하지 않고 경고하지 않는다`() {
         retireSigningKey(then = AppleIdTokenFixtures.jwks(KID to SIGNING_KEY, ROTATED_KID to ROTATED_KEY))
         moveLastJwksFetch(minutesAgo = 61)
         client.verifyAndGetUserInfo(idToken())
@@ -108,17 +84,6 @@ class AppleRetiredKeyObservationTest {
         assertRejected(idToken(), AuthErrorCode.OAUTH_SERVER_ERROR)
 
         assertThat(retiredKeys().missingSince(KID)).isNull()
-    }
-
-    @Test
-    fun `G는 oauth apple-jwks 설정 값을 따른다`() {
-        properties.retiredKeyWarnAfter = Duration.ofDays(1)
-        retireSigningKey()
-        advanceKeepingCache(Duration.ofDays(1))
-
-        val (_, warnings) = verifyWithWarnings(idToken())
-
-        assertThat(warnings.single()).contains("kid=$KID", "warnAfter=${Duration.ofDays(1)}")
     }
 
     private fun retireSigningKey(then: ResponseCreator? = null) {

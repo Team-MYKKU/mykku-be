@@ -1,6 +1,7 @@
 package com.example.mykku.auth.adapter.output.oauth.client
 
 import ch.qos.logback.classic.Level
+import com.example.mykku.auth.config.AppleJwksProperties
 import com.example.mykku.auth.exception.AuthErrorCode
 import com.example.mykku.auth.exception.AuthException
 import com.example.mykku.auth.support.AppleIdTokenFixtures
@@ -34,7 +35,8 @@ class AppleRetiredKeyRejectionTest {
     private val builder = RestClient.builder()
     private val server = MockRestServiceServer.bindTo(builder).build()
     private val clock = MutableClock(T0)
-    private val client = AppleOauthClient(builder.build(), MAPPER, clock = clock)
+    private val properties = AppleJwksProperties()
+    private val client = AppleOauthClient(builder.build(), MAPPER, clock = clock, jwksProperties = properties)
 
     @AfterEach
     fun verifyJwksRequests() {
@@ -67,6 +69,19 @@ class AppleRetiredKeyRejectionTest {
         }
 
         assertThat(warnings).isEmpty()
+    }
+
+    @Test
+    fun `G는 oauth apple-jwks retired-key-reject-after 설정 값을 따른다`() {
+        properties.retiredKeyRejectAfter = Duration.ofDays(1)
+        retireSigningKey()
+        advanceKeepingCache(Duration.ofDays(1).minusSeconds(1))
+        assertThat(client.verifyAndGetUserInfo(AppleIdTokenFixtures.idToken()).sub).isEqualTo(SUB)
+
+        advanceKeepingCache(Duration.ofSeconds(1))
+
+        val exception = assertThrows<AuthException> { client.verifyAndGetUserInfo(AppleIdTokenFixtures.idToken()) }
+        assertThat(exception.errorCode).isEqualTo(AuthErrorCode.OAUTH_SERVER_ERROR)
     }
 
     private fun retireSigningKey() {

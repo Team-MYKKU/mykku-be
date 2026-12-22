@@ -32,7 +32,7 @@ import java.time.Instant
 import java.util.concurrent.TimeUnit
 
 @Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
-@DisplayName("Apple JWKS single-flight - 함께 기다린 요청은 도착 뒤 유예 시간 안에서만 다시 조회해 대기가 조회 한 번 몫을 넘지 않는다 (SEC-17)")
+@DisplayName("Apple JWKS single-flight - 함께 기다린 조회가 실패하면 도착 뒤 유예 시간 안에서만 다시 조회해 대기가 조회 한 번 몫을 넘지 않는다 (SEC-17)")
 class AppleJwksFollowerDeadlineTest {
 
     private val builder = RestClient.builder()
@@ -68,10 +68,10 @@ class AppleJwksFollowerDeadlineTest {
     }
 
     @Test
-    fun `도착 전에 시작된 조회가 유예 시간보다 늦게 끝났고 kid가 없으면 다음 조회를 기다리지 않고 503 AU402다`() {
+    fun `도착 전에 시작된 조회가 성공했는데 kid가 없으면 유예 시간 안이라도 다음 조회 없이 503 AU402다`() {
         expectJwks(gate.hold(AppleIdTokenFixtures.jwks(KID to SIGNING_KEY)))
 
-        val outcomes = missTogether(BEYOND_GRACE, idToken(), rotatedToken())
+        val outcomes = missTogether(WITHIN_GRACE, idToken(), rotatedToken())
 
         assertThat(outcomes.first().getOrThrow().sub).isEqualTo(SUB)
         assertServerError(outcomes.last())

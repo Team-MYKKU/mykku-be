@@ -121,6 +121,21 @@ class OauthFailureCauseTest {
         assertThat(errors.single()).contains("[cause=KID_NOT_FOUND]")
     }
 
+    @Test
+    fun `재조회 간격 안의 모르는 kid는 503 AU402 그대로이고 KID_REFETCH_THROTTLED 태그로 kid 불일치와 구분한다`() {
+        server.expect(requestTo(APPLE_KEYS_URL)).andRespond(JWKS)
+        val token = AppleIdTokenFixtures.idToken(Claims(kid = AppleIdTokenFixtures.UNKNOWN_KID))
+        rejectedWithLogs(AppleOauthClient::class.java) { apple.verifyAndGetUserInfo(token) }
+
+        val (exception, errors) = rejectedWithLogs(AppleOauthClient::class.java) { apple.verifyAndGetUserInfo(token) }
+
+        assertThat(exception.errorCode).isEqualTo(AuthErrorCode.OAUTH_SERVER_ERROR)
+        assertThat(exception.message).contains(OauthFailureCause.KID_REFETCH_THROTTLED.tag)
+        assertThat(exception.message).doesNotContain(AppleIdTokenFixtures.UNKNOWN_KID)
+        assertThat(exception.cause).isNull()
+        assertThat(errors.single()).contains("[cause=KID_REFETCH_THROTTLED]")
+    }
+
     @ParameterizedTest(name = "{0}")
     @MethodSource("jwksFailures")
     fun `JWKS 조회 실패와 해석 실패는 503 AU402 그대로이고 원인 태그와 원래 예외로 나뉜다`(
