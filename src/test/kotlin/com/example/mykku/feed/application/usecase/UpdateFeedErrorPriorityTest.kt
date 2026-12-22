@@ -38,6 +38,8 @@ import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.inOrder
+import org.mockito.kotlin.times
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
@@ -49,7 +51,8 @@ import java.time.LocalDateTime
     "피드 수정 에러 우선순위 현재 동작 - FD001→FD201→FD102→FD101→FD103→업로드(IM1xx)→FD108→C101(태그 null 원소)→FD104→" +
         "FD106/107→저장→BO001 " +
         "(두 오류를 함께 넣어 앞 코드가 나오고 뒤 단계 포트를 부르지 않음을 고정, READ-22 기준. " +
-        "FD103까지는 업로드 전 사전 검사, FD108부터는 피드 행을 잠근 쓰기 트랜잭션이다 BUG-20)"
+        "FD103까지는 업로드 전 사전 검사, FD108부터는 피드 행을 잠근 쓰기 트랜잭션이다 BUG-20. " +
+        "사전 검사의 FD102·FD101·FD103 거절은 피드 행을 잠그고 같은 검사를 다시 한 결과다, 교차 리뷰)"
 )
 class UpdateFeedErrorPriorityTest {
 
@@ -110,47 +113,50 @@ class UpdateFeedErrorPriorityTest {
     }
 
     @Test
-    @DisplayName("FD201 - 작성자가 아니면 이미지 수가 10장을 넘어도 FD201이고 이미지 수를 세지 않는다")
+    @DisplayName("FD201 - 작성자가 아니면 이미지 수가 10장을 넘어도 FD201이고 이미지 수를 세지 않으며 피드 행을 잠그지 않는다")
     fun `FD201이 FD102보다 먼저다`() {
         stubOwner()
 
         assertCode(command(newImages = images(11)), OTHER_PK, FeedErrorCode.FEED_FORBIDDEN_ACCESS)
 
+        verifyNoMoreInteractions(feedRepository)
         verifyNoInteractions(feedImageRepository, feedTagRepository, imageUploadService, imageCleanupPort)
     }
 
     @Test
-    @DisplayName("FD102 - 최종 이미지가 10장을 넘으면 내용이 1000자를 넘어도 FD102이고 삭제·업로드하지 않는다")
+    @DisplayName("FD102 - 최종 이미지가 10장을 넘으면 내용이 1000자를 넘어도 잠근 뒤 다시 세어 FD102이고 삭제·업로드하지 않는다")
     fun `FD102가 FD101보다 먼저다`() {
-        stubOwner()
+        stubWritable()
         whenever(feedImageRepository.countByFeedId(FeedId.of(FEED_ID))).thenReturn(10)
 
         val command = command(content = TOO_LONG_CONTENT, newImages = images(1))
 
         assertCode(command, OWNER_PK, FeedErrorCode.FEED_IMAGE_LIMIT_EXCEEDED)
 
+        verifyLockedRecount()
         verifyNoMoreInteractions(feedImageRepository)
         verifyNoInteractions(feedTagRepository, imageUploadService, imageCleanupPort)
     }
 
     @Test
-    @DisplayName("FD101 - 내용이 1000자를 넘으면 남의 이미지 ID를 지우려 해도 FD101이고 삭제할 이미지를 찾지 않는다")
+    @DisplayName("FD101 - 내용이 1000자를 넘으면 남의 이미지 ID를 지우려 해도 잠근 뒤 다시 검사해 FD101이고 삭제할 이미지를 찾지 않는다")
     fun `FD101이 FD103보다 먼저다`() {
-        stubOwner()
+        stubWritable()
         whenever(feedImageRepository.countByFeedId(FeedId.of(FEED_ID))).thenReturn(1)
 
         val command = command(content = TOO_LONG_CONTENT, deleteImageIds = listOf(99L))
 
         assertCode(command, OWNER_PK, FeedErrorCode.FEED_CONTENT_TOO_LONG)
 
+        verifyLockedRecount()
         verifyNoMoreInteractions(feedImageRepository)
         verifyNoInteractions(feedTagRepository, imageUploadService, imageCleanupPort)
     }
 
     @Test
-    @DisplayName("FD103 - 지울 이미지가 이 피드 것이 아니면 새 이미지가 업로드에 실패할 파일이어도 FD103이고 업로드하지 않는다")
+    @DisplayName("FD103 - 지울 이미지가 이 피드 것이 아니면 새 이미지가 업로드에 실패할 파일이어도 잠근 뒤 다시 세어 FD103이고 업로드하지 않는다")
     fun `FD103이 업로드 오류보다 먼저다`() {
-        stubOwner()
+        stubWritable()
         whenever(feedImageRepository.countByFeedId(FeedId.of(FEED_ID))).thenReturn(1)
         whenever(feedImageRepository.countByIdInAndFeedId(listOf(99L), FeedId.of(FEED_ID))).thenReturn(0)
 
@@ -158,6 +164,8 @@ class UpdateFeedErrorPriorityTest {
 
         assertCode(command, OWNER_PK, FeedErrorCode.FEED_IMAGE_NOT_FOUND)
 
+        verify(feedImageRepository, times(2)).countByIdInAndFeedId(listOf(99L), FeedId.of(FEED_ID))
+        verifyLockedRecount()
         verifyNoInteractions(feedTagRepository, imageUploadService, imageCleanupPort)
     }
 
@@ -251,6 +259,15 @@ class UpdateFeedErrorPriorityTest {
     private fun assertCode(command: UpdateFeedCommand, memberPk: Long, expected: DomainErrorCode) {
         val exception = assertThrows<BaseException> { useCase.execute(command, member(memberPk)) }
         assertThat(exception.errorCode).isEqualTo(expected)
+    }
+
+    private fun verifyLockedRecount() {
+        inOrder(feedRepository, feedImageRepository) {
+            verify(feedRepository).findOwner(FeedId.of(FEED_ID))
+            verify(feedImageRepository).countByFeedId(FeedId.of(FEED_ID))
+            verify(feedRepository).findByIdForUpdate(FeedId.of(FEED_ID))
+            verify(feedImageRepository).countByFeedId(FeedId.of(FEED_ID))
+        }
     }
 
     private fun stubOwner() {

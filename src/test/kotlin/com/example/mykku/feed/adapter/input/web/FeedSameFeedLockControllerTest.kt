@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import javax.sql.DataSource
@@ -96,6 +97,22 @@ class FeedSameFeedLockControllerTest : BaseControllerTest() {
         assertThat(imageCountOf(feedId)).isEqualTo(MAX_IMAGES)
         val lateUploads = testImageUploadService.uploadedUrls.drop(5)
         assertThat(awaitDeletedImageUrls()).containsExactlyInAnyOrderElementsOf(lateUploads)
+    }
+
+    @Test
+    fun `이미지 10장 피드의 한 장을 지우는 수정이 잠근 동안 한 장을 더하는 수정은 잠근 뒤 다시 세어 200이다`() {
+        val feedId = rows.feed(boardId, members.author)
+        val removed = (1..MAX_IMAGES).map { rows.image(feedId, "full$it.jpg").id }.first()
+        var boundDuringUpload: List<String>? = null
+        testImageUploadService.beforeNextUpload { boundDuringUpload = boundTransactionResources() }
+
+        val race = raceBehind(rangeLock("feed_tag", feedId),
+            { patch(feedId, """{"tags":["a"],"deleteImageIds":[$removed]}""") }, { patch(feedId, NO_CHANGE, 1) })
+
+        assertThat(race.lateDoneBeforeRelease).isFalse()
+        assertThat(listOf(race.early.statusCode, race.late.statusCode)).containsExactly(OK, OK)
+        assertThat(imageCountOf(feedId)).isEqualTo(MAX_IMAGES)
+        assertThat(boundDuringUpload).isEmpty()
     }
 
     @Test
@@ -274,6 +291,9 @@ class FeedSameFeedLockControllerTest : BaseControllerTest() {
 
     private fun tagsOf(feedId: Long): List<String> =
         jdbcTemplate.queryForList(TAG_TITLES, String::class.java, feedId).requireNoNulls()
+
+    private fun boundTransactionResources(): List<String> =
+        TransactionSynchronizationManager.getResourceMap().keys.map { it.toString() }
 
     private fun imageCountOf(feedId: Long): Int = count("SELECT COUNT(*) FROM feed_image WHERE feed_id = ?", feedId)
 

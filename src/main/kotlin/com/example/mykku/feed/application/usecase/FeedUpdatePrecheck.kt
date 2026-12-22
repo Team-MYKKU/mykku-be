@@ -20,7 +20,18 @@ class FeedUpdatePrecheck(
     fun check(command: UpdateFeedCommand, member: Member) {
         val feedId = FeedId.of(command.feedId)
         val owner = feedRepository.findOwner(feedId) ?: throw FeedException.feedNotFound()
-        FeedUpdateRules.requireOwner(owner.memberPk, member)
+        checkFeed(owner.memberPk, feedId, command, member)
+    }
+
+    @Transactional
+    fun checkLocked(command: UpdateFeedCommand, member: Member) {
+        val feedId = FeedId.of(command.feedId)
+        val feed = feedRepository.findByIdForUpdate(feedId) ?: throw FeedException.feedNotFound()
+        checkFeed(feed.memberPk, feedId, command, member)
+    }
+
+    private fun checkFeed(ownerPk: Long?, feedId: FeedId, command: UpdateFeedCommand, member: Member) {
+        FeedUpdateRules.requireOwner(ownerPk, member)
         FeedUpdateRules.requireFinalImageCount(feedImageRepository.countByFeedId(feedId), command)
         Feed.validateUpdatedContent(command.content)
         if (command.deleteImageIds.isEmpty()) return
