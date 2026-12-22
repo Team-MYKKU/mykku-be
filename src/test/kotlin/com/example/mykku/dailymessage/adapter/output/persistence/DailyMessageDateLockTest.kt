@@ -2,18 +2,25 @@ package com.example.mykku.dailymessage.adapter.output.persistence
 
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.dailymessage.application.port.output.DailyMessageRepository
+import com.example.mykku.util.LockWaits
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.dao.CannotAcquireLockException
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.datasource.SingleConnectionDataSource
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.TransactionDefinition
 import org.springframework.transaction.support.TransactionTemplate
+import java.time.Duration
 import java.time.LocalDate
+import java.util.concurrent.TimeUnit
 import javax.sql.DataSource
 
+@Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 @DisplayName("하루덕담 날짜 잠금 - 트랜잭션의 연결로 날짜 이름 잠금을 잡아 커밋·롤백 뒤에 풀고, 대기가 innodb_lock_wait_timeout을 넘으면 C301로 가는 예외다 (BUG-15)")
 class DailyMessageDateLockTest : BaseControllerTest() {
 
@@ -22,6 +29,9 @@ class DailyMessageDateLockTest : BaseControllerTest() {
 
     @Autowired
     private lateinit var transactionTemplate: TransactionTemplate
+
+    @Autowired
+    private lateinit var transactionManager: PlatformTransactionManager
 
     @Autowired
     private lateinit var jdbcTemplate: JdbcTemplate
@@ -60,6 +70,17 @@ class DailyMessageDateLockTest : BaseControllerTest() {
     }
 
     @Test
+    fun `동기화만 있고 실제 트랜잭션이 없는 범위(SUPPORTS)에서도 잠그지 않고 IllegalStateException이다`() {
+        val supports = TransactionTemplate(transactionManager).apply {
+            propagationBehavior = TransactionDefinition.PROPAGATION_SUPPORTS
+        }
+
+        assertThrows<IllegalStateException> { supports.executeWithoutResult { dailyMessageRepository.lockDate(DATE) } }
+
+        assertThat(lockHolder(DATE)).isNull()
+    }
+
+    @Test
     fun `다른 날짜 잠금은 서로 기다리지 않는다`() {
         holdLockOnOwnConnection(DATE.plusDays(1)) {
             transactionTemplate.executeWithoutResult { dailyMessageRepository.lockDate(DATE) }
@@ -80,7 +101,9 @@ class DailyMessageDateLockTest : BaseControllerTest() {
     private fun assertLockWaitTimesOut() {
         jdbcTemplate.execute("SET SESSION innodb_lock_wait_timeout = 1")
         try {
+            val startedAt = System.nanoTime()
             assertThrows<CannotAcquireLockException> { dailyMessageRepository.lockDate(DATE) }
+            assertThat(Duration.ofNanos(System.nanoTime() - startedAt)).isBetween(MIN_WAIT, MAX_WAIT)
         } finally {
             jdbcTemplate.execute("SET SESSION innodb_lock_wait_timeout = DEFAULT")
         }
@@ -102,7 +125,9 @@ class DailyMessageDateLockTest : BaseControllerTest() {
         jdbcTemplate.queryForObject("SELECT IS_USED_LOCK($LOCK_NAME)", Long::class.java, "$date")
 
     private companion object {
-        const val LOCK_NAME = "CONCAT('daily_message:', ?, ':', LEFT(SHA2(DATABASE(), 256), 16))"
+        const val LOCK_NAME = LockWaits.DAILY_MESSAGE_DATE_LOCK_NAME
         val DATE: LocalDate = LocalDate.of(2026, 12, 25)
+        val MIN_WAIT: Duration = Duration.ofMillis(900)
+        val MAX_WAIT: Duration = Duration.ofSeconds(10)
     }
 }

@@ -9,6 +9,8 @@ import org.springframework.data.repository.query.Param
 import org.springframework.stereotype.Repository
 import java.time.LocalDate
 
+private const val DATE_LOCK_NAME = "CONCAT('daily_message:', :date, ':', LEFT(SHA2(DATABASE(), 256), 16))"
+
 @Repository
 interface DailyMessageJpaRepository : JpaRepository<DailyMessageJpaEntity, Long> {
     @Query(
@@ -26,8 +28,4 @@ interface DailyMessageJpaRepository : JpaRepository<DailyMessageJpaEntity, Long>
 
     @Query(value = "SELECT RELEASE_LOCK($DATE_LOCK_NAME)", nativeQuery = true)
     fun releaseDateLock(@Param("date") date: String): Long?
-
-    companion object {
-        const val DATE_LOCK_NAME = "CONCAT('daily_message:', :date, ':', LEFT(SHA2(DATABASE(), 256), 16))"
-    }
 }

@@ -23,7 +23,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import javax.sql.DataSource
 
-@DisplayName("어드민 하루덕담 날짜 경합 - 같은 날짜의 생성·수정이 겹치면 뒤 요청은 차례로 보낸 것처럼 409 DM301이고 그 날짜 행은 하나다 (BUG-15)")
+@DisplayName("어드민 하루덕담 날짜 경합 - 같은 날짜 생성·수정이 겹치면 뒤 요청은 차례로 보낸 두 번째 요청과 같은 결과이고 그 날짜 행은 하나다 (BUG-15)")
 class AdminDailyMessageDateConcurrencyTest : BaseControllerTest() {
 
     @Autowired
@@ -85,8 +85,18 @@ class AdminDailyMessageDateConcurrencyTest : BaseControllerTest() {
         assertThat(titlesOn(TARGET_DATE)).containsExactly("앞 수정")
     }
 
-    private fun raceBehindDateGap(earlyRequest: () -> Response, lateRequest: () -> Response): Pair<Response, Response> =
-        RowLockBlocker(dataSource, jdbcTemplate).use { blocker ->
+    @Test
+    fun `같은 덕담의 수정 폼을 겹쳐 두 번 보내면 차례로 보낸 것처럼 둘 다 200이고 그 날짜 행은 하나다`() {
+        val moved = saveMessage(LocalDate.of(2026, 12, 2))
+
+        val (early, late) = raceBehindDateGap({ put(moved.id!!, "앞 수정") }, { put(moved.id!!, "뒤 수정") })
+
+        assertThat(listOf(early.statusCode, late.statusCode)).containsOnly(200)
+        assertThat(titlesOn(TARGET_DATE)).containsExactly("뒤 수정")
+    }
+
+    private fun raceBehindDateGap(earlyRequest: () -> Response, lateRequest: () -> Response): Pair<Response, Response> {
+        val responses = RowLockBlocker(dataSource, jdbcTemplate).use { blocker ->
             blocker.execute("SELECT id FROM daily_message WHERE date = ? FOR UPDATE", TARGET_DATE)
             val early = executor.submit(Callable { earlyRequest() })
             lockWaits.awaitRowLockWaits(1)
@@ -95,6 +105,13 @@ class AdminDailyMessageDateConcurrencyTest : BaseControllerTest() {
             blocker.commit()
             early.get(TIMEOUT_SECONDS, TimeUnit.SECONDS) to late.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         }
+        assertThat(dateLockHolder()).isNull()
+        return responses
+    }
+
+    private fun dateLockHolder(): Long? = jdbcTemplate.queryForObject(
+        "SELECT IS_USED_LOCK(${LockWaits.DAILY_MESSAGE_DATE_LOCK_NAME})", Long::class.java, "$TARGET_DATE"
+    )
 
     private fun post(title: String): Response = RestAssured.given()
         .sessionId(adminSessionId)

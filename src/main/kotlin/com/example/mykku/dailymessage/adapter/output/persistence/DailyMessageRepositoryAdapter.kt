@@ -55,7 +55,7 @@ class DailyMessageRepositoryAdapter(
     }
 
     override fun lockDate(date: LocalDate) {
-        check(TransactionSynchronizationManager.isSynchronizationActive()) { "덕담 날짜 잠금은 트랜잭션 안에서만 잡는다" }
+        check(isInTransaction()) { "덕담 날짜 잠금은 트랜잭션 안에서만 잡는다" }
         val name = date.toString()
         val acquired = dailyMessageJpaRepository.acquireDateLock(name)
         if (acquired != LOCK_ACQUIRED) {
@@ -64,11 +64,15 @@ class DailyMessageRepositoryAdapter(
         TransactionSynchronizationManager.registerSynchronization(DateLockRelease(name))
     }
 
+    private fun isInTransaction(): Boolean =
+        TransactionSynchronizationManager.isSynchronizationActive() &&
+            TransactionSynchronizationManager.isActualTransactionActive()
+
     private inner class DateLockRelease(private val date: String) : TransactionSynchronization {
 
         override fun afterCompletion(status: Int) {
             val released = dailyMessageJpaRepository.releaseDateLock(date)
-            if (released != LOCK_ACQUIRED) {
+            if (released != LOCK_RELEASED) {
                 log.warn("덕담 날짜 잠금을 풀지 못했습니다: date={}, result={}", date, released)
             }
         }
@@ -77,5 +81,6 @@ class DailyMessageRepositoryAdapter(
     private companion object {
         val log = LoggerFactory.getLogger(DailyMessageRepositoryAdapter::class.java)
         const val LOCK_ACQUIRED = 1L
+        const val LOCK_RELEASED = 1L
     }
 }
