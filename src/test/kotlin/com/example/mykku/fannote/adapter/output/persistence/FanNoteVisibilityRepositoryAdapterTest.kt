@@ -116,6 +116,18 @@ class FanNoteVisibilityRepositoryAdapterTest : BaseRepositoryTest() {
         }
 
         @Test
+        @DisplayName("읽은 쪽에는 숨긴 덕질노트가 없고 다른 쪽에만 있어도 개수·쪽 수는 보이는 덕질노트만 센다")
+        fun `숨긴 행이 쪽 밖에만 있어도 개수는 보이는 행만`() {
+            (1..3).forEach { saveNote(ContentVisibility.PUBLIC, LocalDate.of(2026, 1, it)) }
+            saveNote(ContentVisibility.PRIVATE, LocalDate.of(2025, 12, 1))
+
+            val first = fanNoteRepository.findAll(PageRequest.of(0, 2, LATEST), ViewerScope.GENERAL)
+
+            assertThat(first.content.map { it.visibility }).containsOnly(ContentVisibility.PUBLIC)
+            assertThat(first.totalElements to first.totalPages).isEqualTo(3L to 2)
+        }
+
+        @Test
         @DisplayName("보는 범위 밖 덕질노트가 없으면 공개 상태 조건 없는 지금 쿼리만, 있으면 그 쿼리를 먼저 읽은 뒤 조건 붙은 쿼리로 다시 읽는다")
         fun `숨긴 덕질노트가 없으면 지금 쿼리`() {
             saveNote(ContentVisibility.PUBLIC, LocalDate.of(2026, 1, 1))
