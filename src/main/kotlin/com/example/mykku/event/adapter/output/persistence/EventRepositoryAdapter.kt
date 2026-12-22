@@ -38,6 +38,10 @@ class EventRepositoryAdapter(
         return eventJpaRepository.findById(id.value).orElse(null)?.toDomain()
     }
 
+    override fun findByIdForUpdate(id: EventId): Event? {
+        return eventJpaRepository.findByIdForUpdate(id.value)?.toDomain()
+    }
+
     override fun findAllByIds(ids: List<EventId>): List<Event> {
         if (ids.isEmpty()) {
             return emptyList()

@@ -90,6 +90,21 @@ class AdminEventWinnerConcurrencyTest : BaseControllerTest() {
         assertThat(eventStatus(eventId)).isEqualTo(EventStatusType.WINNER_SELECTED.name)
     }
 
+    @Test
+    fun `미리 보기(dryRun)는 이벤트 행을 잠그지 않아 다른 저장이 행을 잡고 있어도 기다리지 않고 200이다`() {
+        val eventId = saveEndedEvent()
+        val winner = member("winner")
+
+        val preview = RowLockBlocker(dataSource, jdbcTemplate).use { blocker ->
+            blocker.lock("event", eventId)
+            val request = executor.submit(Callable { putWinners(eventId, winner, dryRun = true) })
+            request.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        }
+
+        assertThat(preview.statusCode()).isEqualTo(200)
+        assertThat(winnerMemberPks(eventId)).isEmpty()
+    }
+
     private fun raceParkedOnMember(
         parked: MemberJpaEntity,
         eventId: Long,
@@ -118,11 +133,15 @@ class AdminEventWinnerConcurrencyTest : BaseControllerTest() {
     private fun member(memberId: String): MemberJpaEntity =
         createAndSaveMember(memberId = memberId, email = "$memberId@example.com", socialId = "$memberId-social")
 
-    private fun putWinners(eventId: Long, vararg winners: MemberJpaEntity): ExtractableResponse<Response> =
+    private fun putWinners(
+        eventId: Long,
+        vararg winners: MemberJpaEntity,
+        dryRun: Boolean = false
+    ): ExtractableResponse<Response> =
         RestAssured.given()
             .sessionId(adminSessionId)
             .contentType(ContentType.JSON)
-            .body(mapOf("memberIds" to winners.map { it.memberId }, "dryRun" to false))
+            .body(mapOf("memberIds" to winners.map { it.memberId }, "dryRun" to dryRun))
             .`when`()
             .put("/admin/api/v1/events/{eventId}/winners", eventId)
             .then()

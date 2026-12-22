@@ -3,9 +3,11 @@ package com.example.mykku.event.adapter.output.persistence.repository
 import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.event.adapter.output.persistence.entity.EventJpaEntity
 import com.example.mykku.event.domain.vo.EventStatusType
+import jakarta.persistence.LockModeType
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
@@ -44,6 +46,10 @@ private const val COUNT_PARTICIPATED_EVENTS = """
 
 @Repository
 interface EventJpaRepository : JpaRepository<EventJpaEntity, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT e FROM EventJpaEntity e WHERE e.id = :id")
+    fun findByIdForUpdate(@Param("id") id: Long): EventJpaEntity?
+
     fun findByExpiredAtAfterOrderByCreatedAtDesc(dateTime: LocalDateTime, pageable: Pageable): Page<EventJpaEntity>
 
     fun findByExpiredAtAfterOrderByCreatedAtAsc(dateTime: LocalDateTime, pageable: Pageable): Page<EventJpaEntity>
