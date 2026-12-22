@@ -33,8 +33,10 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
 import org.mockito.kotlin.any
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
 import org.springframework.restdocs.payload.FieldDescriptor
 import org.springframework.restdocs.payload.JsonFieldType
@@ -44,11 +46,27 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 
 class BoardDocumentTest : BaseDocumentTest() {
 
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
+
+    private fun markTestMemberAsTester() {
+        jdbcTemplate.update("UPDATE member SET is_tester = TRUE WHERE id = ?", testMember.id)
+    }
+
     @Nested
     @DisplayName("게시판 목록 조회")
     inner class GetBoards {
 
         private val apiConfig = ApiRequestConfig()
+
+        private val listFields = arrayOf(
+            fieldWithPath("message").type(JsonFieldType.STRING).description("응답 메시지"),
+            fieldWithPath("data").type(JsonFieldType.OBJECT).description("응답 데이터"),
+            fieldWithPath("data.boards").type(JsonFieldType.ARRAY).description("게시판 목록"),
+            fieldWithPath("data.boards[].id").type(JsonFieldType.NUMBER).description("게시판 ID"),
+            fieldWithPath("data.boards[].title").type(JsonFieldType.STRING).description("게시판 제목"),
+            fieldWithPath("data.boards[].logo").type(JsonFieldType.STRING).description("게시판 로고 URL")
+        )
 
         @Test
         fun `성공`() {
@@ -61,17 +79,7 @@ class BoardDocumentTest : BaseDocumentTest() {
 
             val documentFilter = document("board/list", 200)
                 .request(request().applyConfig(apiConfig))
-                .response(
-                    response()
-                        .responseBodyField(
-                            fieldWithPath("message").type(JsonFieldType.STRING).description("응답 메시지"),
-                            fieldWithPath("data").type(JsonFieldType.OBJECT).description("응답 데이터"),
-                            fieldWithPath("data.boards").type(JsonFieldType.ARRAY).description("게시판 목록"),
-                            fieldWithPath("data.boards[].id").type(JsonFieldType.NUMBER).description("게시판 ID"),
-                            fieldWithPath("data.boards[].title").type(JsonFieldType.STRING).description("게시판 제목"),
-                            fieldWithPath("data.boards[].logo").type(JsonFieldType.STRING).description("게시판 로고 URL")
-                        )
-                )
+                .response(response().responseBodyField(*listFields))
                 .build()
 
             mockMvc.perform(
@@ -80,6 +88,22 @@ class BoardDocumentTest : BaseDocumentTest() {
             )
                 .andDo(documentFilter)
                 .andExpect(status().`is`(200))
+        }
+
+        @Test
+        fun `테스터`() {
+            markTestMemberAsTester()
+            `when`(listBoardsUseCase.execute(ListBoardsQuery(ViewerScope.TESTER))).thenReturn(TESTER_BOARDS)
+
+            val documentFilter = document("board/list", "tester")
+                .request(request().applyConfig(apiConfig.copy(headerDescriptors = OPTIONAL_AUTH_HEADER_DESCRIPTOR)))
+                .response(response().responseBodyField(*listFields))
+                .build()
+
+            mockMvc.perform(
+                get("/api/v1/boards").header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+            ).andDo(documentFilter).andExpect(status().`is`(200))
         }
     }
 
@@ -458,6 +482,14 @@ class BoardDocumentTest : BaseDocumentTest() {
                 .optional(),
             fieldWithPath("data.feeds[].comment.content").type(JsonFieldType.STRING)
                 .description("첫 댓글 내용 (보여줄 댓글이 없으면 빈 문자열 \"\")")
+        )
+    }
+
+    private companion object {
+        val TESTER_BOARDS = listOf(
+            BoardResult(3L, "테스트 게시판", "https://example.com/logo3.png", ContentVisibility.TESTER_ONLY),
+            BoardResult(1L, "자유게시판", "https://example.com/logo1.png", ContentVisibility.PUBLIC),
+            BoardResult(2L, "정보게시판", "https://example.com/logo2.png", ContentVisibility.PUBLIC)
         )
     }
 }

@@ -78,6 +78,25 @@ class BoardVisibilityLeakControllerTest : BaseControllerTest() {
     }
 
     @Nested
+    @DisplayName("B1 게시판 목록 선택 인증(D5)")
+    inner class BoardListOptionalAuth {
+
+        @Test
+        @DisplayName("유효한 비테스터 토큰은 헤더 없을 때와 같은 응답 본문이다")
+        fun `비테스터 토큰은 헤더 없음과 같다`() {
+            assertThat(body(asMember(general).get(LIST))).isEqualTo(body(RestAssured.given().get(LIST)))
+        }
+
+        @Test
+        @DisplayName("테스터 토큰은 테스터만 게시판도 표시 순서대로 받고 비공개는 받지 않는다")
+        fun `테스터 토큰은 테스터만도 받는다`() {
+            val expected = listOf("테스터만", "공개2", "공개1").map { boards.getValue(it) }
+
+            assertThat(listIds(asMember(tester).get(LIST))).containsExactlyElementsOf(expected)
+        }
+    }
+
+    @Nested
     @DisplayName("B2~B5 게시판 id 경로(게시판 피드·고정·인기·게시판 내 검색)")
     inner class BoardIdPaths {
 

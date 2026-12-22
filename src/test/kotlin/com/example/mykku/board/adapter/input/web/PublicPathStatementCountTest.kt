@@ -129,14 +129,14 @@ class PublicPathStatementCountTest : BaseControllerTest() {
         LIKED_BOARDS_FULL_PAGE("/api/v1/likes/boards?size=1", Viewer.AUTHOR, 3 + HIDDEN_BOARD_IDS),
         AWARD_FEEDS("/api/v1/contests/my-awards/feeds", Viewer.AUTHOR, 18 + HIDDEN_BOARD_IDS),
         BOARD_LIST_ANONYMOUS("/api/v1/boards", Viewer.ANONYMOUS, 1),
-        BOARD_LIST_MEMBER("/api/v1/boards", Viewer.AUTHOR, 1),
-        BOARD_LIST_WITHDRAWN("/api/v1/boards", Viewer.WITHDRAWN, 1),
+        BOARD_LIST_MEMBER("/api/v1/boards", Viewer.AUTHOR, 1 + MEMBER_LOOKUP),
+        BOARD_LIST_WITHDRAWN("/api/v1/boards", Viewer.WITHDRAWN, 1 + MEMBER_LOOKUP),
         FAN_NOTE_LIST_ANONYMOUS("/api/v1/fan-notes?size=1", Viewer.ANONYMOUS, 2 + HIDDEN_ROW_CHECK),
-        FAN_NOTE_LIST_MEMBER("/api/v1/fan-notes?size=1", Viewer.AUTHOR, 2 + HIDDEN_ROW_CHECK),
-        FAN_NOTE_LIST_WITHDRAWN("/api/v1/fan-notes?size=1", Viewer.WITHDRAWN, 2 + HIDDEN_ROW_CHECK),
+        FAN_NOTE_LIST_MEMBER("/api/v1/fan-notes?size=1", Viewer.AUTHOR, 2 + HIDDEN_ROW_CHECK + MEMBER_LOOKUP),
+        FAN_NOTE_LIST_WITHDRAWN("/api/v1/fan-notes?size=1", Viewer.WITHDRAWN, 2 + HIDDEN_ROW_CHECK + MEMBER_LOOKUP),
         DAILY_MESSAGE_LIST_ANONYMOUS(DAILY_MESSAGE_LIST, Viewer.ANONYMOUS, 2 + HIDDEN_ROW_CHECK),
-        DAILY_MESSAGE_LIST_MEMBER(DAILY_MESSAGE_LIST, Viewer.AUTHOR, 2 + HIDDEN_ROW_CHECK),
-        DAILY_MESSAGE_LIST_WITHDRAWN(DAILY_MESSAGE_LIST, Viewer.WITHDRAWN, 2 + HIDDEN_ROW_CHECK)
+        DAILY_MESSAGE_LIST_MEMBER(DAILY_MESSAGE_LIST, Viewer.AUTHOR, 2 + HIDDEN_ROW_CHECK + MEMBER_LOOKUP),
+        DAILY_MESSAGE_LIST_WITHDRAWN(DAILY_MESSAGE_LIST, Viewer.WITHDRAWN, 2 + HIDDEN_ROW_CHECK + MEMBER_LOOKUP)
     }
 
     private companion object {
@@ -151,3 +151,4 @@ private const val DAILY_MESSAGE_LIST = "/api/v1/daily-messages?date=2026-12-01&s
 private const val HIDDEN_BOARD_IDS = 1L
 private const val UPDATE_PRECHECK_VISIBILITY = 1L
 private const val HIDDEN_ROW_CHECK = 1L
+private const val MEMBER_LOOKUP = 1L

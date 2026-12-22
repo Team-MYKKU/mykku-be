@@ -79,6 +79,26 @@ class FanNoteVisibilityLeakControllerTest : BaseControllerTest() {
     }
 
     @Nested
+    @DisplayName("FN1 목록 선택 인증(D5)")
+    inner class ListingOptionalAuth {
+
+        @Test
+        @DisplayName("유효한 비테스터 토큰은 헤더 없을 때와 같은 응답 본문이다")
+        fun `비테스터 토큰은 헤더 없음과 같다`() {
+            assertThat(body(list(asMember(general), 20))).isEqualTo(body(list(RestAssured.given(), 20)))
+        }
+
+        @Test
+        @DisplayName("테스터 토큰은 테스터만 덕질노트도 제작일 최신순으로 받고 개수에도 넣으며 비공개는 받지 않는다")
+        fun `테스터 토큰은 테스터만도 받는다`() {
+            val expected = listOf("테스터만", "공개2", "공개1").map { notes.getValue(it) }
+
+            assertThat(ids(asMember(tester), 20)).containsExactlyElementsOf(expected)
+            assertThat(list(asMember(tester), 1).jsonPath().getLong("data.totalElements")).isEqualTo(3)
+        }
+    }
+
+    @Nested
     @DisplayName("FN2 상세")
     inner class Detail {
 

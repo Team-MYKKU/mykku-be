@@ -27,7 +27,8 @@ class FanNoteController(
     @GetMapping
     fun getFanNoteList(
         @RequestParam(defaultValue = "0") page: Int,
-        @RequestParam(defaultValue = "20") size: Int
+        @RequestParam(defaultValue = "20") size: Int,
+        @CurrentMember(required = false) member: Member?
     ): ApiResponse<Page<FanNoteListResponse>> {
         val pageable = PageableValidator.validateAndCreate(
             page = page,
@@ -35,7 +36,8 @@ class FanNoteController(
             sortProperty = "productionDate",
             direction = Sort.Direction.DESC
         )
-        val result = getFanNoteListUseCase.execute(GetFanNoteListQuery(pageable, ViewerScope.GENERAL))
+        val scope = member?.viewerScope() ?: ViewerScope.GENERAL
+        val result = getFanNoteListUseCase.execute(GetFanNoteListQuery(pageable, scope))
         return ApiResponse(
             message = "덕질노트 목록 조회 성공",
             data = result.map { FanNoteListResponse.from(it) }

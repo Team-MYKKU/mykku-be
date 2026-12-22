@@ -3,15 +3,22 @@
 
 덕질노트 목록을 페이지네이션으로 조회합니다.
 
-* *인증 불필요*: `Authorization` 헤더 없이 호출하며, 헤더를 보내도 응답은 같습니다.
+* *인증 선택*: `Authorization` 헤더 없이 호출할 수 있습니다. 관리자가 테스터로 지정한 회원의 토큰이면 테스터만 덕질노트도 보입니다. 테스터가 아닌 회원의 토큰은 헤더가 없을 때와 같은 응답입니다. 형식이 틀리거나 만료된 토큰, 리프레시 토큰, 탈퇴한 회원의 토큰을 보내도 401 없이 헤더가 없을 때와 같은 응답입니다.
 * *정렬*: 제작일(`productionDate`) 최신순(내림차순)으로 고정됩니다. 정렬 파라미터는 없으며, 제작일이 같은 덕질노트끼리의 순서는 보장되지 않습니다.
 * *페이징*: `page` 0 이상, `size` 1~1000 (<<overview-pagination,페이지네이션>> 참고). 범위를 벗어나면 400 `C103`(page) / `C104`(size), 숫자가 아니면 400 `C106` (<<overview-common-errors,공통 에러>> 참고)
 * 마지막 페이지를 넘는 `page` 를 요청하면 에러 없이 `data.content` 가 빈 배열로 반환됩니다. 다음 페이지가 있는지는 `data.last` 로 판단하세요(`data.number`, `data.totalPages` 도 함께 제공됩니다). 단, `page` × `size` 가 2,147,483,647을 넘으면 빈 배열이 아니라 400 `C103` 이 반환됩니다(<<overview-pagination,페이지네이션>> 참고).
 * `data.content[].content` 는 요약이 아니라 상세 조회와 같은 본문 전체이며 길이 제한이 없습니다. 목록 카드에 표시할 때는 클라이언트에서 말줄임 처리가 필요합니다.
 * `subtitle`, `content` 는 값이 없으면 `null` 또는 빈 문자열 `+""+` 로 내려올 수 있고, `coverImageUrl` 은 표지가 등록되지 않았으면 `null` 입니다. 키는 항상 포함됩니다.
-* *공개 상태*: 관리자가 공개한 덕질노트만 나옵니다. 관리자가 비공개나 테스터만으로 둔 덕질노트는 목록과 개수(`totalElements` · `totalPages` · `last`)에서 빠집니다. 응답에 공개 상태 필드는 없습니다.
+* *공개 상태*: 관리자가 공개한 덕질노트만 나옵니다(테스터 토큰이면 테스터만 덕질노트도). 비공개 덕질노트와, 테스터가 아닌 요청의 테스터만 덕질노트는 목록과 개수(`totalElements` · `totalPages` · `last`)에서 빠집니다. 응답에 공개 상태 필드는 없습니다.
 
 operation::fan-note/list/200[snippets='http-request,query-parameters,http-response,response-fields']
+
+[[fan-note-list-tester]]
+==== 테스터 토큰으로 조회한 예
+
+관리자가 테스터로 지정한 회원의 토큰을 보낸 요청입니다. 테스터만 덕질노트(예: id 3)가 공개 덕질노트와 같은 모양으로 같은 정렬에 섞여 나오고 `totalElements` 에도 들어갑니다.
+
+operation::fan-note/list/tester[snippets='http-request,request-headers,http-response']
 
 [[fan-note-detail]]
 === 덕질노트 상세 조회
