@@ -19,45 +19,45 @@ class BoardVisibilityMigrationTest : BaseRepositoryTest() {
     private lateinit var dataSource: DataSource
 
     @Test
-    @DisplayName("V44 스키마에 있던 게시판은 V45를 올리면 공개(PUBLIC)이고 다른 컬럼은 그대로이며 기록은 성공이다")
-    fun `V44에서 올리면 기존 게시판은 공개다`() {
+    @DisplayName(
+        "V44 스키마에 있던 게시판은 V45를 올리면 공개(PUBLIC)이고 다른 컬럼은 그대로이며 기록은 성공이고, " +
+            "V45 뒤 visibility는 varchar(20) NOT NULL DEFAULT 'PUBLIC'이고 피드 테이블에는 없으며 빼고 넣은 게시판도 공개이고, " +
+            "V45 파일이 없는 이전 마이그레이션 목록(되돌린 이전 이미지)으로도 V45가 적용된 스키마의 검증·마이그레이션이 그대로 끝난다"
+    )
+    fun `V44에서 올리면 기존 게시판은 공개고 빼고 넣은 게시판도 공개이며 V45가 없는 이전 이미지도 검증을 지난다`(@TempDir previous: File) {
         ScratchSchema(dataSource, SCHEMA_SUFFIX).use { scratch ->
             scratch.migrateTo("44")
             insertBoard(scratch, 7L)
             scratch.migrateTo(VERSION)
 
-            assertThat(scratch.rows("SELECT id, title, display_order, visibility FROM ${scratch.table(BOARD)}"))
-                .containsExactly(listOf(7L, "게시판7", 3, "PUBLIC"))
-            assertThat(history(scratch)).containsExactly(listOf(VERSION, "add visibility to board", true))
+            assertExistingBoardIsPublic(scratch)
+            assertVisibilityColumnAndDefault(scratch)
+            assertPreviousImagePasses(scratch, previous)
         }
     }
 
-    @Test
-    @DisplayName("V45 뒤 visibility는 varchar(20) NOT NULL DEFAULT 'PUBLIC'이고, visibility를 빼고 넣은 게시판은 공개다")
-    fun `visibility 컬럼 정의와 기본값`() {
-        ScratchSchema(dataSource, SCHEMA_SUFFIX).use { scratch ->
-            scratch.migrateTo(VERSION)
-            insertBoard(scratch, 9L)
-
-            assertThat(column(scratch, BOARD)).containsExactly(listOf("varchar(20)", "NO", "PUBLIC"))
-            assertThat(column(scratch, "feed")).isEmpty()
-            assertThat(scratch.rows("SELECT visibility FROM ${scratch.table(BOARD)}")).containsExactly(listOf("PUBLIC"))
-        }
+    private fun assertExistingBoardIsPublic(scratch: ScratchSchema) {
+        assertThat(scratch.rows("SELECT id, title, display_order, visibility FROM ${scratch.table(BOARD)}"))
+            .containsExactly(listOf(7L, "게시판7", 3, "PUBLIC"))
+        assertThat(history(scratch)).containsExactly(listOf(VERSION, "add visibility to board", true))
     }
 
-    @Test
-    @DisplayName("V45 파일이 없는 이전 마이그레이션 목록(되돌린 이전 이미지)으로도 V45가 적용된 스키마의 검증·마이그레이션이 그대로 끝난다")
-    fun `V45가 없는 이전 이미지로 기동해도 검증을 지난다`(@TempDir previous: File) {
+    private fun assertVisibilityColumnAndDefault(scratch: ScratchSchema) {
+        insertBoard(scratch, 9L)
+
+        assertThat(column(scratch, BOARD)).containsExactly(listOf("varchar(20)", "NO", "PUBLIC"))
+        assertThat(column(scratch, "feed")).isEmpty()
+        assertThat(scratch.rows("SELECT visibility FROM ${scratch.table(BOARD)} WHERE id = 9"))
+            .containsExactly(listOf("PUBLIC"))
+    }
+
+    private fun assertPreviousImagePasses(scratch: ScratchSchema, previous: File) {
         assertThat(PreviousImageFlyway.copyMigrationsBefore(VERSION.toInt(), previous)).hasSize(VERSION.toInt() - 1)
+        val flyway = PreviousImageFlyway.of(dataSource, scratch.name, previous)
 
-        ScratchSchema(dataSource, SCHEMA_SUFFIX).use { scratch ->
-            scratch.migrateTo(VERSION)
-            val flyway = PreviousImageFlyway.of(dataSource, scratch.name, previous)
-
-            flyway.validate()
-            assertThat(flyway.migrate().migrationsExecuted).isZero()
-            assertThat(flyway.info().current().version.version).isEqualTo(VERSION)
-        }
+        flyway.validate()
+        assertThat(flyway.migrate().migrationsExecuted).isZero()
+        assertThat(flyway.info().current().version.version).isEqualTo(VERSION)
     }
 
     private fun insertBoard(scratch: ScratchSchema, id: Long) {

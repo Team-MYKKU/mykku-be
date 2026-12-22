@@ -19,46 +19,45 @@ class DailyMessageVisibilityMigrationTest : BaseRepositoryTest() {
     private lateinit var dataSource: DataSource
 
     @Test
-    @DisplayName("V46 스키마에 있던 덕담은 V47을 올리면 공개(PUBLIC)이고 다른 컬럼은 그대로이며 기록은 성공이다")
-    fun `V46에서 올리면 기존 덕담은 공개다`() {
+    @DisplayName(
+        "V46 스키마에 있던 덕담은 V47을 올리면 공개(PUBLIC)이고 다른 컬럼은 그대로이며 기록은 성공이고, " +
+            "V47 뒤 visibility는 varchar(20) NOT NULL DEFAULT 'PUBLIC'이고 댓글 테이블에는 없으며 빼고 넣은 덕담도 공개이고, " +
+            "V47 파일이 없는 이전 마이그레이션 목록(되돌린 이전 이미지)으로도 V47이 적용된 스키마의 검증·마이그레이션이 그대로 끝난다"
+    )
+    fun `V46에서 올리면 기존 덕담은 공개고 빼고 넣은 덕담도 공개이며 V47이 없는 이전 이미지도 검증을 지난다`(@TempDir previous: File) {
         ScratchSchema(dataSource, SCHEMA_SUFFIX).use { scratch ->
             scratch.migrateTo("46")
             insertMessage(scratch, 7L)
             scratch.migrateTo(VERSION)
 
-            assertThat(scratch.rows("SELECT id, title, CAST(date AS CHAR), visibility FROM ${scratch.table(MESSAGE)}"))
-                .containsExactly(listOf(7L, "덕담7", "2026-12-01", "PUBLIC"))
-            assertThat(history(scratch)).containsExactly(listOf(VERSION, "add visibility to daily message", true))
+            assertExistingMessageIsPublic(scratch)
+            assertVisibilityColumnAndDefault(scratch)
+            assertPreviousImagePasses(scratch, previous)
         }
     }
 
-    @Test
-    @DisplayName("V47 뒤 visibility는 varchar(20) NOT NULL DEFAULT 'PUBLIC'이고 댓글 테이블에는 없으며, 빼고 넣은 덕담은 공개다")
-    fun `visibility 컬럼 정의와 기본값`() {
-        ScratchSchema(dataSource, SCHEMA_SUFFIX).use { scratch ->
-            scratch.migrateTo(VERSION)
-            insertMessage(scratch, 9L)
-
-            assertThat(column(scratch, MESSAGE)).containsExactly(listOf("varchar(20)", "NO", "PUBLIC"))
-            assertThat(column(scratch, "daily_message_comment")).isEmpty()
-            assertThat(scratch.rows("SELECT visibility FROM ${scratch.table(MESSAGE)}"))
-                .containsExactly(listOf("PUBLIC"))
-        }
+    private fun assertExistingMessageIsPublic(scratch: ScratchSchema) {
+        assertThat(scratch.rows("SELECT id, title, CAST(date AS CHAR), visibility FROM ${scratch.table(MESSAGE)}"))
+            .containsExactly(listOf(7L, "덕담7", "2026-12-01", "PUBLIC"))
+        assertThat(history(scratch)).containsExactly(listOf(VERSION, "add visibility to daily message", true))
     }
 
-    @Test
-    @DisplayName("V47 파일이 없는 이전 마이그레이션 목록(되돌린 이전 이미지)으로도 V47이 적용된 스키마의 검증·마이그레이션이 그대로 끝난다")
-    fun `V47이 없는 이전 이미지로 기동해도 검증을 지난다`(@TempDir previous: File) {
+    private fun assertVisibilityColumnAndDefault(scratch: ScratchSchema) {
+        insertMessage(scratch, 9L)
+
+        assertThat(column(scratch, MESSAGE)).containsExactly(listOf("varchar(20)", "NO", "PUBLIC"))
+        assertThat(column(scratch, "daily_message_comment")).isEmpty()
+        assertThat(scratch.rows("SELECT visibility FROM ${scratch.table(MESSAGE)} WHERE id = 9"))
+            .containsExactly(listOf("PUBLIC"))
+    }
+
+    private fun assertPreviousImagePasses(scratch: ScratchSchema, previous: File) {
         assertThat(PreviousImageFlyway.copyMigrationsBefore(VERSION.toInt(), previous)).hasSize(VERSION.toInt() - 1)
+        val flyway = PreviousImageFlyway.of(dataSource, scratch.name, previous)
 
-        ScratchSchema(dataSource, SCHEMA_SUFFIX).use { scratch ->
-            scratch.migrateTo(VERSION)
-            val flyway = PreviousImageFlyway.of(dataSource, scratch.name, previous)
-
-            flyway.validate()
-            assertThat(flyway.migrate().migrationsExecuted).isZero()
-            assertThat(flyway.info().current().version.version).isEqualTo(VERSION)
-        }
+        flyway.validate()
+        assertThat(flyway.migrate().migrationsExecuted).isZero()
+        assertThat(flyway.info().current().version.version).isEqualTo(VERSION)
     }
 
     private fun insertMessage(scratch: ScratchSchema, id: Long) {

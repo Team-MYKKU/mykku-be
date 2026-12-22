@@ -19,45 +19,45 @@ class FanNoteVisibilityMigrationTest : BaseRepositoryTest() {
     private lateinit var dataSource: DataSource
 
     @Test
-    @DisplayName("V45 스키마에 있던 덕질노트는 V46을 올리면 공개(PUBLIC)이고 다른 컬럼은 그대로이며 기록은 성공이다")
-    fun `V45에서 올리면 기존 덕질노트는 공개다`() {
+    @DisplayName(
+        "V45 스키마에 있던 덕질노트는 V46을 올리면 공개(PUBLIC)이고 다른 컬럼은 그대로이며 기록은 성공이고, " +
+            "V46 뒤 visibility는 varchar(20) NOT NULL DEFAULT 'PUBLIC'이고 페이지 테이블에는 없으며 빼고 넣은 덕질노트도 공개이고, " +
+            "V46 파일이 없는 이전 마이그레이션 목록(되돌린 이전 이미지)으로도 V46이 적용된 스키마의 검증·마이그레이션이 그대로 끝난다"
+    )
+    fun `V45에서 올리면 기존 덕질노트는 공개고 빼고 넣은 덕질노트도 공개이며 V46이 없는 이전 이미지도 검증을 지난다`(@TempDir previous: File) {
         ScratchSchema(dataSource, SCHEMA_SUFFIX).use { scratch ->
             scratch.migrateTo("45")
             insertNote(scratch, 7L)
             scratch.migrateTo(VERSION)
 
-            assertThat(scratch.rows("SELECT id, title, visibility FROM ${scratch.table(NOTE)}"))
-                .containsExactly(listOf(7L, "덕질노트7", "PUBLIC"))
-            assertThat(history(scratch)).containsExactly(listOf(VERSION, "add visibility to fan note", true))
+            assertExistingNoteIsPublic(scratch)
+            assertVisibilityColumnAndDefault(scratch)
+            assertPreviousImagePasses(scratch, previous)
         }
     }
 
-    @Test
-    @DisplayName("V46 뒤 visibility는 varchar(20) NOT NULL DEFAULT 'PUBLIC'이고, visibility를 빼고 넣은 덕질노트는 공개다")
-    fun `visibility 컬럼 정의와 기본값`() {
-        ScratchSchema(dataSource, SCHEMA_SUFFIX).use { scratch ->
-            scratch.migrateTo(VERSION)
-            insertNote(scratch, 9L)
-
-            assertThat(column(scratch, NOTE)).containsExactly(listOf("varchar(20)", "NO", "PUBLIC"))
-            assertThat(column(scratch, "fan_note_page")).isEmpty()
-            assertThat(scratch.rows("SELECT visibility FROM ${scratch.table(NOTE)}")).containsExactly(listOf("PUBLIC"))
-        }
+    private fun assertExistingNoteIsPublic(scratch: ScratchSchema) {
+        assertThat(scratch.rows("SELECT id, title, visibility FROM ${scratch.table(NOTE)}"))
+            .containsExactly(listOf(7L, "덕질노트7", "PUBLIC"))
+        assertThat(history(scratch)).containsExactly(listOf(VERSION, "add visibility to fan note", true))
     }
 
-    @Test
-    @DisplayName("V46 파일이 없는 이전 마이그레이션 목록(되돌린 이전 이미지)으로도 V46이 적용된 스키마의 검증·마이그레이션이 그대로 끝난다")
-    fun `V46이 없는 이전 이미지로 기동해도 검증을 지난다`(@TempDir previous: File) {
+    private fun assertVisibilityColumnAndDefault(scratch: ScratchSchema) {
+        insertNote(scratch, 9L)
+
+        assertThat(column(scratch, NOTE)).containsExactly(listOf("varchar(20)", "NO", "PUBLIC"))
+        assertThat(column(scratch, "fan_note_page")).isEmpty()
+        assertThat(scratch.rows("SELECT visibility FROM ${scratch.table(NOTE)} WHERE id = 9"))
+            .containsExactly(listOf("PUBLIC"))
+    }
+
+    private fun assertPreviousImagePasses(scratch: ScratchSchema, previous: File) {
         assertThat(PreviousImageFlyway.copyMigrationsBefore(VERSION.toInt(), previous)).hasSize(VERSION.toInt() - 1)
+        val flyway = PreviousImageFlyway.of(dataSource, scratch.name, previous)
 
-        ScratchSchema(dataSource, SCHEMA_SUFFIX).use { scratch ->
-            scratch.migrateTo(VERSION)
-            val flyway = PreviousImageFlyway.of(dataSource, scratch.name, previous)
-
-            flyway.validate()
-            assertThat(flyway.migrate().migrationsExecuted).isZero()
-            assertThat(flyway.info().current().version.version).isEqualTo(VERSION)
-        }
+        flyway.validate()
+        assertThat(flyway.migrate().migrationsExecuted).isZero()
+        assertThat(flyway.info().current().version.version).isEqualTo(VERSION)
     }
 
     private fun insertNote(scratch: ScratchSchema, id: Long) {

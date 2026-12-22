@@ -26,8 +26,14 @@ class NoticeMigrationTest : BaseRepositoryTest() {
     private lateinit var jdbcTemplate: JdbcTemplate
 
     @Test
-    @DisplayName("V40까지 올린 스키마(게시판 행이 있음)에 V41을 올리면 notice 테이블이 생기고 기존 행과 기록은 그대로 성공이다")
-    fun `V40 스키마에 V41 적용`() {
+    @DisplayName(
+        "V40까지 올린 스키마(게시판 행이 있음)에 V41을 올리면 notice 테이블이 생기고 기존 행과 기록은 그대로 성공이며, " +
+            "V40에서 올린 notice 테이블 정의는 빈 스키마에서 끝까지 올린 테스트 스키마의 정의와 같고, " +
+            "V41 파일이 없는 이전 마이그레이션 목록(되돌린 이전 이미지)으로도 V41이 적용된 스키마의 검증·마이그레이션이 그대로 끝난다"
+    )
+    fun `V40 스키마에 V41을 올리면 notice가 생기고 정의는 전체 마이그레이션과 같으며 V41이 없는 이전 이미지도 검증을 지난다`(@TempDir previous: File) {
+        val fullMigration = createTable(jdbcTemplate, NOTICE)
+
         ScratchSchema(dataSource, SCHEMA_SUFFIX).use { scratch ->
             scratch.migrateTo("40")
             insertBoard(scratch, 7L)
@@ -35,40 +41,32 @@ class NoticeMigrationTest : BaseRepositoryTest() {
 
             scratch.migrateTo(NOTICE_VERSION)
 
-            assertThat(tables(scratch)).contains(NOTICE)
-            assertThat(scratch.rows("SELECT id, display_order FROM ${scratch.table("board")}"))
-                .containsExactly(listOf<Any>(7L, 0))
-            assertThat(history(scratch)).containsExactly(listOf(NOTICE_VERSION, "add notice table", true))
+            assertNoticeAddedOverExistingRows(scratch)
+            assertSameDefinitionAsFullMigration(scratch, fullMigration)
+            assertPreviousImagePasses(scratch, previous)
         }
     }
 
-    @Test
-    @DisplayName("V40에서 올린 notice 테이블 정의는 빈 스키마에서 끝까지 올린 테스트 스키마의 정의와 같다")
-    fun `V40에서 올린 정의와 전체 마이그레이션 정의가 같다`() {
-        val fullMigration = createTable(jdbcTemplate, NOTICE)
+    private fun assertNoticeAddedOverExistingRows(scratch: ScratchSchema) {
+        assertThat(tables(scratch)).contains(NOTICE)
+        assertThat(scratch.rows("SELECT id, display_order FROM ${scratch.table("board")}"))
+            .containsExactly(listOf<Any>(7L, 0))
+        assertThat(history(scratch)).containsExactly(listOf(NOTICE_VERSION, "add notice table", true))
+    }
 
-        val fromV40 = ScratchSchema(dataSource, SCHEMA_SUFFIX).use { scratch ->
-            scratch.migrateTo("40")
-            scratch.migrateTo(NOTICE_VERSION)
-            createTable(JdbcTemplate(scratchDataSource()), scratch.table(NOTICE))
-        }
+    private fun assertSameDefinitionAsFullMigration(scratch: ScratchSchema, fullMigration: String) {
+        val fromV40 = createTable(JdbcTemplate(scratchDataSource()), scratch.table(NOTICE))
 
         assertThat(fromV40).isEqualTo(fullMigration)
     }
 
-    @Test
-    @DisplayName("V41 파일이 없는 이전 마이그레이션 목록(되돌린 이전 이미지)으로도 V41이 적용된 스키마의 검증·마이그레이션이 그대로 끝난다")
-    fun `V41이 없는 이전 이미지로 기동해도 검증을 지난다`(@TempDir previous: File) {
+    private fun assertPreviousImagePasses(scratch: ScratchSchema, previous: File) {
         copyMigrationsBefore(NOTICE_VERSION, previous)
+        val flyway = previousImageFlyway(scratch.name, previous)
 
-        ScratchSchema(dataSource, SCHEMA_SUFFIX).use { scratch ->
-            scratch.migrateTo(NOTICE_VERSION)
-            val flyway = previousImageFlyway(scratch.name, previous)
-
-            flyway.validate()
-            assertThat(flyway.migrate().migrationsExecuted).isZero()
-            assertThat(flyway.info().current().version.version).isEqualTo(NOTICE_VERSION)
-        }
+        flyway.validate()
+        assertThat(flyway.migrate().migrationsExecuted).isZero()
+        assertThat(flyway.info().current().version.version).isEqualTo(NOTICE_VERSION)
     }
 
     private fun previousImageFlyway(schema: String, migrations: File): Flyway {

@@ -19,44 +19,44 @@ class EventVisibilityMigrationTest : BaseRepositoryTest() {
     private lateinit var dataSource: DataSource
 
     @Test
-    @DisplayName("V42 스키마에 있던 이벤트는 V43을 올리면 공개(PUBLIC)이고 다른 컬럼은 그대로이며 기록은 성공이다")
-    fun `V42에서 올리면 기존 이벤트는 공개다`() {
+    @DisplayName(
+        "V42 스키마에 있던 이벤트는 V43을 올리면 공개(PUBLIC)이고 다른 컬럼은 그대로이며 기록은 성공이고, " +
+            "V43 뒤 visibility는 varchar(20) NOT NULL DEFAULT 'PUBLIC'이라 visibility를 빼고 넣은 이벤트도 공개이며, " +
+            "V43 파일이 없는 이전 마이그레이션 목록(되돌린 이전 이미지)으로도 V43이 적용된 스키마의 검증·마이그레이션이 그대로 끝난다"
+    )
+    fun `V42에서 올리면 기존 이벤트는 공개고 빼고 넣은 이벤트도 공개이며 V43이 없는 이전 이미지도 검증을 지난다`(@TempDir previous: File) {
         ScratchSchema(dataSource, SCHEMA_SUFFIX).use { scratch ->
             scratch.migrateTo("42")
             insertEvent(scratch, 7L)
             scratch.migrateTo(VERSION)
 
-            assertThat(scratch.rows("SELECT id, title, type, visibility FROM ${scratch.table(EVENT)}"))
-                .containsExactly(listOf(7L, "이벤트7", "GENERAL", "PUBLIC"))
-            assertThat(history(scratch)).containsExactly(listOf(VERSION, "add visibility to event", true))
+            assertExistingEventIsPublic(scratch)
+            assertVisibilityColumnAndDefault(scratch)
+            assertPreviousImagePasses(scratch, previous)
         }
     }
 
-    @Test
-    @DisplayName("V43 뒤 visibility는 varchar(20) NOT NULL DEFAULT 'PUBLIC'이고, visibility를 빼고 넣은 이벤트는 공개다")
-    fun `visibility 컬럼 정의와 기본값`() {
-        ScratchSchema(dataSource, SCHEMA_SUFFIX).use { scratch ->
-            scratch.migrateTo(VERSION)
-            insertEvent(scratch, 9L)
-
-            assertThat(column(scratch)).containsExactly(listOf("varchar(20)", "NO", "PUBLIC"))
-            assertThat(scratch.rows("SELECT visibility FROM ${scratch.table(EVENT)}")).containsExactly(listOf("PUBLIC"))
-        }
+    private fun assertExistingEventIsPublic(scratch: ScratchSchema) {
+        assertThat(scratch.rows("SELECT id, title, type, visibility FROM ${scratch.table(EVENT)}"))
+            .containsExactly(listOf(7L, "이벤트7", "GENERAL", "PUBLIC"))
+        assertThat(history(scratch)).containsExactly(listOf(VERSION, "add visibility to event", true))
     }
 
-    @Test
-    @DisplayName("V43 파일이 없는 이전 마이그레이션 목록(되돌린 이전 이미지)으로도 V43이 적용된 스키마의 검증·마이그레이션이 그대로 끝난다")
-    fun `V43이 없는 이전 이미지로 기동해도 검증을 지난다`(@TempDir previous: File) {
+    private fun assertVisibilityColumnAndDefault(scratch: ScratchSchema) {
+        insertEvent(scratch, 9L)
+
+        assertThat(column(scratch)).containsExactly(listOf("varchar(20)", "NO", "PUBLIC"))
+        assertThat(scratch.rows("SELECT visibility FROM ${scratch.table(EVENT)} WHERE id = 9"))
+            .containsExactly(listOf("PUBLIC"))
+    }
+
+    private fun assertPreviousImagePasses(scratch: ScratchSchema, previous: File) {
         assertThat(PreviousImageFlyway.copyMigrationsBefore(VERSION.toInt(), previous)).hasSize(VERSION.toInt() - 1)
+        val flyway = PreviousImageFlyway.of(dataSource, scratch.name, previous)
 
-        ScratchSchema(dataSource, SCHEMA_SUFFIX).use { scratch ->
-            scratch.migrateTo(VERSION)
-            val flyway = PreviousImageFlyway.of(dataSource, scratch.name, previous)
-
-            flyway.validate()
-            assertThat(flyway.migrate().migrationsExecuted).isZero()
-            assertThat(flyway.info().current().version.version).isEqualTo(VERSION)
-        }
+        flyway.validate()
+        assertThat(flyway.migrate().migrationsExecuted).isZero()
+        assertThat(flyway.info().current().version.version).isEqualTo(VERSION)
     }
 
     private fun insertEvent(scratch: ScratchSchema, id: Long) {
