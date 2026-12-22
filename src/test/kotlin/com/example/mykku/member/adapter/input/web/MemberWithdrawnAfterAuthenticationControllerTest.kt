@@ -170,7 +170,8 @@ class MemberWithdrawnAfterAuthenticationControllerTest : BaseControllerTest() {
     }
 
     private fun assertWithdrawnResponse(errorCode: DomainErrorCode, request: () -> Response) {
-        val response = AfterAuthentication(memberArgumentResolver).once({ withdrawOnAnotherThread() }, request)
+        val response = AfterAuthentication(memberArgumentResolver)
+            .once(member.id, { withdrawOnAnotherThread() }, request)
 
         ErrorResponseBytes.assertExact(response, errorCode)
         assertThat(memberJpaRepository.existsById(member.id)).isFalse()

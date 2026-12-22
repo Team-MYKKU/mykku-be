@@ -46,7 +46,8 @@ class MemberWithdrawConcurrencyControllerTest : BaseControllerTest() {
 
     @Test
     fun `두 번째 요청의 인증 직후 첫 탈퇴가 커밋되면 두 번째는 401 AU201이다`() {
-        val second = AfterAuthentication(memberArgumentResolver).once({ withdrawOnAnotherThread() }) { withdraw() }
+        val second = AfterAuthentication(memberArgumentResolver)
+            .once(member.id, { withdrawOnAnotherThread() }) { withdraw() }
 
         ErrorResponseBytes.assertExact(second, AuthErrorCode.UNAUTHORIZED)
         assertThat(memberJpaRepository.existsById(member.id)).isFalse()

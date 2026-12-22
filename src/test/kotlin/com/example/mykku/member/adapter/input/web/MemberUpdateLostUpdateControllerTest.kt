@@ -67,8 +67,9 @@ class MemberUpdateLostUpdateControllerTest : BaseControllerTest() {
     fun `이미지만 수정 - 인증 직후 첫 칭호 부여가 커밋되면 응답 role은 부여된 칭호이고 role_id가 남는다`() {
         val newcomer = createAndSaveMember(memberId = "newcomer", nickname = "새회원", email = "new@example.com")
         val awarded = roleJpaRepository.save(RoleJpaEntity(name = LIKE_FIRST_TITLE))
+        val award = { awardTitlesUseCase.handleActivity(newcomer.id, LIKE_PRESS) }
 
-        val response = afterAuthentication({ awardTitlesUseCase.handleActivity(newcomer.id, LIKE_PRESS) }) {
+        val response = afterAuthentication(award, newcomer.id) {
             given(newcomer.id).contentType(ContentType.MULTIPART).multiPart(PROFILE_IMAGE, "p.png", IMAGE, "image/png")
                 .patch(ME)
         }
@@ -155,7 +156,7 @@ class MemberUpdateLostUpdateControllerTest : BaseControllerTest() {
 
     @Test
     fun `닉네임만 바꾸면 회원 UPDATE는 nickname과 updated_at만 쓴다`() {
-        val sql = SqlShapes.capture { patchNickname().then().statusCode(200) }
+        val sql = SqlShapes.captureOnRequestThreads { patchNickname().then().statusCode(200) }
 
         assertThat(SqlShapes.writes(sql)).containsExactly("update member set nickname=?,updated_at=? where id=?")
     }
@@ -165,7 +166,7 @@ class MemberUpdateLostUpdateControllerTest : BaseControllerTest() {
         val target = createAndSaveEmailMember("gone$index@example.com", password, "gone$index", "탈퇴$index")
 
         val response = AfterAuthentication(memberArgumentResolver)
-            .once({ withdrawOnAnotherThread(target) }) { request(target.id) }
+            .once(target.id, { withdrawOnAnotherThread(target) }) { request(target.id) }
 
         ErrorResponseBytes.assertExact(response, CommonErrorCode.INTERNAL_SERVER_ERROR)
         assertThat(memberJpaRepository.existsById(target.id)).isFalse()
@@ -176,8 +177,12 @@ class MemberUpdateLostUpdateControllerTest : BaseControllerTest() {
         check(status == WITHDRAWN) { "인증 뒤 끼워 넣은 탈퇴가 204가 아닙니다: $status" }
     }
 
-    private fun afterAuthentication(competing: () -> Unit, request: () -> Response): Response =
-        AfterAuthentication(memberArgumentResolver).once({ AfterAuthentication.onAnotherThread(competing) }, request)
+    private fun afterAuthentication(
+        competing: () -> Unit,
+        memberPk: Long = member.id,
+        request: () -> Response
+    ): Response = AfterAuthentication(memberArgumentResolver)
+        .once(memberPk, { AfterAuthentication.onAnotherThread(competing) }, request)
 
     private fun patchNickname(): Response = jsonBody(member.id, """{"nickname":"$NEW_NICKNAME"}""").patch(ME)
 

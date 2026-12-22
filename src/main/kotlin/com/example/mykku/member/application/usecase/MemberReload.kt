@@ -7,10 +7,11 @@ import org.springframework.dao.OptimisticLockingFailureException
 
 private const val MEMBER_GONE = "회원 정보를 바꾸는 동안 회원 행이 없어져 저장하지 못했습니다"
 
-internal fun MemberRepository.applyToLatest(requested: Member, change: (Member) -> Unit): Member {
+internal fun MemberRepository.saveOnLatest(requested: Member, change: (Member) -> Unit): Member {
     change(requested)
     val latest = findById(requested.id) ?: throw memberGone(requested.id)
-    return latest.also(change)
+    change(latest)
+    return save(latest)
 }
 
 internal fun memberGone(memberPk: MemberPk): OptimisticLockingFailureException =

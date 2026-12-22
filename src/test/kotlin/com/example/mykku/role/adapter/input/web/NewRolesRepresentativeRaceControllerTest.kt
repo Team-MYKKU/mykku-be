@@ -39,7 +39,7 @@ class NewRolesRepresentativeRaceControllerTest : BaseControllerTest() {
         val awarded = roleJpaRepository.save(RoleJpaEntity(name = LIKE_FIRST_TITLE))
         val member = createAndSaveMember(memberId = "newcomer", nickname = "새회원")
 
-        val response = afterAuthentication({ awardTitlesUseCase.handleActivity(member.id, LIKE_PRESS) }) {
+        val response = afterAuthentication(member.id, { awardTitlesUseCase.handleActivity(member.id, LIKE_PRESS) }) {
             newRoles(member)
         }
 
@@ -54,7 +54,7 @@ class NewRolesRepresentativeRaceControllerTest : BaseControllerTest() {
         val other = saveCheckedRole(member, "다른 칭호")
         saveMemberRole(member.id, fresh)
 
-        val response = afterAuthentication({ changeRepresentative(member, other) }) { newRoles(member) }
+        val response = afterAuthentication(member.id, { changeRepresentative(member, other) }) { newRoles(member) }
 
         assertThat(newRoleFlags(response)).containsExactly(fresh.id to false)
     }
@@ -72,8 +72,9 @@ class NewRolesRepresentativeRaceControllerTest : BaseControllerTest() {
         check(status == OK) { "대표 칭호 변경이 200이 아닙니다: $status" }
     }
 
-    private fun afterAuthentication(competing: () -> Unit, request: () -> Response): Response =
-        AfterAuthentication(memberArgumentResolver).once({ AfterAuthentication.onAnotherThread(competing) }, request)
+    private fun afterAuthentication(memberPk: Long, competing: () -> Unit, request: () -> Response): Response =
+        AfterAuthentication(memberArgumentResolver)
+            .once(memberPk, { AfterAuthentication.onAnotherThread(competing) }, request)
 
     private fun newRoles(member: MemberJpaEntity): Response =
         RestAssured.given().headers(createAuthHeaders(member.id)).get("/api/v1/roles/me/new")

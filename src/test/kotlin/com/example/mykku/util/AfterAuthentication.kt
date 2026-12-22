@@ -10,11 +10,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class AfterAuthentication(private val resolver: MemberArgumentResolver) {
 
-    fun <T> once(hook: (Member) -> Unit, request: () -> T): T {
+    fun <T> once(memberPk: Long, hook: (Member) -> Unit, request: () -> T): T {
         val original = ReflectionTestUtils.getField(resolver, FIELD) as AuthenticateMemberUseCase
-        ReflectionTestUtils.setField(resolver, FIELD, OneShot(original, hook))
+        val oneShot = OneShot(original, memberPk, hook)
+        ReflectionTestUtils.setField(resolver, FIELD, oneShot)
         try {
-            return request()
+            return request().also { oneShot.verify() }
         } finally {
             ReflectionTestUtils.setField(resolver, FIELD, original)
         }
@@ -22,15 +23,26 @@ class AfterAuthentication(private val resolver: MemberArgumentResolver) {
 
     private class OneShot(
         private val original: AuthenticateMemberUseCase,
+        private val memberPk: Long,
         private val hook: (Member) -> Unit
     ) : AuthenticateMemberUseCase {
 
         private val fired = AtomicBoolean()
 
+        @Volatile
+        private var failure: Throwable? = null
+
         override fun authenticate(accessToken: String): Member? {
             val member = original.authenticate(accessToken) ?: return null
-            if (fired.compareAndSet(false, true)) hook(member)
+            if (member.id.value == memberPk && fired.compareAndSet(false, true)) {
+                runCatching { hook(member) }.onFailure { failure = it }
+            }
             return member
+        }
+
+        fun verify() {
+            check(fired.get()) { "회원 $memberPk 의 인증 뒤 훅이 실행되지 않았습니다" }
+            failure?.let { throw AssertionError("회원 $memberPk 의 인증 뒤 훅이 실패했습니다", it) }
         }
     }
 

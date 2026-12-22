@@ -382,7 +382,8 @@ class GetFanNoteDetailUseCaseImpl(
 ```
 
 ### OSIV 끔 (ARCH-02)
-- 운영(`application-dev.yml`)과 기본 테스트(`src/test/resources/application-test.yml`)는 `spring.jpa.open-in-view: false`다. 영속성 컨텍스트는 트랜잭션 범위다. `@CurrentMember`가 요청 시작에 읽은 회원은 유스케이스 트랜잭션의 1차 캐시에 없으므로, 같은 회원을 다시 읽으면 SELECT가 나가고 그 시점의 값을 읽는다
+- 운영(`application-dev.yml`)과 기본 테스트(`src/test/resources/application-test.yml`)는 `spring.jpa.open-in-view: false`다. 영속성 컨텍스트는 트랜잭션 범위다. `@CurrentMember`가 요청 시작에 읽은 회원은 유스케이스 트랜잭션의 1차 캐시에 없으므로, 같은 회원을 다시 읽으면 SELECT가 나가고 그 트랜잭션이 처음 DB를 읽은 시점(REPEATABLE READ 스냅샷)의 값을 읽는다
+- 회원 행을 고치는 유스케이스는 `@CurrentMember` 회원을 그대로 `save`하지 않는다. `saveOnLatest`(요청 값으로 검사한 뒤 트랜잭션 안에서 다시 읽은 회원에 같은 변경을 적용해 저장)나 컬럼 전용 UPDATE(`updatePassword`·`assignRole` 등)를 쓴다. `MemberJpaEntity`는 `@DynamicUpdate`라 바꾼 컬럼만 UPDATE하고, `role_id`는 `updatable = false`라 대표 칭호 쿼리로만 바뀐다 (BUG-27)
 - 컨트롤러·뷰·리졸버·리스너는 JPA 엔티티를 받지 않는다. 트랜잭션 밖에서 지연 연관의 id 밖의 값을 읽으면 `LazyInitializationException`(500 C402)이다
 - `OpenEntityManagerInViewConfig`(켬일 때 email-auth 경로 제외)는 속성 줄이 빠질 때의 안전판으로 둔다. 켬 배선을 고정하는 테스트만 `@TestPropertySource(properties = ["spring.jpa.open-in-view=true"])`로 켜고, 그 클래스는 `build.gradle.kts`의 `osivOnWiringTests`에 있어야 한다(`osivOffTest`에서 빠진다). `OpenEntityManagerInViewDisabledTest`가 두 설정 파일의 값을 검사한다
 
