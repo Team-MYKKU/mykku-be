@@ -98,6 +98,7 @@ class AdminBoardDeleteFeedsConcurrencyTest : BaseControllerTest() {
 
         assertThat(response.statusCode).isEqualTo(200)
         TableSnapshot.take(jdbcTemplate).assertSameAs(fixture.expectedAfter(before))
+        assertThat(cleanupCalls()).containsExactly(fixture.trees.flatMap { it.imageUrls } + LOGO)
     }
 
     @Test

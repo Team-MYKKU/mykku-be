@@ -22,6 +22,7 @@ interface LikeFeedCommentJpaRepository : JpaRepository<LikeFeedCommentJpaEntity,
         @Param("memberId") memberId: Long,
         @Param("feedCommentId") feedCommentId: Long
     ): Int
+
     @Query("SELECT l.id FROM LikeFeedCommentJpaEntity l WHERE l.feedComment.id IN :feedCommentIds ORDER BY l.id")
     fun findIdsByFeedCommentIdIn(@Param("feedCommentIds") feedCommentIds: List<Long>): List<Long>
 

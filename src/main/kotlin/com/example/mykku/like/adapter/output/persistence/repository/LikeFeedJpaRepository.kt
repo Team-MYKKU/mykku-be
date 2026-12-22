@@ -19,6 +19,7 @@ interface LikeFeedJpaRepository : JpaRepository<LikeFeedJpaEntity, Long> {
         nativeQuery = true
     )
     fun bulkDeleteByMemberIdAndFeedId(@Param("memberId") memberId: Long, @Param("feedId") feedId: Long): Int
+
     fun countByFeedId(feedId: Long): Long
 
     @Query("SELECT l.id FROM LikeFeedJpaEntity l WHERE l.feed.id = :feedId")

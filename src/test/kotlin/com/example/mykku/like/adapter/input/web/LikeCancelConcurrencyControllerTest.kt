@@ -116,6 +116,7 @@ class LikeCancelConcurrencyControllerTest : BaseControllerTest() {
 
             assertThat(response.statusCode).`as`(table).isEqualTo(OK)
             TableSnapshot.take(jdbcTemplate).assertSameAs(before.withoutRows(tree.rowIds()))
+            assertThat(cleanupCalls().last()).containsExactlyInAnyOrderElementsOf(tree.imageUrls)
         }
     }
 
@@ -138,8 +139,10 @@ class LikeCancelConcurrencyControllerTest : BaseControllerTest() {
         val targetId = targetOf(target)
         insertLike(target, targetId)
 
-        val liked = SqlShapes.capture { assertThat(cancel(target, targetId).statusCode).isEqualTo(OK) }
-        val notLiked = SqlShapes.capture { ErrorResponseBytes.assertExact(cancel(target, targetId), target.notLiked) }
+        val liked = SqlShapes.captureOnRequestThreads { assertThat(cancel(target, targetId).statusCode).isEqualTo(OK) }
+        val notLiked = SqlShapes.captureOnRequestThreads {
+            ErrorResponseBytes.assertExact(cancel(target, targetId), target.notLiked)
+        }
 
         listOf(liked, notLiked).forEach { sql ->
             assertThat(SqlShapes.shapes(sql)).containsExactly("select member", "delete ${target.table}")
@@ -187,6 +190,11 @@ class LikeCancelConcurrencyControllerTest : BaseControllerTest() {
         count("SELECT COUNT(*) FROM ${target.table} WHERE ${target.column} = ?", targetId)
 
     private fun count(sql: String, id: Long): Int = jdbcTemplate.queryForObject(sql, Int::class.java, id) ?: 0
+
+    private fun cleanupCalls(): List<List<String>> {
+        awaitImageCleanup()
+        return testImageUploadService.deleteAllCalls.map { it.urls }
+    }
 
     private fun insert(sql: String, vararg args: Any): Long = RowLockBlocker(dataSource, jdbcTemplate).use {
         it.insert(sql, *args).also { _ -> it.commit() }
