@@ -12,7 +12,7 @@ import java.io.File
 import java.time.LocalDateTime
 import javax.sql.DataSource
 
-@DisplayName("V45 게시판 공개 상태(visibility) 마이그레이션 테스트")
+@DisplayName("V46 게시판 공개 상태(visibility) 마이그레이션 테스트")
 class BoardVisibilityMigrationTest : BaseRepositoryTest() {
 
     @Autowired
@@ -20,13 +20,13 @@ class BoardVisibilityMigrationTest : BaseRepositoryTest() {
 
     @Test
     @DisplayName(
-        "V44 스키마에 있던 게시판은 V45를 올리면 공개(PUBLIC)이고 다른 컬럼은 그대로이며 기록은 성공이고, " +
-            "V45 뒤 visibility는 varchar(20) NOT NULL DEFAULT 'PUBLIC'이고 피드 테이블에는 없으며 빼고 넣은 게시판도 공개이고, " +
-            "V45 파일이 없는 이전 마이그레이션 목록(되돌린 이전 이미지)으로도 V45가 적용된 스키마의 검증·마이그레이션이 그대로 끝난다"
+        "V45 스키마에 있던 게시판은 V46을 올리면 공개(PUBLIC)이고 다른 컬럼은 그대로이며 기록은 성공이고, " +
+            "V46 뒤 visibility는 varchar(20) NOT NULL DEFAULT 'PUBLIC'이고 피드 테이블에는 없으며 빼고 넣은 게시판도 공개이고, " +
+            "V46 파일이 없는 이전 마이그레이션 목록(되돌린 이전 이미지)으로도 V46이 적용된 스키마의 검증·마이그레이션이 그대로 끝난다"
     )
-    fun `V44에서 올리면 기존 게시판은 공개고 빼고 넣은 게시판도 공개이며 V45가 없는 이전 이미지도 검증을 지난다`(@TempDir previous: File) {
+    fun `V45에서 올리면 기존 게시판은 공개고 빼고 넣은 게시판도 공개이며 V46이 없는 이전 이미지도 검증을 지난다`(@TempDir previous: File) {
         ScratchSchema(dataSource, SCHEMA_SUFFIX).use { scratch ->
-            scratch.migrateTo("44")
+            scratch.migrateTo("45")
             insertBoard(scratch, 7L)
             scratch.migrateTo(VERSION)
 
@@ -81,7 +81,7 @@ class BoardVisibilityMigrationTest : BaseRepositoryTest() {
     private companion object {
         const val SCHEMA_SUFFIX = "_v45"
         const val BOARD = "board"
-        const val VERSION = "45"
+        const val VERSION = "46"
         val CREATED_AT: LocalDateTime = LocalDateTime.of(2026, 12, 1, 9, 0)
     }
 }

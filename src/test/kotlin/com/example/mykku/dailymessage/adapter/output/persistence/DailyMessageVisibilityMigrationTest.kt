@@ -12,7 +12,7 @@ import java.io.File
 import java.time.LocalDateTime
 import javax.sql.DataSource
 
-@DisplayName("V47 하루 덕담 공개 상태(visibility) 마이그레이션 테스트")
+@DisplayName("V48 하루 덕담 공개 상태(visibility) 마이그레이션 테스트")
 class DailyMessageVisibilityMigrationTest : BaseRepositoryTest() {
 
     @Autowired
@@ -20,13 +20,13 @@ class DailyMessageVisibilityMigrationTest : BaseRepositoryTest() {
 
     @Test
     @DisplayName(
-        "V46 스키마에 있던 덕담은 V47을 올리면 공개(PUBLIC)이고 다른 컬럼은 그대로이며 기록은 성공이고, " +
-            "V47 뒤 visibility는 varchar(20) NOT NULL DEFAULT 'PUBLIC'이고 댓글 테이블에는 없으며 빼고 넣은 덕담도 공개이고, " +
-            "V47 파일이 없는 이전 마이그레이션 목록(되돌린 이전 이미지)으로도 V47이 적용된 스키마의 검증·마이그레이션이 그대로 끝난다"
+        "V47 스키마에 있던 덕담은 V48을 올리면 공개(PUBLIC)이고 다른 컬럼은 그대로이며 기록은 성공이고, " +
+            "V48 뒤 visibility는 varchar(20) NOT NULL DEFAULT 'PUBLIC'이고 댓글 테이블에는 없으며 빼고 넣은 덕담도 공개이고, " +
+            "V48 파일이 없는 이전 마이그레이션 목록(되돌린 이전 이미지)으로도 V48이 적용된 스키마의 검증·마이그레이션이 그대로 끝난다"
     )
-    fun `V46에서 올리면 기존 덕담은 공개고 빼고 넣은 덕담도 공개이며 V47이 없는 이전 이미지도 검증을 지난다`(@TempDir previous: File) {
+    fun `V47에서 올리면 기존 덕담은 공개고 빼고 넣은 덕담도 공개이며 V48이 없는 이전 이미지도 검증을 지난다`(@TempDir previous: File) {
         ScratchSchema(dataSource, SCHEMA_SUFFIX).use { scratch ->
-            scratch.migrateTo("46")
+            scratch.migrateTo("47")
             insertMessage(scratch, 7L)
             scratch.migrateTo(VERSION)
 
@@ -81,7 +81,7 @@ class DailyMessageVisibilityMigrationTest : BaseRepositoryTest() {
     private companion object {
         const val SCHEMA_SUFFIX = "_v47"
         const val MESSAGE = "daily_message"
-        const val VERSION = "47"
+        const val VERSION = "48"
         val CREATED_AT: LocalDateTime = LocalDateTime.of(2026, 12, 1, 9, 0)
     }
 }
