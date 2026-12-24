@@ -1205,11 +1205,19 @@ $.data.content[].eventTitle string non-null
 $.data.content[].thumbnailUrl string non-null
 $.data.content[].startedAt string non-null format=date-time java=LocalDateTime
 $.data.content[].expiredAt string non-null format=date-time java=LocalDateTime
+$.data.content[].acceptanceSpeech string non-null
 $.data.page integer non-null
 $.data.size integer non-null
 $.data.totalElements integer non-null
 $.data.totalPages integer non-null
 $.data.isLast boolean non-null
+
+## PATCH /api/v1/events/winners/{winnerId}/acceptance-speech
+$ object non-null
+$.message string non-null
+$.data object non-null
+$.data.winnerId integer non-null
+$.data.acceptanceSpeech string non-null
 
 ## GET /api/v1/events/{eventId}
 $ object non-null
@@ -1323,6 +1331,7 @@ $.data.winners[].winnerId integer non-null
 $.data.winners[].memberId string nullable
 $.data.winners[].nickname string nullable
 $.data.winners[].profileImage string non-null
+$.data.winners[].acceptanceSpeech string non-null
 
 ## GET /api/v1/fan-notes
 $ object non-null

@@ -12,6 +12,7 @@ import com.example.mykku.event.application.dto.GetEventWinnersQuery
 import com.example.mykku.event.application.dto.MyAwardEventResult
 import com.example.mykku.event.application.dto.MyEventWinnerStatusResult
 import com.example.mykku.event.application.dto.PagedMyAwardEventsResult
+import com.example.mykku.event.application.dto.UpdateEventAcceptanceSpeechResult
 import com.example.mykku.event.exception.EventErrorCode
 import com.example.mykku.event.exception.EventException
 import org.junit.jupiter.api.DisplayName
@@ -22,6 +23,7 @@ import org.mockito.kotlin.any
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.get
+import org.springframework.restdocs.mockmvc.RestDocumentationRequestBuilders.patch
 import org.springframework.restdocs.payload.JsonFieldType
 import org.springframework.restdocs.payload.PayloadDocumentation.fieldWithPath
 import org.springframework.restdocs.request.RequestDocumentation.parameterWithName
@@ -52,19 +54,22 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                         winnerId = 1L,
                         memberId = "winner1",
                         nickname = "당첨자1",
-                        profileImage = "https://example.com/profile1.jpg"
+                        profileImage = "https://example.com/profile1.jpg",
+                        acceptanceSpeech = "당첨되어 정말 기쁩니다. 감사합니다!"
                     ),
                     EventWinnerResult(
                         winnerId = 2L,
                         memberId = "winner2",
                         nickname = "당첨자2",
-                        profileImage = "https://example.com/profile2.jpg"
+                        profileImage = "https://example.com/profile2.jpg",
+                        acceptanceSpeech = ""
                     ),
                     EventWinnerResult(
                         winnerId = 3L,
                         memberId = null,
                         nickname = null,
-                        profileImage = ""
+                        profileImage = "",
+                        acceptanceSpeech = "즐거운 이벤트였어요."
                     )
                 )
             )
@@ -104,6 +109,11 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                                 .description(
                                     "당첨 회원 프로필 이미지 URL. 프로필 이미지가 없거나 탈퇴한 회원이면 " +
                                         "null이 아닌 빈 문자열(\"\")이므로 기본 프로필 이미지를 표시"
+                                ),
+                            fieldWithPath("data.winners[].acceptanceSpeech").type(JsonFieldType.STRING)
+                                .description(
+                                    "당첨자 본인이 등록한 수상 소감. 아직 등록하지 않았으면 null이 아닌 빈 문자열(\"\"). " +
+                                        "탈퇴한 당첨자도 탈퇴 전에 등록한 소감이 그대로 나옴"
                                 )
                         )
                 )
@@ -395,7 +405,8 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                         eventTitle = "첫 번째 이벤트",
                         thumbnailUrl = "https://example.com/thumbnail1.jpg",
                         startedAt = LocalDateTime.of(2025, 9, 1, 10, 0),
-                        expiredAt = LocalDateTime.of(2025, 9, 30, 23, 59, 59)
+                        expiredAt = LocalDateTime.of(2025, 9, 30, 23, 59, 59),
+                        acceptanceSpeech = "당첨되어 정말 기쁩니다. 감사합니다!"
                     )
                 ),
                 page = 0,
@@ -424,6 +435,8 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                                 .description("이벤트 시작 일시 (KST, ISO-8601, 오프셋 없음)"),
                             fieldWithPath("data.content[].expiredAt").type(JsonFieldType.STRING)
                                 .description("이벤트 종료 일시 (KST, ISO-8601, 오프셋 없음)"),
+                            fieldWithPath("data.content[].acceptanceSpeech").type(JsonFieldType.STRING)
+                                .description("이 이벤트에서 내가 등록한 수상 소감. 아직 등록하지 않았으면 null이 아닌 빈 문자열(\"\")"),
                             fieldWithPath("data.page").type(JsonFieldType.NUMBER).description("현재 페이지 번호 (0부터 시작)"),
                             fieldWithPath("data.size").type(JsonFieldType.NUMBER)
                                 .description("요청한 페이지 크기 (이번 페이지의 실제 항목 수는 `content` 길이로 확인)"),
@@ -442,6 +455,95 @@ class EventWinnerDocumentTest : BaseDocumentTest() {
                 .andDo(documentFilter)
                 .andExpect(status().`is`(200))
         }
+    }
+
+    @Nested
+    @DisplayName("수상 소감 등록")
+    inner class UpdateAcceptanceSpeech {
+
+        private val apiConfig = ApiRequestConfig(
+            pathParameters = listOf(
+                parameterWithName("winnerId").description(
+                    "당첨 기록 ID (회원 ID가 아님. 내 당첨 여부 조회의 data.winnerId 또는 " +
+                        "이벤트 당첨자 목록 조회의 winners[].winnerId 값)"
+                )
+            ),
+            requestBodyFields = listOf(
+                fieldWithPath("acceptanceSpeech").type(JsonFieldType.STRING).description(
+                    "수상 소감 (1~1000자, 빈 문자열이나 공백만 있는 값은 불가. 기존 소감을 지우는 기능은 없음. " +
+                        "앞뒤 공백·줄바꿈도 그대로 저장. 글자 수는 UTF-16 기준이라 일부 이모지는 2자로 계산됨)"
+                )
+            ),
+            headerDescriptors = AUTH_HEADER_DESCRIPTOR
+        )
+
+        @Test
+        fun `성공`() {
+            val winnerId = 1L
+            val speech = "당첨되어 정말 기쁩니다. 함께해 주신 모든 분께 감사드립니다."
+            val result = UpdateEventAcceptanceSpeechResult(winnerId = winnerId, acceptanceSpeech = speech)
+
+            `when`(updateEventAcceptanceSpeechUseCase.execute(any())).thenReturn(result)
+
+            val documentFilter = document("event-winner/update-acceptance-speech", 200)
+                .request(request().applyConfig(apiConfig))
+                .response(speechResponse())
+                .build()
+
+            performPatch(winnerId, speech)
+                .andDo(documentFilter)
+                .andExpect(status().`is`(200))
+        }
+
+        @Test
+        fun `당첨 기록 없음`() {
+            val winnerId = 999L
+
+            `when`(updateEventAcceptanceSpeechUseCase.execute(any()))
+                .thenThrow(EventException(EventErrorCode.EVENT_WINNER_NOT_FOUND))
+
+            val documentFilter = document("event-winner/update-acceptance-speech", "EVENT_WINNER_NOT_FOUND")
+                .request(request().applyConfig(apiConfig))
+                .response(RestDocumentationResponse.ERROR_RESPONSE)
+                .build()
+
+            performPatch(winnerId, "소감입니다.")
+                .andDo(documentFilter)
+                .andExpect(status().`is`(404))
+        }
+
+        @Test
+        fun `당첨자 본인 아님`() {
+            val winnerId = 1L
+
+            `when`(updateEventAcceptanceSpeechUseCase.execute(any()))
+                .thenThrow(EventException(EventErrorCode.NOT_EVENT_WINNER_OWNER))
+
+            val documentFilter = document("event-winner/update-acceptance-speech", "NOT_EVENT_WINNER_OWNER")
+                .request(request().applyConfig(apiConfig))
+                .response(RestDocumentationResponse.ERROR_RESPONSE)
+                .build()
+
+            performPatch(winnerId, "소감입니다.")
+                .andDo(documentFilter)
+                .andExpect(status().`is`(403))
+        }
+
+        private fun speechResponse() = response()
+            .responseBodyField(
+                fieldWithPath("message").type(JsonFieldType.STRING).description("응답 메시지"),
+                fieldWithPath("data").type(JsonFieldType.OBJECT).description("응답 데이터"),
+                fieldWithPath("data.winnerId").type(JsonFieldType.NUMBER).description("당첨 기록 ID"),
+                fieldWithPath("data.acceptanceSpeech").type(JsonFieldType.STRING)
+                    .description("저장된 수상 소감 (기존 소감을 덮어쓴 결과)")
+            )
+
+        private fun performPatch(winnerId: Long, speech: String) = mockMvc.perform(
+            patch("/api/v1/events/winners/{winnerId}/acceptance-speech", winnerId)
+                .header(HttpHeaders.AUTHORIZATION, AUTHORIZATION_VALUE)
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .content(objectMapper.writeValueAsString(mapOf("acceptanceSpeech" to speech)))
+        )
     }
 
     private companion object {

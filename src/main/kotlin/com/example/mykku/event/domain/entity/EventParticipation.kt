@@ -12,6 +12,8 @@ class EventParticipation private constructor(
     val createdAt: LocalDateTime,
     val updatedAt: LocalDateTime
 ) {
+    fun isOwnedBy(memberPk: Long): Boolean = this.memberPk == memberPk
+
     companion object {
         fun create(
             eventId: EventId,

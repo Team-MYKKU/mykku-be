@@ -48,6 +48,13 @@ data class GetMyEventWinnerStatusQuery(
     val scope: ViewerScope
 )
 
+data class UpdateEventAcceptanceSpeechCommand(
+    val winnerId: Long,
+    val memberPk: Long,
+    val acceptanceSpeech: String,
+    val scope: ViewerScope
+)
+
 data class GetMyParticipatedEventsQuery(
     val memberPk: Long,
     val pageable: Pageable,

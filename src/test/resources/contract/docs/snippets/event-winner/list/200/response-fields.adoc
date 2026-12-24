@@ -37,4 +37,8 @@
 |`+String+`
 |O
 
+|`+data.winners[].acceptanceSpeech+`
+|`+String+`
+|O
+
 |===

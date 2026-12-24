@@ -10,7 +10,9 @@ import com.example.mykku.event.adapter.output.persistence.repository.EventWinner
 import com.example.mykku.event.domain.vo.EventStatusType
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.domain.vo.SocialProvider
+import com.example.mykku.util.Jackson2Mappers
 import io.restassured.RestAssured
+import io.restassured.http.ContentType
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.BeforeEach
@@ -77,6 +79,23 @@ class EventWinnersWithdrawnMemberControllerTest : BaseControllerTest() {
     }
 
     @Test
+    @DisplayName("당첨자 목록 조회 - 탈퇴한 당첨자 항목도 acceptanceSpeech를 준다: 탈퇴 전에 등록한 소감은 그대로이고, 등록하지 않았으면 빈 문자열이다")
+    fun `getEventWinners - 탈퇴 당첨자의 소감은 탈퇴 전 값 그대로이고 등록하지 않았으면 빈 문자열이다`() {
+        val spoke = saveMember("spoke")
+        val silent = saveMember("silent")
+        val (spokeWinnerId, silentWinnerId) = saveWinnersInReverseOrder(event, spoke, silent)
+        registerSpeech(spokeWinnerId, spoke, "탈퇴 전 소감")
+
+        withdraw(spoke)
+        withdraw(silent)
+
+        val winners = getWinnersById()
+        listOf(spokeWinnerId, silentWinnerId).forEach { assertWinnerItem(winners[it], null, null, "") }
+        assertThat(winners[spokeWinnerId]).containsEntry("acceptanceSpeech", "탈퇴 전 소감")
+        assertThat(winners[silentWinnerId]).containsEntry("acceptanceSpeech", "")
+    }
+
+    @Test
     @DisplayName("당첨자 목록 조회 - 현재 동작(지금 API 쓰기 경로로는 생기지 않는 상태): 프로필 미완료 당첨자는 memberId·nickname null, profileImage 저장값")
     fun `getEventWinners - 현재 동작 - 지금 API 쓰기 경로로는 생기지 않는 상태 - 프로필 미완료 당첨자는 저장 이미지를 준다`() {
         val alive = saveMember("alive")
@@ -102,6 +121,13 @@ class EventWinnersWithdrawnMemberControllerTest : BaseControllerTest() {
         val byWinnerId = winners.associateBy { (it["winnerId"] as Number).toLong() }
         assertThat(byWinnerId).`as`("winnerId 중복 없음").hasSameSizeAs(winners)
         return byWinnerId
+    }
+
+    private fun registerSpeech(winnerId: Long, member: MemberJpaEntity, speech: String) {
+        RestAssured.given().headers(createAuthHeaders(member.id)).contentType(ContentType.JSON)
+            .body(Jackson2Mappers.PLAIN.writeValueAsBytes(mapOf("acceptanceSpeech" to speech)))
+            .`when`().patch("/api/v1/events/winners/{winnerId}/acceptance-speech", winnerId)
+            .then().statusCode(200)
     }
 
     private fun assertWinnerItem(item: Map<String, Any?>?, memberId: String?, nickname: String?, profileImage: String) {

@@ -112,6 +112,12 @@ required | lowercase-bearer | GET /api/v1/events/my-awards | 401 application/jso
 required | double-space | GET /api/v1/events/my-awards | 401 application/json {"code":"AU201","message":"인증이 필요합니다"}
 required | refresh-token | GET /api/v1/events/my-awards | 401 application/json {"code":"AU201","message":"인증이 필요합니다"}
 required | withdrawn-member | GET /api/v1/events/my-awards | 401 application/json {"code":"AU201","message":"인증이 필요합니다"}
+required | none | PATCH /api/v1/events/winners/999999/acceptance-speech body={"acceptanceSpeech":"matrix speech"} | 401 application/json {"code":"AU201","message":"인증이 필요합니다"}
+required | bearer-x | PATCH /api/v1/events/winners/999999/acceptance-speech body={"acceptanceSpeech":"matrix speech"} | 401 application/json {"code":"AU201","message":"인증이 필요합니다"}
+required | lowercase-bearer | PATCH /api/v1/events/winners/999999/acceptance-speech body={"acceptanceSpeech":"matrix speech"} | 401 application/json {"code":"AU201","message":"인증이 필요합니다"}
+required | double-space | PATCH /api/v1/events/winners/999999/acceptance-speech body={"acceptanceSpeech":"matrix speech"} | 401 application/json {"code":"AU201","message":"인증이 필요합니다"}
+required | refresh-token | PATCH /api/v1/events/winners/999999/acceptance-speech body={"acceptanceSpeech":"matrix speech"} | 401 application/json {"code":"AU201","message":"인증이 필요합니다"}
+required | withdrawn-member | PATCH /api/v1/events/winners/999999/acceptance-speech body={"acceptanceSpeech":"matrix speech"} | 401 application/json {"code":"AU201","message":"인증이 필요합니다"}
 required | none | GET /api/v1/events/999999 | 401 application/json {"code":"AU201","message":"인증이 필요합니다"}
 required | bearer-x | GET /api/v1/events/999999 | 401 application/json {"code":"AU201","message":"인증이 필요합니다"}
 required | lowercase-bearer | GET /api/v1/events/999999 | 401 application/json {"code":"AU201","message":"인증이 필요합니다"}
@@ -542,6 +548,7 @@ precedence | none+query:page | GET /api/v1/events?page=abc | 400 application/jso
 precedence | none+query:size | GET /api/v1/events?size=abc | 400 application/json {"code":"C106","message":"요청 값의 형식이 올바르지 않습니다"}
 precedence | none+query:page | GET /api/v1/events/my-awards?page=abc | 400 application/json {"code":"C106","message":"요청 값의 형식이 올바르지 않습니다"}
 precedence | none+query:size | GET /api/v1/events/my-awards?size=abc | 400 application/json {"code":"C106","message":"요청 값의 형식이 올바르지 않습니다"}
+precedence | none+path:winnerId | PATCH /api/v1/events/winners/abc/acceptance-speech body={"acceptanceSpeech":"matrix speech"} | 400 application/json {"code":"C106","message":"요청 값의 형식이 올바르지 않습니다"}
 precedence | none+path:eventId | GET /api/v1/events/abc | 400 application/json {"code":"C106","message":"요청 값의 형식이 올바르지 않습니다"}
 precedence | none+path:eventId | POST /api/v1/events/abc/attendance | 400 application/json {"code":"C106","message":"요청 값의 형식이 올바르지 않습니다"}
 precedence | none+path:eventId | POST /api/v1/events/abc/entry | 400 application/json {"code":"C106","message":"요청 값의 형식이 올바르지 않습니다"}

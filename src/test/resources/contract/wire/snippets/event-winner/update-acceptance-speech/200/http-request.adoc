@@ -1,0 +1,12 @@
+[source,http,options="nowrap"]
+----
+PATCH /api/v1/events/winners/1/acceptance-speech HTTP/1.1
+Authorization: Bearer test-access-token
+Content-Type: application/json
+Host: api.dev.mykku.kr
+Content-Length: 113
+
+{
+  "acceptanceSpeech" : "당첨되어 정말 기쁩니다. 함께해 주신 모든 분께 감사드립니다."
+}
+----

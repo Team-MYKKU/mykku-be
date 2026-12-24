@@ -134,12 +134,18 @@ data class EventWinnerResult(
     val winnerId: Long,
     val memberId: String?,
     val nickname: String?,
-    val profileImage: String
+    val profileImage: String,
+    val acceptanceSpeech: String
 )
 
 data class MyEventWinnerStatusResult(
     val isWinner: Boolean,
     val winnerId: Long?
+)
+
+data class UpdateEventAcceptanceSpeechResult(
+    val winnerId: Long,
+    val acceptanceSpeech: String
 )
 
 data class EventWinnerAnnouncementResult(
@@ -155,7 +161,8 @@ data class MyAwardEventResult(
     val eventTitle: String,
     val thumbnailUrl: String,
     val startedAt: LocalDateTime,
-    val expiredAt: LocalDateTime
+    val expiredAt: LocalDateTime,
+    val acceptanceSpeech: String
 )
 
 data class PagedMyAwardEventsResult(

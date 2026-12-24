@@ -12,10 +12,14 @@ import com.example.mykku.event.application.port.input.GetEventWinnerAnnouncement
 import com.example.mykku.event.application.port.input.GetEventWinnersUseCase
 import com.example.mykku.event.application.port.input.GetMyAwardEventsUseCase
 import com.example.mykku.event.application.port.input.GetMyEventWinnerStatusUseCase
+import com.example.mykku.event.application.port.input.UpdateEventAcceptanceSpeechUseCase
 import com.example.mykku.member.domain.entity.Member
+import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
@@ -26,7 +30,8 @@ class EventWinnerController(
     private val getEventWinnersUseCase: GetEventWinnersUseCase,
     private val getEventWinnerAnnouncementUseCase: GetEventWinnerAnnouncementUseCase,
     private val getMyEventWinnerStatusUseCase: GetMyEventWinnerStatusUseCase,
-    private val getMyAwardEventsUseCase: GetMyAwardEventsUseCase
+    private val getMyAwardEventsUseCase: GetMyAwardEventsUseCase,
+    private val updateEventAcceptanceSpeechUseCase: UpdateEventAcceptanceSpeechUseCase
 ) {
 
     @GetMapping("/my-awards")
@@ -84,6 +89,22 @@ class EventWinnerController(
             ApiResponse(
                 message = "당첨 여부를 성공적으로 조회했습니다.",
                 data = MyEventWinnerStatusResponse.from(result)
+            )
+        )
+    }
+
+    @PatchMapping("/winners/{winnerId}/acceptance-speech")
+    fun updateAcceptanceSpeech(
+        @PathVariable winnerId: Long,
+        @CurrentMember member: Member,
+        @RequestBody @Valid request: UpdateEventAcceptanceSpeechRequest
+    ): ResponseEntity<ApiResponse<UpdateEventAcceptanceSpeechResponse>> {
+        val command = request.toCommand(winnerId, member.id.value, member.viewerScope())
+        val result = updateEventAcceptanceSpeechUseCase.execute(command)
+        return ResponseEntity.ok(
+            ApiResponse(
+                message = "수상 소감이 성공적으로 등록되었습니다.",
+                data = UpdateEventAcceptanceSpeechResponse.from(result)
             )
         )
     }

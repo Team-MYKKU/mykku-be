@@ -24,6 +24,10 @@ class EventParticipationRepositoryAdapter(
         return eventParticipationJpaRepository.save(entity).toDomain()
     }
 
+    override fun findById(id: EventParticipationId): EventParticipation? {
+        return eventParticipationJpaRepository.findById(id.value).orElse(null)?.toDomain()
+    }
+
     override fun findAllByIdIn(ids: List<EventParticipationId>): List<EventParticipation> {
         if (ids.isEmpty()) {
             return emptyList()
