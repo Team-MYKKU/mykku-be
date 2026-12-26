@@ -407,10 +407,10 @@ class GetFanNoteDetailUseCaseImpl(
 ### `member.provider` ENUM 컬럼 (MAINT-62)
 - DB ENUM 컬럼은 `member.provider`(V1·V4) 하나뿐이다. 다른 `@Enumerated(STRING)` 컬럼은 모두 VARCHAR라 허용 값 목록을 바꿀 필요가 없다. 다만 새 상수 이름이 배포된 컬럼 길이 안에 드는지 확인하고, 넘으면 같은 PR에 컬럼을 넓히는 마이그레이션을 둔다 (예: `DAILY_MESSAGE_COMMENT`가 `report.target_type` 20자를 넘어 V32로 넓혔다). `SocialProvider`는 다르다
 - `SocialProvider`에 상수를 더하는 PR은 같은 PR에 `ALTER TABLE member MODIFY COLUMN provider ENUM(<기존 값 순서 그대로>, <새 값>) NULL` 마이그레이션을 둔다. 빠뜨리면 그 provider의 첫 가입 INSERT가 strict 모드에서 1265(Data truncated)로 실패한다
-  - 새 값은 목록 끝에만 붙인다. 기존 값의 순서를 바꾸거나 중간에 끼우면 ENUM 내부 번호가 바뀌어 테이블을 다시 쓰고, `idx_member_provider_social_id`(V38)도 다시 만든다
+  - 새 값은 목록 끝에만 붙인다. 기존 값의 순서를 바꾸거나 중간에 끼우면 ENUM 내부 번호가 바뀌어 테이블을 다시 쓰고, `uk_member_provider_social_id`(V49, V38의 비유니크 인덱스를 UNIQUE로 바꾼 것)도 다시 만든다
   - NULL 허용을 유지하고 DEFAULT·CHECK를 더하지 않는다. 문자셋·콜레이션은 지금 컬럼 그대로 둔다
   - 상수 이름을 바꾸거나 지우는 것은 위 'Enum 컬럼 상수 삭제' 규칙과 승인된 규약 변경을 따른다 (응답의 provider 값이 바뀐다)
-  - 이름 바꾸기는 세 단계로 한다. ① ENUM에 새 이름을 끝에 더해 두 이름을 모두 허용한다 ② 옛 이름을 쓰는 코드가 모두 멈춘 뒤 `UPDATE … SET provider = <새 이름> WHERE provider = <옛 이름>`으로 행을 옮긴다 ③ 옛 이름이 0건임을 확인하고 ENUM에서 뺀다. 먼저 ENUM을 좁히면 옛 이름 행 때문에 ALTER가 실패하고, 새 이름을 더하기 전에는 UPDATE가 거부된다
+  - 이름 바꾸기는 세 단계로 한다. ① ENUM에 새 이름을 끝에 더해 두 이름을 모두 허용한다 ② 옛 이름을 쓰는 코드가 모두 멈춘 뒤 `UPDATE … SET provider = <새 이름> WHERE provider = <옛 이름>`으로 행을 옮긴다(①과 ② 사이에 옛 코드와 새 코드가 서로 못 찾아 같은 계정의 행이 두 이름으로 따로 생길 수 있다. `uk_member_provider_social_id` 때문에 그런 계정이 있으면 UPDATE 전체가 1062로 실패하므로, 먼저 두 이름에 같은 `social_id`가 함께 있는 계정을 읽기 전용으로 세고 있으면 합칠 방법을 승인된 변경으로 정한다) ③ 옛 이름이 0건임을 확인하고 ENUM에서 뺀다. 먼저 ENUM을 좁히면 옛 이름 행 때문에 ALTER가 실패하고, 새 이름을 더하기 전에는 UPDATE가 거부된다
 - `SocialProviderPersistenceTest`가 컬럼의 ENUM 값 목록이 `SocialProvider.entries` 이름·순서와 같은지, 모든 상수와 NULL이 저장·조회되는지 검사한다. 상수만 더하고 마이그레이션을 빠뜨리면 이 테스트가 실패한다
 
 ### 마이그레이션 작성 규칙 (OPS-22)

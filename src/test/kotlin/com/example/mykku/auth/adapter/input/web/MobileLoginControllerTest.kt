@@ -10,7 +10,6 @@ import com.example.mykku.auth.adapter.output.oauth.client.KakaoOauthClient
 import com.example.mykku.auth.adapter.output.oauth.client.NaverOauthClient
 import com.example.mykku.auth.application.port.output.TokenProvider
 import com.example.mykku.auth.exception.AuthErrorCode
-import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.exception.DomainErrorCode
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.domain.vo.SocialProvider
@@ -28,11 +27,13 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.MethodSource
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
@@ -382,15 +383,20 @@ class MobileLoginControllerTest : BaseControllerTest() {
     }
 
     @Test
-    fun `현재 동작 - 같은 provider와 socialId의 회원 행이 둘이면 로그인은 500 C402이고 회원 행은 그대로다`() {
+    fun `같은 provider와 socialId의 두 번째 회원 행은 V49 UNIQUE가 막고 로그인은 남은 한 행으로 200 기존 회원이다 (BUG-01)`() {
         val first = createAndSaveMember(memberId = null, email = "duplicate1@example.com", socialId = DUPLICATE_ID)
-        val second = createAndSaveMember(memberId = null, email = "duplicate2@example.com", socialId = DUPLICATE_ID)
+        assertThrows<DataIntegrityViolationException> {
+            createAndSaveMember(memberId = null, email = "duplicate2@example.com", socialId = DUPLICATE_ID)
+        }
         expectUserInfo(SocialProvider.GOOGLE, googleUser(DUPLICATE_ID, "duplicate@gmail.com", picture = null))
 
-        login(SocialProvider.GOOGLE, ACCESS_TOKEN).expectError(500, CommonErrorCode.INTERNAL_SERVER_ERROR)
+        val accessToken = login(SocialProvider.GOOGLE, ACCESS_TOKEN).statusCode(200)
+            .body("data.isExistingUser", equalTo(true))
+            .extract().path<String>("data.accessToken")
 
-        assertThat(memberIds()).containsExactlyInAnyOrder(first.id, second.id)
-        assertThat(listOf(firstLoginCount(first.id), firstLoginCount(second.id))).containsOnlyNulls()
+        assertThat(tokenProvider.getMemberIdFromToken(accessToken)).isEqualTo(first.id)
+        assertThat(memberIds()).containsExactly(first.id)
+        assertThat(firstLoginCount(first.id)).isNull()
     }
 
     private fun replaceRestClient(client: RestClient) {
