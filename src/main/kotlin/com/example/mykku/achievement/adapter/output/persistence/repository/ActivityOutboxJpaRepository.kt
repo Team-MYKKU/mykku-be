@@ -20,13 +20,15 @@ interface ActivityOutboxJpaRepository : JpaRepository<ActivityOutboxJpaEntity, L
     fun deleteRetryableById(@Param("id") id: Long, @Param("maxAttempts") maxAttempts: Int): Int
 
     @Query(
-        "SELECT o FROM ActivityOutboxJpaEntity o " +
-            "WHERE o.memberId = :memberId AND o.id < :id AND o.attempts < :maxAttempts ORDER BY o.id"
+        "SELECT o FROM ActivityOutboxJpaEntity o WHERE o.memberId = :memberId " +
+            "AND o.id > :afterId AND o.id < :id AND o.attempts < :maxAttempts ORDER BY o.id"
     )
-    fun findPendingBefore(
+    fun findPendingBetween(
         @Param("memberId") memberId: Long,
+        @Param("afterId") afterId: Long,
         @Param("id") id: Long,
-        @Param("maxAttempts") maxAttempts: Int
+        @Param("maxAttempts") maxAttempts: Int,
+        pageable: Pageable
     ): List<ActivityOutboxJpaEntity>
 
     @Query(

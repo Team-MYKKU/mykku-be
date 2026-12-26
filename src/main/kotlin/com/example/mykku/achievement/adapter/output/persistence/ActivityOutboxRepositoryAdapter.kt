@@ -33,8 +33,13 @@ class ActivityOutboxRepositoryAdapter(
     override fun deleteRetryable(id: Long, maxAttempts: Int): Boolean =
         jpaRepository.deleteRetryableById(id, maxAttempts) == 1
 
-    override fun findPendingBefore(activity: RecordedActivity, maxAttempts: Int): List<RecordedActivity> =
-        jpaRepository.findPendingBefore(activity.memberPk, activity.id, maxAttempts)
+    override fun findPendingBefore(
+        activity: RecordedActivity,
+        afterId: Long,
+        maxAttempts: Int,
+        limit: Int
+    ): List<RecordedActivity> =
+        jpaRepository.findPendingBetween(activity.memberPk, afterId, activity.id, maxAttempts, PageRequest.of(0, limit))
             .map(ActivityOutboxJpaEntity::toRecordedActivity)
 
     override fun findRetryable(createdBefore: LocalDateTime, maxAttempts: Int, limit: Int): List<RecordedActivity> =

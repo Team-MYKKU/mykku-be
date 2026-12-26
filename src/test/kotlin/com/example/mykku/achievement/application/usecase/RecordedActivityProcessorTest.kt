@@ -348,8 +348,13 @@ class RecordedActivityProcessorTest : TitleAwardRecoveryTestSupport() {
 
         val pendingReads = mutableListOf<Int>()
 
-        override fun findPendingBefore(activity: RecordedActivity, maxAttempts: Int): List<RecordedActivity> =
-            delegate.findPendingBefore(activity, maxAttempts).also { pendingReads.add(it.size) }
+        override fun findPendingBefore(
+            activity: RecordedActivity,
+            afterId: Long,
+            maxAttempts: Int,
+            limit: Int
+        ): List<RecordedActivity> =
+            delegate.findPendingBefore(activity, afterId, maxAttempts, limit).also { pendingReads.add(it.size) }
     }
 
     private class IsolationRecordingCounts(

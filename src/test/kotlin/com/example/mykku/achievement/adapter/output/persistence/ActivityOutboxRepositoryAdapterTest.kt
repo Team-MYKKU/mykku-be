@@ -124,12 +124,24 @@ class ActivityOutboxRepositoryAdapterTest : BaseControllerTest() {
         jdbcTemplate.update("UPDATE activity_outbox SET attempts = ? WHERE id = ?", MAX_ATTEMPTS - 1, ids[3])
 
         val head = RecordedActivity(ids[4], MEMBER_PK, FEED.activityType)
-        val pending = activityOutboxRepository.findPendingBefore(head, MAX_ATTEMPTS)
+        val pending = activityOutboxRepository.findPendingBefore(head, 0L, MAX_ATTEMPTS, 10)
 
         assertThat(pending).containsExactly(
             RecordedActivity(ids[0], MEMBER_PK, ActivityType.FEED_UPLOAD),
             RecordedActivity(ids[3], MEMBER_PK, ActivityType.LIKE_PRESS)
         )
+    }
+
+    @Test
+    fun `같은 회원의 앞 행은 기준 id 뒤부터 개수만큼만 id 순으로 읽는다 (교차 리뷰 #6)`() {
+        val ids = appendEach(FEED, COMMENT, LIKE, OTHER_MEMBER, FEED, COMMENT)
+        val head = RecordedActivity(ids[5], MEMBER_PK, COMMENT.activityType)
+
+        val first = activityOutboxRepository.findPendingBefore(head, 0L, MAX_ATTEMPTS, 2).map { it.id }
+        val next = activityOutboxRepository.findPendingBefore(head, first.last(), MAX_ATTEMPTS, 2).map { it.id }
+
+        assertThat(first).containsExactly(ids[0], ids[1])
+        assertThat(next).containsExactly(ids[2], ids[4])
     }
 
     @Test

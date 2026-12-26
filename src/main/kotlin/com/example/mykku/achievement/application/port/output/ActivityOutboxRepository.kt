@@ -7,7 +7,12 @@ import java.time.LocalDateTime
 interface ActivityOutboxRepository {
     fun appendInCurrentTransaction(event: ActivityEvent): Long?
     fun deleteRetryable(id: Long, maxAttempts: Int): Boolean
-    fun findPendingBefore(activity: RecordedActivity, maxAttempts: Int): List<RecordedActivity>
+    fun findPendingBefore(
+        activity: RecordedActivity,
+        afterId: Long,
+        maxAttempts: Int,
+        limit: Int
+    ): List<RecordedActivity>
     fun findRetryable(createdBefore: LocalDateTime, maxAttempts: Int, limit: Int): List<RecordedActivity>
     fun increaseAttempts(id: Long, maxAttempts: Int): Int?
 }

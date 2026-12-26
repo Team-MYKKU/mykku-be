@@ -46,11 +46,23 @@ class RecordedActivityProcessor(
     }
 
     private fun processChain(head: RecordedActivity, countsAttempt: Boolean): Boolean =
-        (pendingBefore(head) + head).all { consume(it, countsAttempt) }
+        consumedPendingBefore(head, countsAttempt) && consume(head, countsAttempt)
 
-    private fun pendingBefore(activity: RecordedActivity): List<RecordedActivity> = readCommitted.execute {
-        activityOutboxRepository.findPendingBefore(activity, properties.effectiveMaxAttempts())
+    private fun consumedPendingBefore(head: RecordedActivity, countsAttempt: Boolean): Boolean {
+        val pageSize = properties.effectiveRetryBatchSize()
+        var page = pendingBefore(head, afterId = 0L, pageSize)
+        while (page.isNotEmpty()) {
+            if (!page.all { consume(it, countsAttempt) }) return false
+            if (page.size < pageSize) return true
+            page = pendingBefore(head, afterId = page.last().id, pageSize)
+        }
+        return true
     }
+
+    private fun pendingBefore(head: RecordedActivity, afterId: Long, pageSize: Int): List<RecordedActivity> =
+        readCommitted.execute {
+            activityOutboxRepository.findPendingBefore(head, afterId, properties.effectiveMaxAttempts(), pageSize)
+        }
 
     private fun consume(activity: RecordedActivity, countsAttempt: Boolean): Boolean = try {
         awardTitlesUseCase.handleRecordedActivity(activity)
