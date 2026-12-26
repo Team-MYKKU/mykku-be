@@ -2,6 +2,7 @@ package com.example.mykku.achievement.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.util.PreviousImageFlyway
+import com.example.mykku.util.ScratchSchema
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.entry
 import org.junit.jupiter.api.DisplayName
@@ -82,18 +83,25 @@ class ActivityOutboxSchemaTest : BaseRepositoryTest() {
     }
 
     @Test
-    @DisplayName("V50 파일이 없는 이전 마이그레이션 목록(되돌린 이전 이미지)으로도 V50이 적용된 스키마의 검증이 그대로 끝난다")
+    @DisplayName(
+        "V50까지만 이관한 스크래치 스키마에 V50 파일이 없는 이전 마이그레이션 목록(되돌린 이전 이미지)으로 검증·마이그레이션해도 " +
+            "그대로 끝나고 현재 버전이 V50이다(V51 이후가 생겨도 V50 기준)"
+    )
     fun `이전 이미지 검증`(@TempDir previous: File) {
         assertThat(PreviousImageFlyway.copyMigrationsBefore(VERSION, previous)).hasSize(VERSION - 1)
-        val schema = jdbcTemplate.queryForObject("SELECT DATABASE()", String::class.java)!!
-        val flyway = PreviousImageFlyway.of(dataSource, schema, previous)
+        ScratchSchema(dataSource, SCHEMA_SUFFIX).use { scratch ->
+            scratch.migrateTo(VERSION.toString())
+            val flyway = PreviousImageFlyway.of(dataSource, scratch.name, previous)
 
-        flyway.validate()
-        assertThat(flyway.info().current().version.version).isEqualTo(VERSION.toString())
+            flyway.validate()
+            assertThat(flyway.migrate().migrationsExecuted).isZero()
+            assertThat(flyway.info().current().version.version).isEqualTo(VERSION.toString())
+        }
     }
 
     private companion object {
         const val TABLE = "activity_outbox"
         const val VERSION = 50
+        const val SCHEMA_SUFFIX = "_v50"
     }
 }
