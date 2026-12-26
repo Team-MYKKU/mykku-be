@@ -91,10 +91,10 @@ class RecordedActivityProcessor(
         readCommitted.execute { memberRepository.findById(MemberPk.of(activity.memberPk)) } == null
 
     private fun discardOfGoneMember(activity: RecordedActivity): Boolean {
-        readCommitted.executeWithoutResult {
+        val deleted = readCommitted.execute {
             activityOutboxRepository.deleteRetryable(activity.id, properties.effectiveMaxAttempts())
         }
-        log.info(DISCARDED_GONE_MEMBER, activity.memberPk, activity.activityType, activity.id)
+        if (deleted == true) log.info(DISCARDED_GONE_MEMBER, activity.memberPk, activity.activityType, activity.id)
         return true
     }
 
