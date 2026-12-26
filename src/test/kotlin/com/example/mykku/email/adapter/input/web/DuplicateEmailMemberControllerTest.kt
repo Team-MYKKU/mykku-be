@@ -1,7 +1,7 @@
 package com.example.mykku.email.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
-import com.example.mykku.common.exception.CommonErrorCode
+import com.example.mykku.auth.application.port.output.TokenProvider
 import com.example.mykku.config.RecordingEmailSender
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.login
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.resetPassword
@@ -9,20 +9,30 @@ import com.example.mykku.email.adapter.input.web.EmailAuthApi.sendCode
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.sendTemporaryPassword
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.signup
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.uniqueEmail
+import com.example.mykku.email.adapter.input.web.EmailAuthApi.wrongCodeFor
 import com.example.mykku.email.domain.VerificationPurpose.PASSWORD_RESET
 import com.example.mykku.email.domain.VerificationPurpose.SIGNUP
 import com.example.mykku.email.exception.EmailAuthErrorCode.EMAIL_ALREADY_EXISTS
+import com.example.mykku.email.exception.EmailAuthErrorCode.EMAIL_SEND_FAILED
+import com.example.mykku.email.exception.EmailAuthErrorCode.INVALID_EMAIL_OR_PASSWORD
+import com.example.mykku.email.exception.EmailAuthErrorCode.INVALID_VERIFICATION_CODE
 import com.example.mykku.email.exception.EmailAuthErrorCode.VERIFICATION_CODE_EXPIRED
-import com.example.mykku.email.tool.RedisVerificationCodeManager
+import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
+import com.example.mykku.member.domain.vo.SocialProvider
 import io.restassured.response.Response
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.crypto.password.PasswordEncoder
 import java.nio.charset.StandardCharsets.UTF_8
 
-@DisplayName("현재 동작 - 같은 이메일 회원이 여럿이면 이메일 로그인·재설정·임시 비밀번호는 500 C402이고 재설정은 코드를 폐기하며 회원 행은 그대로다 (BUG-02)")
+@DisplayName(
+    "같은 이메일 회원이 여럿이면 이메일 로그인·재설정·임시 비밀번호는 정한 한 행(EMAIL 회원 우선, 다음 가장 작은 id)에 " +
+        "단건과 같은 응답을 내고 나머지 행은 그대로다 (BUG-02)"
+)
 class DuplicateEmailMemberControllerTest : BaseControllerTest() {
 
     @Autowired
@@ -32,56 +42,147 @@ class DuplicateEmailMemberControllerTest : BaseControllerTest() {
     private lateinit var passwordEncoder: PasswordEncoder
 
     @Autowired
-    private lateinit var redisVerificationCodeManager: RedisVerificationCodeManager
+    private lateinit var tokenProvider: TokenProvider
+
+    @Autowired
+    private lateinit var jdbcTemplate: JdbcTemplate
 
     private val email = uniqueEmail("duplicate-email")
 
     @Test
-    fun `EMAIL 회원과 같은 이메일의 GOOGLE 회원이 있으면 이메일 로그인은 맞는 비밀번호여도 500 C402 바이트이고 행이 그대로다`() {
-        val rows = saveEmailAndGoogleMembers(email, email)
+    fun `EMAIL 회원과 같은 이메일의 GOOGLE 회원이 있으면 맞는 비밀번호의 이메일 로그인은 EMAIL 회원으로 200이고 행이 그대로다`() {
+        val (emailMember, _) = saveEmailAndGoogleMembers(email, email)
+        val rows = memberRows()
 
-        assertServerErrorBytes(login(email, PASSWORD))
+        assertLoginOf(emailMember, email, PASSWORD)
 
         assertThat(memberRows()).isEqualTo(rows)
     }
 
     @Test
-    fun `재설정은 받은 정답 코드여도 500 C402 바이트이고 코드를 먼저 폐기해 같은 코드 재시도는 400 EM101이며 비밀번호가 그대로다`() {
-        val rows = saveEmailAndGoogleMembers(email, email)
-        val code = issuedResetCode()
+    fun `어느 행과도 맞지 않는 비밀번호의 이메일 로그인은 단건과 같은 401 EM201이고 행이 그대로다`() {
+        saveEmailAndGoogleMembers(email, email)
+        val rows = memberRows()
 
-        assertServerErrorBytes(resetPassword(email, code, NEW_PASSWORD))
+        login(email, NEW_PASSWORD).assertError(INVALID_EMAIL_OR_PASSWORD)
 
-        assertThat(redisVerificationCodeManager.getVerificationCode(email, PASSWORD_RESET.name)).isNull()
+        assertThat(memberRows()).isEqualTo(rows)
+    }
+
+    @Test
+    fun `비밀번호가 GOOGLE 행만 맞으면 GOOGLE 회원으로 로그인하고 두 행이 모두 맞으면 EMAIL 회원으로 로그인한다`() {
+        val (emailMember, google) = saveEmailAndGoogleMembers(email, email)
+        storePassword(google, SOCIAL_PASSWORD)
+
+        assertLoginOf(google, email, SOCIAL_PASSWORD)
+
+        storePassword(google, PASSWORD)
+        assertLoginOf(emailMember, email, PASSWORD)
+    }
+
+    @Test
+    fun `EMAIL 행이 없으면 비밀번호가 맞는 행 중 가장 작은 id 회원으로 로그인한다`() {
+        val google = saveSocialMember(SocialProvider.GOOGLE, "google-dup-31", email, "dupgoogle")
+        val kakao = saveSocialMember(SocialProvider.KAKAO, "kakao-dup-31", email, "dupkakao")
+        listOf(google, kakao).forEach { storePassword(it, SOCIAL_PASSWORD) }
+
+        assertLoginOf(google, email, SOCIAL_PASSWORD)
+
+        storePassword(google, PASSWORD)
+        assertLoginOf(kakao, email, SOCIAL_PASSWORD)
+    }
+
+    @Test
+    fun `대체 주소 행은 id가 더 작고 비밀번호가 맞아도 로그인·재설정 대상이 아니고 같은 주소의 다른 회원이 대상이다`() {
+        val placeholderEmail = "kakao_$KAKAO_ID@kakao.com"
+        val placeholder = saveSocialMember(SocialProvider.KAKAO, KAKAO_ID, placeholderEmail, "dupplaceholder")
+        val google = saveSocialMember(SocialProvider.GOOGLE, "google-dup-41", placeholderEmail, "dupgoogle")
+        listOf(placeholder, google).forEach { storePassword(it, SOCIAL_PASSWORD) }
+        val placeholderPassword = passwordOf(placeholder)
+
+        assertLoginOf(google, placeholderEmail, SOCIAL_PASSWORD)
+
+        assertBody(resetPassword(placeholderEmail, issuedResetCode(placeholderEmail), NEW_PASSWORD), 200, RESET_BODY)
+        assertLoginOf(google, placeholderEmail, NEW_PASSWORD)
+        assertThat(passwordOf(placeholder)).isEqualTo(placeholderPassword)
+    }
+
+    @Test
+    fun `재설정은 받은 정답 코드로 EMAIL 회원의 비밀번호만 바꿔 200이고 코드를 소모해 같은 코드 재시도는 400 EM101이다`() {
+        val (emailMember, google) = saveEmailAndGoogleMembers(email, email)
+        val code = issuedResetCode(email)
+
+        assertBody(resetPassword(email, code, NEW_PASSWORD), 200, RESET_BODY)
+
+        assertThat(passwordOf(google)).isNull()
         resetPassword(email, code, NEW_PASSWORD).assertError(VERIFICATION_CODE_EXPIRED)
-        assertThat(memberRows()).isEqualTo(rows)
+        assertLoginOf(emailMember, email, NEW_PASSWORD)
+        login(email, PASSWORD).assertError(INVALID_EMAIL_OR_PASSWORD)
     }
 
     @Test
-    fun `임시 비밀번호 발송은 500 C402 바이트이고 메일을 보내지 않으며 두 회원의 비밀번호가 그대로다`() {
-        val rows = saveEmailAndGoogleMembers(email, email)
+    fun `재설정 코드가 틀리거나 없으면 회원을 고르기 전에 지금처럼 400 EM102·EM101이고 두 행의 비밀번호가 그대로다`() {
+        val (emailMember, google) = saveEmailAndGoogleMembers(email, email)
+        resetPassword(email, "000000", NEW_PASSWORD).assertError(VERIFICATION_CODE_EXPIRED)
+        val code = issuedResetCode(email)
 
-        assertServerErrorBytes(sendTemporaryPassword(email))
+        resetPassword(email, wrongCodeFor(code), NEW_PASSWORD).assertError(INVALID_VERIFICATION_CODE)
 
-        assertThat(recordingEmailSender.sentTemporaryPasswords).isEmpty()
-        assertThat(memberRows()).isEqualTo(rows)
+        assertThat(listOf(passwordOf(emailMember), passwordOf(google))).containsExactly(emailMember.password, null)
     }
 
     @Test
-    fun `대소문자만 다른 이메일의 두 회원도 같은 이메일 다건이라 어느 표기로 요청해도 로그인과 임시 비밀번호가 500 C402다`() {
+    fun `임시 비밀번호는 EMAIL 회원에게 발급돼 200이고 메일은 요청 주소로 한 번 나가며 GOOGLE 회원의 비밀번호는 그대로다`() {
+        val (emailMember, google) = saveEmailAndGoogleMembers(email, email)
+
+        assertBody(sendTemporaryPassword(email), 200, TEMPORARY_BODY)
+
+        val sent = recordingEmailSender.sentTemporaryPasswords.single()
+        assertThat(sent.to).isEqualTo(email)
+        assertLoginOf(emailMember, email, sent.temporaryPassword)
+        assertThat(passwordOf(google)).isNull()
+    }
+
+    @Test
+    fun `EMAIL 행이 없으면 재설정과 임시 비밀번호는 가장 작은 id 회원에 적용된다`() {
+        val google = saveSocialMember(SocialProvider.GOOGLE, "google-dup-51", email, "dupgoogle")
+        val kakao = saveSocialMember(SocialProvider.KAKAO, "kakao-dup-51", email, "dupkakao")
+
+        assertBody(resetPassword(email, issuedResetCode(email), NEW_PASSWORD), 200, RESET_BODY)
+        assertLoginOf(google, email, NEW_PASSWORD)
+        assertBody(sendTemporaryPassword(email), 200, TEMPORARY_BODY)
+
+        assertLoginOf(google, email, recordingEmailSender.sentTemporaryPasswords.single().temporaryPassword)
+        assertThat(passwordOf(kakao)).isNull()
+    }
+
+    @Test
+    fun `임시 비밀번호 메일 발송이 실패하면 단건과 같은 500 EM401이고 어느 행의 비밀번호도 바뀌지 않는다`() {
+        val (emailMember, google) = saveEmailAndGoogleMembers(email, email)
+        recordingEmailSender.failNext()
+
+        sendTemporaryPassword(email).assertError(EMAIL_SEND_FAILED)
+
+        assertThat(listOf(passwordOf(emailMember), passwordOf(google))).containsExactly(emailMember.password, null)
+    }
+
+    @Test
+    fun `대소문자만 다른 이메일의 두 회원도 같은 후보라 어느 표기로 요청해도 EMAIL 회원 기준으로 처리된다`() {
         val upperCase = email.uppercase()
-        val rows = saveEmailAndGoogleMembers(email, upperCase)
+        val (emailMember, google) = saveEmailAndGoogleMembers(email, upperCase)
 
-        listOf(login(upperCase, PASSWORD), login(email, PASSWORD), sendTemporaryPassword(upperCase))
-            .forEach { assertServerErrorBytes(it) }
+        assertLoginOf(emailMember, upperCase, PASSWORD)
+        assertLoginOf(emailMember, email, PASSWORD)
+        assertBody(sendTemporaryPassword(upperCase), 200, TEMPORARY_BODY)
 
-        assertThat(recordingEmailSender.sentTemporaryPasswords).isEmpty()
-        assertThat(memberRows()).isEqualTo(rows)
+        assertLoginOf(emailMember, email, recordingEmailSender.sentTemporaryPasswords.single().temporaryPassword)
+        assertThat(passwordOf(google)).isNull()
     }
 
     @Test
     fun `존재만 보는 가입 확인은 다건이어도 지금처럼 가입용 코드 발송과 가입이 409 EM301이고 재설정용 코드 발송은 200이다`() {
-        val rows = saveEmailAndGoogleMembers(email, email)
+        saveEmailAndGoogleMembers(email, email)
+        val rows = memberRows()
 
         sendCode(email, SIGNUP).assertError(EMAIL_ALREADY_EXISTS)
         signup(email, NEW_PASSWORD).assertError(EMAIL_ALREADY_EXISTS)
@@ -91,32 +192,65 @@ class DuplicateEmailMemberControllerTest : BaseControllerTest() {
         assertThat(memberRows()).isEqualTo(rows)
     }
 
-    private fun saveEmailAndGoogleMembers(emailMemberEmail: String, googleMemberEmail: String): List<List<Any?>> {
+    private fun saveEmailAndGoogleMembers(
+        emailMemberEmail: String,
+        googleMemberEmail: String
+    ): Pair<MemberJpaEntity, MemberJpaEntity> {
         createAndSaveEmailMember(uniqueEmail("duplicate-decoy"), passwordEncoder.encode(PASSWORD)!!)
-        createAndSaveEmailMember(emailMemberEmail, passwordEncoder.encode(PASSWORD)!!)
-        createAndSaveMember(memberId = null, email = googleMemberEmail, socialId = "google-duplicate-email-91")
-        return memberRows()
+        val emailMember = createAndSaveEmailMember(
+            emailMemberEmail, passwordEncoder.encode(PASSWORD)!!, memberId = "dupemail", nickname = "이메일회원"
+        )
+        val google = saveSocialMember(SocialProvider.GOOGLE, GOOGLE_ID, googleMemberEmail, "dupgoogle")
+        return emailMember to google
     }
 
-    private fun issuedResetCode(): String {
-        sendCode(email, PASSWORD_RESET).then().statusCode(200)
-        return recordingEmailSender.sentCodes.single { it.to == email && it.purpose == PASSWORD_RESET }.code
+    private fun saveSocialMember(
+        provider: SocialProvider,
+        socialId: String,
+        email: String,
+        memberId: String
+    ): MemberJpaEntity =
+        createAndSaveMember(memberId = memberId, email = email, socialId = socialId, provider = provider)
+
+    private fun storePassword(member: MemberJpaEntity, password: String) {
+        jdbcTemplate.update("UPDATE member SET password = ? WHERE id = ?", passwordEncoder.encode(password), member.id)
     }
+
+    private fun issuedResetCode(target: String): String {
+        sendCode(target, PASSWORD_RESET).then().statusCode(200)
+        return recordingEmailSender.sentCodes.last { it.to == target && it.purpose == PASSWORD_RESET }.code
+    }
+
+    private fun assertLoginOf(member: MemberJpaEntity, requestEmail: String, password: String) {
+        val accessToken = login(requestEmail, password).then()
+            .statusCode(200)
+            .body("message", equalTo("로그인 성공"))
+            .body("data.isExistingUser", equalTo(true))
+            .body("data.member.email", equalTo(requestEmail))
+            .body("data.member.memberId", equalTo(member.memberId))
+            .extract().path<String>("data.accessToken")
+        assertThat(tokenProvider.getMemberIdFromToken(accessToken)).isEqualTo(member.id)
+    }
+
+    private fun passwordOf(member: MemberJpaEntity): String? =
+        memberJpaRepository.findById(member.id).orElseThrow().password
 
     private fun memberRows(): List<List<Any?>> = memberJpaRepository.findAll().sortedBy { it.id }.map {
         listOf(it.id, it.provider, it.socialId, it.email, it.password, it.memberId, it.nickname, it.updatedAt)
     }
 
-    private fun assertServerErrorBytes(response: Response) {
-        val error = CommonErrorCode.INTERNAL_SERVER_ERROR
-        assertThat(response.statusCode).isEqualTo(error.status.value())
-        assertThat(response.contentType).isEqualTo("application/json")
-        assertThat(String(response.asByteArray(), UTF_8))
-            .isEqualTo("""{"code":"${error.code}","message":"${error.message}"}""")
+    private fun assertBody(response: Response, status: Int, body: String) {
+        assertThat(response.statusCode).isEqualTo(status)
+        assertThat(String(response.asByteArray(), UTF_8)).isEqualTo(body)
     }
 
     companion object {
         private const val PASSWORD = "password123!"
         private const val NEW_PASSWORD = "newPassword123!"
+        private const val SOCIAL_PASSWORD = "socialPassword123!"
+        private const val KAKAO_ID = "kakao-dup-41"
+        private const val GOOGLE_ID = "google-duplicate-email-91"
+        private const val RESET_BODY = """{"message":"비밀번호가 재설정되었습니다","data":{}}"""
+        private const val TEMPORARY_BODY = """{"message":"임시 비밀번호가 발송되었습니다","data":{}}"""
     }
 }
