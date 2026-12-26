@@ -15,6 +15,7 @@ import org.springframework.context.annotation.DependsOn
 import org.springframework.core.task.TaskExecutor
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor
 import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.atomic.AtomicBoolean
 
 @Configuration
 @EnableConfigurationProperties(ActivityOutboxProperties::class)
@@ -70,6 +71,8 @@ class TitleAwardAsyncConfig {
 
     private inner class DrainingTaskExecutor(private val drainTimeoutMillis: Long) : ThreadPoolTaskExecutor() {
 
+        private val drained = AtomicBoolean()
+
         init {
             setWaitForTasksToCompleteOnShutdown(true)
             setAwaitTerminationMillis(drainTimeoutMillis)
@@ -81,6 +84,7 @@ class TitleAwardAsyncConfig {
         }
 
         override fun shutdown() {
+            if (!drained.compareAndSet(false, true)) return
             super.shutdown()
             if (threadPoolExecutor.isTerminated) return
             log.warn(DRAIN_TIMED_OUT, drainTimeoutMillis, threadPoolExecutor.shutdownNow().size)
