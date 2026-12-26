@@ -85,15 +85,17 @@ class TemporaryPasswordLimitObservationControllerTest : EmailAuthLimitController
     }
 
     @Test
-    fun `가입되지 않은 이메일(401 EM201)과 같은 이메일 회원 둘(500 C402)은 예약 전에 끝나 한도 키를 만들지 않는다`() {
+    fun `가입되지 않은 이메일(401 EM201)은 예약 전에 끝나 한도 키를 만들지 않고 같은 이메일 회원 둘은 가장 작은 id 회원에만 예약한다`() {
         record(sendTemporaryPassword(email)).assertError(INVALID_EMAIL_OR_PASSWORD)
-        saveMember()
-        saveMember()
-
-        record(sendTemporaryPassword(email)).assertError(CommonErrorCode.INTERNAL_SERVER_ERROR)
-
         assertThat(limitKeys()).isEmpty()
-        assertThat(sentPasswords()).isEmpty()
+        val first = saveMember()
+        saveMember()
+
+        assertBody(record(sendTemporaryPassword(email)), 200, TEMPORARY_BODY)
+
+        assertThat(limitKeys()).containsExactly(reservationKey(first))
+        assertThat(reservedEntries(first)).hasSize(1)
+        assertThat(sentPasswords()).hasSize(1)
     }
 
     @Test
