@@ -87,7 +87,7 @@ abstract class BaseFixtureTest {
         return memberJpaRepository.save(member)
     }
 
-    private fun nextFixtureSocialId(): String = FIXTURE_SOCIAL_IDS.getAndIncrement().toString()
+    private fun nextFixtureSocialId(): String = "fixture-social-${FIXTURE_SOCIAL_IDS.getAndIncrement()}"
 
     protected fun createAndSaveBoard(
         title: String = "테스트 게시판",
@@ -101,6 +101,6 @@ abstract class BaseFixtureTest {
     }
 
     private companion object {
-        val FIXTURE_SOCIAL_IDS = AtomicLong(12345)
+        val FIXTURE_SOCIAL_IDS = AtomicLong(1)
     }
 }

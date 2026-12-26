@@ -1,25 +1,63 @@
 package com.example.mykku.auth.application.usecase
 
+import com.example.mykku.auth.application.dto.FindOrCreateResult
 import com.example.mykku.auth.application.dto.LoginResult
 import com.example.mykku.auth.application.dto.OAuthMemberInfo
 import com.example.mykku.auth.application.port.output.MemberAuthPort
 import com.example.mykku.auth.application.port.output.SessionObservationPort
 import com.example.mykku.auth.application.port.output.TokenProvider
+import org.slf4j.LoggerFactory
+import org.springframework.dao.DataAccessException
+import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.dao.PessimisticLockingFailureException
 import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.TransactionDefinition
+import org.springframework.transaction.support.TransactionTemplate
 
 @Service
 class SocialMemberLoginService(
     private val memberAuthPort: MemberAuthPort,
     private val tokenProvider: TokenProvider,
-    private val sessionObservationPort: SessionObservationPort
+    private val sessionObservationPort: SessionObservationPort,
+    transactionManager: PlatformTransactionManager
 ) {
 
-    @Transactional
+    private val log = LoggerFactory.getLogger(javaClass)
+
+    private val newTransaction = TransactionTemplate(transactionManager).apply {
+        propagationBehavior = TransactionDefinition.PROPAGATION_REQUIRES_NEW
+    }
+
     fun loginOrSignUp(memberInfo: OAuthMemberInfo): LoginResult {
-        val (member, isExistingUser) = memberAuthPort.findOrCreate(memberInfo)
-        val result = tokenProvider.createLoginResult(member, memberInfo.email, isExistingUser)
-        sessionObservationPort.sessionStarted(member.id.value, result.accessToken, result.refreshToken)
+        try {
+            return newTransaction.execute { startSession(memberAuthPort.findOrCreate(memberInfo), memberInfo) }
+        } catch (failure: DataAccessException) {
+            if (!isSignUpRace(failure)) throw failure
+            return loginAsSignUpRaceLoser(memberInfo, failure)
+        }
+    }
+
+    private fun loginAsSignUpRaceLoser(memberInfo: OAuthMemberInfo, race: DataAccessException): LoginResult =
+        newTransaction.execute { loginAsEarlierSignUp(memberInfo, race) } ?: throw race
+
+    private fun loginAsEarlierSignUp(memberInfo: OAuthMemberInfo, race: DataAccessException): LoginResult? {
+        val winner = memberAuthPort.findBySocialAccount(memberInfo) ?: return null
+        log.info(SIGN_UP_RACE_LOST, winner.id.value, memberInfo.provider, race.javaClass.simpleName)
+        return startSession(FindOrCreateResult(winner, isExistingUser = false), memberInfo)
+    }
+
+    private fun startSession(found: FindOrCreateResult, memberInfo: OAuthMemberInfo): LoginResult {
+        val result = tokenProvider.createLoginResult(found.member, memberInfo.email, found.isExistingUser)
+        sessionObservationPort.sessionStarted(found.member.id.value, result.accessToken, result.refreshToken)
         return result
+    }
+
+    private fun isSignUpRace(failure: DataAccessException): Boolean =
+        failure is DataIntegrityViolationException || failure is PessimisticLockingFailureException
+
+    private companion object {
+        const val SIGN_UP_RACE_LOST = "같은 소셜 계정의 동시 첫 로그인에서 가입이 겹쳐 먼저 가입한 회원으로 로그인합니다: " +
+            "memberPk={}, provider={}, cause={}"
     }
 }

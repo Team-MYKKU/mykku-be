@@ -25,17 +25,20 @@ class MemberSocialAccountUniqueMigrationTest : BaseRepositoryTest() {
 
     @Test
     @DisplayName(
-        "V48 스키마에 같은 소셜 계정 행이 있으면 V49는 1062로 실패하고 V38 인덱스가 그대로 남으며, 그 행을 지우고 repair하면 V49가 " +
+        "V48 스키마에 같은 소셜 계정 행이 있으면 V49는 1062로 실패하고 V38 인덱스가 그대로 남으며, 실패 기록이 남은 채로 이전 이미지는 " +
+            "검증·마이그레이션을 지나고 새 이미지는 행을 정리해도 repair 전까지 막히며, 정리하고 repair하면 V49가 " +
             "기존 행(EMAIL 회원의 social_id NULL 포함)을 그대로 두고 UNIQUE로 바뀌고, V49 뒤 같은 provider·social_id만 거부되며, " +
             "V49 파일이 없는 이전 마이그레이션 목록(되돌린 이전 이미지)으로도 검증·마이그레이션이 그대로 끝난다"
     )
-    fun `같은 소셜 계정 행은 V49를 막고 정리 뒤 V49는 기존 행을 두고 같은 계정만 거부하며 이전 이미지도 검증을 지난다`(
+    fun `같은 소셜 계정 행은 V49를 막고 정리·repair 뒤 V49는 기존 행을 두고 같은 계정만 거부하며 이전 이미지는 언제나 검증을 지난다`(
         @TempDir previous: File
     ) {
+        assertThat(PreviousImageFlyway.copyMigrationsBefore(VERSION.toInt(), previous)).hasSize(VERSION.toInt() - 1)
         ScratchSchema(dataSource, SCHEMA_SUFFIX).use { scratch ->
             scratch.migrateTo("48")
             EXISTING.forEach { insertMember(scratch, it) }
             assertDuplicateBlocksMigration(scratch)
+            assertRecoveryNeedsCleanupAndRepair(scratch, previous)
             scratch.migrateTo(VERSION)
 
             assertExistingRowsAndHistory(scratch)
@@ -53,8 +56,18 @@ class MemberSocialAccountUniqueMigrationTest : BaseRepositoryTest() {
         assertThat(sqlErrorCodes(failure)).contains(DUPLICATE_ENTRY)
         assertThat(socialAccountIndexes(scratch)).containsExactly(listOf("idx_member_provider_social_id", 1L))
         assertThat(history(scratch)).containsExactly(listOf(VERSION, false))
+    }
+
+    private fun assertRecoveryNeedsCleanupAndRepair(scratch: ScratchSchema, previous: File) {
+        val rolledBack = PreviousImageFlyway.of(dataSource, scratch.name, previous)
+        rolledBack.validate()
+        assertThat(rolledBack.migrate().migrationsExecuted).isZero()
         scratch.update("DELETE FROM ${scratch.table(MEMBER)} WHERE id = ?", DUPLICATE.id)
+
+        assertThatThrownBy { scratch.migrateTo(VERSION) }.isInstanceOf(FlywayException::class.java)
+        assertThat(history(scratch)).containsExactly(listOf(VERSION, false))
         scratch.repair()
+        assertThat(history(scratch)).isEmpty()
     }
 
     private fun assertExistingRowsAndHistory(scratch: ScratchSchema) {
@@ -75,7 +88,6 @@ class MemberSocialAccountUniqueMigrationTest : BaseRepositoryTest() {
     }
 
     private fun assertPreviousImagePasses(scratch: ScratchSchema, previous: File) {
-        assertThat(PreviousImageFlyway.copyMigrationsBefore(VERSION.toInt(), previous)).hasSize(VERSION.toInt() - 1)
         val flyway = PreviousImageFlyway.of(dataSource, scratch.name, previous)
 
         flyway.validate()

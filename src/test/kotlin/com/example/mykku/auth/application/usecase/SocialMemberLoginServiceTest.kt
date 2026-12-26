@@ -14,13 +14,19 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.springframework.dao.CannotAcquireLockException
+import org.springframework.dao.DataAccessResourceFailureException
+import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.TransactionDefinition
+import org.springframework.transaction.TransactionStatus
+import org.springframework.transaction.support.SimpleTransactionStatus
 import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
@@ -36,8 +42,11 @@ class SocialMemberLoginServiceTest {
     @Mock
     private lateinit var sessionObservationPort: SessionObservationPort
 
-    @InjectMocks
-    private lateinit var service: SocialMemberLoginService
+    private val transactionManager = RecordingTransactionManager()
+
+    private val service: SocialMemberLoginService by lazy {
+        SocialMemberLoginService(memberAuthPort, tokenProvider, sessionObservationPort, transactionManager)
+    }
 
     @Test
     fun `기존 회원은 저장된 이메일이 아니라 이번 제공자 이메일과 isExistingUser true로 조립한다`() {
@@ -70,6 +79,61 @@ class SocialMemberLoginServiceTest {
 
         assertThat(thrown).isSameAs(failure)
         verify(tokenProvider, never()).createLoginResult(any(), any(), any())
+        verify(memberAuthPort, never()).findBySocialAccount(any())
+    }
+
+    @Test
+    fun `가입이 UNIQUE 위반이면 그 트랜잭션을 무르고 새(REQUIRES_NEW) 트랜잭션에서 다시 읽은 회원으로 isExistingUser false를 조립한다`() {
+        val winner = member(email = PROVIDER_EMAIL)
+        whenever(memberAuthPort.findOrCreate(MEMBER_INFO)).thenAnswer {
+            transactionManager.events.add("findOrCreate")
+            throw DataIntegrityViolationException("duplicate")
+        }
+        whenever(memberAuthPort.findBySocialAccount(MEMBER_INFO))
+            .thenAnswer { winner.also { transactionManager.events.add("findBySocialAccount") } }
+        whenever(tokenProvider.createLoginResult(winner, PROVIDER_EMAIL, false)).thenReturn(LOGIN_RESULT)
+
+        assertThat(service.loginOrSignUp(MEMBER_INFO)).isSameAs(LOGIN_RESULT)
+
+        verify(sessionObservationPort).sessionStarted(winner.id.value, LOGIN_RESULT.accessToken, "r")
+        assertThat(transactionManager.events)
+            .containsExactly("begin", "findOrCreate", "rollback", "begin", "findBySocialAccount", "commit")
+        assertThat(transactionManager.propagations).containsOnly(TransactionDefinition.PROPAGATION_REQUIRES_NEW)
+    }
+
+    @Test
+    fun `가입이 교착으로 실패해도 다시 읽은 회원이 있으면 그 회원으로 isExistingUser false를 조립한다 (BUG-01)`() {
+        val winner = member(email = PROVIDER_EMAIL)
+        whenever(memberAuthPort.findOrCreate(MEMBER_INFO)).thenThrow(CannotAcquireLockException("deadlock"))
+        whenever(memberAuthPort.findBySocialAccount(MEMBER_INFO)).thenReturn(winner)
+        whenever(tokenProvider.createLoginResult(winner, PROVIDER_EMAIL, false)).thenReturn(LOGIN_RESULT)
+
+        assertThat(service.loginOrSignUp(MEMBER_INFO)).isSameAs(LOGIN_RESULT)
+    }
+
+    @Test
+    fun `UNIQUE 위반 뒤 다시 읽어도 회원이 없으면 토큰을 조립하지 않고 원래 예외를 그대로 전달한다 (BUG-01)`() {
+        val failure = DataIntegrityViolationException("data too long")
+        whenever(memberAuthPort.findOrCreate(MEMBER_INFO)).thenThrow(failure)
+
+        val thrown = assertThrows<DataIntegrityViolationException> { service.loginOrSignUp(MEMBER_INFO) }
+
+        assertThat(thrown).isSameAs(failure)
+        verify(memberAuthPort).findBySocialAccount(MEMBER_INFO)
+        verify(tokenProvider, never()).createLoginResult(any(), any(), any())
+        verify(sessionObservationPort, never()).sessionStarted(any(), any(), any())
+    }
+
+    @Test
+    fun `경합이 아닌 DB 실패는 다시 읽지 않고 그대로 전달한다 (BUG-01)`() {
+        val failure = DataAccessResourceFailureException("connection lost")
+        whenever(memberAuthPort.findOrCreate(MEMBER_INFO)).thenThrow(failure)
+
+        val thrown = assertThrows<DataAccessResourceFailureException> { service.loginOrSignUp(MEMBER_INFO) }
+
+        assertThat(thrown).isSameAs(failure)
+        verify(memberAuthPort, never()).findBySocialAccount(any())
+        assertThat(transactionManager.events).containsExactly("begin", "rollback")
     }
 
     private fun member(email: String): Member = Member.reconstitute(
@@ -85,6 +149,26 @@ class SocialMemberLoginServiceTest {
         emailVerified = true,
         createdAt = LocalDateTime.of(2026, 11, 29, 0, 0)
     )
+
+    private class RecordingTransactionManager : PlatformTransactionManager {
+
+        val events = mutableListOf<String>()
+        val propagations = mutableListOf<Int?>()
+
+        override fun getTransaction(definition: TransactionDefinition?): TransactionStatus {
+            events.add("begin")
+            propagations.add(definition?.propagationBehavior)
+            return SimpleTransactionStatus()
+        }
+
+        override fun commit(status: TransactionStatus) {
+            events.add("commit")
+        }
+
+        override fun rollback(status: TransactionStatus) {
+            events.add("rollback")
+        }
+    }
 
     private companion object {
         const val PROVIDER_EMAIL = "fresh@gmail.com"

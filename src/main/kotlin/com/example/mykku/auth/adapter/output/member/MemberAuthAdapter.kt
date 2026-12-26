@@ -18,7 +18,7 @@ class MemberAuthAdapter(
 ) : MemberAuthPort {
 
     override fun findOrCreate(memberInfo: OAuthMemberInfo): FindOrCreateResult {
-        val existingMember = memberRepository.findByProviderAndSocialId(memberInfo.provider, memberInfo.socialId)
+        val existingMember = findBySocialAccount(memberInfo)
 
         if (existingMember != null) {
             return FindOrCreateResult(existingMember, isExistingUser = true)
@@ -27,6 +27,10 @@ class MemberAuthAdapter(
         val newMember = createMember(memberInfo)
         activityEventPublisher.publish(ActivityEvent(newMember.id.value, ActivityType.FIRST_LOGIN))
         return FindOrCreateResult(newMember, isExistingUser = false)
+    }
+
+    override fun findBySocialAccount(memberInfo: OAuthMemberInfo): Member? {
+        return memberRepository.findByProviderAndSocialId(memberInfo.provider, memberInfo.socialId)
     }
 
     override fun findById(memberPk: Long): Member? {

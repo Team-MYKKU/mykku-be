@@ -6,5 +6,6 @@ import com.example.mykku.member.domain.entity.Member
 
 interface MemberAuthPort {
     fun findOrCreate(memberInfo: OAuthMemberInfo): FindOrCreateResult
+    fun findBySocialAccount(memberInfo: OAuthMemberInfo): Member?
     fun findById(memberPk: Long): Member?
 }
