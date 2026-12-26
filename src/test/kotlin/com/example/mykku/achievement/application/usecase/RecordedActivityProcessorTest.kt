@@ -6,9 +6,11 @@ import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.input.AwardTitlesUseCase
 import com.example.mykku.achievement.application.port.output.ActivityOutboxRepository
 import com.example.mykku.achievement.application.port.output.MemberActivityCountRepository
+import com.example.mykku.achievement.config.ActivityOutboxProperties
 import com.example.mykku.achievement.domain.TitleThreshold
 import com.example.mykku.achievement.domain.vo.ActivityType
 import com.example.mykku.achievement.support.TitleAwardRecoveryTestSupport
+import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
 import com.example.mykku.role.adapter.output.persistence.repository.MemberRoleJpaRepository
 import com.example.mykku.util.LogCapture
@@ -19,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.util.AopTestUtils
 import org.springframework.test.util.ReflectionTestUtils
+import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CyclicBarrier
@@ -42,6 +45,12 @@ class RecordedActivityProcessorTest : TitleAwardRecoveryTestSupport() {
 
     @Autowired
     private lateinit var transactionTemplate: TransactionTemplate
+
+    @Autowired
+    private lateinit var memberRepository: MemberRepository
+
+    @Autowired
+    private lateinit var transactionManager: PlatformTransactionManager
 
     @Test
     fun `머리 행을 처리하기 전에 같은 회원의 더 오래된 미처리 행을 id 순으로 먼저 처리하고 다른 회원 행은 두며 칭호 순서가 기록 순서와 같다`() {
@@ -204,6 +213,46 @@ class RecordedActivityProcessorTest : TitleAwardRecoveryTestSupport() {
         assertThat(activityCount(member.id, ActivityType.FEED_UPLOAD)).isNull()
     }
 
+    @Test
+    fun `같은 회원의 앞 행은 상한 있는 쪽 단위로 읽고 처리에 실패하면 다음 쪽을 읽지 않는다 (교차 리뷰 #6)`() {
+        val member = createAndSaveMember(memberId = "pagedstop", socialId = "pagedstop-1")
+        val backlog = record(member.id, ActivityType.FEED_UPLOAD, *Array(4) { ActivityType.COMMENT_CREATE })
+        val head = record(member.id, ActivityType.LIKE_PRESS).single()
+        val outbox = PendingReadRecordingOutbox(activityOutboxRepository)
+
+        val processed = withFailingActivityCountWrites(FEED_ONLY) { processorWithPageSize(2, outbox).process(head) }
+
+        assertThat(processed).isFalse()
+        assertThat(outbox.pendingReads).containsExactly(2)
+        assertThat(outboxIds()).containsExactlyElementsOf((backlog + head).map { it.id })
+    }
+
+    @Test
+    fun `앞 행이 한 쪽을 넘으면 다음 쪽을 이어 읽어 id 순으로 처리해 칭호 순서가 기록 순서와 같다 (교차 리뷰 #6)`() {
+        val titles = seedTitles()
+        val member = createAndSaveMember(memberId = "pagedchain", socialId = "pagedchain-1", role = null)
+        record(member.id, ActivityType.FEED_UPLOAD, ActivityType.COMMENT_CREATE)
+        val like = record(member.id, ActivityType.LIKE_PRESS).single()
+        val outbox = PendingReadRecordingOutbox(activityOutboxRepository)
+
+        assertThat(processorWithPageSize(1, outbox).process(like)).isTrue()
+
+        assertThat(outbox.pendingReads).containsExactly(1, 1, 0)
+        assertThat(awardedTitleIdsInIdOrder(member.id)).containsExactlyElementsOf(titles.map { it.id })
+        assertThat(outboxIds()).isEmpty()
+    }
+
+    private fun processorWithPageSize(
+        size: Int,
+        outbox: ActivityOutboxRepository = activityOutboxRepository
+    ): RecordedActivityProcessor = RecordedActivityProcessor(
+        awardTitlesUseCase,
+        outbox,
+        memberRepository,
+        ActivityOutboxProperties().apply { retryBatchSize = size },
+        transactionManager
+    )
+
     private fun <T> withFailingOutboxDeletes(action: () -> T): T {
         jdbcTemplate.execute(
             "CREATE TRIGGER $DELETE_FAILURE_TRIGGER BEFORE DELETE ON activity_outbox FOR EACH ROW " +
@@ -292,6 +341,16 @@ class RecordedActivityProcessorTest : TitleAwardRecoveryTestSupport() {
     private fun gaveUp(memberPk: Long, outboxId: Long): String =
         "칭호 부여 재시도 상한에 도달해 이 활동을 더 처리하지 않습니다(아웃박스 행은 남겨 둡니다): " +
             "memberId=$memberPk, activityType=FEED_UPLOAD, outboxId=$outboxId, attempts=$MAX_ATTEMPTS"
+
+    private class PendingReadRecordingOutbox(
+        private val delegate: ActivityOutboxRepository
+    ) : ActivityOutboxRepository by delegate {
+
+        val pendingReads = mutableListOf<Int>()
+
+        override fun findPendingBefore(activity: RecordedActivity, maxAttempts: Int): List<RecordedActivity> =
+            delegate.findPendingBefore(activity, maxAttempts).also { pendingReads.add(it.size) }
+    }
 
     private class IsolationRecordingCounts(
         private val delegate: MemberActivityCountRepository,
