@@ -151,11 +151,23 @@ class ActivityOutboxRepositoryAdapterTest : BaseControllerTest() {
         jdbcTemplate.update("UPDATE activity_outbox SET attempts = ? WHERE id = ?", MAX_ATTEMPTS, ids[2])
         jdbcTemplate.update("UPDATE activity_outbox SET attempts = ? WHERE id = ?", MAX_ATTEMPTS - 1, ids[3])
 
-        val retryable = activityOutboxRepository.findRetryable(OLD.plusSeconds(1), MAX_ATTEMPTS, 1)
-        val all = activityOutboxRepository.findRetryable(OLD.plusSeconds(1), MAX_ATTEMPTS, 10)
+        val retryable = retryableIds(afterId = 0L, excluded = emptySet(), limit = 1)
+        val all = retryableIds(afterId = 0L, excluded = emptySet(), limit = 10)
 
-        assertThat(retryable.map { it.id }).containsExactly(ids[0])
-        assertThat(all.map { it.id }).containsExactly(ids[0], ids[3])
+        assertThat(retryable).containsExactly(ids[0])
+        assertThat(all).containsExactly(ids[0], ids[3])
+    }
+
+    @Test
+    fun `재처리 다음 쪽은 기준 id 뒤의 행 중 막힌 회원의 행을 빼고 고른다 (교차 리뷰 #7)`() {
+        val ids = appendEach(FEED, COMMENT, OTHER_MEMBER, LIKE, OTHER_MEMBER, THIRD_MEMBER)
+        jdbcTemplate.update("UPDATE activity_outbox SET created_at = ?", OLD)
+
+        val afterFirst = retryableIds(afterId = ids[0], excluded = setOf(MEMBER_PK), limit = 10)
+        val withoutTwo = retryableIds(afterId = ids[0], excluded = setOf(MEMBER_PK, 8L), limit = 10)
+
+        assertThat(afterFirst).containsExactly(ids[2], ids[4], ids[5])
+        assertThat(withoutTwo).containsExactly(ids[5])
     }
 
     @Test
@@ -168,6 +180,9 @@ class ActivityOutboxRepositoryAdapterTest : BaseControllerTest() {
         assertThat(rows().single()[3]).isEqualTo(MAX_ATTEMPTS)
         assertThat(increaseAttempts(id + 1000)).isNull()
     }
+
+    private fun retryableIds(afterId: Long, excluded: Set<Long>, limit: Int): List<Long> =
+        activityOutboxRepository.findRetryable(OLD.plusSeconds(1), MAX_ATTEMPTS, afterId, excluded, limit).map { it.id }
 
     private fun deleteRetryable(id: Long): Boolean? =
         transactionTemplate.execute { activityOutboxRepository.deleteRetryable(id, MAX_ATTEMPTS) }
@@ -213,6 +228,7 @@ class ActivityOutboxRepositoryAdapterTest : BaseControllerTest() {
         val COMMENT = ActivityEvent(MEMBER_PK, ActivityType.COMMENT_CREATE)
         val LIKE = ActivityEvent(MEMBER_PK, ActivityType.LIKE_PRESS)
         val OTHER_MEMBER = ActivityEvent(8L, ActivityType.FEED_UPLOAD)
+        val THIRD_MEMBER = ActivityEvent(9L, ActivityType.LIKE_PRESS)
         val OLD: LocalDateTime = LocalDateTime.of(2026, 12, 1, 9, 0)
     }
 }

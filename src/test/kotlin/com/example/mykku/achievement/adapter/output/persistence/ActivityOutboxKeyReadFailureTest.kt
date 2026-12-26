@@ -51,7 +51,8 @@ class ActivityOutboxKeyReadFailureTest : TitleAwardRecoveryTestSupport() {
             runCatching { publisher.publish(ActivityEvent(member.id, ActivityType.LIKE_PRESS)) }.exceptionOrNull()
         }
         val countAfterCommit = activityCount(member.id, ActivityType.LIKE_PRESS)
-        recordedActivityProcessor.processInOrder(recordedActivityProcessor.retryable(afterAllRows()))
+        val cutoff = afterAllRows()
+        recordedActivityProcessor.processInOrder(recordedActivityProcessor.retryable(cutoff), cutoff)
 
         assertThat(activityCount(member.id, ActivityType.LIKE_PRESS)).isEqualTo(1L)
         assertThat(countAfterCommit).isNull()

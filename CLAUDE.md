@@ -162,6 +162,7 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
   - 메모리 경로로 대체하는 것은 INSERT 문장 자체가 예외로 실패했을 때뿐이다(교착·잠금 대기 오류는 다시 던진다). id는 INSERT 뒤 같은 커넥션의 `LAST_INSERT_ID()`로 따로 읽고, 그 읽기가 실패하면 대체하지 않고 예외를 던진다. 행이 이미 들어갔을 수 있어서, 대체하면 커밋된 행을 재처리가 다시 세어 두 번 집계된다
   - 트랜잭션 밖(트랜잭션 동기화 없음)에서 발행하면 커밋 뒤 리스너(`AFTER_COMMIT`, `fallbackExecution` 없음)가 돌지 않아 아예 집계되지 않는다. 읽기 전용 트랜잭션이면 행 없이 지금의 메모리 경로로만 처리돼 큐 포화·종료·처리 실패 때 집계가 사라진다. 그래서 덕질노트·하루 덕담 상세 조회도 `readOnly`가 아니다. 새 발행 지점도 쓰기 트랜잭션에 둔다
   - 처리하지 못한 행은 주기 작업(`achievement.activity-outbox.*`, 기본 1분)이 같은 회원의 오래된 행부터 다시 처리한다. 소비·재처리 트랜잭션은 READ COMMITTED다
+  - 아웃박스 행은 `retry-batch-size`(기본 100)행씩 읽는다. 같은 회원의 앞 행도 그 크기의 쪽으로 읽고 처리에 실패하면 더 읽지 않는다. 주기 한 번은 그 수만큼 처리하고, 맨 앞 행이 실패한 회원은 그 주기에서 빼고(`member_id NOT IN`) 다음 쪽을 이어 읽는다. 가져오기(PK 삭제)와 실패 횟수 증가는 `attempts < max-attempts` 조건이라 상한에 닿은 행은 지우지도 세지도 않는다
   - 활동 API의 SQL 수 고정 테스트는 테스트의 동기 실행기 때문에 커밋 뒤 처리(아웃박스 미처리 행 조회·PK 삭제 2문장 포함)까지 센다. 아웃박스 INSERT와 그 뒤 `LAST_INSERT_ID()` 읽기는 JDBC라 Hibernate 통계·SQL 로그에 없다
   - `ActivityType`은 `member_activity_count`·`activity_outbox` 두 곳에 STRING으로 저장한다. 아웃박스 재처리는 모든 회원의 행을 한 질의로 읽으므로 모르는 값 한 행이 재처리 전체를 멈춘다. 상수를 지우거나 이름을 바꾸는 PR은 아래 'Enum 컬럼 상수 삭제' 규칙대로 두 테이블을 함께 정리한다
 

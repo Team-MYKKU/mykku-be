@@ -42,9 +42,21 @@ class ActivityOutboxRepositoryAdapter(
         jpaRepository.findPendingBetween(activity.memberPk, afterId, activity.id, maxAttempts, PageRequest.of(0, limit))
             .map(ActivityOutboxJpaEntity::toRecordedActivity)
 
-    override fun findRetryable(createdBefore: LocalDateTime, maxAttempts: Int, limit: Int): List<RecordedActivity> =
-        jpaRepository.findRetryable(createdBefore, maxAttempts, PageRequest.of(0, limit))
-            .map(ActivityOutboxJpaEntity::toRecordedActivity)
+    override fun findRetryable(
+        createdBefore: LocalDateTime,
+        maxAttempts: Int,
+        afterId: Long,
+        excludedMemberPks: Set<Long>,
+        limit: Int
+    ): List<RecordedActivity> {
+        val page = PageRequest.of(0, limit)
+        val rows = if (excludedMemberPks.isEmpty()) {
+            jpaRepository.findRetryable(createdBefore, maxAttempts, afterId, page)
+        } else {
+            jpaRepository.findRetryableExcluding(createdBefore, maxAttempts, afterId, excludedMemberPks, page)
+        }
+        return rows.map(ActivityOutboxJpaEntity::toRecordedActivity)
+    }
 
     override fun increaseAttempts(id: Long, maxAttempts: Int): Int? {
         if (jpaRepository.increaseAttempts(id, maxAttempts) == 0) return null

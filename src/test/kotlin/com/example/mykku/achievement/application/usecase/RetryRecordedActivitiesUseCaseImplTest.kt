@@ -42,16 +42,16 @@ class RetryRecordedActivitiesUseCaseImplTest {
 
         useCase.execute(RetryRecordedActivitiesCommand(CREATED_BEFORE))
 
-        verify(processor, never()).processInOrder(any())
+        verify(processor, never()).processInOrder(any(), any())
         assertThat(submitted.map { (it as RecordedActivityRetryTask).activities }).containsExactly(PENDING)
         submitted.single().run()
-        verify(processor).processInOrder(PENDING)
+        verify(processor).processInOrder(PENDING, CREATED_BEFORE)
     }
 
     @Test
     fun `묶음 처리가 도중에 예외로 멈추면 ERROR 한 줄을 남기고 실행기 스레드로 예외를 넘기지 않는다`() {
         whenever(processor.retryable(CREATED_BEFORE)).thenReturn(PENDING)
-        whenever(processor.processInOrder(PENDING)).thenThrow(IllegalStateException("connection lost"))
+        whenever(processor.processInOrder(PENDING, CREATED_BEFORE)).thenThrow(IllegalStateException("connection lost"))
         useCase.execute(RetryRecordedActivitiesCommand(CREATED_BEFORE))
 
         val errors = LogCapture(RetryRecordedActivitiesUseCaseImpl::class.java).use { logs ->

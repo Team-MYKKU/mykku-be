@@ -7,6 +7,7 @@ import com.example.mykku.achievement.application.port.input.RetryRecordedActivit
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.stereotype.Service
+import java.time.LocalDateTime
 import java.util.concurrent.Executor
 
 @Service
@@ -21,12 +22,12 @@ class RetryRecordedActivitiesUseCaseImpl(
         val pending = recordedActivityProcessor.retryable(command.createdBefore)
         if (pending.isEmpty()) return
         log.info(RETRYING, pending.size, pending.first().id)
-        titleAwardExecutor.execute(RecordedActivityRetryTask(pending) { retry(pending) })
+        titleAwardExecutor.execute(RecordedActivityRetryTask(pending) { retry(pending, command.createdBefore) })
     }
 
-    private fun retry(pending: List<RecordedActivity>) {
+    private fun retry(pending: List<RecordedActivity>, createdBefore: LocalDateTime) {
         try {
-            recordedActivityProcessor.processInOrder(pending)
+            recordedActivityProcessor.processInOrder(pending, createdBefore)
         } catch (failure: Exception) {
             log.error(RETRY_FAILED, pending.size, pending.first().id, failure)
         }

@@ -13,6 +13,12 @@ interface ActivityOutboxRepository {
         maxAttempts: Int,
         limit: Int
     ): List<RecordedActivity>
-    fun findRetryable(createdBefore: LocalDateTime, maxAttempts: Int, limit: Int): List<RecordedActivity>
+    fun findRetryable(
+        createdBefore: LocalDateTime,
+        maxAttempts: Int,
+        afterId: Long,
+        excludedMemberPks: Set<Long>,
+        limit: Int
+    ): List<RecordedActivity>
     fun increaseAttempts(id: Long, maxAttempts: Int): Int?
 }

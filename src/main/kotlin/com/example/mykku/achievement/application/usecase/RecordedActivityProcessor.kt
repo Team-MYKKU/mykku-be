@@ -31,25 +31,31 @@ class RecordedActivityProcessor(
 
     fun process(activity: RecordedActivity): Boolean = processChain(activity, countsAttempt = false)
 
-    fun processInOrder(activities: List<RecordedActivity>) {
-        val blockedMembers = mutableSetOf<Long>()
-        for (activity in activities) {
-            if (activity.memberPk in blockedMembers) continue
-            if (!processChain(activity, countsAttempt = true)) blockedMembers.add(activity.memberPk)
-        }
+    fun processInOrder(firstPage: List<RecordedActivity>, createdBefore: LocalDateTime) {
+        RetryTick(createdBefore).run(firstPage)
     }
 
-    fun retryable(createdBefore: LocalDateTime): List<RecordedActivity> = readCommitted.execute {
+    fun retryable(createdBefore: LocalDateTime): List<RecordedActivity> =
+        retryableAfter(createdBefore, afterId = 0L, excludedMemberPks = emptySet(), limit = batchSize())
+
+    private fun retryableAfter(
+        createdBefore: LocalDateTime,
+        afterId: Long,
+        excludedMemberPks: Set<Long>,
+        limit: Int
+    ): List<RecordedActivity> = readCommitted.execute {
         activityOutboxRepository.findRetryable(
-            createdBefore, properties.effectiveMaxAttempts(), properties.effectiveRetryBatchSize()
+            createdBefore, properties.effectiveMaxAttempts(), afterId, excludedMemberPks, limit
         )
     }
 
     private fun processChain(head: RecordedActivity, countsAttempt: Boolean): Boolean =
         consumedPendingBefore(head, countsAttempt) && consume(head, countsAttempt)
 
+    private fun batchSize(): Int = properties.effectiveRetryBatchSize()
+
     private fun consumedPendingBefore(head: RecordedActivity, countsAttempt: Boolean): Boolean {
-        val pageSize = properties.effectiveRetryBatchSize()
+        val pageSize = batchSize()
         var page = pendingBefore(head, afterId = 0L, pageSize)
         while (page.isNotEmpty()) {
             if (!page.all { consume(it, countsAttempt) }) return false
@@ -98,6 +104,30 @@ class RecordedActivityProcessor(
         log.error(RETRY_FAILED, activity.memberPk, activity.activityType, activity.id, attempts, failure)
         if (attempts != null && attempts >= maxAttempts) {
             log.error(GAVE_UP, activity.memberPk, activity.activityType, activity.id, attempts)
+        }
+    }
+
+    private inner class RetryTick(private val createdBefore: LocalDateTime) {
+
+        private val blockedMembers = mutableSetOf<Long>()
+
+        private var budget = batchSize()
+
+        fun run(firstPage: List<RecordedActivity>) {
+            var page = firstPage
+            var requested = budget
+            while (page.isNotEmpty()) {
+                page.forEach(::processUnlessBlocked)
+                if (budget <= 0 || page.size < requested) return
+                requested = budget
+                page = retryableAfter(createdBefore, page.last().id, blockedMembers.toSet(), requested)
+            }
+        }
+
+        private fun processUnlessBlocked(activity: RecordedActivity) {
+            if (activity.memberPk in blockedMembers) return
+            budget--
+            if (!processChain(activity, countsAttempt = true)) blockedMembers.add(activity.memberPk)
         }
     }
 

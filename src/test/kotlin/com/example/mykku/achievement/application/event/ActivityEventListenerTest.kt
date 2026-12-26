@@ -330,7 +330,13 @@ class ActivityEventListenerTest {
         override fun deleteRetryable(id: Long, maxAttempts: Int): Boolean = true
         override fun findPendingBefore(activity: RecordedActivity, afterId: Long, maxAttempts: Int, limit: Int) =
             emptyList<RecordedActivity>()
-        override fun findRetryable(createdBefore: LocalDateTime, maxAttempts: Int, limit: Int) =
+        override fun findRetryable(
+            createdBefore: LocalDateTime,
+            maxAttempts: Int,
+            afterId: Long,
+            excludedMemberPks: Set<Long>,
+            limit: Int
+        ) =
             emptyList<RecordedActivity>()
         override fun increaseAttempts(id: Long, maxAttempts: Int): Int? = 1
     }

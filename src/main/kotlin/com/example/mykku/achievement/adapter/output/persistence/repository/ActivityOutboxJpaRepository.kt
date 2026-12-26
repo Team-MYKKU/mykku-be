@@ -33,11 +33,25 @@ interface ActivityOutboxJpaRepository : JpaRepository<ActivityOutboxJpaEntity, L
 
     @Query(
         "SELECT o FROM ActivityOutboxJpaEntity o " +
-            "WHERE o.createdAt < :createdBefore AND o.attempts < :maxAttempts ORDER BY o.id"
+            "WHERE o.createdAt < :createdBefore AND o.attempts < :maxAttempts AND o.id > :afterId ORDER BY o.id"
     )
     fun findRetryable(
         @Param("createdBefore") createdBefore: LocalDateTime,
         @Param("maxAttempts") maxAttempts: Int,
+        @Param("afterId") afterId: Long,
+        pageable: Pageable
+    ): List<ActivityOutboxJpaEntity>
+
+    @Query(
+        "SELECT o FROM ActivityOutboxJpaEntity o " +
+            "WHERE o.createdAt < :createdBefore AND o.attempts < :maxAttempts AND o.id > :afterId " +
+            "AND o.memberId NOT IN :excludedMemberIds ORDER BY o.id"
+    )
+    fun findRetryableExcluding(
+        @Param("createdBefore") createdBefore: LocalDateTime,
+        @Param("maxAttempts") maxAttempts: Int,
+        @Param("afterId") afterId: Long,
+        @Param("excludedMemberIds") excludedMemberIds: Collection<Long>,
         pageable: Pageable
     ): List<ActivityOutboxJpaEntity>
 

@@ -98,7 +98,7 @@ class RecordedActivityProcessorTest : TitleAwardRecoveryTestSupport() {
 
         val errors = withFailingActivityCountWrites(FEED_ONLY) {
             LogCapture(RecordedActivityProcessor::class.java).use { logs ->
-                recordedActivityProcessor.processInOrder(listOf(feed, comment))
+                retryInOrder(listOf(feed, comment))
                 logs.messages(Level.ERROR)
             }
         }
@@ -162,7 +162,7 @@ class RecordedActivityProcessorTest : TitleAwardRecoveryTestSupport() {
         val otherRow = record(other.id, ActivityType.COMMENT_CREATE).single()
 
         withFailingActivityCountWrites(FEED_ONLY) {
-            recordedActivityProcessor.processInOrder(listOf(feed, comment, otherRow))
+            retryInOrder(listOf(feed, comment, otherRow))
         }
 
         assertThat(attemptsById()).containsExactly(feed.id to 1, comment.id to 0)
@@ -175,7 +175,7 @@ class RecordedActivityProcessorTest : TitleAwardRecoveryTestSupport() {
         val row = record(member.id, ActivityType.LIKE_PRESS).single()
 
         val outcomes = List(2) { awardTitlesUseCase.handleRecordedActivity(row) }
-        recordedActivityProcessor.processInOrder(listOf(row))
+        retryInOrder(listOf(row))
 
         assertThat(outcomes).containsExactly(true, false)
         assertThat(activityCount(member.id, ActivityType.LIKE_PRESS)).isEqualTo(1L)
@@ -201,8 +201,8 @@ class RecordedActivityProcessorTest : TitleAwardRecoveryTestSupport() {
         val row = record(member.id, ActivityType.FEED_UPLOAD).single()
         jdbcTemplate.update("UPDATE activity_outbox SET attempts = ? WHERE id = ?", MAX_ATTEMPTS - 1, row.id)
 
-        withFailingActivityCountWrites(FEED_ONLY) { recordedActivityProcessor.processInOrder(listOf(row)) }
-        recordedActivityProcessor.processInOrder(listOf(row))
+        withFailingActivityCountWrites(FEED_ONLY) { retryInOrder(listOf(row)) }
+        retryInOrder(listOf(row))
 
         assertThat(attemptsById()).containsExactly(row.id to MAX_ATTEMPTS)
         assertThat(activityCount(member.id, ActivityType.FEED_UPLOAD)).isNull()
@@ -214,7 +214,7 @@ class RecordedActivityProcessorTest : TitleAwardRecoveryTestSupport() {
         val row = record(member.id, ActivityType.FEED_UPLOAD).single()
         jdbcTemplate.update("UPDATE activity_outbox SET attempts = ? WHERE id = ?", MAX_ATTEMPTS - 1, row.id)
 
-        withFailingOutboxDeletes { repeat(2) { recordedActivityProcessor.processInOrder(listOf(row)) } }
+        withFailingOutboxDeletes { repeat(2) { retryInOrder(listOf(row)) } }
 
         assertThat(attemptsById()).containsExactly(row.id to MAX_ATTEMPTS)
         assertThat(activityCount(member.id, ActivityType.FEED_UPLOAD)).isNull()
@@ -278,8 +278,14 @@ class RecordedActivityProcessorTest : TitleAwardRecoveryTestSupport() {
 
     private fun retryTick(batchSize: Int) {
         val useCase = RetryRecordedActivitiesUseCaseImpl(processorWithPageSize(batchSize), Executor { it.run() })
-        useCase.execute(RetryRecordedActivitiesCommand(LocalDateTime.now(clock).plusMinutes(1)))
+        useCase.execute(RetryRecordedActivitiesCommand(afterAllRows()))
     }
+
+    private fun retryInOrder(activities: List<RecordedActivity>) {
+        recordedActivityProcessor.processInOrder(activities, afterAllRows())
+    }
+
+    private fun afterAllRows(): LocalDateTime = LocalDateTime.now(clock).plusMinutes(1)
 
     private fun processorWithPageSize(
         size: Int,
@@ -323,7 +329,7 @@ class RecordedActivityProcessorTest : TitleAwardRecoveryTestSupport() {
 
     private fun errorsWhileRetrying(activities: List<RecordedActivity>): List<String> =
         LogCapture(RecordedActivityProcessor::class.java).use { logs ->
-            recordedActivityProcessor.processInOrder(activities)
+            retryInOrder(activities)
             logs.messages(Level.ERROR)
         }
 
