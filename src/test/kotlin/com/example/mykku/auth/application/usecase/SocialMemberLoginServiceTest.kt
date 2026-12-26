@@ -1,5 +1,7 @@
 package com.example.mykku.auth.application.usecase
 
+import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
+import com.example.mykku.auth.adapter.output.member.MemberAuthAdapter
 import com.example.mykku.auth.application.dto.FindOrCreateResult
 import com.example.mykku.auth.application.dto.LoginResult
 import com.example.mykku.auth.application.dto.MemberInfoResult
@@ -7,6 +9,7 @@ import com.example.mykku.auth.application.dto.OAuthMemberInfo
 import com.example.mykku.auth.application.port.output.MemberAuthPort
 import com.example.mykku.auth.application.port.output.SessionObservationPort
 import com.example.mykku.auth.application.port.output.TokenProvider
+import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.SocialProvider
 import org.assertj.core.api.Assertions.assertThat
@@ -15,6 +18,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
+import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.never
@@ -42,10 +46,21 @@ class SocialMemberLoginServiceTest {
     @Mock
     private lateinit var sessionObservationPort: SessionObservationPort
 
+    @Mock
+    private lateinit var memberRepository: MemberRepository
+
+    @Mock
+    private lateinit var activityEventPublisher: ActivityEventPublisher
+
     private val transactionManager = RecordingTransactionManager()
 
     private val service: SocialMemberLoginService by lazy {
         SocialMemberLoginService(memberAuthPort, tokenProvider, sessionObservationPort, transactionManager)
+    }
+
+    private val serviceOverAdapter: SocialMemberLoginService by lazy {
+        val adapter = MemberAuthAdapter(memberRepository, activityEventPublisher)
+        SocialMemberLoginService(adapter, tokenProvider, sessionObservationPort, transactionManager)
     }
 
     @Test
@@ -136,6 +151,34 @@ class SocialMemberLoginServiceTest {
         assertThat(transactionManager.events).containsExactly("begin", "rollback")
     }
 
+    @Test
+    fun `기존 회원 조회가 잠금 대기 초과면 다시 읽지 않고 그 예외를 전달해 isExistingUser false 응답이 없다 (교차 리뷰 #9)`() {
+        val existing = member(email = "stored@example.com")
+        whenever(memberRepository.findByProviderAndSocialId(SocialProvider.GOOGLE, SOCIAL_ID))
+            .thenThrow(CannotAcquireLockException("lock wait timeout")).thenReturn(existing)
+        lenient().`when`(tokenProvider.createLoginResult(existing, PROVIDER_EMAIL, false)).thenReturn(LOGIN_RESULT)
+
+        assertThrows<CannotAcquireLockException> { serviceOverAdapter.loginOrSignUp(MEMBER_INFO) }
+
+        verify(memberRepository).findByProviderAndSocialId(SocialProvider.GOOGLE, SOCIAL_ID)
+        verify(memberRepository, never()).save(any())
+        assertThat(transactionManager.events).containsExactly("begin", "rollback")
+    }
+
+    @Test
+    fun `기존 회원의 세션 생성이 교착이면 다시 읽지 않고 그 예외를 전달해 isExistingUser false 응답이 없다 (교차 리뷰 #9)`() {
+        val existing = member(email = "stored@example.com")
+        whenever(memberRepository.findByProviderAndSocialId(SocialProvider.GOOGLE, SOCIAL_ID)).thenReturn(existing)
+        whenever(tokenProvider.createLoginResult(existing, PROVIDER_EMAIL, true))
+            .thenThrow(CannotAcquireLockException("deadlock"))
+        lenient().`when`(tokenProvider.createLoginResult(existing, PROVIDER_EMAIL, false)).thenReturn(LOGIN_RESULT)
+
+        assertThrows<CannotAcquireLockException> { serviceOverAdapter.loginOrSignUp(MEMBER_INFO) }
+
+        verify(memberRepository).findByProviderAndSocialId(SocialProvider.GOOGLE, SOCIAL_ID)
+        assertThat(transactionManager.events).containsExactly("begin", "rollback")
+    }
+
     private fun member(email: String): Member = Member.reconstitute(
         id = 42L,
         memberId = "member42",
@@ -172,7 +215,8 @@ class SocialMemberLoginServiceTest {
 
     private companion object {
         const val PROVIDER_EMAIL = "fresh@gmail.com"
-        val MEMBER_INFO = OAuthMemberInfo("", SocialProvider.GOOGLE, "google-42", PROVIDER_EMAIL)
+        const val SOCIAL_ID = "google-42"
+        val MEMBER_INFO = OAuthMemberInfo("", SocialProvider.GOOGLE, SOCIAL_ID, PROVIDER_EMAIL)
         val LOGIN_RESULT = LoginResult(
             accessToken = "a",
             refreshToken = "r",
