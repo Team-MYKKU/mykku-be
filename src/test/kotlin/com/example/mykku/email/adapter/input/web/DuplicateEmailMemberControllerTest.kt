@@ -2,6 +2,7 @@ package com.example.mykku.email.adapter.input.web
 
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.auth.application.port.output.TokenProvider
+import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.config.RecordingEmailSender
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.login
 import com.example.mykku.email.adapter.input.web.EmailAuthApi.resetPassword
@@ -28,6 +29,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.crypto.password.PasswordEncoder
 import java.nio.charset.StandardCharsets.UTF_8
+import java.util.Locale
 
 @DisplayName(
     "같은 이메일 회원이 여럿이면 이메일 로그인·재설정·임시 비밀번호는 정한 한 행(EMAIL 회원 우선, 다음 가장 작은 id)에 " +
@@ -209,6 +211,86 @@ class DuplicateEmailMemberControllerTest : BaseControllerTest() {
         assertThat(memberRows()).isEqualTo(rows)
     }
 
+    @Test
+    fun `악센트만 다른 주소의 회원은 함께 후보여도 이메일 로그인 대상이 아니다 (BUG-02)`() {
+        val ascii = uniqueEmail("cafe")
+        val accented = ascii.replaceFirst("cafe", "café")
+        val accentedMember = saveEmailMember(accented, PASSWORD, "accented")
+        saveSocialMember(SocialProvider.GOOGLE, GOOGLE_ID, ascii, "asciigoogle")
+        assertCollationEqualButDistinct(ascii, accented)
+
+        login(ascii, PASSWORD).assertError(INVALID_EMAIL_OR_PASSWORD)
+
+        assertLoginOf(accentedMember, accented, PASSWORD)
+    }
+
+    @Test
+    fun `악센트만 다른 주소의 EMAIL 회원이 있어도 재설정·임시 비밀번호는 요청 메일함의 회원만 바꾼다 (BUG-02)`() {
+        val ascii = uniqueEmail("cafe")
+        val accented = ascii.replaceFirst("cafe", "café")
+        val accentedMember = saveEmailMember(accented, PASSWORD, "accented")
+        val google = saveSocialMember(SocialProvider.GOOGLE, GOOGLE_ID, ascii, "asciigoogle")
+        assertCollationEqualButDistinct(ascii, accented)
+
+        assertBody(resetPassword(ascii, issuedResetCode(ascii), NEW_PASSWORD), 200, RESET_BODY)
+        assertLoginOf(google, ascii, NEW_PASSWORD)
+        assertBody(sendTemporaryPassword(ascii), 200, TEMPORARY_BODY)
+
+        assertLoginOf(google, ascii, recordingEmailSender.sentTemporaryPasswords.single().temporaryPassword)
+        assertThat(passwordOf(accentedMember)).isEqualTo(accentedMember.password)
+    }
+
+    @Test
+    fun `전각 문자만 다른 두 EMAIL 회원이면 재설정·임시 비밀번호는 요청 메일함의 회원만 바꾼다 (BUG-02)`() {
+        val ascii = uniqueEmail("cafe")
+        val fullWidth = ascii.replaceFirst("c", "ｃ")
+        val asciiMember = saveEmailMember(ascii, PASSWORD, "asciimail")
+        val wideMember = saveEmailMember(fullWidth, SOCIAL_PASSWORD, "widemail")
+        assertCollationEqualButDistinct(fullWidth, ascii)
+
+        assertBody(resetPassword(fullWidth, issuedResetCode(fullWidth), NEW_PASSWORD), 200, RESET_BODY)
+        assertLoginOf(wideMember, fullWidth, NEW_PASSWORD)
+        assertBody(sendTemporaryPassword(fullWidth), 200, TEMPORARY_BODY)
+
+        assertLoginOf(wideMember, fullWidth, recordingEmailSender.sentTemporaryPasswords.single().temporaryPassword)
+        assertThat(passwordOf(asciiMember)).isEqualTo(asciiMember.password)
+    }
+
+    @Test
+    fun `후보가 여럿인데 요청 메일함의 회원이 없으면 지금 다건처럼 500 C402이고 재설정 코드는 폐기된다 (BUG-02)`() {
+        val ascii = uniqueEmail("cafe")
+        val accentedMember = saveEmailMember(ascii.replaceFirst("cafe", "café"), PASSWORD, "accented")
+        val grave = saveSocialMember(SocialProvider.GOOGLE, GOOGLE_ID, ascii.replaceFirst("cafe", "cafè"), "grave")
+        val rows = memberRows()
+        val code = issuedResetCode(ascii)
+
+        login(ascii, PASSWORD).assertError(CommonErrorCode.INTERNAL_SERVER_ERROR)
+        sendTemporaryPassword(ascii).assertError(CommonErrorCode.INTERNAL_SERVER_ERROR)
+        resetPassword(ascii, code, NEW_PASSWORD).assertError(CommonErrorCode.INTERNAL_SERVER_ERROR)
+
+        resetPassword(ascii, code, NEW_PASSWORD).assertError(VERIFICATION_CODE_EXPIRED)
+        assertThat(memberRows()).isEqualTo(rows)
+        assertThat(listOf(accentedMember, grave).map { passwordOf(it) }).containsExactly(accentedMember.password, null)
+    }
+
+    @Test
+    fun `후보가 한 명이면 지금처럼 DB 콜레이션 비교라 악센트만 다른 주소로 요청해도 그 회원으로 로그인한다 (BUG-02)`() {
+        val ascii = uniqueEmail("cafe")
+        val accentedMember = saveEmailMember(ascii.replaceFirst("cafe", "café"), PASSWORD, "accented")
+
+        assertLoginOf(accentedMember, ascii, PASSWORD)
+    }
+
+    private fun saveEmailMember(email: String, password: String, memberId: String): MemberJpaEntity =
+        createAndSaveEmailMember(email, passwordEncoder.encode(password)!!, memberId = memberId)
+
+    private fun assertCollationEqualButDistinct(requested: String, other: String) {
+        assertThat(requested.lowercase(Locale.ROOT)).isNotEqualTo(other.lowercase(Locale.ROOT))
+        assertThat(jdbcTemplate.queryForObject(EQUAL_UNDER_PRODUCTION_COLLATION, Int::class.java, requested, other))
+            .isEqualTo(1)
+        assertThat(jdbcTemplate.queryForObject(MEMBERS_WITH_EMAIL, Long::class.java, requested)).isEqualTo(2L)
+    }
+
     private fun saveEmailAndGoogleMembers(
         emailMemberEmail: String,
         googleMemberEmail: String
@@ -269,5 +351,9 @@ class DuplicateEmailMemberControllerTest : BaseControllerTest() {
         private const val GOOGLE_ID = "google-duplicate-email-91"
         private const val RESET_BODY = """{"message":"비밀번호가 재설정되었습니다","data":{}}"""
         private const val TEMPORARY_BODY = """{"message":"임시 비밀번호가 발송되었습니다","data":{}}"""
+        private const val EQUAL_UNDER_PRODUCTION_COLLATION =
+            "SELECT CONVERT(? USING utf8mb4) COLLATE utf8mb4_unicode_ci = " +
+                "CONVERT(? USING utf8mb4) COLLATE utf8mb4_unicode_ci"
+        private const val MEMBERS_WITH_EMAIL = "SELECT COUNT(*) FROM member WHERE email = ?"
     }
 }
