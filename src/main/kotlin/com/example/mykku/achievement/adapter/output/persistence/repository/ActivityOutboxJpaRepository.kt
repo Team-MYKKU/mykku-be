@@ -1,0 +1,45 @@
+package com.example.mykku.achievement.adapter.output.persistence.repository
+
+import com.example.mykku.achievement.adapter.output.persistence.entity.ActivityOutboxJpaEntity
+import org.springframework.data.domain.Pageable
+import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Modifying
+import org.springframework.data.jpa.repository.Query
+import org.springframework.data.repository.query.Param
+import org.springframework.stereotype.Repository
+import java.time.LocalDateTime
+
+@Repository
+interface ActivityOutboxJpaRepository : JpaRepository<ActivityOutboxJpaEntity, Long> {
+
+    @Modifying
+    @Query(value = "DELETE FROM activity_outbox WHERE id = :id", nativeQuery = true)
+    fun deleteRecordedById(@Param("id") id: Long): Int
+
+    @Query(
+        "SELECT o FROM ActivityOutboxJpaEntity o " +
+            "WHERE o.memberId = :memberId AND o.id < :id AND o.attempts < :maxAttempts ORDER BY o.id"
+    )
+    fun findPendingBefore(
+        @Param("memberId") memberId: Long,
+        @Param("id") id: Long,
+        @Param("maxAttempts") maxAttempts: Int
+    ): List<ActivityOutboxJpaEntity>
+
+    @Query(
+        "SELECT o FROM ActivityOutboxJpaEntity o " +
+            "WHERE o.createdAt < :createdBefore AND o.attempts < :maxAttempts ORDER BY o.id"
+    )
+    fun findRetryable(
+        @Param("createdBefore") createdBefore: LocalDateTime,
+        @Param("maxAttempts") maxAttempts: Int,
+        pageable: Pageable
+    ): List<ActivityOutboxJpaEntity>
+
+    @Modifying
+    @Query(value = "UPDATE activity_outbox SET attempts = attempts + 1 WHERE id = :id", nativeQuery = true)
+    fun increaseAttempts(@Param("id") id: Long): Int
+
+    @Query("SELECT o.attempts FROM ActivityOutboxJpaEntity o WHERE o.id = :id")
+    fun findAttemptsById(@Param("id") id: Long): Int?
+}

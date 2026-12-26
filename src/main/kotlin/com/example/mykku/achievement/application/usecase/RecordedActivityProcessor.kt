@@ -1,0 +1,98 @@
+package com.example.mykku.achievement.application.usecase
+
+import com.example.mykku.achievement.application.dto.RecordedActivity
+import com.example.mykku.achievement.application.port.input.AwardTitlesUseCase
+import com.example.mykku.achievement.application.port.output.ActivityOutboxRepository
+import com.example.mykku.achievement.config.ActivityOutboxProperties
+import com.example.mykku.member.application.port.output.MemberRepository
+import com.example.mykku.member.domain.vo.MemberPk
+import org.slf4j.LoggerFactory
+import org.springframework.stereotype.Component
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.TransactionDefinition
+import org.springframework.transaction.support.TransactionTemplate
+import java.time.LocalDateTime
+
+@Component
+class RecordedActivityProcessor(
+    private val awardTitlesUseCase: AwardTitlesUseCase,
+    private val activityOutboxRepository: ActivityOutboxRepository,
+    private val memberRepository: MemberRepository,
+    private val properties: ActivityOutboxProperties,
+    transactionManager: PlatformTransactionManager
+) {
+
+    private val log = LoggerFactory.getLogger(javaClass)
+
+    private val readCommitted = TransactionTemplate(transactionManager).apply {
+        propagationBehavior = TransactionDefinition.PROPAGATION_REQUIRES_NEW
+        isolationLevel = TransactionDefinition.ISOLATION_READ_COMMITTED
+    }
+
+    fun process(activity: RecordedActivity): Boolean = processChain(activity, countsAttempt = false)
+
+    fun processInOrder(activities: List<RecordedActivity>) {
+        val blockedMembers = mutableSetOf<Long>()
+        for (activity in activities) {
+            if (activity.memberPk in blockedMembers) continue
+            if (!processChain(activity, countsAttempt = true)) blockedMembers.add(activity.memberPk)
+        }
+    }
+
+    fun retryable(createdBefore: LocalDateTime): List<RecordedActivity> = readCommitted.execute {
+        activityOutboxRepository.findRetryable(
+            createdBefore, properties.effectiveMaxAttempts(), properties.effectiveRetryBatchSize()
+        )
+    }
+
+    private fun processChain(head: RecordedActivity, countsAttempt: Boolean): Boolean =
+        (pendingBefore(head) + head).all { consume(it, countsAttempt) }
+
+    private fun pendingBefore(activity: RecordedActivity): List<RecordedActivity> = readCommitted.execute {
+        activityOutboxRepository.findPendingBefore(activity, properties.effectiveMaxAttempts())
+    }
+
+    private fun consume(activity: RecordedActivity, countsAttempt: Boolean): Boolean = try {
+        awardTitlesUseCase.handleRecordedActivity(activity)
+        true
+    } catch (failure: Exception) {
+        afterFailure(activity, failure, countsAttempt)
+    }
+
+    private fun afterFailure(activity: RecordedActivity, failure: Exception, countsAttempt: Boolean): Boolean {
+        if (memberGone(activity)) return discardOfGoneMember(activity)
+        if (countsAttempt) {
+            recordRetryFailure(activity, failure)
+        } else {
+            log.error(FAILED_WILL_RETRY, activity.memberPk, activity.activityType, activity.id, failure)
+        }
+        return false
+    }
+
+    private fun memberGone(activity: RecordedActivity): Boolean =
+        readCommitted.execute { memberRepository.findById(MemberPk.of(activity.memberPk)) } == null
+
+    private fun discardOfGoneMember(activity: RecordedActivity): Boolean {
+        readCommitted.executeWithoutResult { activityOutboxRepository.deleteById(activity.id) }
+        log.info(DISCARDED_GONE_MEMBER, activity.memberPk, activity.activityType, activity.id)
+        return true
+    }
+
+    private fun recordRetryFailure(activity: RecordedActivity, failure: Exception) {
+        val attempts = readCommitted.execute { activityOutboxRepository.increaseAttempts(activity.id) }
+        log.error(RETRY_FAILED, activity.memberPk, activity.activityType, activity.id, attempts, failure)
+        if (attempts != null && attempts >= properties.effectiveMaxAttempts()) {
+            log.error(GAVE_UP, activity.memberPk, activity.activityType, activity.id, attempts)
+        }
+    }
+
+    private companion object {
+        const val FAILED_WILL_RETRY = "칭호 부여 처리 실패(아웃박스 행은 주기 작업이 다시 처리합니다): " +
+            "memberId={}, activityType={}, outboxId={}"
+        const val RETRY_FAILED = "칭호 부여 재처리 실패: memberId={}, activityType={}, outboxId={}, attempts={}"
+        const val GAVE_UP = "칭호 부여 재시도 상한에 도달해 이 활동을 더 처리하지 않습니다(아웃박스 행은 남겨 둡니다): " +
+            "memberId={}, activityType={}, outboxId={}, attempts={}"
+        const val DISCARDED_GONE_MEMBER = "탈퇴한 회원의 칭호 활동이라 집계하지 않고 아웃박스 행을 지웁니다: " +
+            "memberId={}, activityType={}, outboxId={}"
+    }
+}

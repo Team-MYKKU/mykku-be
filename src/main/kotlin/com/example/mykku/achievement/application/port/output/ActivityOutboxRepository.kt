@@ -1,0 +1,13 @@
+package com.example.mykku.achievement.application.port.output
+
+import com.example.mykku.achievement.application.dto.RecordedActivity
+import com.example.mykku.achievement.application.event.ActivityEvent
+import java.time.LocalDateTime
+
+interface ActivityOutboxRepository {
+    fun appendInCurrentTransaction(event: ActivityEvent): Long?
+    fun deleteById(id: Long): Boolean
+    fun findPendingBefore(activity: RecordedActivity, maxAttempts: Int): List<RecordedActivity>
+    fun findRetryable(createdBefore: LocalDateTime, maxAttempts: Int, limit: Int): List<RecordedActivity>
+    fun increaseAttempts(id: Long): Int?
+}

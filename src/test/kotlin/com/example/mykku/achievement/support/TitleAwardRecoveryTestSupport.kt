@@ -1,9 +1,9 @@
 package com.example.mykku.achievement.support
 
-import com.example.mykku.BaseControllerTest
 import com.example.mykku.achievement.adapter.output.persistence.repository.MemberActivityCountJpaRepository
 import com.example.mykku.achievement.application.event.ActivityEventListener
 import com.example.mykku.achievement.domain.vo.ActivityType
+import com.example.mykku.auth.support.OauthLoginTestSupport
 import com.example.mykku.fannote.adapter.output.persistence.entity.FanNoteJpaEntity
 import com.example.mykku.fannote.adapter.output.persistence.repository.FanNoteJpaRepository
 import io.restassured.RestAssured
@@ -20,7 +20,7 @@ import java.time.Duration
 import java.time.LocalDate
 import java.util.concurrent.Executor
 
-abstract class TitleAwardRecoveryTestSupport : BaseControllerTest() {
+abstract class TitleAwardRecoveryTestSupport : OauthLoginTestSupport() {
 
     @Autowired
     protected lateinit var activityEventListener: ActivityEventListener

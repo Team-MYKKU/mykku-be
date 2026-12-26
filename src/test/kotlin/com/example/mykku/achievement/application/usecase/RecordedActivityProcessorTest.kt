@@ -1,0 +1,281 @@
+package com.example.mykku.achievement.application.usecase
+
+import ch.qos.logback.classic.Level
+import com.example.mykku.achievement.application.dto.RecordedActivity
+import com.example.mykku.achievement.application.event.ActivityEvent
+import com.example.mykku.achievement.application.port.input.AwardTitlesUseCase
+import com.example.mykku.achievement.application.port.output.ActivityOutboxRepository
+import com.example.mykku.achievement.application.port.output.MemberActivityCountRepository
+import com.example.mykku.achievement.domain.TitleThreshold
+import com.example.mykku.achievement.domain.vo.ActivityType
+import com.example.mykku.achievement.support.TitleAwardRecoveryTestSupport
+import com.example.mykku.role.adapter.output.persistence.entity.RoleJpaEntity
+import com.example.mykku.role.adapter.output.persistence.repository.MemberRoleJpaRepository
+import com.example.mykku.util.LogCapture
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.test.util.AopTestUtils
+import org.springframework.test.util.ReflectionTestUtils
+import org.springframework.transaction.support.TransactionTemplate
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
+@DisplayName("아웃박스 행 처리 - 같은 회원의 오래된 행 먼저, 실패하면 멈춤, 재시도 상한, PK 삭제로 한 번만 집계 (BUG-05)")
+class RecordedActivityProcessorTest : TitleAwardRecoveryTestSupport() {
+
+    @Autowired
+    private lateinit var recordedActivityProcessor: RecordedActivityProcessor
+
+    @Autowired
+    private lateinit var awardTitlesUseCase: AwardTitlesUseCase
+
+    @Autowired
+    private lateinit var activityOutboxRepository: ActivityOutboxRepository
+
+    @Autowired
+    private lateinit var memberRoleJpaRepository: MemberRoleJpaRepository
+
+    @Autowired
+    private lateinit var transactionTemplate: TransactionTemplate
+
+    @Test
+    fun `머리 행을 처리하기 전에 같은 회원의 더 오래된 미처리 행을 id 순으로 먼저 처리하고 다른 회원 행은 두며 칭호 순서가 기록 순서와 같다`() {
+        val titles = seedTitles()
+        val member = createAndSaveMember(memberId = "chain", socialId = "chain-1", role = null)
+        val other = createAndSaveMember(memberId = "otherchain", socialId = "chain-2")
+        record(member.id, ActivityType.FEED_UPLOAD, ActivityType.COMMENT_CREATE)
+        val otherRow = record(other.id, ActivityType.FEED_UPLOAD).single()
+        val like = record(member.id, ActivityType.LIKE_PRESS).single()
+
+        assertThat(recordedActivityProcessor.process(like)).isTrue()
+
+        assertThat(outboxIds()).containsExactly(otherRow.id)
+        assertThat(CHAIN.map { activityCount(member.id, it) }).containsExactly(1L, 1L, 1L)
+        assertThat(awardedTitleIdsInIdOrder(member.id)).containsExactlyElementsOf(titles.map { it.id })
+        assertThat(memberJpaRepository.findById(member.id).get().role?.id).isEqualTo(titles.first().id)
+    }
+
+    @Test
+    fun `커밋 뒤 처리에서 오래된 행이 실패하면 ERROR 한 줄을 남기고 머리 행도 남기며 같은 회원 활동이 몰려도 재시도 횟수는 그대로다`() {
+        val member = createAndSaveMember(memberId = "stopchain", socialId = "stop-1")
+        val (feed, comment) = record(member.id, ActivityType.FEED_UPLOAD, ActivityType.COMMENT_CREATE)
+
+        val errors = withFailingActivityCountWrites(FEED_ONLY) {
+            List(MAX_ATTEMPTS + 2) { errorsWhileProcessing(comment) }.flatten()
+        }
+
+        assertThat(errors).hasSize(MAX_ATTEMPTS + 2).containsOnly(failedWillRetry(member.id, feed.id))
+        assertThat(attemptsById()).containsExactly(feed.id to 0, comment.id to 0)
+        assertThat(recordedActivityProcessor.process(comment)).isTrue()
+        assertThat(CHAIN.take(2).map { activityCount(member.id, it) }).containsExactly(1L, 1L)
+    }
+
+    @Test
+    fun `주기 재처리에서 실패하면 그 행의 재시도 횟수를 1 늘리고 ERROR 한 줄을 남기며 같은 회원의 뒤 행은 남긴다`() {
+        val member = createAndSaveMember(memberId = "retrychain", socialId = "retry-1")
+        val (feed, comment) = record(member.id, ActivityType.FEED_UPLOAD, ActivityType.COMMENT_CREATE)
+
+        val errors = withFailingActivityCountWrites(FEED_ONLY) {
+            LogCapture(RecordedActivityProcessor::class.java).use { logs ->
+                recordedActivityProcessor.processInOrder(listOf(feed, comment))
+                logs.messages(Level.ERROR)
+            }
+        }
+
+        assertThat(errors).containsExactly(retryFailed(member.id, feed.id, 1))
+        assertThat(attemptsById()).containsExactly(feed.id to 1, comment.id to 0)
+    }
+
+    @Test
+    fun `재시도 상한에 닿은 행은 회원·활동을 ERROR로 남기고 지우지 않으며 그 뒤로는 같은 회원의 다음 행 처리를 막지 않는다`() {
+        val member = createAndSaveMember(memberId = "gaveup", socialId = "gaveup-1")
+        val (feed, comment) = record(member.id, ActivityType.FEED_UPLOAD, ActivityType.COMMENT_CREATE)
+        jdbcTemplate.update("UPDATE activity_outbox SET attempts = ? WHERE id = ?", MAX_ATTEMPTS - 1, feed.id)
+
+        val errors = withFailingActivityCountWrites(FEED_ONLY) { errorsWhileRetrying(listOf(feed)) }
+        assertThat(recordedActivityProcessor.process(comment)).isTrue()
+
+        assertThat(errors).containsExactly(retryFailed(member.id, feed.id, MAX_ATTEMPTS), gaveUp(member.id, feed.id))
+        assertThat(attemptsById()).containsExactly(feed.id to MAX_ATTEMPTS)
+        assertThat(activityCount(member.id, ActivityType.COMMENT_CREATE)).isEqualTo(1L)
+    }
+
+    @Test
+    fun `탈퇴한 회원의 행은 실패로 남기지 않고 지우며 INFO만 남긴다`() {
+        val member = createAndSaveMember(memberId = "withdrawn", socialId = "withdrawn-1")
+        val (feed, comment) = record(member.id, ActivityType.FEED_UPLOAD, ActivityType.COMMENT_CREATE)
+        withdraw(member)
+
+        val logs = LogCapture(RecordedActivityProcessor::class.java).use { logs ->
+            assertThat(recordedActivityProcessor.process(comment)).isTrue()
+            logs.messages(Level.INFO) to logs.messages(Level.ERROR)
+        }
+
+        assertThat(logs.first).containsExactly(
+            discarded(member.id, "FEED_UPLOAD", feed.id),
+            discarded(member.id, "COMMENT_CREATE", comment.id)
+        )
+        assertThat(logs.second).isEmpty()
+        assertThat(outboxIds()).isEmpty()
+    }
+
+    @Test
+    fun `아웃박스 행 처리는 READ COMMITTED 트랜잭션에서 집계하고 행 없는 메모리 경로는 서버 기본 격리 수준 그대로다`() {
+        val member = createAndSaveMember(memberId = "isolation", socialId = "isolation-1")
+        val row = record(member.id, ActivityType.LIKE_PRESS).single()
+
+        val isolations = recordingIsolationOfCounting {
+            awardTitlesUseCase.handleRecordedActivity(row)
+            awardTitlesUseCase.handleActivity(member.id, ActivityType.LIKE_PRESS)
+        }
+
+        assertThat(isolations).containsExactly("READ-COMMITTED", "REPEATABLE-READ")
+        assertThat(activityCount(member.id, ActivityType.LIKE_PRESS)).isEqualTo(2L)
+    }
+
+    @Test
+    fun `재처리 묶음에서 한 회원의 행이 실패하면 그 회원의 뒤 행은 이번 묶음에서 건너뛰고 다른 회원 행은 처리한다`() {
+        val member = createAndSaveMember(memberId = "blocked", socialId = "blocked-1")
+        val other = createAndSaveMember(memberId = "unblocked", socialId = "blocked-2")
+        val (feed, comment) = record(member.id, ActivityType.FEED_UPLOAD, ActivityType.COMMENT_CREATE)
+        val otherRow = record(other.id, ActivityType.COMMENT_CREATE).single()
+
+        withFailingActivityCountWrites(FEED_ONLY) {
+            recordedActivityProcessor.processInOrder(listOf(feed, comment, otherRow))
+        }
+
+        assertThat(attemptsById()).containsExactly(feed.id to 1, comment.id to 0)
+        assertThat(activityCount(other.id, ActivityType.COMMENT_CREATE)).isEqualTo(1L)
+    }
+
+    @Test
+    fun `커밋 뒤 처리와 주기 재처리가 같은 행을 차례로 처리해도 첫 PK 삭제만 집계하고 둘째는 아무것도 바꾸지 않는다`() {
+        val member = createAndSaveMember(memberId = "twice", socialId = "twice-1")
+        val row = record(member.id, ActivityType.LIKE_PRESS).single()
+
+        val outcomes = List(2) { awardTitlesUseCase.handleRecordedActivity(row) }
+        recordedActivityProcessor.processInOrder(listOf(row))
+
+        assertThat(outcomes).containsExactly(true, false)
+        assertThat(activityCount(member.id, ActivityType.LIKE_PRESS)).isEqualTo(1L)
+        assertThat(outboxIds()).isEmpty()
+    }
+
+    @Test
+    fun `두 스레드가 같은 행을 동시에 처리해도 PK 삭제가 한 번만 성공해 한 번만 집계된다`() {
+        val member = createAndSaveMember(memberId = "racing", socialId = "racing-1")
+        val row = record(member.id, ActivityType.LIKE_PRESS).single()
+        fillConnectionPool(PARTIES * 2)
+
+        val outcomes = consumeConcurrently(row)
+
+        assertThat(outcomes.sortedBy { it }).containsExactly(false, true)
+        assertThat(activityCount(member.id, ActivityType.LIKE_PRESS)).isEqualTo(1L)
+        assertThat(outboxIds()).isEmpty()
+    }
+
+    private fun consumeConcurrently(row: RecordedActivity): List<Boolean> {
+        val threads = Executors.newFixedThreadPool(PARTIES)
+        val barrier = CyclicBarrier(PARTIES)
+        try {
+            return List(PARTIES) { CompletableFuture.supplyAsync({ consumeAfter(barrier, row) }, threads) }
+                .map { it.get(TIMEOUT_SECONDS, TimeUnit.SECONDS) }
+        } finally {
+            threads.shutdownNow()
+        }
+    }
+
+    private fun errorsWhileProcessing(head: RecordedActivity): List<String> =
+        LogCapture(RecordedActivityProcessor::class.java).use { logs ->
+            assertThat(recordedActivityProcessor.process(head)).isFalse()
+            logs.messages(Level.ERROR)
+        }
+
+    private fun errorsWhileRetrying(activities: List<RecordedActivity>): List<String> =
+        LogCapture(RecordedActivityProcessor::class.java).use { logs ->
+            recordedActivityProcessor.processInOrder(activities)
+            logs.messages(Level.ERROR)
+        }
+
+    private fun recordingIsolationOfCounting(action: () -> Unit): List<String> {
+        val target = AopTestUtils.getUltimateTargetObject<Any>(awardTitlesUseCase)
+        val original = ReflectionTestUtils.getField(target, COUNT_FIELD) as MemberActivityCountRepository
+        val recorder = IsolationRecordingCounts(original, jdbcTemplate)
+        ReflectionTestUtils.setField(target, COUNT_FIELD, recorder)
+        try {
+            action()
+        } finally {
+            ReflectionTestUtils.setField(target, COUNT_FIELD, original)
+        }
+        return recorder.isolations
+    }
+
+    private fun consumeAfter(barrier: CyclicBarrier, row: RecordedActivity): Boolean {
+        barrier.await(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        return awardTitlesUseCase.handleRecordedActivity(row)
+    }
+
+    private fun awardedTitleIdsInIdOrder(memberPk: Long): List<Long?> =
+        memberRoleJpaRepository.findByMemberIdWithRole(memberPk).sortedBy { it.id }.map { it.role.id }
+
+    private fun record(memberPk: Long, vararg types: ActivityType): List<RecordedActivity> = types.map { type ->
+        val id = transactionTemplate.execute {
+            activityOutboxRepository.appendInCurrentTransaction(ActivityEvent(memberPk, type))
+        }
+        RecordedActivity(checkNotNull(id), memberPk, type)
+    }
+
+    private fun seedTitles(): List<RoleJpaEntity> = CHAIN_TITLES.map {
+        roleJpaRepository.save(RoleJpaEntity(name = it.roleName, description = it.roleName))
+    }
+
+    private fun outboxIds(): List<Long> =
+        jdbcTemplate.queryForList("SELECT id FROM activity_outbox ORDER BY id", Long::class.java).requireNoNulls()
+
+    private fun attemptsById(): List<Pair<Long, Int>> = jdbcTemplate.query(
+        "SELECT id, attempts FROM activity_outbox ORDER BY id"
+    ) { row, _ -> row.getLong(1) to row.getInt(2) }
+
+    private fun failedWillRetry(memberPk: Long, outboxId: Long): String =
+        "칭호 부여 처리 실패(아웃박스 행은 주기 작업이 다시 처리합니다): " +
+            "memberId=$memberPk, activityType=FEED_UPLOAD, outboxId=$outboxId"
+
+    private fun retryFailed(memberPk: Long, outboxId: Long, attempts: Int): String =
+        "칭호 부여 재처리 실패: memberId=$memberPk, activityType=FEED_UPLOAD, outboxId=$outboxId, attempts=$attempts"
+
+    private fun discarded(memberPk: Long, type: String, outboxId: Long): String =
+        "탈퇴한 회원의 칭호 활동이라 집계하지 않고 아웃박스 행을 지웁니다: " +
+            "memberId=$memberPk, activityType=$type, outboxId=$outboxId"
+
+    private fun gaveUp(memberPk: Long, outboxId: Long): String =
+        "칭호 부여 재시도 상한에 도달해 이 활동을 더 처리하지 않습니다(아웃박스 행은 남겨 둡니다): " +
+            "memberId=$memberPk, activityType=FEED_UPLOAD, outboxId=$outboxId, attempts=$MAX_ATTEMPTS"
+
+    private class IsolationRecordingCounts(
+        private val delegate: MemberActivityCountRepository,
+        private val jdbcTemplate: JdbcTemplate
+    ) : MemberActivityCountRepository {
+
+        val isolations = mutableListOf<String>()
+
+        override fun incrementAndGet(memberPk: Long, activityType: ActivityType): Long {
+            isolations.add(jdbcTemplate.queryForObject("SELECT @@transaction_isolation", String::class.java)!!)
+            return delegate.incrementAndGet(memberPk, activityType)
+        }
+    }
+
+    private companion object {
+        const val COUNT_FIELD = "memberActivityCountRepository"
+        const val PARTIES = 2
+        const val TIMEOUT_SECONDS = 20L
+        const val MAX_ATTEMPTS = 10
+        const val FEED_ONLY = "NEW.activity_type = 'FEED_UPLOAD'"
+        val CHAIN = listOf(ActivityType.FEED_UPLOAD, ActivityType.COMMENT_CREATE, ActivityType.LIKE_PRESS)
+        val CHAIN_TITLES = listOf(TitleThreshold.FEED_FIRST, TitleThreshold.COMMENT_FIRST, TitleThreshold.LIKE_FIRST)
+    }
+}

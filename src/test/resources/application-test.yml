@@ -71,6 +71,10 @@ admin:
     member-pk: 900000001
     member-id: testofficial
 
+achievement:
+  activity-outbox:
+    retry-enabled: false
+
 management:
   endpoint:
     health:
