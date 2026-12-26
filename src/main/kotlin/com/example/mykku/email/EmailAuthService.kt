@@ -213,7 +213,7 @@ class EmailAuthService(
     private fun findResetMember(email: String): Member? = sameEmailMembers(email).passwordResetTarget()
 
     private fun sameEmailMembers(email: String): SameEmailMembers =
-        SameEmailMembers(memberRepository.findAllByEmailOrderByIdAsc(email))
+        SameEmailMembers(email, memberRepository.findAllByEmailOrderByIdAsc(email))
 
     private fun changeResetPassword(reset: PasswordReset) {
         val member = findResetMember(reset.email) ?: throw EmailAuthException.invalidEmailOrPassword()
