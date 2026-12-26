@@ -157,6 +157,13 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
   - 덕질노트·하루 덕담 목록은 공개 상태 조건 없는 지금 쿼리(본문·개수)를 먼저 읽고, 읽은 행이 모두 보이고 그 범위에서 숨는 행이 없을 때만 그대로 쓴다. 아니면 `visibility IN` 조건 쿼리로 다시 읽는다. 숨김 확인을 먼저 하면 확인과 목록 사이에 생긴 비공개 행이 목록·개수에 나간다(READ COMMITTED이거나 트랜잭션 밖일 때). 지금 순서에서도 개수는 개수 조회와 확인 사이에 지워진 숨김 행을 셀 수 있다(본문에는 나가지 않는다)
 - 공개 상태 컬럼(`event.visibility`·`contest.visibility`·`board.visibility`·`fan_note.visibility`·`daily_message.visibility`)과 `member.is_tester`는 JPA에서 `updatable = false`(테스터는 `insertable = false`도)로 두고 전용 네이티브 UPDATE로만 바꾼다. 엔티티 저장이 읽은 시점 값으로 덮어쓰지 않게 하기 위해서다
 
+#### 칭호 활동 발행과 아웃박스 (BUG-05)
+- 활동 발행(`ActivityEventPublisher.publish`)은 실제 쓰기 트랜잭션 안에서 한다. 발행 어댑터가 같은 커넥션으로 `activity_outbox`에 JDBC로 한 행을 넣고(Hibernate 세션 비경유), 커밋 뒤 칭호 처리는 그 행을 PK로 지운 경우에만 집계한다. 롤백된 요청의 행은 남지 않는다
+  - 트랜잭션 밖(트랜잭션 동기화 없음)에서 발행하면 커밋 뒤 리스너(`AFTER_COMMIT`, `fallbackExecution` 없음)가 돌지 않아 아예 집계되지 않는다. 읽기 전용 트랜잭션이면 행 없이 지금의 메모리 경로로만 처리돼 큐 포화·종료·처리 실패 때 집계가 사라진다. 그래서 덕질노트·하루 덕담 상세 조회도 `readOnly`가 아니다. 새 발행 지점도 쓰기 트랜잭션에 둔다
+  - 처리하지 못한 행은 주기 작업(`achievement.activity-outbox.*`, 기본 1분)이 같은 회원의 오래된 행부터 다시 처리한다. 소비·재처리 트랜잭션은 READ COMMITTED다
+  - 활동 API의 SQL 수 고정 테스트는 테스트의 동기 실행기 때문에 커밋 뒤 처리(아웃박스 미처리 행 조회·PK 삭제 2문장 포함)까지 센다. 아웃박스 INSERT는 JDBC라 Hibernate 통계·SQL 로그에 없다
+  - `ActivityType`은 `member_activity_count`·`activity_outbox` 두 곳에 STRING으로 저장한다. 아웃박스 재처리는 모든 회원의 행을 한 질의로 읽으므로 모르는 값 한 행이 재처리 전체를 멈춘다. 상수를 지우거나 이름을 바꾸는 PR은 아래 'Enum 컬럼 상수 삭제' 규칙대로 두 테이블을 함께 정리한다
+
 #### Port (Output) - Repository 인터페이스
 - **위치**: `[domain]/application/port/output/`
 - **역할**: 데이터 접근 인터페이스 정의 (도메인 엔티티 기준)
@@ -434,7 +441,8 @@ src/main/kotlin/com/example/mykku/
 │   ├── adapter/
 │   │   ├── input/
 │   │   │   ├── web/                        # *Controller.kt, Request/Response DTO (web/dto 하위 패키지 없음)
-│   │   │   └── <쓰는 도메인>/               # 다른 도메인의 출력 포트를 구현하는 위임 어댑터 (일부 도메인)
+│   │   │   ├── <쓰는 도메인>/               # 다른 도메인의 출력 포트를 구현하는 위임 어댑터 (일부 도메인)
+│   │   │   └── scheduler/                  # 주기 작업(@Scheduled)이 입력 포트를 부르는 어댑터 (achievement)
 │   │   └── output/
 │   │       ├── persistence/
 │   │       │   ├── entity/                 # JPA Entity
@@ -568,6 +576,11 @@ src/main/kotlin/com/example/mykku/
 #### 6. DB 정리 (DatabaseCleaner)
 - `DatabaseCleaner`(BaseControllerTest·BaseDocumentTest는 테스트마다, BaseRepositoryTest는 `ClassLevelDatabaseCleaner`로 클래스 시작 때)는 현재 스키마(`DATABASE()`)에서 지난 정리 뒤 더러워진 테이블만 `TRUNCATE`한다. 행이 있거나, 다음 AUTO_INCREMENT가 1을 넘었거나(`information_schema_stats_expiry = 0` 세션에서 읽는다), performance_schema `table_io_waits_summary_by_table`의 `COUNT_WRITE`가 지난 정리 때와 다르거나 기록이 없으면 더러운 테이블이다. JVM에서 스키마마다 첫 정리와 AUTO_INCREMENT 열이 없는 테이블은 늘 TRUNCATE한다. 서버 상태와 서버 쓰기 기록으로 판별하므로 쓰기 경로(JPA·JdbcTemplate·픽스처 SQL·다른 컨텍스트·다른 연결)와 상관없이 각 테스트는 모든 테이블이 비고 다음 AUTO_INCREMENT가 1인 상태로 시작한다. 쓰지 않은 테이블은 TRUNCATE하지 않으므로 `INNODB_TABLES.TABLE_ID`가 그대로다. 테스트 MySQL은 performance_schema가 켜져 있고 읽을 수 있어야 한다(꺼져 있으면 매번 전체 TRUNCATE로 돌아가고 `DatabaseCleanerTest`가 실패한다). 테스트에서 세션의 `information_schema_stats_expiry`나 performance_schema 계측 설정을 바꾸지 않고, 정리는 테스트 트랜잭션 밖에서만 돈다(BaseControllerTest·BaseDocumentTest 하위 테스트에 `@Transactional`을 달지 않는다)
 - `-PdbCleanerVerify=true`(검증 모드)는 정리할 때마다 새 트랜잭션에서 판별과 다른 질의로 모든 테이블을 다시 보고(`COUNT(*)`, `SHOW CREATE TABLE`의 AUTO_INCREMENT, 마지막 TRUNCATE 뒤 커밋된 쓰기를 뜻하는 `UPDATE_TIME`, performance_schema 기록 누락, 정리 중 다른 연결의 쓰기, 캐시 밖 테이블) 하나라도 어긋나면 그 테스트를 실패시킨다. 정리 방식·MySQL 버전과 설정·테이블 구조를 바꾸면 이 모드로 전체를 한 번 돌린다
+
+#### 7. 주기 작업 (활동 아웃박스 재처리)
+- 테스트 프로필은 활동 아웃박스 주기 작업을 끈다(`achievement.activity-outbox.retry-enabled: false`). 주기 작업이 필요한 테스트는 `@TestPropertySource`로 켜고 `@DirtiesContext(classMode = AFTER_CLASS)`로 그 컨텍스트를 닫는다. 캐시된 컨텍스트의 주기 작업이 같은 포크 스키마에서 다른 테스트의 `activity_outbox` 행을 처리하지 않게 하기 위해서다
+- 주기 작업 배선(켬·끔, 간격)은 `ApplicationContextRunner` 테스트로 본다
+- 운영은 주기 작업이 켜져 `@EnableScheduling`의 `taskScheduler`(`ThreadPoolTaskScheduler`, `TaskExecutor`이기도 하다)가 기본 후보로 더해지지만 테스트 프로필에는 없다. 그래서 운영에서는 한정자 없는 `TaskExecutor` 타입 주입이 모호하다(`TaskExecutorBackOffTest`). 실행기는 지금처럼 이름·`@Qualifier`로 주입한다
 
 ### 테스트 작성 체크리스트
 - [ ] ControllerTest로 엔드포인트 검증

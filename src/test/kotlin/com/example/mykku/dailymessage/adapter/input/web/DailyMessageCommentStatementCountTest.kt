@@ -87,16 +87,17 @@ class DailyMessageCommentStatementCountTest : BaseControllerTest() {
 
     private companion object {
         const val VISIBILITY_LOOKUP = 1L
+        const val ACTIVITY_OUTBOX = 2L
         val EXPECTED_OSIV_ON = linkedMapOf(
-            "최상위 작성" to 13L,
-            "답글 작성" to 13L,
+            "최상위 작성" to 13L + ACTIVITY_OUTBOX,
+            "답글 작성" to 13L + ACTIVITY_OUTBOX,
             "다른 내용 수정" to 9L + VISIBILITY_LOOKUP,
             "같은 내용 수정" to 8L + VISIBILITY_LOOKUP,
             "목록" to 9L
         )
         val EXPECTED_OSIV_OFF = linkedMapOf(
-            "최상위 작성" to 14L,
-            "답글 작성" to 14L,
+            "최상위 작성" to 14L + ACTIVITY_OUTBOX,
+            "답글 작성" to 14L + ACTIVITY_OUTBOX,
             "다른 내용 수정" to 9L + VISIBILITY_LOOKUP,
             "같은 내용 수정" to 8L + VISIBILITY_LOOKUP,
             "목록" to 9L

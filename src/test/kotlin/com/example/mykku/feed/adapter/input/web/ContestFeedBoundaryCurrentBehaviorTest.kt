@@ -58,7 +58,10 @@ class ContestFeedBoundaryCurrentBehaviorTest : BaseControllerTest() {
     private lateinit var jdbcTemplate: JdbcTemplate
 
     @Test
-    @DisplayName("피드 작성은 피드·태그 저장 뒤 진행 중 콘테스트·태그를 읽고 맞는 콘테스트마다 참여 존재 확인 → 저장을 한다")
+    @DisplayName(
+        "피드 작성은 피드·태그 저장 뒤 진행 중 콘테스트·태그를 읽고 맞는 콘테스트마다 참여 존재 확인 → 저장을 하고, " +
+            "커밋 뒤 활동마다 아웃박스 미처리 행 조회·PK 삭제 뒤 집계한다"
+    )
     fun `피드 작성 SQL`() {
         val member = createAndSaveMember()
         val boardId = boardIdOf()
@@ -258,8 +261,10 @@ class ContestFeedBoundaryCurrentBehaviorTest : BaseControllerTest() {
         val TABLE = Regex("[a-z_]+")
         val CREATE_SQL = arrayOf(
             "select board", "insert feed", "insert feed_tag", "insert feed_tag", "select contest", "select contest_tag",
-            "select contest_participation", "insert contest_participation", "insert member_activity_count",
-            "select member_activity_count", "select role", "select role", "insert member_activity_count",
+            "select contest_participation", "insert contest_participation",
+            "select activity_outbox", "delete activity_outbox", "insert member_activity_count",
+            "select member_activity_count", "select role", "select role",
+            "select activity_outbox", "delete activity_outbox", "insert member_activity_count",
             "select member_activity_count", "select role", "select role"
         )
         val DETAIL_SQL = arrayOf(

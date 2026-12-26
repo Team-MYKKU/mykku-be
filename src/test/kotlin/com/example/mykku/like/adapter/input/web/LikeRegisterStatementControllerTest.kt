@@ -191,12 +191,13 @@ class LikeRegisterStatementControllerTest : BaseControllerTest() {
         const val FEED_COMMENT_PATH = "/api/v1/likes/feed-comments/{feedCommentId}"
         const val DAILY_MESSAGE_COMMENT_PATH = "/api/v1/likes/daily-message-comments/{dailyMessageCommentId}"
 
-        // 회원 조회(@CurrentMember), 중복 확인, 대상 조회, INSERT. 게시판 외에는 커밋 뒤 활동 기록 SQL 4번이 더 나간다
+        // 회원 조회(@CurrentMember), 중복 확인, 대상 조회, INSERT. 게시판 외에는 커밋 뒤 활동 기록 SQL 6번이 더 나간다
         const val BOARD_OK = 4L
         const val VISIBILITY_LOOKUP = 1L
-        const val FEED_OK = 8L + VISIBILITY_LOOKUP
-        const val FEED_COMMENT_OK = 8L + VISIBILITY_LOOKUP
-        const val DAILY_MESSAGE_COMMENT_OK = 8L + VISIBILITY_LOOKUP
+        const val ACTIVITY_OUTBOX = 2L
+        const val FEED_OK = 8L + VISIBILITY_LOOKUP + ACTIVITY_OUTBOX
+        const val FEED_COMMENT_OK = 8L + VISIBILITY_LOOKUP + ACTIVITY_OUTBOX
+        const val DAILY_MESSAGE_COMMENT_OK = 8L + VISIBILITY_LOOKUP + ACTIVITY_OUTBOX
 
         // 회원 조회(@CurrentMember), 중복 확인, 서비스의 대상 조회까지만 나가는 SQL 수
         const val BOARD_MISSING = 3L
