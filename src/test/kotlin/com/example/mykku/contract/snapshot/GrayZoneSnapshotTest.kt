@@ -100,9 +100,12 @@ class GrayZoneSnapshotTest : ContractSnapshotTest(), GrayZoneSession {
         )
 
         private fun duplicateEmail(): GrayZoneCase = case(
-            "bug-02-duplicate-email", "BUG-02", "같은 이메일 회원 2명(지금 이메일 로그인·임시 비밀번호 발급 500 C402)",
+            "bug-02-duplicate-email", "BUG-02",
+            "같은 이메일 회원 2명(EMAIL 회원 기준으로 이메일 로그인 200·임시 비밀번호 발급 200. 수정 전에는 둘 다 500 C402)",
             listOf(
-                GrayZoneStep { send("POST", EMAIL_LOGIN, json = mapOf("email" to EMAIL, "password" to PASSWORD)) },
+                GrayZoneStep(SnapshotRules.masks(jwt("/data/accessToken"), jwt("/data/refreshToken"))) {
+                    send("POST", EMAIL_LOGIN, json = mapOf("email" to EMAIL, "password" to PASSWORD))
+                },
                 GrayZoneStep { send("POST", TEMPORARY_PASSWORD, json = mapOf("email" to EMAIL)) }
             ),
             "snapshot-gray-duplicate-email.sql"

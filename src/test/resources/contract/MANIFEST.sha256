@@ -1,4 +1,4 @@
-base 014b64b26c2eb2633f248cab981d9f5c283dd246
+base 2e604e3d959e997efc558933c8d1dc983546934c
 0fb35278cdaa94f77b1062032e6b16b1f25385cede3580351f0eadb1bdce7b3e  docs/snippets/auth/logout/200/request-fields.adoc
 ffb9e76d9fb250f8f31b2dd22d0dbc8c71323d3dff6b69f718bb5705ee090bc5  docs/snippets/auth/logout/200/request-headers.adoc
 28b332f02c34c04b5f4b0625f09e6b4d3e914bf655461e57afa927a9d311977b  docs/snippets/auth/logout/200/response-fields.adoc
@@ -908,7 +908,7 @@ b321276fff39ed863c520ba4a36de9a3bd0896d325d4d28a24fe341d1d44284b  wire/error-cod
 20ec732ada49fb3a232bb5434f89f96e933fc8a971d54e979c9151af96f85e88  wire/errors/framework-http.txt
 d4a486dabfd8a5006639b6153bf8599bfc26d9dd5fd057c4fe584442e621b473  wire/errors/framework-mapping.txt
 fab0162490a430a8341fbddb20d4c5763a6dd7215e02ce5202328fae4e6bc577  wire/gray-zone/framework-http.txt
-6ec55cbabea66a473cb184e9875b3247ce3d07bf785d62bffc746e6899bf2d7b  wire/gray-zone/snapshot-bug-02-duplicate-email.http
+fe42215d61bd53ea416f414f1c6d21d0ace12fdfa575f8725c4b37b414b6b278  wire/gray-zone/snapshot-bug-02-duplicate-email.http
 0d2f82d6dab5d84105bcae0f57e941e0a32806f98b7c46b6ad6431be6d022f99  wire/gray-zone/snapshot-bug-11-page-offset-overflow.http
 16ee4a214a98d9a173ad0f960381df22ae4bb627a15f56affd04899e992b3700  wire/gray-zone/snapshot-bug-16-password-over-72-bytes.http
 ba4653038ebdbf2363d4a326367d59c578c0064caf0a58859a3ec71fb001fe5f  wire/gray-zone/snapshot-bug-19-feed-tags-null-element.http
