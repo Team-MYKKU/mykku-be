@@ -430,7 +430,8 @@ class FeedLikeNotificationControllerTest : CommunityNotificationControllerTestSu
         const val TIMEOUT_SECONDS = 30L
         const val MISSING_MEMBER_PK = 999_999_999L
         const val BOARD_VISIBILITY_LOOKUP = 1L
-        const val OFF_LIKE_STATEMENTS = 8L + BOARD_VISIBILITY_LOOKUP
+        const val ACTIVITY_OUTBOX = 2L
+        const val OFF_LIKE_STATEMENTS = 8L + BOARD_VISIBILITY_LOOKUP + ACTIVITY_OUTBOX
         const val LISTENER_BOARD_VISIBILITY_RECHECK = 1L
         const val LISTENER_STATEMENTS = 8L + LISTENER_BOARD_VISIBILITY_RECHECK
         const val LIKE_BODY = """{"message":"피드 좋아요가 성공적으로 처리되었습니다.",""" +

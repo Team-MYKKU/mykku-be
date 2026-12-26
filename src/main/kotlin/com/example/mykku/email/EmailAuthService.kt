@@ -146,12 +146,8 @@ class EmailAuthService(
 
     @Transactional(readOnly = true)
     fun login(email: String, password: String): LoginResult {
-        val member = memberRepository.findByEmail(email)
+        val member = sameEmailMembers(email).loginTarget { passwordMatches(it, password) }
             ?: throw EmailAuthException.invalidEmailOrPassword()
-
-        if (member.hasPlaceholderEmail || !passwordMatches(member, password)) {
-            throw EmailAuthException.invalidEmailOrPassword()
-        }
 
         val result = tokenProvider.createLoginResult(member, email, true)
         observeSessionStart(member, result)
@@ -214,8 +210,10 @@ class EmailAuthService(
         reset.codeConsumed = true
     }
 
-    private fun findResetMember(email: String): Member? =
-        memberRepository.findByEmail(email)?.takeUnless { it.hasPlaceholderEmail }
+    private fun findResetMember(email: String): Member? = sameEmailMembers(email).passwordResetTarget()
+
+    private fun sameEmailMembers(email: String): SameEmailMembers =
+        SameEmailMembers(email, memberRepository.findAllByEmailOrderByIdAsc(email))
 
     private fun changeResetPassword(reset: PasswordReset) {
         val member = findResetMember(reset.email) ?: throw EmailAuthException.invalidEmailOrPassword()

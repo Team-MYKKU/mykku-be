@@ -157,6 +157,15 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
   - 덕질노트·하루 덕담 목록은 공개 상태 조건 없는 지금 쿼리(본문·개수)를 먼저 읽고, 읽은 행이 모두 보이고 그 범위에서 숨는 행이 없을 때만 그대로 쓴다. 아니면 `visibility IN` 조건 쿼리로 다시 읽는다. 숨김 확인을 먼저 하면 확인과 목록 사이에 생긴 비공개 행이 목록·개수에 나간다(READ COMMITTED이거나 트랜잭션 밖일 때). 지금 순서에서도 개수는 개수 조회와 확인 사이에 지워진 숨김 행을 셀 수 있다(본문에는 나가지 않는다)
 - 공개 상태 컬럼(`event.visibility`·`contest.visibility`·`board.visibility`·`fan_note.visibility`·`daily_message.visibility`)과 `member.is_tester`는 JPA에서 `updatable = false`(테스터는 `insertable = false`도)로 두고 전용 네이티브 UPDATE로만 바꾼다. 엔티티 저장이 읽은 시점 값으로 덮어쓰지 않게 하기 위해서다
 
+#### 칭호 활동 발행과 아웃박스 (BUG-05)
+- 활동 발행(`ActivityEventPublisher.publish`)은 실제 쓰기 트랜잭션 안에서 한다. 발행 어댑터가 같은 커넥션으로 `activity_outbox`에 JDBC로 한 행을 넣고(Hibernate 세션 비경유), 커밋 뒤 칭호 처리는 그 행을 PK로 지운 경우에만 집계한다. 롤백된 요청의 행은 남지 않는다
+  - 메모리 경로로 대체하는 것은 INSERT 문장 자체가 예외로 실패했을 때뿐이다(교착·잠금 대기 오류는 다시 던진다). id는 INSERT 뒤 같은 커넥션의 `LAST_INSERT_ID()`로 따로 읽고, 그 읽기가 실패하면 대체하지 않고 예외를 던진다. 행이 이미 들어갔을 수 있어서, 대체하면 커밋된 행을 재처리가 다시 세어 두 번 집계된다
+  - 트랜잭션 밖(트랜잭션 동기화 없음)에서 발행하면 커밋 뒤 리스너(`AFTER_COMMIT`, `fallbackExecution` 없음)가 돌지 않아 아예 집계되지 않는다. 읽기 전용 트랜잭션이면 행 없이 지금의 메모리 경로로만 처리돼 큐 포화·종료·처리 실패 때 집계가 사라진다. 그래서 덕질노트·하루 덕담 상세 조회도 `readOnly`가 아니다. 새 발행 지점도 쓰기 트랜잭션에 둔다
+  - 처리하지 못한 행은 주기 작업(`achievement.activity-outbox.*`, 기본 1분)이 같은 회원의 오래된 행부터 다시 처리한다. 소비·재처리 트랜잭션은 READ COMMITTED다
+  - 아웃박스 행은 `retry-batch-size`(기본 100)행씩 읽는다. 같은 회원의 앞 행도 그 크기의 쪽으로 읽고 처리에 실패하면 더 읽지 않는다. 주기 한 번은 그 수만큼 처리하고, 맨 앞 행이 실패한 회원은 그 주기에서 빼고(`member_id NOT IN`) 다음 쪽을 이어 읽는다. 가져오기(PK 삭제)와 실패 횟수 증가는 `attempts < max-attempts` 조건이라 상한에 닿은 행은 지우지도 세지도 않는다
+  - 활동 API의 SQL 수 고정 테스트는 테스트의 동기 실행기 때문에 커밋 뒤 처리(아웃박스 미처리 행 조회·PK 삭제 2문장 포함)까지 센다. 아웃박스 INSERT와 그 뒤 `LAST_INSERT_ID()` 읽기는 JDBC라 Hibernate 통계·SQL 로그에 없다
+  - `ActivityType`은 `member_activity_count`·`activity_outbox` 두 곳에 STRING으로 저장한다. 아웃박스 재처리는 모든 회원의 행을 한 질의로 읽으므로 모르는 값 한 행이 재처리 전체를 멈춘다. 상수를 지우거나 이름을 바꾸는 PR은 아래 'Enum 컬럼 상수 삭제' 규칙대로 두 테이블을 함께 정리한다
+
 #### Port (Output) - Repository 인터페이스
 - **위치**: `[domain]/application/port/output/`
 - **역할**: 데이터 접근 인터페이스 정의 (도메인 엔티티 기준)
@@ -407,10 +416,10 @@ class GetFanNoteDetailUseCaseImpl(
 ### `member.provider` ENUM 컬럼 (MAINT-62)
 - DB ENUM 컬럼은 `member.provider`(V1·V4) 하나뿐이다. 다른 `@Enumerated(STRING)` 컬럼은 모두 VARCHAR라 허용 값 목록을 바꿀 필요가 없다. 다만 새 상수 이름이 배포된 컬럼 길이 안에 드는지 확인하고, 넘으면 같은 PR에 컬럼을 넓히는 마이그레이션을 둔다 (예: `DAILY_MESSAGE_COMMENT`가 `report.target_type` 20자를 넘어 V32로 넓혔다). `SocialProvider`는 다르다
 - `SocialProvider`에 상수를 더하는 PR은 같은 PR에 `ALTER TABLE member MODIFY COLUMN provider ENUM(<기존 값 순서 그대로>, <새 값>) NULL` 마이그레이션을 둔다. 빠뜨리면 그 provider의 첫 가입 INSERT가 strict 모드에서 1265(Data truncated)로 실패한다
-  - 새 값은 목록 끝에만 붙인다. 기존 값의 순서를 바꾸거나 중간에 끼우면 ENUM 내부 번호가 바뀌어 테이블을 다시 쓰고, `idx_member_provider_social_id`(V38)도 다시 만든다
+  - 새 값은 목록 끝에만 붙인다. 기존 값의 순서를 바꾸거나 중간에 끼우면 ENUM 내부 번호가 바뀌어 테이블을 다시 쓰고, `uk_member_provider_social_id`(V49, V38의 비유니크 인덱스를 UNIQUE로 바꾼 것)도 다시 만든다
   - NULL 허용을 유지하고 DEFAULT·CHECK를 더하지 않는다. 문자셋·콜레이션은 지금 컬럼 그대로 둔다
   - 상수 이름을 바꾸거나 지우는 것은 위 'Enum 컬럼 상수 삭제' 규칙과 승인된 규약 변경을 따른다 (응답의 provider 값이 바뀐다)
-  - 이름 바꾸기는 세 단계로 한다. ① ENUM에 새 이름을 끝에 더해 두 이름을 모두 허용한다 ② 옛 이름을 쓰는 코드가 모두 멈춘 뒤 `UPDATE … SET provider = <새 이름> WHERE provider = <옛 이름>`으로 행을 옮긴다 ③ 옛 이름이 0건임을 확인하고 ENUM에서 뺀다. 먼저 ENUM을 좁히면 옛 이름 행 때문에 ALTER가 실패하고, 새 이름을 더하기 전에는 UPDATE가 거부된다
+  - 이름 바꾸기는 세 단계로 한다. ① ENUM에 새 이름을 끝에 더해 두 이름을 모두 허용한다 ② 옛 이름을 쓰는 코드가 모두 멈춘 뒤 `UPDATE … SET provider = <새 이름> WHERE provider = <옛 이름>`으로 행을 옮긴다(①과 ② 사이에 옛 코드와 새 코드가 서로 못 찾아 같은 계정의 행이 두 이름으로 따로 생길 수 있다. `uk_member_provider_social_id` 때문에 그런 계정이 있으면 UPDATE 전체가 1062로 실패하므로, 먼저 두 이름에 같은 `social_id`가 함께 있는 계정을 읽기 전용으로 세고 있으면 합칠 방법을 승인된 변경으로 정한다) ③ 옛 이름이 0건임을 확인하고 ENUM에서 뺀다. 먼저 ENUM을 좁히면 옛 이름 행 때문에 ALTER가 실패하고, 새 이름을 더하기 전에는 UPDATE가 거부된다
 - `SocialProviderPersistenceTest`가 컬럼의 ENUM 값 목록이 `SocialProvider.entries` 이름·순서와 같은지, 모든 상수와 NULL이 저장·조회되는지 검사한다. 상수만 더하고 마이그레이션을 빠뜨리면 이 테스트가 실패한다
 
 ### 마이그레이션 작성 규칙 (OPS-22)
@@ -434,7 +443,8 @@ src/main/kotlin/com/example/mykku/
 │   ├── adapter/
 │   │   ├── input/
 │   │   │   ├── web/                        # *Controller.kt, Request/Response DTO (web/dto 하위 패키지 없음)
-│   │   │   └── <쓰는 도메인>/               # 다른 도메인의 출력 포트를 구현하는 위임 어댑터 (일부 도메인)
+│   │   │   ├── <쓰는 도메인>/               # 다른 도메인의 출력 포트를 구현하는 위임 어댑터 (일부 도메인)
+│   │   │   └── scheduler/                  # 주기 작업(@Scheduled)이 입력 포트를 부르는 어댑터 (achievement)
 │   │   └── output/
 │   │       ├── persistence/
 │   │       │   ├── entity/                 # JPA Entity
@@ -568,6 +578,11 @@ src/main/kotlin/com/example/mykku/
 #### 6. DB 정리 (DatabaseCleaner)
 - `DatabaseCleaner`(BaseControllerTest·BaseDocumentTest는 테스트마다, BaseRepositoryTest는 `ClassLevelDatabaseCleaner`로 클래스 시작 때)는 현재 스키마(`DATABASE()`)에서 지난 정리 뒤 더러워진 테이블만 `TRUNCATE`한다. 행이 있거나, 다음 AUTO_INCREMENT가 1을 넘었거나(`information_schema_stats_expiry = 0` 세션에서 읽는다), performance_schema `table_io_waits_summary_by_table`의 `COUNT_WRITE`가 지난 정리 때와 다르거나 기록이 없으면 더러운 테이블이다. JVM에서 스키마마다 첫 정리와 AUTO_INCREMENT 열이 없는 테이블은 늘 TRUNCATE한다. 서버 상태와 서버 쓰기 기록으로 판별하므로 쓰기 경로(JPA·JdbcTemplate·픽스처 SQL·다른 컨텍스트·다른 연결)와 상관없이 각 테스트는 모든 테이블이 비고 다음 AUTO_INCREMENT가 1인 상태로 시작한다. 쓰지 않은 테이블은 TRUNCATE하지 않으므로 `INNODB_TABLES.TABLE_ID`가 그대로다. 테스트 MySQL은 performance_schema가 켜져 있고 읽을 수 있어야 한다(꺼져 있으면 매번 전체 TRUNCATE로 돌아가고 `DatabaseCleanerTest`가 실패한다). 테스트에서 세션의 `information_schema_stats_expiry`나 performance_schema 계측 설정을 바꾸지 않고, 정리는 테스트 트랜잭션 밖에서만 돈다(BaseControllerTest·BaseDocumentTest 하위 테스트에 `@Transactional`을 달지 않는다)
 - `-PdbCleanerVerify=true`(검증 모드)는 정리할 때마다 새 트랜잭션에서 판별과 다른 질의로 모든 테이블을 다시 보고(`COUNT(*)`, `SHOW CREATE TABLE`의 AUTO_INCREMENT, 마지막 TRUNCATE 뒤 커밋된 쓰기를 뜻하는 `UPDATE_TIME`, performance_schema 기록 누락, 정리 중 다른 연결의 쓰기, 캐시 밖 테이블) 하나라도 어긋나면 그 테스트를 실패시킨다. 정리 방식·MySQL 버전과 설정·테이블 구조를 바꾸면 이 모드로 전체를 한 번 돌린다
+
+#### 7. 주기 작업 (활동 아웃박스 재처리)
+- 테스트 프로필은 활동 아웃박스 주기 작업을 끈다(`achievement.activity-outbox.retry-enabled: false`). 주기 작업이 필요한 테스트는 `@TestPropertySource`로 켜고 `@DirtiesContext(classMode = AFTER_CLASS)`로 그 컨텍스트를 닫는다. 캐시된 컨텍스트의 주기 작업이 같은 포크 스키마에서 다른 테스트의 `activity_outbox` 행을 처리하지 않게 하기 위해서다
+- 주기 작업 배선(켬·끔, 간격)은 `ApplicationContextRunner` 테스트로 본다
+- 운영은 주기 작업이 켜져 `@EnableScheduling`의 `taskScheduler`(`ThreadPoolTaskScheduler`, `TaskExecutor`이기도 하다)가 기본 후보로 더해지지만 테스트 프로필에는 없다. 그래서 운영에서는 한정자 없는 `TaskExecutor` 타입 주입이 모호하다(`TaskExecutorBackOffTest`). 실행기는 지금처럼 이름·`@Qualifier`로 주입한다
 
 ### 테스트 작성 체크리스트
 - [ ] ControllerTest로 엔드포인트 검증

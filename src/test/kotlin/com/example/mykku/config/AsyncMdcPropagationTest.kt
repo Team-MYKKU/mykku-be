@@ -21,6 +21,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.function.Supplier
 
 @DisplayName("비동기 실행기 MDC 전파 - 운영 배선 그대로 띄운 실행기 세 개와 @Async 경로 (OPS-11)")
 class AsyncMdcPropagationTest {
@@ -32,6 +33,8 @@ class AsyncMdcPropagationTest {
             ImageCleanupAsyncConfig::class.java
         )
         .withConfiguration(AutoConfigurations.of(TaskExecutionAutoConfiguration::class.java))
+        .withBean("entityManagerFactory", Any::class.java, Supplier { Any() })
+        .withBean("dataSource", Any::class.java, Supplier { Any() })
         .withBean(AsyncMdcProbe::class.java)
 
     @AfterEach

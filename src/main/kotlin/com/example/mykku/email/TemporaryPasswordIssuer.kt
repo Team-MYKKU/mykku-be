@@ -24,7 +24,8 @@ class TemporaryPasswordIssuer(
 ) {
 
     fun deliver(issuance: TemporaryPasswordIssuance): DeliveredTemporaryPassword? {
-        val member = memberRepository.findByEmail(issuance.email)
+        val member = SameEmailMembers(issuance.email, memberRepository.findAllByEmailOrderByIdAsc(issuance.email))
+            .temporaryPasswordTarget()
             ?: throw EmailAuthException.invalidEmailOrPassword()
         val reservation = temporaryPasswordLimiter.reserve(member.id.value, issuance.email, issuance.budget)
         issuance.reservation = reservation

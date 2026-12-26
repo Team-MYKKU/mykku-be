@@ -190,9 +190,9 @@ abstract class EmailAuthLimitControllerTestSupport : BaseControllerTest() {
         private val delegate: MemberRepository,
         private val delay: Duration
     ) : MemberRepository by delegate {
-        override fun findByEmail(email: String): Member? {
+        override fun findAllByEmailOrderByIdAsc(email: String): List<Member> {
             Thread.sleep(delay.toMillis())
-            return delegate.findByEmail(email)
+            return delegate.findAllByEmailOrderByIdAsc(email)
         }
     }
 

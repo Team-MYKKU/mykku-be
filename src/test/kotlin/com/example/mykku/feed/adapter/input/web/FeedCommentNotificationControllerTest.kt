@@ -416,8 +416,9 @@ class FeedCommentNotificationControllerTest : CommunityNotificationControllerTes
         const val RELATED_RESOURCE_TYPE = "FEED"
         const val MASKED_TIME = "<TIME>"
         const val BOARD_VISIBILITY_LOOKUP = 1L
-        const val OFF_COMMENT_STATEMENTS = 13L + BOARD_VISIBILITY_LOOKUP
-        const val OFF_REPLY_STATEMENTS = 13L + BOARD_VISIBILITY_LOOKUP
+        const val ACTIVITY_OUTBOX = 2L
+        const val OFF_COMMENT_STATEMENTS = 13L + BOARD_VISIBILITY_LOOKUP + ACTIVITY_OUTBOX
+        const val OFF_REPLY_STATEMENTS = 13L + BOARD_VISIBILITY_LOOKUP + ACTIVITY_OUTBOX
         const val LISTENER_BOARD_VISIBILITY_RECHECK = 1L
         const val LISTENER_STATEMENTS = 7L + LISTENER_BOARD_VISIBILITY_RECHECK
         val TIMESTAMP = Regex(

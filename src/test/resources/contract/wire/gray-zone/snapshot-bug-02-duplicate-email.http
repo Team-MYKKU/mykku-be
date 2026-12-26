@@ -1,20 +1,34 @@
-# BUG-02 · 승인된 B PR만 바꿈 · 같은 이메일 회원 2명(지금 이메일 로그인·임시 비밀번호 발급 500 C402)
+# BUG-02 · 승인된 B PR만 바꿈 · 같은 이메일 회원 2명(EMAIL 회원 기준으로 이메일 로그인 200·임시 비밀번호 발급 200. 수정 전에는 둘 다 500 C402)
 ### POST /api/v1/email-auth/login [익명] {"email":"snap-email@example.com","password":"contract-login-1!"}
-HTTP 500
+HTTP 200
 Content-Type: application/json
 X-Request-ID: <REQ-ID:8hex>
 
 {
-  "code" : "C402",
-  "message" : "서버 오류가 발생했습니다. 관리자에게 문의해주세요"
+  "message" : "로그인 성공",
+  "data" : {
+    "accessToken" : "<JWT>",
+    "refreshToken" : "<JWT>",
+    "tokenType" : "Bearer",
+    "accessTokenExpiresIn" : 86400000,
+    "refreshTokenExpiresIn" : 1209600000,
+    "member" : {
+      "memberId" : "snapemail",
+      "email" : "snap-email@example.com",
+      "nickname" : "이메일회원",
+      "profileImage" : ""
+    },
+    "isExistingUser" : true,
+    "isProfileComplete" : true
+  }
 }
 
 ### POST /api/v1/email-auth/send-temporary-password [익명] {"email":"snap-email@example.com"}
-HTTP 500
+HTTP 200
 Content-Type: application/json
 X-Request-ID: <REQ-ID:8hex>
 
 {
-  "code" : "C402",
-  "message" : "서버 오류가 발생했습니다. 관리자에게 문의해주세요"
+  "message" : "임시 비밀번호가 발송되었습니다",
+  "data" : { }
 }

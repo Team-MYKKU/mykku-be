@@ -75,15 +75,18 @@ class PasswordOverMaxBytesControllerTest : BaseControllerTest() {
     }
 
     @Test
-    fun `재설정 - 같은 이메일 회원이 여럿이면 73자여도 지금처럼 500 C402이고 코드를 폐기해 재시도는 EM101이다`() {
-        saveEmailMember()
-        createAndSaveMember(memberId = null, email = email, socialId = "google-max-bytes-91")
+    fun `재설정 - 같은 이메일 회원이 여럿이어도 단건처럼 73자는 400 C101이고 코드가 남아 72자 재설정은 EMAIL 회원에 200이다 (BUG-02)`() {
+        val member = saveEmailMember()
+        val google = createAndSaveMember(memberId = null, email = email, socialId = "google-max-bytes-91")
         val code = issuedResetCode()
 
-        ErrorResponseBytes.assertExact(resetPassword(email, code, PASSWORD_73), CommonErrorCode.INTERNAL_SERVER_ERROR)
+        ErrorResponseBytes.assertExact(resetPassword(email, code, PASSWORD_73), CommonErrorCode.INVALID_INPUT)
+        assertThat(storedCode()).isEqualTo(code)
 
+        resetPassword(email, code, PASSWORD_72).then().statusCode(200)
         assertThat(storedCode()).isNull()
-        resetPassword(email, code, PASSWORD_72).assertError(VERIFICATION_CODE_EXPIRED)
+        assertThat(passwordEncoder.matches(PASSWORD_72, storedPassword(member))).isTrue()
+        assertThat(storedPassword(google)).isNull()
     }
 
     @Test

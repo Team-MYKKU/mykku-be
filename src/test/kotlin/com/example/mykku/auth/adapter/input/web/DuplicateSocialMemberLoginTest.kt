@@ -1,57 +1,61 @@
 package com.example.mykku.auth.adapter.input.web
 
+import com.example.mykku.auth.application.port.output.TokenProvider
 import com.example.mykku.auth.support.OauthLoginTestSupport
 import com.example.mykku.auth.support.OauthProviderFixtures
-import com.example.mykku.common.exception.CommonErrorCode
+import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.member.domain.vo.SocialProvider
 import io.restassured.response.Response
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.MediaType
 import org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess
-import java.nio.charset.StandardCharsets.UTF_8
 
-@DisplayName("현재 동작 - 같은 provider·socialId 회원 행이 둘이면 모바일 로그인은 제공자와 관계없이 500 C402 바이트이고 회원 행은 그대로다 (BUG-01)")
+@DisplayName(
+    "같은 provider·socialId 회원 행은 V49 UNIQUE로 둘째 행이 저장되지 않고, 그 계정의 모바일 로그인은 제공자와 관계없이 " +
+        "남은 한 행으로 200 기존 회원이며 회원 행은 그대로다 (BUG-01)"
+)
 class DuplicateSocialMemberLoginTest : OauthLoginTestSupport() {
+
+    @Autowired
+    private lateinit var tokenProvider: TokenProvider
 
     @ParameterizedTest(name = "{0}")
     @EnumSource(value = SocialProvider::class, names = ["GOOGLE", "KAKAO", "NAVER", "APPLE"])
-    fun `같은 provider와 socialId의 회원 행이 둘이면 로그인은 500 C402 바이트이고 회원 행을 만들거나 바꾸지 않는다`(
+    fun `같은 provider와 socialId의 둘째 회원 행은 거부되고 로그인은 첫 행으로 200 기존 회원이며 회원 행을 만들거나 바꾸지 않는다`(
         provider: SocialProvider
     ) {
-        val rows = saveDuplicateRows(provider)
+        val first = saveSocialMember("firstdup", "first-dup@example.com", provider)
+        assertThrows<DataIntegrityViolationException> { saveSocialMember(null, "second-dup@example.com", provider) }
+        val rows = memberRows()
         val email = "${provider.name.lowercase()}-duplicate-login@example.com"
         val upstream = OauthProviderFixtures.upstreamBody(provider, SOCIAL_ID, email)
         bindMockServer().expectUpstream(provider, withSuccess(upstream, MediaType.APPLICATION_JSON))
 
         val response = login(provider, OauthProviderFixtures.loginToken(provider, SOCIAL_ID, email))
 
-        assertServerErrorBytes(response)
+        assertExistingMemberLogin(response, first)
         assertThat(memberRows()).isEqualTo(rows)
     }
 
-    private fun saveDuplicateRows(provider: SocialProvider): List<List<Any?>> {
-        createAndSaveMember(memberId = "bystander", email = "bystander@example.com", socialId = "bystander-71")
-        saveSocialMember("firstdup", "first-dup@example.com", provider)
-        saveSocialMember(null, "second-dup@example.com", provider)
-        return memberRows()
+    private fun assertExistingMemberLogin(response: Response, member: MemberJpaEntity) {
+        assertThat(response.statusCode).isEqualTo(200)
+        assertThat(response.path<String>("message")).isEqualTo("로그인 성공")
+        assertThat(response.path<Boolean>("data.isExistingUser")).isTrue()
+        assertThat(response.path<String>("data.member.memberId")).isEqualTo(member.memberId)
+        assertThat(tokenProvider.getMemberIdFromToken(response.path("data.accessToken"))).isEqualTo(member.id)
     }
 
-    private fun saveSocialMember(memberId: String?, email: String, provider: SocialProvider) =
+    private fun saveSocialMember(memberId: String?, email: String, provider: SocialProvider): MemberJpaEntity =
         createAndSaveMember(memberId = memberId, email = email, socialId = SOCIAL_ID, provider = provider)
 
     private fun memberRows(): List<List<Any?>> = memberJpaRepository.findAll().sortedBy { it.id }.map {
         listOf(it.id, it.provider, it.socialId, it.email, it.memberId, it.nickname, it.profileImage, it.updatedAt)
-    }
-
-    private fun assertServerErrorBytes(response: Response) {
-        val error = CommonErrorCode.INTERNAL_SERVER_ERROR
-        assertThat(response.statusCode).isEqualTo(error.status.value())
-        assertThat(response.contentType).isEqualTo("application/json")
-        assertThat(String(response.asByteArray(), UTF_8))
-            .isEqualTo("""{"code":"${error.code}","message":"${error.message}"}""")
     }
 
     companion object {

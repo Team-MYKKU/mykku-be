@@ -23,7 +23,11 @@ class ScratchSchema(testDataSource: DataSource, suffix: String) : AutoCloseable 
     }
 
     fun migrateTo(version: String) {
-        Flyway.configure().dataSource(dataSource).schemas(name).locations(MIGRATIONS).target(version).load().migrate()
+        flyway().target(version).load().migrate()
+    }
+
+    fun repair() {
+        flyway().load().repair()
     }
 
     fun table(table: String): String = "`$name`.`$table`"
@@ -33,6 +37,8 @@ class ScratchSchema(testDataSource: DataSource, suffix: String) : AutoCloseable 
     fun rows(sql: String): List<List<Any?>> = jdbc.query(sql) { row, _ ->
         (1..row.metaData.columnCount).map { row.getObject(it) }
     }
+
+    private fun flyway() = Flyway.configure().dataSource(dataSource).schemas(name).locations(MIGRATIONS)
 
     override fun close() {
         jdbc.execute("DROP DATABASE IF EXISTS `$name`")

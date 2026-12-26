@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
 @Service
-@Transactional(readOnly = true)
+@Transactional
 class GetDailyMessageUseCaseImpl(
     private val dailyMessageRepository: DailyMessageRepository,
     private val activityEventPublisher: ActivityEventPublisher

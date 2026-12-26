@@ -134,11 +134,11 @@ class FeedLikeCommentNotificationCurrentBehaviorControllerTest : BaseControllerT
         )
 
     enum class ParentCase(val statements: Long) {
-        NONE(13 + FEED_BOARD_LOOKUP),
-        SAME_FEED_TOP_LEVEL(13 + FEED_BOARD_LOOKUP),
-        REPLY(13 + FEED_BOARD_LOOKUP),
-        OTHER_FEED(13 + FEED_BOARD_LOOKUP + PARENT_BOARD_LOOKUP),
-        MISSING(14 + FEED_BOARD_LOOKUP)
+        NONE(13 + FEED_BOARD_LOOKUP + ACTIVITY_OUTBOX),
+        SAME_FEED_TOP_LEVEL(13 + FEED_BOARD_LOOKUP + ACTIVITY_OUTBOX),
+        REPLY(13 + FEED_BOARD_LOOKUP + ACTIVITY_OUTBOX),
+        OTHER_FEED(13 + FEED_BOARD_LOOKUP + PARENT_BOARD_LOOKUP + ACTIVITY_OUTBOX),
+        MISSING(14 + FEED_BOARD_LOOKUP + ACTIVITY_OUTBOX)
     }
 
     private companion object {
@@ -148,3 +148,4 @@ class FeedLikeCommentNotificationCurrentBehaviorControllerTest : BaseControllerT
 
 private const val FEED_BOARD_LOOKUP = 1L
 private const val PARENT_BOARD_LOOKUP = 1L
+private const val ACTIVITY_OUTBOX = 2L

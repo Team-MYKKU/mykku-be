@@ -8,6 +8,7 @@ import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.entity.Member
 import com.example.mykku.member.domain.vo.SocialProvider
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.catchThrowable
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -17,6 +18,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.springframework.dao.DuplicateKeyException
 import java.time.LocalDateTime
 
 @ExtendWith(MockitoExtension::class)
@@ -38,25 +40,35 @@ class MemberAuthAdapterActivityPublishTest {
     @DisplayName("신규 회원이 생성되면 FIRST_LOGIN 이벤트를 발행한다")
     fun publishesOnNewMember() {
         val adapter = MemberAuthAdapter(memberRepository, activityEventPublisher)
-        whenever(memberRepository.findByProviderAndSocialId(SocialProvider.GOOGLE, SOCIAL_ID)).thenReturn(null)
         whenever(memberRepository.save(any())).thenReturn(stubSavedMember())
 
-        val (_, isExisting) = adapter.findOrCreate(stubOAuthMemberInfo())
+        val created = adapter.signUp(stubOAuthMemberInfo())
 
-        assertThat(isExisting).isFalse()
+        assertThat(created.id.value).isEqualTo(NEW_MEMBER_PK)
         verify(activityEventPublisher).publish(ActivityEvent(NEW_MEMBER_PK, ActivityType.FIRST_LOGIN))
     }
 
     @Test
-    @DisplayName("기존 회원 로그인은 이벤트를 발행하지 않는다")
+    @DisplayName("기존 회원 조회(로그인)는 이벤트를 발행하지 않는다")
     fun doesNotPublishForExistingMember() {
         val adapter = MemberAuthAdapter(memberRepository, activityEventPublisher)
         whenever(memberRepository.findByProviderAndSocialId(SocialProvider.GOOGLE, SOCIAL_ID))
             .thenReturn(stubSavedMember())
 
-        val (_, isExisting) = adapter.findOrCreate(stubOAuthMemberInfo())
+        val existing = adapter.findBySocialAccount(stubOAuthMemberInfo())
 
-        assertThat(isExisting).isTrue()
+        assertThat(existing?.id?.value).isEqualTo(NEW_MEMBER_PK)
+        verify(activityEventPublisher, never()).publish(any())
+    }
+
+    @Test
+    @DisplayName("회원 저장이 실패하면 FIRST_LOGIN 이벤트를 발행하지 않고 그 예외를 전달한다")
+    fun doesNotPublishWhenInsertFails() {
+        val adapter = MemberAuthAdapter(memberRepository, activityEventPublisher)
+        val failure = DuplicateKeyException("Duplicate entry")
+        whenever(memberRepository.save(any())).thenThrow(failure)
+
+        assertThat(catchThrowable { adapter.signUp(stubOAuthMemberInfo()) }).isSameAs(failure)
         verify(activityEventPublisher, never()).publish(any())
     }
 

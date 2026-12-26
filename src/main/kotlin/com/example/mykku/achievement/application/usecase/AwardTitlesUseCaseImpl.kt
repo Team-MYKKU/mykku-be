@@ -1,7 +1,10 @@
 package com.example.mykku.achievement.application.usecase
 
+import com.example.mykku.achievement.application.dto.RecordedActivity
 import com.example.mykku.achievement.application.port.input.AwardTitlesUseCase
+import com.example.mykku.achievement.application.port.output.ActivityOutboxRepository
 import com.example.mykku.achievement.application.port.output.MemberActivityCountRepository
+import com.example.mykku.achievement.config.ActivityOutboxProperties
 import com.example.mykku.achievement.domain.TitleThreshold
 import com.example.mykku.achievement.domain.vo.ActivityType
 import com.example.mykku.member.application.port.output.MemberRepository
@@ -12,6 +15,7 @@ import com.example.mykku.role.domain.entity.Role
 import com.example.mykku.role.domain.vo.RoleId
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 
@@ -20,13 +24,27 @@ class AwardTitlesUseCaseImpl(
     private val memberActivityCountRepository: MemberActivityCountRepository,
     private val memberRoleRepository: MemberRoleRepository,
     private val roleRepository: RoleRepository,
-    private val memberRepository: MemberRepository
+    private val memberRepository: MemberRepository,
+    private val activityOutboxRepository: ActivityOutboxRepository,
+    private val activityOutboxProperties: ActivityOutboxProperties
 ) : AwardTitlesUseCase {
 
     private val log = LoggerFactory.getLogger(javaClass)
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     override fun handleActivity(memberPk: Long, activityType: ActivityType) {
+        award(memberPk, activityType)
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
+    override fun handleRecordedActivity(activity: RecordedActivity): Boolean {
+        val maxAttempts = activityOutboxProperties.effectiveMaxAttempts()
+        if (!activityOutboxRepository.deleteRetryable(activity.id, maxAttempts)) return false
+        award(activity.memberPk, activity.activityType)
+        return true
+    }
+
+    private fun award(memberPk: Long, activityType: ActivityType) {
         val newCount = memberActivityCountRepository.incrementAndGet(memberPk, activityType)
         val reached = TitleThreshold.forActivity(activityType).filter { it.threshold <= newCount }
         if (reached.isEmpty()) return

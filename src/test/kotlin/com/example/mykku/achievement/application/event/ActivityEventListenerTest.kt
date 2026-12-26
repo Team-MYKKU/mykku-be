@@ -3,11 +3,16 @@ package com.example.mykku.achievement.application.event
 import ch.qos.logback.classic.Level
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
+import com.example.mykku.achievement.application.dto.RecordedActivity
 import com.example.mykku.achievement.application.port.input.AwardTitlesUseCase
+import com.example.mykku.achievement.application.port.output.ActivityOutboxRepository
+import com.example.mykku.achievement.application.usecase.RecordedActivityProcessor
+import com.example.mykku.achievement.config.ActivityOutboxProperties
 import com.example.mykku.achievement.domain.vo.ActivityType
 import com.example.mykku.common.logging.RequestLogContext.REQUEST_ID_KEY
 import com.example.mykku.config.AsyncConfig
 import com.example.mykku.config.TitleAwardAsyncConfig
+import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.util.ExecutorDrain
 import com.example.mykku.util.LogCapture
 import org.assertj.core.api.Assertions.assertThat
@@ -15,6 +20,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
+import org.mockito.kotlin.mock
 import org.slf4j.LoggerFactory
 import org.slf4j.MDC
 import org.springframework.aop.interceptor.SimpleAsyncUncaughtExceptionHandler
@@ -25,6 +31,11 @@ import org.springframework.boot.autoconfigure.task.TaskExecutionAutoConfiguratio
 import org.springframework.boot.test.context.assertj.AssertableApplicationContext
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.TransactionDefinition
+import org.springframework.transaction.TransactionStatus
+import org.springframework.transaction.support.SimpleTransactionStatus
+import java.time.LocalDateTime
 import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -35,7 +46,10 @@ import java.util.concurrent.TimeUnit
 import java.util.function.Supplier
 import ch.qos.logback.classic.Logger as LogbackLogger
 
-@DisplayName("칭호 활동 리스너 - 운영 실행기 배선(AsyncConfig·TitleAwardAsyncConfig)으로 띄운 제출 경로의 현재 동작 (BUG-05 고정)")
+@DisplayName(
+    "칭호 활동 리스너 - 운영 실행기 배선(AsyncConfig·TitleAwardAsyncConfig)으로 띄운 제출 경로. 아웃박스 행이 없는 활동은 " +
+        "지금의 메모리 경로, 있는 활동은 아웃박스 처리로 넘긴다 (BUG-05)"
+)
 class ActivityEventListenerTest {
 
     private val awards = RecordingAwards()
@@ -44,6 +58,9 @@ class ActivityEventListenerTest {
         .withUserConfiguration(AsyncConfig::class.java, TitleAwardAsyncConfig::class.java)
         .withConfiguration(AutoConfigurations.of(TaskExecutionAutoConfiguration::class.java))
         .withBean(AwardTitlesUseCase::class.java, Supplier<AwardTitlesUseCase> { awards })
+        .withBean(ENTITY_MANAGER_FACTORY, Any::class.java, Supplier { Any() })
+        .withBean(DATA_SOURCE, Any::class.java, Supplier { Any() })
+        .withBean(RecordedActivityProcessor::class.java, Supplier { recordedActivityProcessor(awards) })
         .withBean(ActivityEventListener::class.java)
 
     @AfterEach
@@ -136,7 +153,7 @@ class ActivityEventListenerTest {
 
     @Test
     @DisplayName(
-        "현재 동작: 실행 1·대기 500이 찬 뒤 리스너로 넘긴 502번째 활동은 예외 없이 버려지고 " +
+        "아웃박스 행이 없는 활동(메모리 대체 경로): 실행 1·대기 500이 찬 뒤 리스너로 넘긴 502번째 활동은 예외 없이 버려지고 " +
             "ERROR 한 줄(지금 포화 문구로 시작)을 남기며 수락된 501개가 다 끝난 뒤에도 처리되지 않는다"
     )
     fun discardsActivityBeyondRunningAndQueuedTasks() {
@@ -153,7 +170,10 @@ class ActivityEventListenerTest {
     }
 
     @Test
-    @DisplayName("BUG-05: 포화로 거부된 활동은 MDC 래퍼에 감싸여 거부돼도 ERROR 한 줄에 그 활동의 memberId·activityType이 남는다")
+    @DisplayName(
+        "아웃박스 행이 없는 활동(메모리 대체 경로): 포화로 거부된 활동은 MDC 래퍼에 감싸여 거부돼도 " +
+            "ERROR 한 줄에 그 활동의 memberId·activityType이 남는다"
+    )
     fun rejectedActivityLogNamesMemberAndActivityType() {
         contextRunner.run { context ->
             val accepted = awards.expect(QUEUED + 1)
@@ -164,6 +184,39 @@ class ActivityEventListenerTest {
             ExecutorDrain.await(titleAwardExecutor(context), TIMEOUT)
             assertThat(errors).containsExactly("$SATURATED_PREFIX, memberId=502, activityType=FANNOTE_VIEW")
             assertThat(awards.handled.map { it.event.memberPk }).doesNotContain(DISCARDED.memberPk)
+        }
+    }
+
+    @Test
+    @DisplayName("아웃박스 행이 있는 활동은 title-award- 스레드에서 그 행(outboxId·memberId·activityType)의 처리로 넘긴다 (BUG-05)")
+    fun handsRecordedActivityToOutboxProcessing() {
+        contextRunner.run { context ->
+            listener(context).handleActivityEvent(RECORDED)
+            ExecutorDrain.await(titleAwardExecutor(context), TIMEOUT)
+
+            assertThat(awards.recorded.map { it.activity })
+                .containsExactly(RecordedActivity(RECORDED.outboxId!!, RECORDED.memberPk, RECORDED.activityType))
+            assertThat(awards.recorded.single().thread).startsWith(THREAD_PREFIX)
+            assertThat(awards.handled).isEmpty()
+        }
+    }
+
+    @Test
+    @DisplayName(
+        "아웃박스 행이 있는 활동은 실행 1·대기 500이 찬 뒤 거부돼도 버렸다고 하지 않고 WARN 한 줄(memberId·activityType·" +
+            "outboxId)로 아웃박스 재처리에 맡긴다. 수락된 501개가 끝난 뒤에도 이 실행기에서는 처리되지 않는다 (BUG-05, TEST-088)"
+    )
+    fun defersRecordedActivityBeyondRunningAndQueuedTasks() {
+        contextRunner.run { context ->
+            val accepted = awards.expect(QUEUED + 1)
+
+            val warnings = whileSaturated(listener(context)) { warningsWhileHandling(listener(context), DEFERRED) }
+
+            assertThat(accepted.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)).isTrue()
+            ExecutorDrain.await(titleAwardExecutor(context), TIMEOUT)
+            assertThat(warnings).containsExactly("$DEFERRED_PREFIX: queueCapacity=500, memberId=503, " +
+                "activityType=FANNOTE_VIEW, outboxId=77")
+            assertThat(awards.recorded).isEmpty()
         }
     }
 
@@ -216,6 +269,12 @@ class ActivityEventListenerTest {
             logs.messages(Level.ERROR)
         }
 
+    private fun warningsWhileHandling(listener: ActivityEventListener, event: ActivityEvent): List<String> =
+        LogCapture(TitleAwardAsyncConfig::class.java).use { logs ->
+            assertDoesNotThrow { listener.handleActivityEvent(event) }
+            logs.messages(Level.WARN)
+        }
+
     private fun listener(context: AssertableApplicationContext): ActivityEventListener =
         context.getBean(ActivityEventListener::class.java)
 
@@ -227,6 +286,7 @@ class ActivityEventListenerTest {
     private class RecordingAwards : AwardTitlesUseCase {
 
         val handled = CopyOnWriteArrayList<Handled>()
+        val recorded = CopyOnWriteArrayList<Recorded>()
         private val blocked = ConcurrentHashMap<Long, CountDownLatch>()
         private val failing = ConcurrentHashMap.newKeySet<Long>()
         private val erroring = ConcurrentHashMap.newKeySet<Long>()
@@ -256,6 +316,35 @@ class ActivityEventListenerTest {
             handled.add(Handled(ActivityEvent(memberPk, activityType), Thread.currentThread().name, mdc))
             expected.countDown()
         }
+
+        override fun handleRecordedActivity(activity: RecordedActivity): Boolean {
+            recorded.add(Recorded(activity, Thread.currentThread().name))
+            return true
+        }
+    }
+
+    private data class Recorded(val activity: RecordedActivity, val thread: String)
+
+    private class NoPendingOutbox : ActivityOutboxRepository {
+        override fun appendInCurrentTransaction(event: ActivityEvent): Long? = null
+        override fun deleteRetryable(id: Long, maxAttempts: Int): Boolean = true
+        override fun findPendingBefore(activity: RecordedActivity, afterId: Long, maxAttempts: Int, limit: Int) =
+            emptyList<RecordedActivity>()
+        override fun findRetryable(
+            createdBefore: LocalDateTime,
+            maxAttempts: Int,
+            afterId: Long,
+            excludedMemberPks: Set<Long>,
+            limit: Int
+        ) =
+            emptyList<RecordedActivity>()
+        override fun increaseAttempts(id: Long, maxAttempts: Int): Int? = 1
+    }
+
+    private class NoOpTransactionManager : PlatformTransactionManager {
+        override fun getTransaction(definition: TransactionDefinition?): TransactionStatus = SimpleTransactionStatus()
+        override fun commit(status: TransactionStatus) = Unit
+        override fun rollback(status: TransactionStatus) = Unit
     }
 
     private class InjectedAwardFailure : RuntimeException()
@@ -296,6 +385,20 @@ class ActivityEventListenerTest {
         val SECOND = ActivityEvent(2L, ActivityType.COMMENT_CREATE)
         val BLOCKER = ActivityEvent(1000L, ActivityType.FEED_UPLOAD)
         val DISCARDED = ActivityEvent(502L, ActivityType.FANNOTE_VIEW)
+        val DEFERRED = ActivityEvent(503L, ActivityType.FANNOTE_VIEW, outboxId = 77L)
+        val RECORDED = ActivityEvent(7L, ActivityType.LIKE_PRESS, outboxId = 41L)
+        const val DEFERRED_PREFIX = "칭호 부여 작업 큐가 포화되어 작업을 아웃박스 재처리로 미뤘습니다"
+        const val ENTITY_MANAGER_FACTORY = "entityManagerFactory"
+        const val DATA_SOURCE = "dataSource"
+
+        fun recordedActivityProcessor(awards: AwardTitlesUseCase): RecordedActivityProcessor =
+            RecordedActivityProcessor(
+                awards,
+                NoPendingOutbox(),
+                mock<MemberRepository>(),
+                ActivityOutboxProperties(),
+                NoOpTransactionManager()
+            )
         val ASYNC_HANDLER_LOGGER: String = SimpleAsyncUncaughtExceptionHandler::class.java.name
         val ASYNC_ERROR_LOG = "Unexpected exception occurred invoking async method: " +
             ActivityEventListener::class.java.getMethod("handleActivityEvent", ActivityEvent::class.java)

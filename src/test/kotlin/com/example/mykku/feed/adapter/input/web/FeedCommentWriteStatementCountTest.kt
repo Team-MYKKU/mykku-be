@@ -113,15 +113,16 @@ class FeedCommentWriteStatementCountTest : BaseControllerTest() {
     private companion object {
         val CREATED_AT: LocalDateTime = LocalDateTime.of(2026, 1, 15, 9, 0)
         const val VISIBILITY_LOOKUP = 1L
+        const val ACTIVITY_OUTBOX = 2L
         val EXPECTED_OSIV_ON = linkedMapOf(
-            "최상위 작성" to 13L + VISIBILITY_LOOKUP,
-            "답글 작성" to 13L + VISIBILITY_LOOKUP,
+            "최상위 작성" to 13L + VISIBILITY_LOOKUP + ACTIVITY_OUTBOX,
+            "답글 작성" to 13L + VISIBILITY_LOOKUP + ACTIVITY_OUTBOX,
             "다른 내용 수정" to 8L + VISIBILITY_LOOKUP,
             "같은 내용 수정" to 8L + VISIBILITY_LOOKUP
         )
         val EXPECTED_OSIV_OFF = linkedMapOf(
-            "최상위 작성" to 13L + VISIBILITY_LOOKUP,
-            "답글 작성" to 13L + VISIBILITY_LOOKUP,
+            "최상위 작성" to 13L + VISIBILITY_LOOKUP + ACTIVITY_OUTBOX,
+            "답글 작성" to 13L + VISIBILITY_LOOKUP + ACTIVITY_OUTBOX,
             "다른 내용 수정" to 8L + VISIBILITY_LOOKUP,
             "같은 내용 수정" to 8L + VISIBILITY_LOOKUP
         )
