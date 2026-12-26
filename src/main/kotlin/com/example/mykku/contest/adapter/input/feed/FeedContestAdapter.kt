@@ -1,5 +1,6 @@
 package com.example.mykku.contest.adapter.input.feed
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contest.application.dto.DeleteFeedContestRecordsCommand
 import com.example.mykku.contest.application.dto.RecordContestParticipationCommand
@@ -27,9 +28,10 @@ class FeedContestAdapter(
         memberPk: Long,
         feedId: Long,
         feedTagTitles: List<String>,
-        authorScope: ViewerScope
+        authorScope: ViewerScope,
+        boardVisibility: ContentVisibility
     ) {
-        val command = RecordContestParticipationCommand(memberPk, feedId, feedTagTitles, authorScope)
+        val command = RecordContestParticipationCommand(memberPk, feedId, feedTagTitles, authorScope, boardVisibility)
         recordContestParticipationUseCase.execute(command)
     }
 

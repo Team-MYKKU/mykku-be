@@ -82,7 +82,10 @@ class FeedLikeCommentNotificationCurrentBehaviorControllerTest : BaseControllerT
 
     @ParameterizedTest(name = "{displayName} [{0}]")
     @EnumSource(ParentCase::class)
-    @DisplayName("댓글 작성 SQL 수 - 부모 없음·같은 피드 최상위 댓글·답글·다른 피드 댓글·없는 댓글 id 어느 경우든 그대로다")
+    @DisplayName(
+        "댓글 작성 SQL 수 - 부모 종류마다 기준 값에 경로 피드의 게시판 공개 판정 1문장이 붙고, 다른 피드 댓글이 부모면 " +
+            "그 댓글의 게시판 공개 판정 1문장이 더 붙는다"
+    )
     fun `댓글 작성의 SQL 수는 부모 종류별로 그대로다`(parentCase: ParentCase) {
         val parentId = parentIdOf(parentCase)
         lateinit var response: Response
@@ -131,14 +134,17 @@ class FeedLikeCommentNotificationCurrentBehaviorControllerTest : BaseControllerT
         )
 
     enum class ParentCase(val statements: Long) {
-        NONE(13),
-        SAME_FEED_TOP_LEVEL(13),
-        REPLY(13),
-        OTHER_FEED(13),
-        MISSING(14)
+        NONE(13 + FEED_BOARD_LOOKUP),
+        SAME_FEED_TOP_LEVEL(13 + FEED_BOARD_LOOKUP),
+        REPLY(13 + FEED_BOARD_LOOKUP),
+        OTHER_FEED(13 + FEED_BOARD_LOOKUP + PARENT_BOARD_LOOKUP),
+        MISSING(14 + FEED_BOARD_LOOKUP)
     }
 
     private companion object {
         const val MISSING_COMMENT_ID = 999_999L
     }
 }
+
+private const val FEED_BOARD_LOOKUP = 1L
+private const val PARENT_BOARD_LOOKUP = 1L

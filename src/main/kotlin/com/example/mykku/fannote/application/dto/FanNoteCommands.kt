@@ -1,5 +1,6 @@
 package com.example.mykku.fannote.application.dto
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import java.time.LocalDate
 
 data class CreateFanNoteCommand(
@@ -8,7 +9,13 @@ data class CreateFanNoteCommand(
     val content: String?,
     val productionDate: LocalDate,
     val coverImageUrl: String?,
-    val pageImageUrls: List<String>
+    val pageImageUrls: List<String>,
+    val visibility: ContentVisibility
+)
+
+data class ChangeFanNoteVisibilityCommand(
+    val fanNoteId: Long,
+    val visibility: ContentVisibility
 )
 
 data class UpdateFanNoteCommand(

@@ -24,13 +24,15 @@ class FeedUpdateWriter(
     private val feedImageRepository: FeedImageRepository,
     private val feedTagRepository: FeedTagRepository,
     private val imageCleanupPort: ImageCleanupPort,
-    private val feedDetailAssembler: FeedDetailAssembler
+    private val feedDetailAssembler: FeedDetailAssembler,
+    private val feedVisibilityGuard: FeedVisibilityGuard
 ) {
 
     @Transactional
     fun write(command: UpdateFeedCommand, member: Member, newImages: List<ImageUploadResult>): FeedDetailResult {
         imageCleanupPort.deleteOnRollback(newImages.map { it.url })
         val feed = feedRepository.findByIdForUpdate(FeedId.of(command.feedId)) ?: throw FeedException.feedNotFound()
+        val board = feedVisibilityGuard.requireVisibleBoard(feed, command.boardScope)
         FeedUpdateRules.requireOwner(feed.memberPk, member)
         FeedUpdateRules.requireFinalImageCount(feedImageRepository.findByFeedId(feed.requireId()).size, command)
 
@@ -42,7 +44,7 @@ class FeedUpdateWriter(
 
         val savedFeed = feedRepository.update(updatedFeed)
         val remainingImages = feedImageRepository.findByFeedId(savedFeed.requireId())
-        return feedDetailAssembler.assemble(savedFeed, remainingImages, updatedTags, member.id.value) { member }
+        return feedDetailAssembler.assemble(savedFeed, board, remainingImages, updatedTags, member.id.value) { member }
     }
 
     private fun deleteImages(deleteImageIds: List<Long>, feedId: FeedId) {

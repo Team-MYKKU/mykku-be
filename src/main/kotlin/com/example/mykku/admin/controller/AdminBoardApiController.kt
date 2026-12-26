@@ -3,9 +3,12 @@ package com.example.mykku.admin.controller
 import com.example.mykku.admin.dto.board.BoardCreateRequest
 import com.example.mykku.admin.dto.board.BoardOrderRequest
 import com.example.mykku.admin.dto.board.BoardUpdateRequest
+import com.example.mykku.admin.dto.board.BoardVisibilityChangeRequest
+import com.example.mykku.admin.dto.board.BoardVisibilityResponse
 import com.example.mykku.admin.service.AdminBoardService
 import com.example.mykku.board.adapter.input.web.BoardResponse
 import com.example.mykku.board.adapter.input.web.BoardResponses
+import com.example.mykku.board.application.port.input.ChangeBoardVisibilityUseCase
 import com.example.mykku.board.application.port.input.ReorderBoardsUseCase
 import com.example.mykku.board.domain.vo.BoardFeedAction
 import com.example.mykku.common.dto.ApiResponse
@@ -13,6 +16,7 @@ import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.ModelAttribute
+import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
@@ -25,7 +29,8 @@ import org.springframework.web.bind.annotation.RestController
 @RequestMapping("/admin/api/v1/boards")
 class AdminBoardApiController(
     private val adminBoardService: AdminBoardService,
-    private val reorderBoardsUseCase: ReorderBoardsUseCase
+    private val reorderBoardsUseCase: ReorderBoardsUseCase,
+    private val changeBoardVisibilityUseCase: ChangeBoardVisibilityUseCase
 ) {
 
     @PostMapping(consumes = ["multipart/form-data"])
@@ -65,6 +70,17 @@ class AdminBoardApiController(
                 message = "게시판이 수정되었습니다",
                 data = BoardResponse.from(updated)
             )
+        )
+    }
+
+    @PatchMapping("/{boardId}/visibility")
+    fun changeVisibility(
+        @PathVariable boardId: Long,
+        @Valid @RequestBody request: BoardVisibilityChangeRequest
+    ): ResponseEntity<ApiResponse<BoardVisibilityResponse>> {
+        val result = changeBoardVisibilityUseCase.execute(request.toCommand(boardId))
+        return ResponseEntity.ok(
+            ApiResponse(message = "게시판 공개 상태가 변경되었습니다", data = BoardVisibilityResponse.from(result))
         )
     }
 

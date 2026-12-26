@@ -1,6 +1,7 @@
 package com.example.mykku.board.application.usecase
 
 import com.example.mykku.board.application.dto.BoardResult
+import com.example.mykku.board.application.dto.ListBoardsQuery
 import com.example.mykku.board.application.port.input.ListBoardsUseCase
 import com.example.mykku.board.application.port.output.BoardRepository
 import org.springframework.stereotype.Service
@@ -12,7 +13,7 @@ class ListBoardsUseCaseImpl(
 ) : ListBoardsUseCase {
 
     @Transactional(readOnly = true)
-    override fun execute(): List<BoardResult> {
-        return boardRepository.findAll().map { BoardResult.from(it) }
+    override fun execute(query: ListBoardsQuery): List<BoardResult> {
+        return boardRepository.findAllVisibleTo(query.scope).map { BoardResult.from(it) }
     }
 }

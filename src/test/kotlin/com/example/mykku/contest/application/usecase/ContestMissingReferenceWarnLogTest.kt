@@ -1,6 +1,7 @@
 package com.example.mykku.contest.application.usecase
 
 import ch.qos.logback.classic.Level
+import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contest.application.dto.ContestParticipantsResult
@@ -52,6 +53,7 @@ class ContestMissingReferenceWarnLogTest {
     private val contestTagRepository = mock<ContestTagRepository>()
     private val feedRepository = mock<FeedRepository>()
     private val feedImageRepository = mock<FeedImageRepository>()
+    private val awardFeedReader = AwardFeedReader(feedRepository, mock<BoardRepository>())
     private val memberRepository = mock<MemberRepository>()
     private val likeFeedRepository = mock<LikeFeedRepository>()
 
@@ -249,7 +251,7 @@ class ContestMissingReferenceWarnLogTest {
 
     private fun myAwards(): List<MyAwardContestResult> {
         val useCase = GetMyAwardContestsUseCaseImpl(
-            contestWinnerRepository, contestRepository, contestParticipationRepository, feedRepository,
+            contestWinnerRepository, contestRepository, contestParticipationRepository, awardFeedReader,
             feedImageRepository
         )
         return useCase.execute(GetMyAwardsQuery(MEMBER_PK, PAGEABLE, ViewerScope.GENERAL)).content
@@ -257,7 +259,7 @@ class ContestMissingReferenceWarnLogTest {
 
     private fun winnerDetail(): ContestWinnerDetailResult {
         val useCase = GetContestWinnerDetailUseCaseImpl(
-            contestRepository, contestWinnerRepository, contestParticipationRepository, feedRepository,
+            contestRepository, contestWinnerRepository, contestParticipationRepository, awardFeedReader,
             feedImageRepository, memberRepository
         )
         return useCase.execute(GetContestWinnerDetailQuery(CONTEST, ViewerScope.GENERAL))

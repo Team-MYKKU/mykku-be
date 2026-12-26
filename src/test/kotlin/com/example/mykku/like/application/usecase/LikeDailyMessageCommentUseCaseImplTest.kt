@@ -1,6 +1,7 @@
 package com.example.mykku.like.application.usecase
 
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
 import com.example.mykku.dailymessage.domain.vo.DailyMessageCommentId
 import com.example.mykku.dailymessage.exception.DailyMessageErrorCode
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
+import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
@@ -118,6 +120,20 @@ class LikeDailyMessageCommentUseCaseImplTest {
         verifyNoInteractions(dailyMessageCommentRepository)
     }
 
+    @Test
+    @DisplayName("하루 덕담 댓글 좋아요 - ADMIN 범위는 저장소를 읽기 전에 거부한다(덕담 없는 고아 댓글이어도 저장·발행이 없다)")
+    fun `likeDailyMessageComment - ADMIN 범위는 데이터와 관계없이 먼저 거부한다`() {
+        lenient().whenever(dailyMessageCommentRepository.findById(DailyMessageCommentId.of(COMMENT_ID)))
+            .thenReturn(mock())
+        lenient().whenever(likeDailyMessageCommentRepository.save(any())).thenReturn(savedLike())
+
+        assertThrows<IllegalStateException> {
+            likeDailyMessageCommentService.likeDailyMessageComment(likeCommand().copy(scope = ViewerScope.ADMIN))
+        }
+
+        verifyNoInteractions(likeDailyMessageCommentRepository, dailyMessageCommentRepository, activityEventPublisher)
+    }
+
     private fun stubDeleted(rows: Int) {
         whenever(likeDailyMessageCommentRepository.deleteByMemberIdAndDailyMessageCommentId(MEMBER_ID, COMMENT_ID))
             .thenReturn(rows)
@@ -129,7 +145,11 @@ class LikeDailyMessageCommentUseCaseImplTest {
     }
 
     private fun likeCommand() =
-        LikeDailyMessageCommentCommand(memberPk = MEMBER_ID, dailyMessageCommentId = COMMENT_ID)
+        LikeDailyMessageCommentCommand(
+            memberPk = MEMBER_ID,
+            dailyMessageCommentId = COMMENT_ID,
+            scope = ViewerScope.GENERAL
+        )
 
     private fun unlikeCommand() =
         UnlikeDailyMessageCommentCommand(memberPk = MEMBER_ID, dailyMessageCommentId = COMMENT_ID)

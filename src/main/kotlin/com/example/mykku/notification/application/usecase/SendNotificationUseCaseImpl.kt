@@ -1,9 +1,14 @@
 package com.example.mykku.notification.application.usecase
 
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.util.AfterCommit
+import com.example.mykku.feed.application.port.output.FeedRepository
+import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.member.application.port.output.MemberRepository
 import com.example.mykku.member.domain.vo.MemberPk
 import com.example.mykku.notification.application.dto.CreateNotificationCommand
+import com.example.mykku.notification.application.dto.FEED_RESOURCE_TYPE
 import com.example.mykku.notification.application.dto.NotificationResult
 import com.example.mykku.notification.application.dto.PushMessage
 import com.example.mykku.notification.application.port.input.SendNotificationUseCase
@@ -25,6 +30,7 @@ class SendNotificationUseCaseImpl(
     private val notificationSettingRepository: NotificationSettingRepository,
     private val pushNotificationPort: PushNotificationPort,
     private val memberRepository: MemberRepository,
+    private val feedRepository: FeedRepository,
     private val clock: Clock
 ) : SendNotificationUseCase {
 
@@ -38,6 +44,7 @@ class SendNotificationUseCaseImpl(
         if (isDuplicate(command)) return skip(command, SKIP_DUPLICATE)
 
         val pushAllowed = !isWithinPushCooldown(command)
+        if (isHiddenFromReceiver(command)) return skip(command, SKIP_HIDDEN_CONTENT)
         val savedNotification = notificationRepository.save(notification)
         AfterCommit.run { afterSaved(command, savedNotification, pushAllowed) }
 
@@ -58,6 +65,19 @@ class SendNotificationUseCaseImpl(
     private fun isTurnedOffByReceiver(command: CreateNotificationCommand): Boolean {
         val setting = notificationSettingRepository.findByMemberIdAndNotificationType(command.receiverPk, command.type)
         return setting != null && !setting.isEnabled
+    }
+
+    private fun isHiddenFromReceiver(command: CreateNotificationCommand): Boolean {
+        val visibilities = listOfNotNull(command.contentVisibility, currentFeedVisibility(command))
+        if (visibilities.all { ViewerScope.GENERAL.canSee(it) }) return false
+        val receiver = memberRepository.findById(MemberPk.of(command.receiverPk)) ?: return true
+        return !visibilities.all { receiver.viewerScope().canSee(it) }
+    }
+
+    private fun currentFeedVisibility(command: CreateNotificationCommand): ContentVisibility? {
+        if (command.relatedResourceType != FEED_RESOURCE_TYPE) return null
+        val feedId = command.relatedResourceId ?: return null
+        return feedRepository.findBoardVisibilityById(FeedId.of(feedId))
     }
 
     private fun isDuplicate(command: CreateNotificationCommand): Boolean {
@@ -106,6 +126,7 @@ class SendNotificationUseCaseImpl(
         const val SKIP_TURNED_OFF = "TURNED_OFF"
         const val SKIP_SENDER_GONE = "SENDER_GONE"
         const val SKIP_DUPLICATE = "DUPLICATE"
+        const val SKIP_HIDDEN_CONTENT = "HIDDEN_CONTENT"
         const val PUSH_DECISION_SUBMITTED = "SUBMITTED"
         const val PUSH_DECISION_COOLDOWN = "COOLDOWN"
         const val PUSH_DECISION_NOT_SUBMITTED = "NOT_SUBMITTED"

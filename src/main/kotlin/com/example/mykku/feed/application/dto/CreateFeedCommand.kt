@@ -1,5 +1,6 @@
 package com.example.mykku.feed.application.dto
 
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.image.dto.UploadFile
 
 data class CreateFeedCommand(
@@ -8,5 +9,6 @@ data class CreateFeedCommand(
     val boardId: Long,
     val images: List<UploadFile>,
     val tags: List<String>,
+    val boardScope: ViewerScope,
     val recordContestParticipation: Boolean = true
 )

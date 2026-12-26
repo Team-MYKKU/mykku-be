@@ -1,6 +1,7 @@
 package com.example.mykku.feed.adapter.input.web
 
 import ch.qos.logback.classic.Level
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.contract.header.HeaderSummary
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageJpaRepository
@@ -117,7 +118,10 @@ class FeedCommentNotificationControllerTest : CommunityNotificationControllerTes
         val logs = CommunityNotificationLogs.during {
             transactionTemplate.executeWithoutResult {
                 eventPublisher.publishEvent(
-                    FeedCommentedEvent(feed.id!!, author.id, MISSING_MEMBER_PK, "떠난덕후", COMMENT)
+                    FeedCommentedEvent(
+                        feed.id!!, author.id, MISSING_MEMBER_PK, "떠난덕후", COMMENT,
+                        contentVisibility = ContentVisibility.PUBLIC
+                    )
                 )
             }
         }
@@ -303,7 +307,7 @@ class FeedCommentNotificationControllerTest : CommunityNotificationControllerTes
     }
 
     @Test
-    fun `켠 상태 댓글·답글 작성의 SQL 수 - 끈 상태 수에 리스너의 차단·설정·보낸 회원·쿨다운 확인과 저장만 더해진다`() {
+    fun `켠 상태 댓글·답글 작성의 SQL 수 - 끈 상태 수에 리스너의 차단·설정·보낸 회원·쿨다운·지금 게시판 공개 상태 확인과 저장만 더해진다`() {
         val parent = saveComment(feed, other)
 
         val commentStatements = countStatements { commentOk(actor, feed, COMMENT) }
@@ -411,9 +415,11 @@ class FeedCommentNotificationControllerTest : CommunityNotificationControllerTes
         const val MAX_CONTENT_LENGTH = 500
         const val RELATED_RESOURCE_TYPE = "FEED"
         const val MASKED_TIME = "<TIME>"
-        const val OFF_COMMENT_STATEMENTS = 13L
-        const val OFF_REPLY_STATEMENTS = 13L
-        const val LISTENER_STATEMENTS = 7L
+        const val BOARD_VISIBILITY_LOOKUP = 1L
+        const val OFF_COMMENT_STATEMENTS = 13L + BOARD_VISIBILITY_LOOKUP
+        const val OFF_REPLY_STATEMENTS = 13L + BOARD_VISIBILITY_LOOKUP
+        const val LISTENER_BOARD_VISIBILITY_RECHECK = 1L
+        const val LISTENER_STATEMENTS = 7L + LISTENER_BOARD_VISIBILITY_RECHECK
         val TIMESTAMP = Regex(
             "\"(createdAt|updatedAt)\":\"\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?\""
         )

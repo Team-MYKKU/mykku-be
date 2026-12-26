@@ -3,6 +3,8 @@ package com.example.mykku.feed.application.usecase
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.comment.application.dto.CommentAuthorResult
 import com.example.mykku.comment.application.dto.CommentResult
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.feed.application.dto.CreateFeedCommentCommand
 import com.example.mykku.feed.application.port.output.FeedCommentRepository
 import com.example.mykku.feed.application.port.output.FeedRepository
@@ -52,6 +54,9 @@ class CreateFeedCommentNotificationPublishTest {
     @Mock
     private lateinit var notificationEventPublisher: NotificationEventPublisher
 
+    @Mock
+    private lateinit var feedVisibilityGuard: FeedVisibilityGuard
+
     @InjectMocks
     private lateinit var useCase: CreateFeedCommentUseCaseImpl
 
@@ -98,6 +103,8 @@ class CreateFeedCommentNotificationPublishTest {
     fun `다른 피드의 댓글을 부모로 준 답글은 부모 댓글의 피드에 저장하고 요청한 피드와 달라 이벤트를 내지 않는다 (BUG-03)`() {
         stubCreation(savedParentId = PARENT_ID, savedFeedId = OTHER_FEED_ID)
         stubParent(comment(PARENT_ID, feedId = OTHER_FEED_ID, parentId = null, authorId = PARENT_AUTHOR_ID))
+        whenever(feedVisibilityGuard.isCommentVisible(FeedCommentId.of(PARENT_ID), ViewerScope.GENERAL))
+            .thenReturn(true)
 
         useCase.execute(command(parentCommentId = PARENT_ID), member())
 
@@ -153,7 +160,7 @@ class CreateFeedCommentNotificationPublishTest {
         whenever(feedRepository.findByIdOrThrow(FeedId.of(FEED_ID))).thenReturn(feed())
         whenever(feedCommentRepository.save(argThat { feedId == FeedId(savedFeedId) && memberPk == MEMBER_PK }))
             .thenReturn(saved)
-        whenever(feedCommentResultReader.readOne(saved, MEMBER_PK)).thenReturn(result())
+        whenever(feedCommentResultReader.readOne(saved, MEMBER_PK, ViewerScope.GENERAL)).thenReturn(result())
     }
 
     private fun stubParent(parent: FeedComment) {
@@ -161,7 +168,10 @@ class CreateFeedCommentNotificationPublishTest {
     }
 
     private fun event(parentAuthorId: Long?): FeedCommentedEvent =
-        FeedCommentedEvent(FEED_ID, FEED_AUTHOR_ID, MEMBER_PK, NICKNAME, SAVED_CONTENT, parentAuthorId)
+        FeedCommentedEvent(
+            FEED_ID, FEED_AUTHOR_ID, MEMBER_PK, NICKNAME, SAVED_CONTENT, parentAuthorId,
+            contentVisibility = ContentVisibility.PUBLIC
+        )
 
     private fun command(parentCommentId: Long?): CreateFeedCommentCommand =
         CreateFeedCommentCommand(feedId = FEED_ID, content = REQUESTED_CONTENT, parentCommentId = parentCommentId)

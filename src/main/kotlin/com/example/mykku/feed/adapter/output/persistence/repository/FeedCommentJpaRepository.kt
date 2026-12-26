@@ -1,6 +1,7 @@
 package com.example.mykku.feed.adapter.output.persistence.repository
 
 import com.example.mykku.common.adapter.persistence.IdCountRow
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedCommentJpaEntity
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -12,6 +13,12 @@ import org.springframework.stereotype.Repository
 
 @Repository
 interface FeedCommentJpaRepository : JpaRepository<FeedCommentJpaEntity, Long> {
+    @Query(
+        "SELECT b.visibility FROM FeedCommentJpaEntity fc LEFT JOIN fc.feed f LEFT JOIN f.board b " +
+            "WHERE fc.id = :commentId"
+    )
+    fun findBoardVisibilityByCommentId(@Param("commentId") commentId: Long): ContentVisibility?
+
     @Query(
         value = "SELECT fc FROM FeedCommentJpaEntity fc LEFT JOIN FETCH fc.member " +
             "WHERE fc.feed.id = :feedId AND fc.parentComment IS NULL ORDER BY fc.createdAt DESC",

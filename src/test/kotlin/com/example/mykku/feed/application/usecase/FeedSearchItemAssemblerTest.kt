@@ -2,6 +2,7 @@ package com.example.mykku.feed.application.usecase
 
 import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.feed.application.dto.FeedSearchItemResult
 import com.example.mykku.feed.application.port.output.FeedImageRepository
 import com.example.mykku.feed.domain.entity.Feed
@@ -117,6 +118,7 @@ class FeedSearchItemAssemblerTest {
             title = title,
             logo = "https://logo/$id.png",
             createdAt = LocalDateTime.now(),
-            updatedAt = LocalDateTime.now()
+            updatedAt = LocalDateTime.now(),
+            visibility = ContentVisibility.PUBLIC
         )
 }

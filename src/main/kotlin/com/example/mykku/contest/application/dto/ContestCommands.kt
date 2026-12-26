@@ -116,7 +116,8 @@ data class RecordContestParticipationCommand(
     val memberPk: Long,
     val feedId: Long,
     val feedTagTitles: List<String>,
-    val scope: ViewerScope
+    val scope: ViewerScope,
+    val boardVisibility: ContentVisibility
 )
 
 data class DeleteFeedContestRecordsCommand(

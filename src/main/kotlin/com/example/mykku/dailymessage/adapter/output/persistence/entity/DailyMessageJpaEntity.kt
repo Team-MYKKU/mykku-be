@@ -2,10 +2,13 @@ package com.example.mykku.dailymessage.adapter.output.persistence.entity
 
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
 import com.example.mykku.common.domain.requirePersistedId
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.dailymessage.domain.entity.DailyMessage
 import com.example.mykku.dailymessage.domain.vo.DailyMessageId
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
@@ -26,7 +29,11 @@ class DailyMessageJpaEntity(
     var content: String,
 
     @Column(name = "date")
-    var date: LocalDate
+    var date: LocalDate,
+
+    @Column(name = "visibility", length = 20, nullable = false, updatable = false)
+    @Enumerated(EnumType.STRING)
+    val visibility: ContentVisibility = ContentVisibility.PUBLIC
 ) : BaseJpaEntity() {
 
     fun toDomain(): DailyMessage {
@@ -36,7 +43,8 @@ class DailyMessageJpaEntity(
             content = content,
             date = date,
             createdAt = createdAt,
-            updatedAt = updatedAt
+            updatedAt = updatedAt,
+            visibility = visibility
         )
     }
 
@@ -52,7 +60,8 @@ class DailyMessageJpaEntity(
                 id = if (dailyMessage.id.value == 0L) null else dailyMessage.id.value,
                 title = dailyMessage.title,
                 content = dailyMessage.content,
-                date = dailyMessage.date
+                date = dailyMessage.date,
+                visibility = dailyMessage.visibility
             )
         }
     }

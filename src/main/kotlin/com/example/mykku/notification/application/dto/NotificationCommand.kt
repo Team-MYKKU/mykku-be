@@ -1,6 +1,9 @@
 package com.example.mykku.notification.application.dto
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.notification.domain.vo.NotificationType
+
+const val FEED_RESOURCE_TYPE = "FEED"
 
 data class CreateNotificationCommand(
     val type: NotificationType,
@@ -10,7 +13,8 @@ data class CreateNotificationCommand(
     val relatedResourceId: Long? = null,
     val relatedResourceType: String? = null,
     val dedupe: Boolean = false,
-    val pushBody: String? = null
+    val pushBody: String? = null,
+    val contentVisibility: ContentVisibility
 )
 
 data class MarkAsReadCommand(

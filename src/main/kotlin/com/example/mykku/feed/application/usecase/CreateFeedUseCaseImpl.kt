@@ -4,8 +4,10 @@ import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
 import com.example.mykku.board.application.port.output.BoardRepository
+import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.board.exception.BoardException
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.feed.application.dto.CreateFeedCommand
 import com.example.mykku.feed.application.dto.CreateFeedResult
 import com.example.mykku.feed.application.dto.FeedImageResult
@@ -43,7 +45,7 @@ class CreateFeedUseCaseImpl(
     override fun execute(command: CreateFeedCommand, member: Member): CreateFeedResult {
         validateImageCount(command.images.size)
         member.requireProfileCompleted()
-        val board = boardRepository.findById(BoardId(command.boardId)) ?: throw BoardException.boardNotFound()
+        val board = findWritableBoard(command)
 
         val imageResults = imageUploadService.uploadFeedImages(command.images)
         imageCleanupPort.deleteOnRollback(imageResults.map { it.url })
@@ -52,9 +54,15 @@ class CreateFeedUseCaseImpl(
         val savedFeed = saveFeed(command, member)
         val savedImages = feedImageRepository.saveAll(createFeedImages(imageResults, savedFeed), savedFeed.requireId())
         val savedTags = feedTagRepository.saveAll(createFeedTags(tagTitles, savedFeed), savedFeed.requireId())
-        recordContestParticipationIfApplicable(command, member, savedTags, savedFeed)
+        recordContestParticipationIfApplicable(command, member, savedTags, savedFeed, board.visibility)
 
         return buildCreateFeedResult(savedFeed, savedImages, savedTags, member, board.title)
+    }
+
+    private fun findWritableBoard(command: CreateFeedCommand): Board {
+        val board = boardRepository.findById(BoardId(command.boardId)) ?: throw BoardException.boardNotFound()
+        board.requireVisibleTo(command.boardScope)
+        return board
     }
 
     private fun saveFeed(command: CreateFeedCommand, member: Member): Feed {
@@ -101,7 +109,8 @@ class CreateFeedUseCaseImpl(
         command: CreateFeedCommand,
         member: Member,
         feedTags: List<FeedTag>,
-        feed: Feed
+        feed: Feed,
+        boardVisibility: ContentVisibility
     ) {
         if (!command.recordContestParticipation || feedTags.isEmpty()) return
 
@@ -109,7 +118,8 @@ class CreateFeedUseCaseImpl(
             memberPk = member.id.value,
             feedId = feed.requireId().value,
             feedTagTitles = feedTags.map { it.title },
-            authorScope = member.viewerScope()
+            authorScope = member.viewerScope(),
+            boardVisibility = boardVisibility
         )
     }
 

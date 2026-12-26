@@ -14,11 +14,13 @@ import org.springframework.transaction.annotation.Transactional
 @Transactional
 class DeleteFeedUseCaseImpl(
     private val feedRepository: FeedRepository,
-    private val feedCascadeDeleter: FeedCascadeDeleter
+    private val feedCascadeDeleter: FeedCascadeDeleter,
+    private val feedVisibilityGuard: FeedVisibilityGuard
 ) : DeleteFeedUseCase {
 
     override fun execute(command: DeleteFeedCommand, member: Member) {
         val feed = feedRepository.findByIdForUpdate(FeedId.of(command.feedId)) ?: throw FeedException.feedNotFound()
+        feedVisibilityGuard.requireVisibleBoard(feed, member.viewerScope())
         validateFeedOwner(feed, member)
         feedCascadeDeleter.deleteFeed(feed)
     }

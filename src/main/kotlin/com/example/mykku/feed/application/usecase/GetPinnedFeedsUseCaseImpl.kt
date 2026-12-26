@@ -18,7 +18,9 @@ class GetPinnedFeedsUseCaseImpl(
 ) : GetPinnedFeedsUseCase {
 
     override fun execute(query: GetPinnedFeedsQuery): PinnedFeedsResult {
+        val scope = query.scope.requireViewer()
         val board = boardRepository.findById(BoardId.of(query.boardId)) ?: throw BoardException.boardNotFound()
+        board.requireVisibleTo(scope)
         val pinned = listOfNotNull(pinnedFeedReader.read(board))
         return PinnedFeedsResult(feedResultAssembler.assemble(pinned, query.memberPk))
     }

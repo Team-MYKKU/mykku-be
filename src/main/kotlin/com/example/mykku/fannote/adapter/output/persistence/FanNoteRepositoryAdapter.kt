@@ -1,5 +1,7 @@
 package com.example.mykku.fannote.adapter.output.persistence
 
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.fannote.adapter.output.persistence.entity.FanNoteJpaEntity
 import com.example.mykku.fannote.adapter.output.persistence.repository.FanNoteJpaRepository
 import com.example.mykku.fannote.application.port.output.FanNoteRepository
@@ -15,10 +17,13 @@ import org.springframework.data.domain.Sort
 import org.springframework.data.jpa.repository.query.QueryUtils
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
+import java.time.Clock
+import java.time.LocalDateTime
 
 @Component
 class FanNoteRepositoryAdapter(
-    private val fanNoteJpaRepository: FanNoteJpaRepository
+    private val fanNoteJpaRepository: FanNoteJpaRepository,
+    private val clock: Clock
 ) : FanNoteRepository {
 
     override fun save(fanNote: FanNote): FanNote {
@@ -37,10 +42,16 @@ class FanNoteRepositoryAdapter(
             .orElse(null)
     }
 
-    override fun findAll(pageable: Pageable): Page<FanNote> {
-        return fanNoteJpaRepository.findAll(withApplicableSort(pageable))
-            .map { it.toDomain() }
+    override fun findAll(pageable: Pageable, scope: ViewerScope): Page<FanNote> {
+        val applicable = withApplicableSort(pageable)
+        val page = fanNoteJpaRepository.findAll(applicable)
+        if (scope == ViewerScope.ADMIN || hasNothingHiddenFrom(scope, page)) return page.map { it.toDomain() }
+        return fanNoteJpaRepository.findByVisibilityIn(scope.visibilities, applicable).map { it.toDomain() }
     }
+
+    private fun hasNothingHiddenFrom(scope: ViewerScope, page: Page<FanNoteJpaEntity>): Boolean =
+        page.content.all { scope.canSee(it.visibility) } &&
+            !fanNoteJpaRepository.existsByVisibilityNotIn(scope.visibilities)
 
     override fun existsById(id: FanNoteId): Boolean {
         return fanNoteJpaRepository.existsById(id.value)
@@ -48,6 +59,10 @@ class FanNoteRepositoryAdapter(
 
     override fun deleteById(id: FanNoteId) {
         fanNoteJpaRepository.deleteById(id.value)
+    }
+
+    override fun updateVisibility(id: FanNoteId, visibility: ContentVisibility): Boolean {
+        return fanNoteJpaRepository.updateVisibility(id.value, visibility.name, LocalDateTime.now(clock)) == 1
     }
 
     private fun withApplicableSort(pageable: Pageable): Pageable {

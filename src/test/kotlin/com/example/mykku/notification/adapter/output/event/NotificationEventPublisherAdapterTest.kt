@@ -1,6 +1,7 @@
 package com.example.mykku.notification.adapter.output.event
 
 import ch.qos.logback.classic.Level
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.notification.application.event.CommunityNotificationEvent
 import com.example.mykku.notification.application.event.FeedCommentedEvent
 import com.example.mykku.notification.application.event.FeedLikedEvent
@@ -211,10 +212,10 @@ class NotificationEventPublisherAdapterTest {
     }
 
     private fun liked(receiverId: Long?): CommunityNotificationEvent =
-        FeedLikedEvent(FEED_ID, receiverId, SENDER_ID, "좋아요덕후")
+        FeedLikedEvent(FEED_ID, receiverId, SENDER_ID, "좋아요덕후", contentVisibility = ContentVisibility.PUBLIC)
 
     private fun commented(receiverId: Long?): CommunityNotificationEvent =
-        FeedCommentedEvent(FEED_ID, receiverId, SENDER_ID, "댓글덕후", "멋져요")
+        FeedCommentedEvent(FEED_ID, receiverId, SENDER_ID, "댓글덕후", "멋져요", contentVisibility = ContentVisibility.PUBLIC)
 
     private companion object {
         const val FEED_ID = 42L

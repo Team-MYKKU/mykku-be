@@ -95,7 +95,7 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
       - 아래 '골든 변경'·'기능 PR' 규칙(승인된 규약 변경만 갱신 모드)을 따른다
     - 응답에 나가는 enum은 쓰지 않는 상수(예: `ContestStatusType.ALL`·`WINNER_SELECTING`)도 지우지 않는다
     - 별도 web enum 미러는 두지 않는다. API 값과 도메인 값을 다르게 가져가야 할 때만 web enum을 만들고 Command·Query로 바꿀 때 exhaustive `when`으로 대응시킨다
-    - `common/domain/vo`의 API enum(`ContentVisibility`: 이벤트·콘테스트 공개 상태)도 같은 규칙이다. 상수를 바꾸면 이벤트·콘테스트 어드민 골든(`request.txt`의 생성 폼·PATCH, `response.txt`의 PATCH)과 `event.visibility`·`contest.visibility` 컬럼 길이(VARCHAR(20))를 함께 보고, 지우거나 이름을 바꾸면 아래 'Enum 컬럼 상수 삭제' 데이터 마이그레이션 규칙도 따른다. 숫자 입력이 선언 순서를 따르므로 순서(0 `PRIVATE`, 1 `TESTER_ONLY`, 2 `PUBLIC`)를 바꾸지 않는다
+    - `common/domain/vo`의 API enum(`ContentVisibility`: 이벤트·콘테스트·게시판·덕질노트·하루 덕담 공개 상태)도 같은 규칙이다. 상수를 바꾸면 어드민 골든(`request.txt`의 생성 블록 5개(이벤트·콘테스트·게시판·덕질노트 폼, 덕담 JSON)와 PATCH 블록 5개, `response.txt`의 PATCH 블록 5개)과 `event.visibility`·`contest.visibility`·`board.visibility`·`fan_note.visibility`·`daily_message.visibility` 컬럼 길이(VARCHAR(20))를 함께 보고, 지우거나 이름을 바꾸면 아래 'Enum 컬럼 상수 삭제' 데이터 마이그레이션 규칙도 따른다. 숫자 입력이 선언 순서를 따르므로 순서(0 `PRIVATE`, 1 `TESTER_ONLY`, 2 `PUBLIC`)를 바꾸지 않는다. 선언 순서는 공개 정도이기도 하다(`ViewerScope.visibilitiesWithin`이 게시판 공개 상태 이하의 콘테스트만 고른다)
 - **본인 리소스 경로**: 로그인한 회원 본인의 목록·상태를 돌려주는 새 API는 `/api/v1/members/me/<리소스>` 아래에 두고, 컨트롤러는 그 리소스 도메인의 `adapter/input/web/`에 둔다(예: `contest/adapter/input/web/MemberContestController` → `/api/v1/members/me/contests`). 기존 경로는 바꾸지 않고, 별칭·새 버전 경로는 D9 결정 전에는 더하지 않는다.
 - **관리자 전용 DTO 위치**: 어드민 화면·API만 쓰는 Request·Response DTO는 `admin/dto/<도메인>/`에 둔다
   - 예: `admin/dto/contest/SetContestWinnersRequest.kt`, `admin/dto/event/CreateEventResponse.kt`
@@ -130,7 +130,7 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
 - **위치**: `[domain]/application/port/input/`
 - **역할**: UseCase 인터페이스 정의
 - **새 포트는 `execute(Command)`·`execute(Query)`로 만든다**: 쓰기는 Command, 읽기는 Query 하나를 받는다. 원시 파라미터(`contestId: Long`)를 받지 않는다
-  - 원시 파라미터를 받는 기존 포트는 그대로 둔다. 콘테스트 6개·이벤트 8개 포트(삭제·삭제 확인 건수·수정 화면·상세·발표 공지·수상자·당첨자 선정·유형 조회)와 공개 상태를 받아야 했던 2개(`GetVisibleNoticeUseCase`·`GetContestWinnersListUseCase`)는 Query·Command로 바꿨고, 콘테스트 피드 연결 포트 2개(`GetContestTagTitlesUseCase`·`GetFeedContestRecordsUseCase`)와 Command·Query에 `Member`를 함께 받는 이벤트 포트 3개는 그대로다
+  - 원시 파라미터를 받는 기존 포트는 그대로 둔다. 콘테스트 6개·이벤트 8개 포트(삭제·삭제 확인 건수·수정 화면·상세·발표 공지·수상자·당첨자 선정·유형 조회)와 공개 상태를 받아야 했던 2개(`GetVisibleNoticeUseCase`·`GetContestWinnersListUseCase`), 2차에 보는 범위를 받아야 했던 7개(`ListBoardsUseCase`·`GetFanNoteListUseCase`·`GetFanNoteDetailUseCase`·`GetDailyMessagesUseCase`·`GetDailyMessageUseCase`·`GetDailyMessageCommentsUseCase`·`DeleteDailyMessageCommentUseCase`)는 Query·Command로 바꿨고, 콘테스트 피드 연결 포트 2개(`GetContestTagTitlesUseCase`·`GetFeedContestRecordsUseCase`)와 Command·Query에 `Member`를 함께 받는 이벤트 포트 3개는 그대로다
   - Command·Query는 검증 없는 data class로 둔다. 검증(`PageableValidator`, 도메인 생성 검사, 조회 실패 예외)은 지금 위치(컨트롤러·UseCase)와 순서 그대로 두고 생성자 `require`로 옮기지 않는다. 0 이하 id나 틀린 페이지 값의 응답과 에러 우선순위가 바뀐다
 - **예시**:
   ```kotlin
@@ -140,13 +140,22 @@ Controller → UseCase (Port/Input) → Repository (Port/Output) ← RepositoryA
   ```
 
 #### 보는 범위(`ViewerScope`)와 공개 상태
-- 공지·이벤트·콘테스트는 보는 사람에 따라 보이는 범위가 다르다. 규칙은 `common/domain/vo/ViewerScope` 한 곳에 있다(GENERAL = 공개, TESTER = 공개 + 테스터만, ADMIN = 전체). 테스터 여부는 `member.is_tester`이고 `Member.viewerScope()`로 읽는다. 비로그인은 GENERAL이다
+- 공지·이벤트·콘테스트·게시판·덕질노트·하루 덕담은 보는 사람에 따라 보이는 범위가 다르다. 규칙은 `common/domain/vo/ViewerScope` 한 곳에 있다(GENERAL = 공개, TESTER = 공개 + 테스터만, ADMIN = 전체). 테스터 여부는 `member.is_tester`이고 `Member.viewerScope()`로 읽는다. 비로그인은 GENERAL이다
+- 피드·피드 댓글에는 공개 상태가 없다. 피드는 자기 게시판의 공개 상태를, 덕담 댓글은 덕담의 공개 상태를 따른다
+  - 판정은 새 메서드로 한다(게시판 PK 조회, 댓글 → 피드 → 게시판 `LEFT JOIN` 한 문장. 게시판이 없는 고아는 보인다)
+  - 피드 댓글 목록은 게시판 PK 조회 대신 숨김 게시판 id 집합(`FeedVisibilityGuard.requireNotOnHiddenBoard`)으로 판정하고, 같은 집합으로 답글 트리의 옛 교차 답글(#281 전에 부모와 다른 피드에 저장된 답글)을 답글 자신의 피드 게시판으로 거른다. 댓글 작성·수정 응답의 답글 트리는 교차 답글이 있을 때만 집합을 읽는다(`FeedCommentTreeSource.hidingCrossFeedReplies`). 교차 답글이 없으면 SQL 수가 그대로다
+  - 커뮤니티 알림(`FEED_LIKE`·`FEED_COMMENT`)은 커밋 뒤 비동기로 만든다. 저장 직전에 피드의 지금 게시판 공개 상태(`FeedRepository.findBoardVisibilityById`, 피드 → 게시판 `LEFT JOIN` 한 문장)를 다시 읽어, 이벤트에 담긴 쓰기 때 공개 상태와 둘 다 받는 회원이 볼 수 있을 때만 만든다. 피드·게시판을 못 읽으면(삭제된 피드·고아) 쓰기 때 값으로만 판정한다
+  - 공유 포트(`BoardRepository.findAll`·`findByIds`·`findById`, `FeedRepository.findById`·`findByIdOrThrow`·`findAllByIds`, `FeedCommentRepository.findById`)에는 조건을 넣지 않는다. 어드민·콘테스트·신고 상세가 같이 써서 거르면 폴백 값과 WARN이 생긴다
 - 범위를 정하는 자리는 하나다
-  - `Member`를 받는 포트(출석·응모·구글폼·피드 작성)는 UseCase가 `member.viewerScope()`로 정한다
+  - `Member`를 받는 포트(출석·응모·구글폼·피드 작성의 콘테스트 자동 참여·피드 삭제·피드 댓글 작성·수정·삭제)는 UseCase가 `member.viewerScope()`로 정한다
+  - 예외: 피드 작성·수정의 게시판 판정만 Command의 `boardScope`로 받는다. 앱 컨트롤러는 `member.viewerScope()`, 어드민 공식 글은 ADMIN을 넣는다(숨긴 게시판에도 쓴다). 콘테스트 자동 참여 범위는 `boardScope`가 아니라 작성자의 `member.viewerScope()`다(두 범위를 섞지 않는다)
   - 그 밖의 앱 포트는 컨트롤러가 정해 Query의 **기본값 없는** `scope`로 넘긴다(인증 없는 조회는 `@CurrentMember(required = false)`가 없으면 GENERAL 고정)
-- ADMIN은 어드민이 함께 쓰는 앱 UseCase 4곳(`ListEventsUseCase`·`GetEventWinnerAnnouncementUseCase`·`ListContestsUseCase`·`GetContestWinnerAnnouncementUseCase`)을 `admin/`에서 부를 때만 쓴다. 앱 전용 포트는 `scope.requireViewer()`로 ADMIN을 거부한다. `ViewerScope.ADMIN` 리터럴은 `admin/`·정의 파일·영속 어댑터(`*/adapter/output/persistence/`)의 ADMIN 분기에서만 쓴다. `ViewerScope.valueOf`·`entries`·`values`로 고르거나 별표 import로 쓰는 것도 같다(`common/architecture/ViewerScopeAdminRuleTest`)
-- 숨김 판정은 첫 조회 바로 뒤에서 기존 not-found 코드(EV001·CN001·NT001)로 한다. 목록·개수는 쿼리에서 거른다(UseCase에서 걸러 개수가 새지 않게). 앱 응답에 공개 상태·테스터 여부 필드를 더하지 않는다
-- 공개 상태 컬럼(`event.visibility`·`contest.visibility`)과 `member.is_tester`는 JPA에서 `updatable = false`(테스터는 `insertable = false`도)로 두고 전용 네이티브 UPDATE로만 바꾼다. 엔티티 저장이 읽은 시점 값으로 덮어쓰지 않게 하기 위해서다
+- ADMIN은 어드민이 함께 쓰는 앱 UseCase 10곳(`ListEventsUseCase`·`GetEventWinnerAnnouncementUseCase`·`ListContestsUseCase`·`GetContestWinnerAnnouncementUseCase`·`ListBoardsUseCase`·`GetFanNoteListUseCase`·`GetFanNoteDetailUseCase`·`GetDailyMessageUseCase`·`CreateFeedUseCase`·`UpdateFeedUseCase`)을 `admin/`에서 부를 때만 쓴다. 앱 전용 포트는 `scope.requireViewer()`로 ADMIN을 거부한다. 이 검사는 UseCase 첫 줄에서 한다(저장소를 읽거나 빈 결과·고아 행으로 일찍 끝나기 전에. 데이터에 따라 건너뛰지 않게). `ViewerScope.ADMIN` 리터럴은 `admin/`·정의 파일·영속 어댑터(`*/adapter/output/persistence/`)의 ADMIN 분기에서만 쓴다. `ViewerScope.valueOf`·`entries`·`values`로 고르거나 별표 import로 쓰는 것도 같다(`common/architecture/ViewerScopeAdminRuleTest`)
+- 숨김 판정은 첫 조회 바로 뒤에서 기존 not-found 코드(EV001·CN001·NT001·BO001·FD001·FD002·RP002·FN001·DM001·DM002)로 하고, 작성자 검사(FD201·FD202·DM201)·자기 글 신고(RP101)보다 먼저 한다. 목록·개수는 쿼리에서 거른다(UseCase에서 걸러 개수가 새지 않게). 앱 응답에 공개 상태·테스터 여부 필드를 더하지 않는다
+  - 예외: 전체 검색은 UseCase가 이미 읽은 게시판 묶음에서 범위 밖 게시판을 뺀다(검색 SQL은 그대로)
+  - 게시판을 가로지르는 목록(내 피드·즐겨찾기 게시판)은 숨김 게시판 id 집합을 먼저 읽는다. 비어 있으면 지금 쿼리 그대로, 있으면 `board_id NOT IN` 조건을 붙인다. 메모리에서 거르는 곳(수상 피드는 메모리에서 쪽을 자르므로 자르기 전에 뺀다. 수상작 상세·내 수상의 `AwardFeedReader.read`, 전체 수상자 목록의 썸네일)은 판정할 피드·썸네일을 먼저 읽고 그 뒤 집합을 읽는다(두 조회 사이에 숨긴 게시판도 거른다). 판정한 피드를 따라 거르는 값(수상작 상세·내 수상의 썸네일)은 그 뒤에 읽어도 된다
+  - 덕질노트·하루 덕담 목록은 공개 상태 조건 없는 지금 쿼리(본문·개수)를 먼저 읽고, 읽은 행이 모두 보이고 그 범위에서 숨는 행이 없을 때만 그대로 쓴다. 아니면 `visibility IN` 조건 쿼리로 다시 읽는다. 숨김 확인을 먼저 하면 확인과 목록 사이에 생긴 비공개 행이 목록·개수에 나간다(READ COMMITTED이거나 트랜잭션 밖일 때). 지금 순서에서도 개수는 개수 조회와 확인 사이에 지워진 숨김 행을 셀 수 있다(본문에는 나가지 않는다)
+- 공개 상태 컬럼(`event.visibility`·`contest.visibility`·`board.visibility`·`fan_note.visibility`·`daily_message.visibility`)과 `member.is_tester`는 JPA에서 `updatable = false`(테스터는 `insertable = false`도)로 두고 전용 네이티브 UPDATE로만 바꾼다. 엔티티 저장이 읽은 시점 값으로 덮어쓰지 않게 하기 위해서다
 
 #### Port (Output) - Repository 인터페이스
 - **위치**: `[domain]/application/port/output/`

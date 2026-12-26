@@ -1,6 +1,8 @@
 package com.example.mykku.fannote.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.exception.BaseExceptionHandler
 import com.example.mykku.common.exception.CommonErrorCode
 import com.example.mykku.common.exception.ErrorResponse
@@ -27,7 +29,7 @@ class FanNoteSaveFallbackCurrentBehaviorTest : BaseRepositoryTest() {
     @Test
     @DisplayName("행이 없는 id로 덕질노트를 save하면 전역 핸들러에서 500 C402가 되는 예외이고 행이 생기지 않는다")
     fun `행 없는 덕질노트 수정`() {
-        val before = fanNoteRepository.findAll(PAGE).totalElements
+        val before = fanNoteRepository.findAll(PAGE, ViewerScope.ADMIN).totalElements
 
         val thrown = catchThrowable {
             fanNoteRepository.save(missingFanNote())
@@ -36,7 +38,7 @@ class FanNoteSaveFallbackCurrentBehaviorTest : BaseRepositoryTest() {
 
         assertMapsToInternalServerError(thrown)
         assertThat(fanNoteRepository.findById(FanNoteId.of(MISSING_ID))).isNull()
-        assertThat(fanNoteRepository.findAll(PAGE).totalElements).isEqualTo(before)
+        assertThat(fanNoteRepository.findAll(PAGE, ViewerScope.ADMIN).totalElements).isEqualTo(before)
     }
 
     private fun assertMapsToInternalServerError(thrown: Throwable?) {
@@ -57,7 +59,8 @@ class FanNoteSaveFallbackCurrentBehaviorTest : BaseRepositoryTest() {
             subtitle = null,
             content = null,
             productionDate = LocalDate.of(2026, 2, 2),
-            coverImageUrl = null
+            coverImageUrl = null,
+            visibility = ContentVisibility.PUBLIC
         )
 
     private companion object {

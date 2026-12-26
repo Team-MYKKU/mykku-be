@@ -3,6 +3,9 @@ package com.example.mykku.feed.application.usecase
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
+import com.example.mykku.common.domain.vo.ViewerScope.GENERAL
 import com.example.mykku.feed.application.dto.BoardMatchSummary
 import com.example.mykku.feed.application.dto.FeedSearchCondition
 import com.example.mykku.feed.application.dto.FeedSearchItemResult
@@ -60,7 +63,7 @@ class SearchFeedsUseCaseImplTest {
     @Test
     @DisplayName("검색어를 정규화하고 로그인 회원 id를 조건으로 넘긴다")
     fun `검색 조건 - 정규화된 검색어와 viewerPk`() {
-        useCase.execute(SearchFeedsQuery(keyword = "  IVE 컴백\n", memberPk = 7L))
+        useCase.execute(SearchFeedsQuery(keyword = "  IVE 컴백\n", memberPk = 7L, scope = GENERAL))
 
         verify(feedSearchRepository).summarizeByBoard(FeedSearchCondition(SearchKeyword.of("ive 컴백"), 7L))
     }
@@ -68,7 +71,7 @@ class SearchFeedsUseCaseImplTest {
     @Test
     @DisplayName("비로그인이면 viewerPk가 null인 조건으로 검색한다")
     fun `검색 조건 - 비로그인`() {
-        useCase.execute(SearchFeedsQuery(keyword = "ive", memberPk = null))
+        useCase.execute(SearchFeedsQuery(keyword = "ive", memberPk = null, scope = GENERAL))
 
         verify(feedSearchRepository).summarizeByBoard(FeedSearchCondition(SearchKeyword.of("ive"), null))
     }
@@ -76,10 +79,20 @@ class SearchFeedsUseCaseImplTest {
     @Test
     @DisplayName("매칭이 없으면 빈 boards를 반환하고 게시판과 썸네일을 조회하지 않는다")
     fun `검색 결과 없음`() {
-        val result = useCase.execute(SearchFeedsQuery(keyword = "ive", memberPk = null))
+        val result = useCase.execute(SearchFeedsQuery(keyword = "ive", memberPk = null, scope = GENERAL))
 
         assertThat(result.boards).isEmpty()
         verifyNoInteractions(boardRepository, feedImageRepository)
+    }
+
+    @Test
+    @DisplayName("ADMIN 범위는 검색 저장소를 읽기 전에 거부한다(매칭이 없어 빈 결과로 끝나는 검색어여도 같다)")
+    fun `ADMIN 범위는 매칭 유무와 관계없이 먼저 거부한다`() {
+        assertThrows<IllegalStateException> {
+            useCase.execute(SearchFeedsQuery(keyword = "ive", memberPk = null, scope = ViewerScope.ADMIN))
+        }
+
+        verifyNoInteractions(feedSearchRepository, boardRepository, feedImageRepository)
     }
 
     @Test
@@ -146,10 +159,23 @@ class SearchFeedsUseCaseImplTest {
     }
 
     @Test
+    @DisplayName("보는 범위 밖 게시판의 묶음은 빼고 남은 게시판만 미리보기를 읽으며, 남은 묶음이 없으면 빈 결과다")
+    fun `그룹 조립 - 보는 범위 밖 게시판 빼기`() {
+        stubSummaries(summary(boardId = 2L, count = 3L), summary(boardId = 1L, count = 1L))
+        whenever(boardRepository.findByIds(listOf(BoardId(2L), BoardId(1L))))
+            .thenReturn(listOf(stubBoard(2L, ContentVisibility.TESTER_ONLY), stubBoard(1L)))
+
+        val result = search()
+
+        assertThat(result.boards.map { it.boardId }).containsExactly(1L)
+        verify(feedSearchRepository).findTopPerBoard(condition(), listOf(1L), 3)
+    }
+
+    @Test
     @DisplayName("공백만 있는 검색어는 SEARCH_KEYWORD_EMPTY 예외를 던지고 검색하지 않는다")
     fun `검색어 검증 - 빈 검색어`() {
         val exception = assertThrows<FeedException> {
-            useCase.execute(SearchFeedsQuery(keyword = "   ", memberPk = 7L))
+            useCase.execute(SearchFeedsQuery(keyword = "   ", memberPk = 7L, scope = GENERAL))
         }
 
         assertThat(exception.errorCode).isEqualTo(FeedErrorCode.SEARCH_KEYWORD_EMPTY)
@@ -161,7 +187,7 @@ class SearchFeedsUseCaseImplTest {
     fun `검색어 검증 - 너무 긴 검색어`() {
         val exception = assertThrows<FeedException> {
             val keyword = "가".repeat(FeedLimits.SEARCH_KEYWORD_MAX_LENGTH + 1)
-            useCase.execute(SearchFeedsQuery(keyword = keyword, memberPk = null))
+            useCase.execute(SearchFeedsQuery(keyword = keyword, memberPk = null, scope = GENERAL))
         }
 
         assertThat(exception.errorCode).isEqualTo(FeedErrorCode.SEARCH_KEYWORD_TOO_LONG)
@@ -170,7 +196,7 @@ class SearchFeedsUseCaseImplTest {
 
     private fun condition(): FeedSearchCondition = FeedSearchCondition(SearchKeyword.of("ive"), null)
 
-    private fun search() = useCase.execute(SearchFeedsQuery(keyword = "ive", memberPk = null))
+    private fun search() = useCase.execute(SearchFeedsQuery(keyword = "ive", memberPk = null, scope = GENERAL))
 
     private fun summary(boardId: Long, count: Long, latestCreatedAt: LocalDateTime = base): BoardMatchSummary =
         BoardMatchSummary(boardId = boardId, count = count, latestCreatedAt = latestCreatedAt)
@@ -215,12 +241,13 @@ class SearchFeedsUseCaseImplTest {
             updatedAt = base
         )
 
-    private fun stubBoard(id: Long): Board =
+    private fun stubBoard(id: Long, visibility: ContentVisibility = ContentVisibility.PUBLIC): Board =
         Board.reconstitute(
             id = BoardId(id),
             title = "게시판$id",
             logo = "https://logo/$id.png",
             createdAt = base,
-            updatedAt = base
+            updatedAt = base,
+            visibility = visibility
         )
 }

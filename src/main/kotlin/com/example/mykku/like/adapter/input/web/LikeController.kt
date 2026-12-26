@@ -45,7 +45,8 @@ class LikeController(
     ): ResponseEntity<ApiResponse<Page<LikeBoardInfoResponse>>> {
         val query = GetLikedBoardsQuery(
             memberPk = member.id.value,
-            pageable = PageableValidator.validateAndCreate(page, size, "createdAt", Sort.Direction.DESC)
+            pageable = PageableValidator.validateAndCreate(page, size, "createdAt", Sort.Direction.DESC),
+            scope = member.viewerScope()
         )
         val result = likeBoardUseCase.getLikedBoards(query)
         val response = result.map { LikeBoardInfoResponse.from(it) }
@@ -64,7 +65,8 @@ class LikeController(
     ): ResponseEntity<ApiResponse<LikeBoardResponse>> {
         val command = LikeBoardCommand(
             memberPk = member.id.value,
-            boardId = boardId
+            boardId = boardId,
+            scope = member.viewerScope()
         )
         val result = likeBoardUseCase.likeBoard(command)
         return ResponseEntity.ok(
@@ -101,7 +103,8 @@ class LikeController(
         val command = LikeFeedCommand(
             memberPk = member.id.value,
             feedId = feedId,
-            likerNickname = member.nickname.takeIf { member.isProfileComplete }
+            likerNickname = member.nickname.takeIf { member.isProfileComplete },
+            scope = member.viewerScope()
         )
         val result = likeFeedUseCase.likeFeed(command)
         return ResponseEntity.ok(
@@ -137,7 +140,8 @@ class LikeController(
     ): ResponseEntity<ApiResponse<LikeDailyMessageCommentResponse>> {
         val command = LikeDailyMessageCommentCommand(
             memberPk = member.id.value,
-            dailyMessageCommentId = dailyMessageCommentId
+            dailyMessageCommentId = dailyMessageCommentId,
+            scope = member.viewerScope()
         )
         val result = likeDailyMessageCommentUseCase.likeDailyMessageComment(command)
         return ResponseEntity.ok(
@@ -173,7 +177,8 @@ class LikeController(
     ): ResponseEntity<ApiResponse<LikeFeedCommentResponse>> {
         val command = LikeFeedCommentCommand(
             memberPk = member.id.value,
-            feedCommentId = feedCommentId
+            feedCommentId = feedCommentId,
+            scope = member.viewerScope()
         )
         val result = likeFeedCommentUseCase.likeFeedComment(command)
         return ResponseEntity.ok(

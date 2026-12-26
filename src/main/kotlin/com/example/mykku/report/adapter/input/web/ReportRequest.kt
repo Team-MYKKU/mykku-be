@@ -34,7 +34,8 @@ data class CreateReportRequest(
             targetType = targetType!!,
             targetId = targetId!!,
             reason = reason!!,
-            detail = detail
+            detail = detail,
+            scope = member.viewerScope()
         )
     }
 }

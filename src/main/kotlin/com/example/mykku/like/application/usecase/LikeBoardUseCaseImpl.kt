@@ -3,6 +3,7 @@ package com.example.mykku.like.application.usecase
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.board.exception.BoardException
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.like.application.dto.GetLikedBoardsQuery
 import com.example.mykku.like.application.dto.LikeBoardCommand
 import com.example.mykku.like.application.dto.LikeBoardInfoResult
@@ -24,8 +25,9 @@ class LikeBoardUseCaseImpl(
 
     @Transactional
     override fun likeBoard(command: LikeBoardCommand): LikeBoardResult {
+        val scope = command.scope.requireViewer()
         requireNotLiked(command.memberPk, command.boardId)
-        validateBoardExists(command.boardId)
+        requireVisibleBoard(command.boardId, scope)
 
         val likeBoard = LikeBoardEntity.create(
             memberPk = command.memberPk,
@@ -49,7 +51,8 @@ class LikeBoardUseCaseImpl(
 
     @Transactional(readOnly = true)
     override fun getLikedBoards(query: GetLikedBoardsQuery): Page<LikeBoardInfoResult> {
-        return likeBoardRepository.findAllByMemberIdWithBoardInfo(query.memberPk, query.pageable)
+        val hiddenBoardIds = boardRepository.findIdsHiddenFrom(query.scope.requireViewer().visibilities)
+        return likeBoardRepository.findAllByMemberPkExcludingBoards(query.memberPk, hiddenBoardIds, query.pageable)
             .map { LikeBoardInfoResult(id = it.id, title = it.title, logo = it.logo) }
     }
 
@@ -59,7 +62,8 @@ class LikeBoardUseCaseImpl(
         }
     }
 
-    private fun validateBoardExists(boardId: Long) {
-        boardRepository.findById(BoardId.of(boardId)) ?: throw BoardException.boardNotFound()
+    private fun requireVisibleBoard(boardId: Long, scope: ViewerScope) {
+        val board = boardRepository.findById(BoardId.of(boardId)) ?: throw BoardException.boardNotFound()
+        board.requireVisibleTo(scope)
     }
 }

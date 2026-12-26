@@ -48,7 +48,7 @@ class FeedCommentQueryStatementControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("댓글 목록 - 부모 댓글마다 답글이 붙고, 다른 피드에 단 답글도 부모를 따라 나오며 SQL 수가 그대로다")
+    @DisplayName("댓글 목록 - 부모 댓글마다 답글이 붙고, 다른 피드에 단 답글도 부모를 따라 나오며 SQL 수는 게시판 공개 판정 1문장만 는다")
     fun `댓글 목록 - 답글 포함`() {
         val first = saveComment(feed, null)
         val second = saveComment(feed, null)
@@ -99,7 +99,7 @@ class FeedCommentQueryStatementControllerTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("피드 삭제 - 그 피드의 댓글만 지우고 SQL 수가 그대로다")
+    @DisplayName("피드 삭제 - 그 피드의 댓글만 지우고 SQL 수는 게시판 공개 판정 1문장만 는다")
     fun `피드 삭제 - 댓글 포함`() {
         val root = saveComment(feed, null)
         saveComment(feed, root)
@@ -153,9 +153,10 @@ class FeedCommentQueryStatementControllerTest : BaseControllerTest() {
 
     private companion object {
         const val MISSING_ID = 999_999L
-        const val LIST_STATEMENTS = 5L
+        const val BOARD_VISIBILITY_LOOKUP = 1L
+        const val LIST_STATEMENTS = 5L + BOARD_VISIBILITY_LOOKUP
         const val LIST_MISSING_FEED_STATEMENTS = 1L
         const val COMMENT_DELETE_STATEMENTS = 8L
-        const val FEED_DELETE_STATEMENTS = 12L
+        const val FEED_DELETE_STATEMENTS = 12L + BOARD_VISIBILITY_LOOKUP
     }
 }

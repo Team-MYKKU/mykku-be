@@ -1,5 +1,6 @@
 package com.example.mykku.admin.dto.dailymessage
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.common.web.NonEmptyLocalDateDeserializer
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
@@ -18,5 +19,7 @@ data class DailyMessageCreateRequest(
 
     @field:NotNull(message = "날짜는 필수입니다")
     @JsonDeserialize(using = NonEmptyLocalDateDeserializer::class)
-    val date: LocalDate?
+    val date: LocalDate?,
+
+    val visibility: ContentVisibility = ContentVisibility.PUBLIC
 )

@@ -4,7 +4,9 @@ import com.example.mykku.BaseDocumentTest
 import com.example.mykku.comment.CommentDocumentFields
 import com.example.mykku.comment.CommentFixtures
 import com.example.mykku.comment.application.dto.CommentAuthorResult
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.exception.CommonErrorCode
+import com.example.mykku.dailymessage.application.dto.GetDailyMessageCommentsQuery
 import com.example.mykku.docs.ApiRequestConfig
 import com.example.mykku.docs.RestDocumentationResponse
 import com.example.mykku.dailymessage.exception.DailyMessageErrorCode
@@ -17,8 +19,7 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
 import org.mockito.kotlin.any
-import org.mockito.kotlin.anyOrNull
-import org.mockito.kotlin.eq
+import org.mockito.kotlin.argThat
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
@@ -77,7 +78,7 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
                 )
             )
 
-            `when`(getCommentsUseCase.execute(eq(dailyMessageId), anyOrNull(), any())).thenReturn(result)
+            `when`(getCommentsUseCase.execute(generalCommentsQuery(dailyMessageId))).thenReturn(result)
 
             val documentFilter = document("daily-message-comment/list", 200)
                 .request(request().applyConfig(apiConfig))
@@ -99,7 +100,7 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
         fun `하루 덕담을 찾을 수 없음`() {
             val dailyMessageId = 999L
 
-            `when`(getCommentsUseCase.execute(eq(dailyMessageId), anyOrNull(), any()))
+            `when`(getCommentsUseCase.execute(generalCommentsQuery(dailyMessageId)))
                 .thenThrow(DailyMessageException(DailyMessageErrorCode.DAILY_MESSAGE_NOT_FOUND))
 
             val documentFilter = document("daily-message-comment/list", "DAILY_MESSAGE_NOT_FOUND")
@@ -625,7 +626,7 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
         fun `댓글을 찾을 수 없음`() {
             val commentId = 999L
 
-            `when`(deleteCommentUseCase.execute(eq(commentId), any()))
+            `when`(deleteCommentUseCase.execute(argThat { this.commentId == commentId }))
                 .thenThrow(DailyMessageException(DailyMessageErrorCode.DAILY_MESSAGE_COMMENT_NOT_FOUND))
 
             val documentFilter = document("daily-message-comment/delete", "DAILY_MESSAGE_COMMENT_NOT_FOUND")
@@ -645,7 +646,7 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
         fun `권한 없음`() {
             val commentId = 1L
 
-            `when`(deleteCommentUseCase.execute(eq(commentId), any()))
+            `when`(deleteCommentUseCase.execute(argThat { this.commentId == commentId }))
                 .thenThrow(DailyMessageException(DailyMessageErrorCode.COMMENT_FORBIDDEN_ACCESS))
 
             val documentFilter = document("daily-message-comment/delete", "COMMENT_FORBIDDEN_ACCESS")
@@ -665,7 +666,7 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
         fun `답글이 남아 있는 댓글 삭제`() {
             val commentId = 1L
 
-            `when`(deleteCommentUseCase.execute(eq(commentId), any()))
+            `when`(deleteCommentUseCase.execute(argThat { this.commentId == commentId }))
                 .thenThrow(DataIntegrityViolationException("Cannot delete or update a parent row"))
 
             val documentFilter = document("daily-message-comment/delete", "DATA_INTEGRITY_VIOLATION")
@@ -682,4 +683,7 @@ class DailyMessageCommentDocumentTest : BaseDocumentTest() {
                 .andExpect(jsonPath("$.code", equalTo(CommonErrorCode.DATA_INTEGRITY_VIOLATION.code)))
         }
     }
+
+    private fun generalCommentsQuery(dailyMessageId: Long): GetDailyMessageCommentsQuery =
+        argThat { this.dailyMessageId == dailyMessageId && scope == ViewerScope.GENERAL }
 }

@@ -1,5 +1,6 @@
 package com.example.mykku.admin.dto.feed
 
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.web.toUploadFiles
 import com.example.mykku.feed.application.dto.CreateFeedCommand
 import com.example.mykku.feed.policy.FeedLimits
@@ -32,6 +33,7 @@ data class OfficialFeedCreateRequest(
         boardId = boardId,
         images = images.toUploadFiles(),
         tags = tags.filterNotNull(),
+        boardScope = ViewerScope.ADMIN,
         recordContestParticipation = false
     )
 }

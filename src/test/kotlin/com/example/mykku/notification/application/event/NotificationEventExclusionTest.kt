@@ -3,6 +3,7 @@ package com.example.mykku.notification.application.event
 import com.example.mykku.BaseControllerTest
 import com.example.mykku.block.adapter.output.persistence.entity.MemberBlockJpaEntity
 import com.example.mykku.block.adapter.output.persistence.repository.MemberBlockJpaRepository
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
@@ -82,8 +83,12 @@ class NotificationEventExclusionTest : BaseControllerTest() {
 
     private fun publishLikeAndComment(authorId: Long?, actorId: Long) {
         transactionTemplate.executeWithoutResult {
-            eventPublisher.publishEvent(FeedLikedEvent(FEED_ID, authorId, actorId, "남긴덕후"))
-            eventPublisher.publishEvent(FeedCommentedEvent(FEED_ID, authorId, actorId, "남긴덕후", "멋져요"))
+            eventPublisher.publishEvent(FeedLikedEvent(
+                FEED_ID, authorId, actorId, "남긴덕후", contentVisibility = ContentVisibility.PUBLIC
+            ))
+            eventPublisher.publishEvent(FeedCommentedEvent(
+                FEED_ID, authorId, actorId, "남긴덕후", "멋져요", contentVisibility = ContentVisibility.PUBLIC
+            ))
         }
     }
 

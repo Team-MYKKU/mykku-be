@@ -6,6 +6,7 @@ import com.example.mykku.admin.service.AdminOfficialAccount
 import com.example.mykku.board.application.dto.BoardResult
 import com.example.mykku.board.application.dto.GetBoardQuery
 import com.example.mykku.board.application.port.input.GetBoardUseCase
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.feed.application.dto.AdminFeedAuthorResult
 import com.example.mykku.feed.application.dto.AdminFeedDetailResult
 import com.example.mykku.feed.application.dto.AdminFeedEditBoard
@@ -125,7 +126,9 @@ class AdminBoardFeedViewControllerFormTest {
         const val BOARD_ID = 3L
         const val FEED_ID = 30L
         const val OFFICIAL_PK = 70L
-        val BOARD = BoardResult(id = BOARD_ID, title = "공지게시판", logo = "https://example.com/logo.png")
+        val BOARD = BoardResult(
+            id = BOARD_ID, title = "공지게시판", logo = "https://example.com/logo.png", visibility = ContentVisibility.PUBLIC
+        )
         val READY = OfficialAccountStatus(OFFICIAL_PK, "official", "official", "공식", problem = null)
     }
 }

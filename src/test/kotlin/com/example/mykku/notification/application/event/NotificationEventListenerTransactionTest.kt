@@ -2,6 +2,7 @@ package com.example.mykku.notification.application.event
 
 import ch.qos.logback.classic.Level
 import com.example.mykku.BaseControllerTest
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.member.adapter.output.persistence.entity.MemberJpaEntity
 import com.example.mykku.notification.domain.vo.NotificationType
 import com.example.mykku.util.LogCapture
@@ -49,7 +50,9 @@ class NotificationEventListenerTransactionTest : BaseControllerTest() {
     @Test
     fun `좋아요 이벤트를 발행한 트랜잭션이 커밋되기 전에는 알림이 없고 커밋된 뒤에 작성자 알림 한 건이 저장된다`() {
         transactionTemplate.executeWithoutResult {
-            eventPublisher.publishEvent(FeedLikedEvent(FEED_ID, author.id, actor.id, ACTOR_NICKNAME))
+            eventPublisher.publishEvent(FeedLikedEvent(
+                FEED_ID, author.id, actor.id, ACTOR_NICKNAME, contentVisibility = ContentVisibility.PUBLIC
+            ))
             assertThat(notificationRows()).isEmpty()
         }
 
@@ -59,7 +62,9 @@ class NotificationEventListenerTransactionTest : BaseControllerTest() {
     @Test
     fun `댓글 이벤트도 발행한 트랜잭션이 커밋된 뒤에만 댓글을 붙인 문구로 알림을 저장한다`() {
         transactionTemplate.executeWithoutResult {
-            eventPublisher.publishEvent(FeedCommentedEvent(FEED_ID, author.id, actor.id, ACTOR_NICKNAME, "멋져요"))
+            eventPublisher.publishEvent(FeedCommentedEvent(
+                FEED_ID, author.id, actor.id, ACTOR_NICKNAME, "멋져요", contentVisibility = ContentVisibility.PUBLIC
+            ))
             assertThat(notificationRows()).isEmpty()
         }
 
@@ -69,7 +74,9 @@ class NotificationEventListenerTransactionTest : BaseControllerTest() {
     @Test
     fun `이벤트를 발행한 트랜잭션이 롤백되면 알림을 만들지 않는다`() {
         transactionTemplate.executeWithoutResult { status ->
-            eventPublisher.publishEvent(FeedLikedEvent(FEED_ID, author.id, actor.id, ACTOR_NICKNAME))
+            eventPublisher.publishEvent(FeedLikedEvent(
+                FEED_ID, author.id, actor.id, ACTOR_NICKNAME, contentVisibility = ContentVisibility.PUBLIC
+            ))
             status.setRollbackOnly()
         }
 
@@ -80,7 +87,9 @@ class NotificationEventListenerTransactionTest : BaseControllerTest() {
     fun `발행한 트랜잭션이 커밋 단계 flush에서 실패해 롤백되면 알림을 만들지 않는다`() {
         assertThrows<NestedRuntimeException> {
             transactionTemplate.executeWithoutResult {
-                eventPublisher.publishEvent(FeedLikedEvent(FEED_ID, author.id, actor.id, ACTOR_NICKNAME))
+                eventPublisher.publishEvent(FeedLikedEvent(
+                    FEED_ID, author.id, actor.id, ACTOR_NICKNAME, contentVisibility = ContentVisibility.PUBLIC
+                ))
                 memberJpaRepository.findById(actor.id).get().nickname = TOO_LONG_NICKNAME
             }
         }
@@ -91,7 +100,9 @@ class NotificationEventListenerTransactionTest : BaseControllerTest() {
 
     @Test
     fun `트랜잭션 밖에서 발행한 이벤트는 알림을 만들지 않는다`() {
-        eventPublisher.publishEvent(FeedLikedEvent(FEED_ID, author.id, actor.id, ACTOR_NICKNAME))
+        eventPublisher.publishEvent(FeedLikedEvent(
+            FEED_ID, author.id, actor.id, ACTOR_NICKNAME, contentVisibility = ContentVisibility.PUBLIC
+        ))
 
         assertThat(notificationRows()).isEmpty()
     }
@@ -112,7 +123,9 @@ class NotificationEventListenerTransactionTest : BaseControllerTest() {
     private fun publishLikeToMissingAuthorWithWrite() {
         transactionTemplate.executeWithoutResult {
             createAndSaveMember(memberId = BYSTANDER_ID, email = "c@example.com", socialId = "c1")
-            eventPublisher.publishEvent(FeedLikedEvent(FEED_ID, MISSING_MEMBER_PK, actor.id, ACTOR_NICKNAME))
+            eventPublisher.publishEvent(FeedLikedEvent(
+                FEED_ID, MISSING_MEMBER_PK, actor.id, ACTOR_NICKNAME, contentVisibility = ContentVisibility.PUBLIC
+            ))
         }
     }
 

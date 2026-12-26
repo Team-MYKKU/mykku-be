@@ -4,6 +4,7 @@ import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
 import com.example.mykku.comment.application.dto.CommentResult
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.dailymessage.application.dto.CreateDailyMessageCommentCommand
 import com.example.mykku.dailymessage.application.port.input.CreateDailyMessageCommentUseCase
 import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
@@ -29,8 +30,9 @@ class CreateDailyMessageCommentUseCaseImpl(
 ) : CreateDailyMessageCommentUseCase {
 
     override fun execute(command: CreateDailyMessageCommentCommand): CommentResult {
+        val scope = command.scope.requireViewer()
         validateProfileCompleted(command.memberPk)
-        validateDailyMessageExists(command.dailyMessageId)
+        requireVisibleDailyMessage(command.dailyMessageId, scope)
         validateParentCommentExists(command)
 
         val savedComment = dailyMessageCommentRepository.save(newComment(command))
@@ -46,9 +48,10 @@ class CreateDailyMessageCommentUseCaseImpl(
         member.requireProfileCompleted()
     }
 
-    private fun validateDailyMessageExists(dailyMessageId: Long) {
-        dailyMessageRepository.findById(DailyMessageId.of(dailyMessageId))
+    private fun requireVisibleDailyMessage(dailyMessageId: Long, scope: ViewerScope) {
+        val dailyMessage = dailyMessageRepository.findById(DailyMessageId.of(dailyMessageId))
             ?: throw DailyMessageException.dailyMessageNotFound()
+        dailyMessage.requireVisibleTo(scope)
     }
 
     private fun validateParentCommentExists(command: CreateDailyMessageCommentCommand) {

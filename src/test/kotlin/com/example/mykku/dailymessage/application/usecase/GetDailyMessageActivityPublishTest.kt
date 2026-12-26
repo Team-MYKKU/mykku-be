@@ -3,6 +3,9 @@ package com.example.mykku.dailymessage.application.usecase
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
+import com.example.mykku.dailymessage.application.dto.GetDailyMessageQuery
 import com.example.mykku.dailymessage.application.port.output.DailyMessageRepository
 import com.example.mykku.dailymessage.domain.entity.DailyMessage
 import com.example.mykku.dailymessage.domain.vo.DailyMessageId
@@ -37,7 +40,7 @@ class GetDailyMessageActivityPublishTest {
     fun publishesForLoggedInMember() {
         whenever(dailyMessageRepository.findById(DailyMessageId.of(3L))).thenReturn(stubDailyMessage())
 
-        useCase.execute(3L, 1L)
+        useCase.execute(GetDailyMessageQuery(3L, 1L, ViewerScope.GENERAL))
 
         verify(activityEventPublisher).publish(ActivityEvent(1L, ActivityType.DAILYMESSAGE_VIEW))
     }
@@ -47,7 +50,7 @@ class GetDailyMessageActivityPublishTest {
     fun doesNotPublishForAnonymous() {
         whenever(dailyMessageRepository.findById(DailyMessageId.of(3L))).thenReturn(stubDailyMessage())
 
-        useCase.execute(3L, null)
+        useCase.execute(GetDailyMessageQuery(3L, null, ViewerScope.GENERAL))
 
         verify(activityEventPublisher, never()).publish(any())
     }
@@ -59,6 +62,7 @@ class GetDailyMessageActivityPublishTest {
             content = "내용",
             date = LocalDate.now(),
             createdAt = LocalDateTime.now(),
-            updatedAt = LocalDateTime.now()
+            updatedAt = LocalDateTime.now(),
+            visibility = ContentVisibility.PUBLIC
         )
 }

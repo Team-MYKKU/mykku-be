@@ -2,6 +2,7 @@ package com.example.mykku.notification.application.event
 
 import ch.qos.logback.classic.Level
 import ch.qos.logback.classic.spi.ILoggingEvent
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.notification.application.dto.CreateNotificationCommand
 import com.example.mykku.notification.application.port.input.SendNotificationUseCase
 import com.example.mykku.notification.application.port.output.NotificationBlockFilterPort
@@ -38,7 +39,9 @@ class NotificationEventListenerTest {
     @Test
     @DisplayName("피드 좋아요 - 작성자가 자기 피드에 좋아요하면 알림을 만들지 않는다")
     fun `handleFeedLikedEvent - 피드 작성자와 좋아요한 회원이 같으면 createAndSendNotification을 부르지 않는다`() {
-        notificationEventListener.handleFeedLikedEvent(FeedLikedEvent(FEED_ID, AUTHOR_ID, AUTHOR_ID, "작성덕후"))
+        notificationEventListener.handleFeedLikedEvent(FeedLikedEvent(
+            FEED_ID, AUTHOR_ID, AUTHOR_ID, "작성덕후", contentVisibility = ContentVisibility.PUBLIC
+        ))
 
         verifyNoInteractions(sendNotificationUseCase, notificationBlockFilterPort)
     }
@@ -46,7 +49,8 @@ class NotificationEventListenerTest {
     @Test
     @DisplayName("피드 좋아요 - 다른 회원이 좋아요하면 그 회원이 보내고 작성자가 받는 FEED_LIKE 알림을 만든다")
     fun `handleFeedLikedEvent - 다른 회원이 좋아요하면 FEED_LIKE command로 createAndSendNotification을 한 번 부른다`() {
-        notificationEventListener.handleFeedLikedEvent(FeedLikedEvent(FEED_ID, AUTHOR_ID, ACTOR_ID, "좋아요덕후"))
+        val event = FeedLikedEvent(FEED_ID, AUTHOR_ID, ACTOR_ID, "좋아요덕후", contentVisibility = ContentVisibility.PUBLIC)
+        notificationEventListener.handleFeedLikedEvent(event)
 
         verify(sendNotificationUseCase).createAndSendNotification(
             CreateNotificationCommand(
@@ -56,7 +60,8 @@ class NotificationEventListenerTest {
                 content = "좋아요덕후님이 회원님의 피드를 좋아합니다.",
                 relatedResourceId = FEED_ID,
                 relatedResourceType = "FEED",
-                dedupe = true
+                dedupe = true,
+                contentVisibility = ContentVisibility.PUBLIC
             )
         )
     }
@@ -82,7 +87,8 @@ class NotificationEventListenerTest {
                 content = "${COMMENTER_NICKNAME}님이 회원님의 피드에 댓글을 남겼습니다: 멋진 사진이에요",
                 relatedResourceId = FEED_ID,
                 relatedResourceType = "FEED",
-                pushBody = "${COMMENTER_NICKNAME}님이 회원님의 피드에 댓글을 남겼습니다."
+                pushBody = "${COMMENTER_NICKNAME}님이 회원님의 피드에 댓글을 남겼습니다.",
+                contentVisibility = ContentVisibility.PUBLIC
             )
         )
     }
@@ -149,7 +155,9 @@ class NotificationEventListenerTest {
     @Test
     @DisplayName("작성자 없음 - 탈퇴 등으로 피드 작성자가 없으면 좋아요·댓글 알림을 만들지 않고 차단도 조회하지 않는다")
     fun `feedAuthorPk가 null이면 두 이벤트 모두 createAndSendNotification과 차단 조회를 부르지 않는다`() {
-        notificationEventListener.handleFeedLikedEvent(FeedLikedEvent(FEED_ID, null, ACTOR_ID, "좋아요덕후"))
+        notificationEventListener.handleFeedLikedEvent(FeedLikedEvent(
+            FEED_ID, null, ACTOR_ID, "좋아요덕후", contentVisibility = ContentVisibility.PUBLIC
+        ))
         notificationEventListener.handleFeedCommentedEvent(commentedEvent(ACTOR_ID, "댓글").copy(feedAuthorPk = null))
 
         verifyNoInteractions(sendNotificationUseCase, notificationBlockFilterPort)
@@ -241,7 +249,9 @@ class NotificationEventListenerTest {
     private fun failureLog(senderId: Long): String =
         "알림 생성·발송 실패, 이벤트를 발행한 요청과 무관하게 버립니다: feedId=$FEED_ID, senderId=$senderId, receiverId=$AUTHOR_ID"
 
-    private fun likedEvent(likerId: Long): FeedLikedEvent = FeedLikedEvent(FEED_ID, AUTHOR_ID, likerId, "좋아요덕후")
+    private fun likedEvent(likerId: Long): FeedLikedEvent = FeedLikedEvent(
+        FEED_ID, AUTHOR_ID, likerId, "좋아요덕후", contentVisibility = ContentVisibility.PUBLIC
+    )
 
     private fun commentedEvent(commenterId: Long, comment: String): FeedCommentedEvent =
         FeedCommentedEvent(
@@ -249,7 +259,8 @@ class NotificationEventListenerTest {
             feedAuthorPk = AUTHOR_ID,
             commenterPk = commenterId,
             commenterNickname = COMMENTER_NICKNAME,
-            commentContent = comment
+            commentContent = comment,
+            contentVisibility = ContentVisibility.PUBLIC
         )
 
     private fun replyEvent(parentAuthorId: Long): FeedCommentedEvent =

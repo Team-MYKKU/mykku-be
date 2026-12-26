@@ -1,8 +1,11 @@
 package com.example.mykku.dailymessage.adapter.input.web
 
 import com.example.mykku.auth.config.CurrentMember
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.common.util.PageableValidator
+import com.example.mykku.dailymessage.application.dto.GetDailyMessageQuery
+import com.example.mykku.dailymessage.application.dto.GetDailyMessagesQuery
 import com.example.mykku.dailymessage.application.port.input.GetDailyMessageUseCase
 import com.example.mykku.dailymessage.application.port.input.GetDailyMessagesUseCase
 import com.example.mykku.member.domain.entity.Member
@@ -27,15 +30,12 @@ class DailyMessageController(
     fun getDailyMessages(
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) date: LocalDate,
         @RequestParam(defaultValue = "0") page: Int,
-        @RequestParam(defaultValue = "20") size: Int
+        @RequestParam(defaultValue = "20") size: Int,
+        @CurrentMember(required = false) member: Member?
     ): ResponseEntity<ApiResponse<Page<DailyMessageSummaryResponse>>> {
-        val pageable = PageableValidator.validateAndCreate(
-            page,
-            size,
-            "date",
-            Sort.Direction.DESC
-        )
-        val result = getDailyMessagesUseCase.execute(date, pageable)
+        val pageable = PageableValidator.validateAndCreate(page, size, "date", Sort.Direction.DESC)
+        val scope = member?.viewerScope() ?: ViewerScope.GENERAL
+        val result = getDailyMessagesUseCase.execute(GetDailyMessagesQuery(date, pageable, scope))
 
         return ResponseEntity.ok(
             ApiResponse(
@@ -50,7 +50,8 @@ class DailyMessageController(
         @PathVariable id: Long,
         @CurrentMember(required = false) member: Member?
     ): ResponseEntity<ApiResponse<DailyMessageResponse>> {
-        val result = getDailyMessageUseCase.execute(id, member?.id?.value)
+        val scope = member?.viewerScope() ?: ViewerScope.GENERAL
+        val result = getDailyMessageUseCase.execute(GetDailyMessageQuery(id, member?.id?.value, scope))
 
         return ResponseEntity.ok(
             ApiResponse(

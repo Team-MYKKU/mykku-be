@@ -126,7 +126,7 @@ class ContestFeedBoundaryCurrentBehaviorTest : BaseControllerTest() {
     }
 
     @Test
-    @DisplayName("내 수상 피드는 수상 → 참여 → 피드를 읽고 조립한다. 수상이 없으면 수상 조회 뒤 hasPrevious=false로 끝난다")
+    @DisplayName("내 수상 피드는 수상 → 참여 → 피드 → 숨김 게시판 id를 읽고 조립한다. 수상이 없으면 수상 조회 뒤 hasPrevious=false로 끝난다")
     fun `내 수상 피드 SQL과 빈 결과 두 갈래`() {
         val member = createAndSaveMember()
         val contest = saveContest(listOf("태그A"))
@@ -263,17 +263,18 @@ class ContestFeedBoundaryCurrentBehaviorTest : BaseControllerTest() {
             "select member_activity_count", "select role", "select role"
         )
         val DETAIL_SQL = arrayOf(
-            "select feed", "select feed_image", "select feed_tag", "select board", "select contest_tag",
+            "select feed", "select board", "select feed_image", "select feed_tag", "select contest_tag",
             "select like_feed", "select like_feed", "select member_block", "select member_block", "select feed_comment"
         )
         val UPDATE_SQL = arrayOf(
-            "select feed", "select feed_image",
-            "select feed", "select feed_image", "select feed_tag", "insert feed_tag", "insert feed_tag",
-            "select feed_image", "select board", "select contest_tag", "select like_feed", "select like_feed",
+            "select feed", "select feed", "select feed_image",
+            "select feed", "select board", "select feed_image", "select feed_tag", "insert feed_tag", "insert feed_tag",
+            "select feed_image", "select contest_tag", "select like_feed", "select like_feed",
             "select member_block", "select member_block", "select feed_comment", "delete feed_tag", "delete feed_tag"
         )
         val DELETE_SQL = arrayOf(
-            "select feed", "select feed_image", "select like_feed_comment", "select feed_comment", "select like_feed",
+            "select feed", "select board", "select feed_image", "select like_feed_comment", "select feed_comment",
+            "select like_feed",
             "select contest_participation", "select contest_winner", "select feed_tag",
             "delete contest_winner", "delete contest_participation", "delete feed_tag", "update board", "delete feed"
         )
@@ -281,12 +282,13 @@ class ContestFeedBoundaryCurrentBehaviorTest : BaseControllerTest() {
             "select contest_winner"
         )
         val AWARD_SQL = arrayOf(
-            "select contest_winner", "select contest_participation", "select feed", "select feed", "select feed_tag",
+            "select contest_winner", "select contest_participation", "select feed", "select board", "select feed",
+            "select feed_tag",
             "select member_block", "select member_block", "select feed_comment", "select feed", "select feed_image",
             "select contest_tag", "select board", "select like_feed", "select feed_comment", "select like_feed"
         )
         val AWARD_BEYOND_SQL = arrayOf(
-            "select contest_winner", "select contest_participation", "select feed"
+            "select contest_winner", "select contest_participation", "select feed", "select board"
         )
     }
 }

@@ -2,6 +2,7 @@ package com.example.mykku.feed.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.board.adapter.output.persistence.entity.BoardJpaEntity
+import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.entity.Feed
 import com.example.mykku.feed.domain.vo.FeedId
@@ -306,7 +307,7 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
             saveFeedOf(otherMember, "다른 회원 피드")
             flushAndClear()
 
-            val result = feedRepository.findByMemberId(member.id, PageRequest.of(0, 10))
+            val result = feedRepository.findByMemberPkExcludingBoards(member.id, emptySet(), PageRequest.of(0, 10))
 
             assertThat(result.content.map { it.id!!.value }).containsExactlyInAnyOrderElementsOf(myFeedIds)
             assertThat(result.content.map { it.memberPk }).containsOnly(member.id)
@@ -320,10 +321,27 @@ class FeedRepositoryAdapterTest : BaseRepositoryTest() {
             saveFeedOf(otherMember, "다른 회원 피드")
             flushAndClear()
 
-            val result = feedRepository.findByMemberId(member.id, PageRequest.of(0, 10))
+            val result = feedRepository.findByMemberPkExcludingBoards(member.id, emptySet(), PageRequest.of(0, 10))
 
             assertThat(result.content).isEmpty()
             assertThat(result.totalElements).isEqualTo(0)
+        }
+
+        @Test
+        @DisplayName("뺄 게시판을 주면 그 게시판의 피드만 목록·개수에서 빠지고 남은 순서는 그대로다")
+        fun `회원별 피드 조회 - 뺄 게시판`() {
+            val hiddenBoard = createAndSaveBoard(title = "숨김 게시판")
+            val first = saveFeedOf(member, "내 피드 1").id!!.value
+            feedRepository.save(Feed.create("숨김 글", "내용", hiddenBoard.id!!, member.id), hiddenBoard.id!!, member.id)
+            val last = saveFeedOf(member, "내 피드 2").id!!.value
+            flushAndClear()
+
+            val result = feedRepository.findByMemberPkExcludingBoards(
+                member.id, setOf(BoardId(hiddenBoard.id!!)), PageRequest.of(0, 1)
+            )
+
+            assertThat(result.content.map { it.id!!.value }).containsAnyOf(first, last)
+            assertThat(result.totalElements).isEqualTo(2)
         }
 
         private fun createOtherMember(): MemberJpaEntity {

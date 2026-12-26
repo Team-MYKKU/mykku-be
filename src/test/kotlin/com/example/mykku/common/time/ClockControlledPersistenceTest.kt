@@ -3,6 +3,7 @@ package com.example.mykku.common.time
 import com.example.mykku.BaseRepositoryTest
 import com.example.mykku.achievement.application.port.output.MemberActivityCountRepository
 import com.example.mykku.achievement.domain.vo.ActivityType
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.fannote.application.port.output.FanNoteRepository
 import com.example.mykku.fannote.domain.entity.FanNote
 import com.example.mykku.fannote.domain.vo.FanNoteId
@@ -51,7 +52,8 @@ class ClockControlledPersistenceTest : BaseRepositoryTest() {
     @DisplayName("감사 시각: 삽입은 created_at·updated_at 모두 시계 값이고, 수정은 updated_at만 새 시계 값이다")
     fun `감사 시각은 Clock에서 나온다`() {
         CLOCK.set(T1)
-        val id = fanNoteRepository.save(FanNote.create("제목", null, null, LocalDate.of(2026, 1, 1), null)).id.value
+        val fanNote = FanNote.create("제목", null, null, LocalDate.of(2026, 1, 1), null, ContentVisibility.PUBLIC)
+        val id = fanNoteRepository.save(fanNote).id.value
         flushAndClear()
         assertThat(timestamps("fan_note", id)).isEqualTo(T1 to T1)
 

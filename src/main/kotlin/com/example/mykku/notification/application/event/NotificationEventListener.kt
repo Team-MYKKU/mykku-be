@@ -1,6 +1,7 @@
 package com.example.mykku.notification.application.event
 
 import com.example.mykku.notification.application.dto.CreateNotificationCommand
+import com.example.mykku.notification.application.dto.FEED_RESOURCE_TYPE
 import com.example.mykku.notification.application.port.input.SendNotificationUseCase
 import com.example.mykku.notification.application.port.output.NotificationBlockFilterPort
 import com.example.mykku.notification.application.util.NotificationContentUtil
@@ -64,8 +65,9 @@ class NotificationEventListener(
             receiverPk = receiverPk,
             content = "${NotificationContentUtil.singleLineNickname(event.likerNickname)}님이 회원님의 피드를 좋아합니다.",
             relatedResourceId = event.feedId,
-            relatedResourceType = RELATED_RESOURCE_TYPE,
-            dedupe = true
+            relatedResourceType = FEED_RESOURCE_TYPE,
+            dedupe = true,
+            contentVisibility = event.contentVisibility
         )
 
     private fun commentCommand(event: FeedCommentedEvent, receiverPk: Long): CreateNotificationCommand {
@@ -76,13 +78,13 @@ class NotificationEventListener(
             receiverPk = receiverPk,
             content = NotificationContentUtil.buildContent(COMMENT_TEMPLATE, event.commentContent, nickname),
             relatedResourceId = event.feedId,
-            relatedResourceType = RELATED_RESOURCE_TYPE,
-            pushBody = "${nickname}님이 회원님의 피드에 댓글을 남겼습니다."
+            relatedResourceType = FEED_RESOURCE_TYPE,
+            pushBody = "${nickname}님이 회원님의 피드에 댓글을 남겼습니다.",
+            contentVisibility = event.contentVisibility
         )
     }
 
     private companion object {
-        const val RELATED_RESOURCE_TYPE = "FEED"
         const val COMMENT_TEMPLATE = "%s님이 회원님의 피드에 댓글을 남겼습니다: "
         const val NOTIFY_FAILED = "알림 생성·발송 실패, 이벤트를 발행한 요청과 무관하게 버립니다: feedId={}, senderId={}, receiverId={}"
     }

@@ -1,6 +1,7 @@
 package com.example.mykku.like.adapter.output.persistence
 
 import com.example.mykku.board.adapter.output.persistence.repository.BoardJpaRepository
+import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.common.domain.requirePersistedId
 import com.example.mykku.like.adapter.output.persistence.entity.LikeBoardJpaEntity
 import com.example.mykku.like.adapter.output.persistence.repository.LikeBoardJpaRepository
@@ -39,8 +40,12 @@ class LikeBoardRepositoryAdapter(
         return likeBoardJpaRepository.bulkDeleteByMemberIdAndBoardId(memberPk, boardId)
     }
 
-    override fun findAllByMemberIdWithBoardInfo(memberPk: Long, pageable: Pageable): Page<LikedBoard> {
-        return likeBoardJpaRepository.findAllByMemberId(memberPk, pageable)
+    override fun findAllByMemberPkExcludingBoards(
+        memberPk: Long,
+        excludedBoardIds: Set<BoardId>,
+        pageable: Pageable
+    ): Page<LikedBoard> {
+        return findLikes(memberPk, excludedBoardIds, pageable)
             .map { jpaEntity ->
                 LikedBoard(
                     id = requirePersistedId(jpaEntity.id, "LikeBoardJpaEntity"),
@@ -48,5 +53,15 @@ class LikeBoardRepositoryAdapter(
                     logo = jpaEntity.board.logo
                 )
             }
+    }
+
+    private fun findLikes(
+        memberPk: Long,
+        excludedBoardIds: Set<BoardId>,
+        pageable: Pageable
+    ): Page<LikeBoardJpaEntity> {
+        if (excludedBoardIds.isEmpty()) return likeBoardJpaRepository.findAllByMemberId(memberPk, pageable)
+        val boardIds = excludedBoardIds.map { it.value }
+        return likeBoardJpaRepository.findAllByMemberIdAndBoardIdNotIn(memberPk, boardIds, pageable)
     }
 }

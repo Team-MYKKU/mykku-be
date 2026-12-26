@@ -1,6 +1,7 @@
 package com.example.mykku.dailymessage.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageCommentJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageCommentJpaRepository
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageJpaRepository
@@ -52,7 +53,8 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
             DailyMessage.create(
                 title = "테스트 일상 메시지",
                 content = "테스트 내용",
-                date = LocalDate.of(2025, 1, 26)
+                date = LocalDate.of(2025, 1, 26),
+                visibility = ContentVisibility.PUBLIC
             )
         )
     }
@@ -226,7 +228,8 @@ class DailyMessageCommentRepositoryAdapterTest : BaseRepositoryTest() {
                 DailyMessage.create(
                     title = "다른 일상 메시지",
                     content = "다른 내용",
-                    date = LocalDate.of(2025, 1, 27)
+                    date = LocalDate.of(2025, 1, 27),
+                    visibility = ContentVisibility.PUBLIC
                 )
             )
             dailyMessageCommentRepository.save(

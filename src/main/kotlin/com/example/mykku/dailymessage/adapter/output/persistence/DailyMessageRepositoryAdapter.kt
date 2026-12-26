@@ -1,5 +1,7 @@
 package com.example.mykku.dailymessage.adapter.output.persistence
 
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageJpaEntity
 import com.example.mykku.dailymessage.adapter.output.persistence.repository.DailyMessageJpaRepository
 import com.example.mykku.dailymessage.application.port.output.DailyMessageRepository
@@ -13,11 +15,14 @@ import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Component
 import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
+import java.time.Clock
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 @Component
 class DailyMessageRepositoryAdapter(
-    private val dailyMessageJpaRepository: DailyMessageJpaRepository
+    private val dailyMessageJpaRepository: DailyMessageJpaRepository,
+    private val clock: Clock
 ) : DailyMessageRepository {
 
     override fun save(dailyMessage: DailyMessage): DailyMessage {
@@ -36,10 +41,16 @@ class DailyMessageRepositoryAdapter(
             .orElse(null)
     }
 
-    override fun findByDateBeforeOrEqual(date: LocalDate, pageable: Pageable): Page<DailyMessage> {
-        return dailyMessageJpaRepository.findByDateBeforeOrEqual(date, pageable)
+    override fun findByDateBeforeOrEqual(date: LocalDate, scope: ViewerScope, pageable: Pageable): Page<DailyMessage> {
+        val page = dailyMessageJpaRepository.findByDateBeforeOrEqual(date, pageable)
+        if (hasNothingHiddenFrom(scope, page)) return page.map { it.toDomain() }
+        return dailyMessageJpaRepository.findByDateBeforeOrEqualAndVisibilityIn(date, scope.visibilities, pageable)
             .map { it.toDomain() }
     }
+
+    private fun hasNothingHiddenFrom(scope: ViewerScope, page: Page<DailyMessageJpaEntity>): Boolean =
+        page.content.all { scope.canSee(it.visibility) } &&
+            !dailyMessageJpaRepository.existsByVisibilityNotIn(scope.visibilities)
 
     override fun findAll(pageable: Pageable): Page<DailyMessage> {
         return dailyMessageJpaRepository.findAll(pageable)
@@ -52,6 +63,10 @@ class DailyMessageRepositoryAdapter(
 
     override fun findAllByDate(date: LocalDate): List<DailyMessage> {
         return dailyMessageJpaRepository.findAllByDate(date).map { it.toDomain() }
+    }
+
+    override fun updateVisibility(id: DailyMessageId, visibility: ContentVisibility): Boolean {
+        return dailyMessageJpaRepository.updateVisibility(id.value, visibility.name, LocalDateTime.now(clock)) == 1
     }
 
     override fun lockDate(date: LocalDate) {

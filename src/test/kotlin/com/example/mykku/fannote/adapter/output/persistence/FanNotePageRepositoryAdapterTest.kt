@@ -1,6 +1,7 @@
 package com.example.mykku.fannote.adapter.output.persistence
 
 import com.example.mykku.BaseRepositoryTest
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.fannote.application.port.output.FanNotePageRepository
 import com.example.mykku.fannote.application.port.output.FanNoteRepository
 import com.example.mykku.fannote.domain.entity.FanNote
@@ -35,7 +36,8 @@ class FanNotePageRepositoryAdapterTest : BaseRepositoryTest() {
             subtitle = "서브타이틀",
             content = "내용",
             productionDate = LocalDate.of(2024, 1, 1),
-            coverImageUrl = "https://example.com/cover.jpg"
+            coverImageUrl = "https://example.com/cover.jpg",
+            visibility = ContentVisibility.PUBLIC
         )
         savedFanNote = fanNoteRepository.save(fanNote)
     }
@@ -179,7 +181,8 @@ class FanNotePageRepositoryAdapterTest : BaseRepositoryTest() {
                     subtitle = null,
                     content = null,
                     productionDate = LocalDate.of(2024, 2, 1),
-                    coverImageUrl = null
+                    coverImageUrl = null,
+                    visibility = ContentVisibility.PUBLIC
                 )
             )
             val anotherPage = FanNotePage.create(

@@ -18,7 +18,8 @@ class CreateReportUseCaseImpl(
 ) : CreateReportUseCase {
 
     override fun execute(command: CreateReportCommand): ReportResult {
-        val targetMemberPk = reportTargetResolver.resolveAuthorPk(command.targetType, command.targetId)
+        val targetMemberPk =
+            reportTargetResolver.resolveAuthorPk(command.targetType, command.targetId, command.scope.requireViewer())
         validateReportable(command, targetMemberPk)
 
         val saved = reportRepository.save(newReport(command, targetMemberPk))

@@ -3,6 +3,8 @@ package com.example.mykku.dailymessage.application.usecase
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.dailymessage.application.dto.CreateDailyMessageCommentCommand
 import com.example.mykku.dailymessage.application.port.output.DailyMessageCommentRepository
 import com.example.mykku.dailymessage.application.port.output.DailyMessageRepository
@@ -57,14 +59,7 @@ class CreateDailyMessageCommentActivityPublishTest {
         whenever(dailyMessageRepository.findById(DailyMessageId.of(3L))).thenReturn(stubDailyMessage())
         whenever(dailyMessageCommentRepository.save(any())).thenReturn(stubSavedComment())
 
-        useCase.execute(
-            CreateDailyMessageCommentCommand(
-                dailyMessageId = 3L,
-                memberPk = 1L,
-                content = "댓글",
-                parentCommentId = null
-            )
-        )
+        useCase.execute(command(content = "댓글", parentCommentId = null))
 
         verify(activityEventPublisher).publish(ActivityEvent(1L, ActivityType.COMMENT_CREATE))
     }
@@ -79,13 +74,19 @@ class CreateDailyMessageCommentActivityPublishTest {
         ).thenReturn(stubComment(id = 7L, parentCommentId = null))
         whenever(dailyMessageCommentRepository.save(any())).thenReturn(stubComment(id = 9L, parentCommentId = 7L))
 
-        useCase.execute(
-            CreateDailyMessageCommentCommand(dailyMessageId = 3L, memberPk = 1L, content = "답글", parentCommentId = 7L)
-        )
+        useCase.execute(command(content = "답글", parentCommentId = 7L))
 
         verify(activityEventPublisher, times(1)).publish(ActivityEvent(1L, ActivityType.COMMENT_CREATE))
         verifyNoMoreInteractions(activityEventPublisher)
     }
+
+    private fun command(content: String, parentCommentId: Long?) = CreateDailyMessageCommentCommand(
+        dailyMessageId = 3L,
+        memberPk = 1L,
+        content = content,
+        parentCommentId = parentCommentId,
+        scope = ViewerScope.GENERAL
+    )
 
     private fun stubMember(): Member =
         Member.reconstitute(
@@ -109,7 +110,8 @@ class CreateDailyMessageCommentActivityPublishTest {
             content = "내용",
             date = LocalDate.now(),
             createdAt = LocalDateTime.now(),
-            updatedAt = LocalDateTime.now()
+            updatedAt = LocalDateTime.now(),
+            visibility = ContentVisibility.PUBLIC
         )
 
     private fun stubSavedComment(): DailyMessageComment = stubComment(id = 9L, parentCommentId = null)

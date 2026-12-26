@@ -1,5 +1,7 @@
 package com.example.mykku.feed.application.usecase
 
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.web.toUploadFile
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.entity.Board
@@ -78,11 +80,12 @@ class UpdateFeedUseCaseImplTest {
 
     private val useCase: UpdateFeedUseCaseImpl by lazy {
         val assembler = FeedDetailAssembler(
-            boardRepository, representativeRoleReader, feedContestTagPort, likeFeedRepository, feedCommentRepository,
-            feedBlockFilterPort
+            representativeRoleReader, feedContestTagPort, likeFeedRepository, feedCommentRepository, feedBlockFilterPort
         )
-        val writer =
-            FeedUpdateWriter(feedRepository, feedImageRepository, feedTagRepository, imageCleanupPort, assembler)
+        val writer = FeedUpdateWriter(
+            feedRepository, feedImageRepository, feedTagRepository, imageCleanupPort, assembler,
+            FeedVisibilityGuard(boardRepository, feedCommentRepository)
+        )
         UpdateFeedUseCaseImpl(
             FeedUpdatePrecheck(feedRepository, feedImageRepository), imageUploadService, imageCleanupPort, writer
         )
@@ -137,7 +140,8 @@ class UpdateFeedUseCaseImplTest {
         content = "새 내용",
         tags = tags,
         deleteImageIds = deleteImageIds,
-        newImages = newImages
+        newImages = newImages,
+        boardScope = ViewerScope.GENERAL
     )
 
     private fun newImage(): UploadFile =
@@ -146,7 +150,8 @@ class UpdateFeedUseCaseImplTest {
     private fun images(vararg ids: Long): List<FeedImage> =
         ids.map { FeedImage.reconstitute(it, "https://cdn.example.com/feed/$it.jpg", 10, 10, FEED_ID, NOW, NOW) }
 
-    private fun board(): Board = Board.reconstitute(BoardId(BOARD_ID), "게시판", "logo.png", NOW, NOW)
+    private fun board(): Board =
+        Board.reconstitute(BoardId(BOARD_ID), "게시판", "logo.png", NOW, NOW, visibility = ContentVisibility.PUBLIC)
 
     private fun feed(): Feed = Feed.reconstitute(
         id = FEED_ID,

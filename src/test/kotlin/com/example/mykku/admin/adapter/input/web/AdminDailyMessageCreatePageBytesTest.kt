@@ -53,7 +53,7 @@ class AdminDailyMessageCreatePageBytesTest : BaseControllerTest() {
         .joinToString("") { "%02x".format(it) }
 
     companion object {
-        private const val CREATE_PAGE_SHA256 = "3fb4540017983d14b64bfc82cc594c543f1feb701035d3fff6f3e722da3c291a"
+        private const val CREATE_PAGE_SHA256 = "3dc313bda121b9d807322cbe35cf2cd4d5dbd328a5eaa58630455c8c47c71b13"
         private const val DATE_MASK = "<KST_TODAY>"
         private val DATE_VALUE = Regex("(id=\"date\"\\s+name=\"date\"\\s+)value=\"(\\d{4}-\\d{2}-\\d{2})\"")
     }

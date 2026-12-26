@@ -1,7 +1,9 @@
 package com.example.mykku.feed.adapter.output.persistence
 
 import com.example.mykku.board.adapter.output.persistence.repository.BoardJpaRepository
+import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.common.adapter.persistence.toCountMap
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.feed.adapter.output.persistence.entity.FeedJpaEntity
 import com.example.mykku.feed.adapter.output.persistence.repository.FeedJpaRepository
 import com.example.mykku.feed.application.port.output.FeedOwner
@@ -64,6 +66,9 @@ class FeedRepositoryAdapter(
     override fun findOwner(id: FeedId): FeedOwner? =
         feedJpaRepository.findOwnerById(id.value)?.let { FeedOwner(it.getMemberId()) }
 
+    override fun findBoardVisibilityById(id: FeedId): ContentVisibility? =
+        feedJpaRepository.findBoardVisibilityByFeedId(id.value)
+
     override fun findByBoardId(boardId: Long, pageable: Pageable): Page<Feed> {
         val board = boardJpaRepository.findById(boardId)
             .orElseThrow { IllegalArgumentException("Board not found") }
@@ -80,9 +85,24 @@ class FeedRepositoryAdapter(
     override fun findAllByIdsForUpdate(ids: List<FeedId>): List<Feed> =
         ids.map { it.value }.distinct().sorted().mapNotNull { feedJpaRepository.findByIdForUpdate(it)?.toDomain() }
 
-    override fun findByMemberId(memberPk: Long, pageable: Pageable): Page<Feed> {
-        return feedJpaRepository.findAllByMemberIdOrderByCreatedAtDesc(memberPk, pageable)
-            .map { it.toDomain() }
+    override fun findByMemberPkExcludingBoards(
+        memberPk: Long,
+        excludedBoardIds: Set<BoardId>,
+        pageable: Pageable
+    ): Page<Feed> {
+        val page = if (excludedBoardIds.isEmpty()) {
+            feedJpaRepository.findAllByMemberIdOrderByCreatedAtDesc(memberPk, pageable)
+        } else {
+            val boardIds = excludedBoardIds.map { it.value }
+            feedJpaRepository.findAllByMemberIdAndBoardIdNotInOrderByCreatedAtDesc(memberPk, boardIds, pageable)
+        }
+        return page.map { it.toDomain() }
+    }
+
+    override fun findIdsInBoards(feedIds: List<FeedId>, boardIds: Set<BoardId>): Set<FeedId> {
+        if (feedIds.isEmpty() || boardIds.isEmpty()) return emptySet()
+        return feedJpaRepository.findIdsByIdInAndBoardIdIn(feedIds.map { it.value }, boardIds.map { it.value })
+            .mapTo(HashSet()) { FeedId.of(it) }
     }
 
     override fun findPopularFeedsByBoardId(boardId: Long, limit: Int, daysAgo: Int): List<Feed> {

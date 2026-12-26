@@ -1,7 +1,10 @@
 package com.example.mykku.fannote.domain.entity
 
 import com.example.mykku.common.domain.TextColumnPolicy
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.fannote.domain.vo.FanNoteId
+import com.example.mykku.fannote.exception.FanNoteException
 import java.time.LocalDate
 
 class FanNote private constructor(
@@ -10,7 +13,8 @@ class FanNote private constructor(
     val subtitle: String?,
     val content: String?,
     val productionDate: LocalDate,
-    val coverImageUrl: String?
+    val coverImageUrl: String?,
+    val visibility: ContentVisibility
 ) {
     companion object {
         fun create(
@@ -18,7 +22,8 @@ class FanNote private constructor(
             subtitle: String?,
             content: String?,
             productionDate: LocalDate,
-            coverImageUrl: String?
+            coverImageUrl: String?,
+            visibility: ContentVisibility
         ): FanNote {
             TextColumnPolicy.requireWithinMaxBytes(content, "내용")
             return FanNote(
@@ -27,7 +32,8 @@ class FanNote private constructor(
                 subtitle = subtitle,
                 content = content,
                 productionDate = productionDate,
-                coverImageUrl = coverImageUrl
+                coverImageUrl = coverImageUrl,
+                visibility = visibility
             )
         }
 
@@ -37,7 +43,8 @@ class FanNote private constructor(
             subtitle: String?,
             content: String?,
             productionDate: LocalDate,
-            coverImageUrl: String?
+            coverImageUrl: String?,
+            visibility: ContentVisibility
         ): FanNote {
             return FanNote(
                 id = id,
@@ -45,9 +52,14 @@ class FanNote private constructor(
                 subtitle = subtitle,
                 content = content,
                 productionDate = productionDate,
-                coverImageUrl = coverImageUrl
+                coverImageUrl = coverImageUrl,
+                visibility = visibility
             )
         }
+    }
+
+    fun requireVisibleTo(scope: ViewerScope) {
+        if (!scope.canSee(visibility)) throw FanNoteException.fanNoteNotFound()
     }
 
     fun updateInfo(
@@ -64,7 +76,8 @@ class FanNote private constructor(
             subtitle = subtitle,
             content = content,
             productionDate = productionDate,
-            coverImageUrl = coverImageUrl
+            coverImageUrl = coverImageUrl,
+            visibility = this.visibility
         )
     }
 }

@@ -4,8 +4,11 @@ import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.common.adapter.persistence.BaseJpaEntity
 import com.example.mykku.common.domain.requirePersistedId
+import com.example.mykku.common.domain.vo.ContentVisibility
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
@@ -28,7 +31,11 @@ class BoardJpaEntity(
     val displayOrder: Int = 0,
 
     @Column(name = "pinned_feed_id", insertable = false, updatable = false)
-    val pinnedFeedId: Long? = null
+    val pinnedFeedId: Long? = null,
+
+    @Column(name = "visibility", length = 20, nullable = false, updatable = false)
+    @Enumerated(EnumType.STRING)
+    val visibility: ContentVisibility = ContentVisibility.PUBLIC
 ) : BaseJpaEntity() {
 
     fun toDomain(): Board = Board.reconstitute(
@@ -38,7 +45,8 @@ class BoardJpaEntity(
         createdAt = createdAt,
         updatedAt = updatedAt,
         displayOrder = displayOrder,
-        pinnedFeedId = pinnedFeedId
+        pinnedFeedId = pinnedFeedId,
+        visibility = visibility
     )
 
     fun updateFromDomain(board: Board) {
@@ -51,7 +59,8 @@ class BoardJpaEntity(
             id = if (board.id.value == 0L) null else board.id.value,
             title = board.title,
             logo = board.logo,
-            displayOrder = board.displayOrder
+            displayOrder = board.displayOrder,
+            visibility = board.visibility
         )
     }
 }

@@ -1,5 +1,6 @@
 package com.example.mykku.dailymessage.adapter.input.web
 
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.dailymessage.application.dto.CreateDailyMessageCommentCommand
 import com.example.mykku.dailymessage.application.dto.UpdateDailyMessageCommentCommand
 
@@ -9,13 +10,15 @@ data class CreateDailyMessageCommentRequest(
 ) {
     fun toCommand(
         dailyMessageId: Long,
-        memberPk: Long
+        memberPk: Long,
+        scope: ViewerScope
     ): CreateDailyMessageCommentCommand {
         return CreateDailyMessageCommentCommand(
             dailyMessageId = dailyMessageId,
             memberPk = memberPk,
             content = content,
-            parentCommentId = parentCommentId
+            parentCommentId = parentCommentId,
+            scope = scope
         )
     }
 }
@@ -23,11 +26,12 @@ data class CreateDailyMessageCommentRequest(
 data class UpdateDailyMessageCommentRequest(
     val content: String
 ) {
-    fun toCommand(commentId: Long, memberPk: Long): UpdateDailyMessageCommentCommand {
+    fun toCommand(commentId: Long, memberPk: Long, scope: ViewerScope): UpdateDailyMessageCommentCommand {
         return UpdateDailyMessageCommentCommand(
             commentId = commentId,
             memberPk = memberPk,
-            content = content
+            content = content,
+            scope = scope
         )
     }
 }

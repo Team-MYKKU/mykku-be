@@ -1,5 +1,6 @@
 package com.example.mykku.dailymessage.adapter.output.persistence.repository
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.dailymessage.adapter.output.persistence.entity.DailyMessageCommentJpaEntity
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -11,6 +12,11 @@ import org.springframework.stereotype.Repository
 
 @Repository
 interface DailyMessageCommentJpaRepository : JpaRepository<DailyMessageCommentJpaEntity, Long> {
+    @Query(
+        "SELECT dm.visibility FROM DailyMessageCommentJpaEntity c LEFT JOIN c.dailyMessage dm WHERE c.id = :commentId"
+    )
+    fun findDailyMessageVisibilityByCommentId(@Param("commentId") commentId: Long): ContentVisibility?
+
     @Query(
         "SELECT c FROM DailyMessageCommentJpaEntity c " +
             "WHERE c.id = :commentId AND c.dailyMessage.id = :dailyMessageId"

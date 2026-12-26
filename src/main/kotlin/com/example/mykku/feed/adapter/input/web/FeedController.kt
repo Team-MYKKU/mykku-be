@@ -2,6 +2,7 @@ package com.example.mykku.feed.adapter.input.web
 
 import com.example.mykku.common.web.toUploadFiles
 import com.example.mykku.auth.config.CurrentMember
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.feed.application.dto.CreateFeedCommand
 import com.example.mykku.feed.application.dto.DeleteFeedCommand
@@ -38,7 +39,7 @@ class FeedController(
         @RequestPart("images", required = false) images: List<MultipartFile>?,
         @CurrentMember member: Member
     ): ResponseEntity<ApiResponse<CreateFeedResponse>> {
-        val result = createFeedUseCase.execute(createFeedCommand(requestDto, images), member)
+        val result = createFeedUseCase.execute(createFeedCommand(requestDto, images, member), member)
 
         return ResponseEntity.ok(
             ApiResponse(
@@ -48,12 +49,17 @@ class FeedController(
         )
     }
 
-    private fun createFeedCommand(requestDto: CreateFeedRequestDto, images: List<MultipartFile>?) = CreateFeedCommand(
+    private fun createFeedCommand(
+        requestDto: CreateFeedRequestDto,
+        images: List<MultipartFile>?,
+        member: Member
+    ) = CreateFeedCommand(
         title = requestDto.title,
         content = requestDto.content,
         boardId = requestDto.boardId,
         images = images.orEmpty().toUploadFiles(),
-        tags = requestDto.tags
+        tags = requestDto.tags,
+        boardScope = member.viewerScope()
     )
 
     @GetMapping("/{feedId}")
@@ -61,7 +67,8 @@ class FeedController(
         @PathVariable feedId: Long,
         @CurrentMember(required = false) member: Member?
     ): ResponseEntity<ApiResponse<FeedDetailResponse>> {
-        val query = GetFeedDetailQuery(feedId = feedId, memberPk = member?.id?.value)
+        val scope = member?.viewerScope() ?: ViewerScope.GENERAL
+        val query = GetFeedDetailQuery(feedId = feedId, memberPk = member?.id?.value, scope = scope)
         val result = getFeedDetailUseCase.execute(query)
 
         return ResponseEntity.ok(
@@ -97,7 +104,7 @@ class FeedController(
     ): ResponseEntity<ApiResponse<FeedDetailResponse>> {
         val request = UpdateFeedRequest.from(requestDto, images)
 
-        val command = updateFeedCommand(feedId, request)
+        val command = updateFeedCommand(feedId, request, member)
 
         val result = updateFeedUseCase.execute(command, member)
 
@@ -109,12 +116,13 @@ class FeedController(
         )
     }
 
-    private fun updateFeedCommand(feedId: Long, request: UpdateFeedRequest) = UpdateFeedCommand(
+    private fun updateFeedCommand(feedId: Long, request: UpdateFeedRequest, member: Member) = UpdateFeedCommand(
         feedId = feedId,
         title = request.title,
         content = request.content,
         tags = request.tags,
         deleteImageIds = request.deleteImageIds,
-        newImages = request.newImages.toUploadFiles()
+        newImages = request.newImages.toUploadFiles(),
+        boardScope = member.viewerScope()
     )
 }

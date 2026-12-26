@@ -1,5 +1,6 @@
 package com.example.mykku.feed.adapter.input.contest
 
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.contest.application.port.output.AwardFeedPort
 import com.example.mykku.feed.application.dto.GetFeedsByIdsQuery
 import com.example.mykku.feed.application.dto.PagedFeedsResult
@@ -13,6 +14,11 @@ class AwardFeedAdapter(
     private val getFeedsByIdsUseCase: GetFeedsByIdsUseCase
 ) : AwardFeedPort {
 
-    override fun findPagedFeeds(feedIds: List<Long>, viewerPk: Long, pageable: Pageable): PagedFeedsResult =
-        getFeedsByIdsUseCase.execute(GetFeedsByIdsQuery(feedIds.map { FeedId.of(it) }, viewerPk, pageable))
+    override fun findPagedFeeds(
+        feedIds: List<Long>,
+        viewerPk: Long,
+        pageable: Pageable,
+        scope: ViewerScope
+    ): PagedFeedsResult =
+        getFeedsByIdsUseCase.execute(GetFeedsByIdsQuery(feedIds.map { FeedId.of(it) }, viewerPk, pageable, scope))
 }

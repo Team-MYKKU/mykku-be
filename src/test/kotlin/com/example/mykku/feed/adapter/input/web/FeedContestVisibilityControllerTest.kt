@@ -152,6 +152,57 @@ class FeedContestVisibilityControllerTest : BaseControllerTest() {
         }
     }
 
+    @Nested
+    @DisplayName("CT1 게시판 공개 상태와 자동 참여(D9) - 테스터만 게시판 글은 테스터만 콘테스트에만 참여한다")
+    inner class BoardVisibility {
+
+        private var testerBoardId: Long = 0
+
+        @BeforeEach
+        fun setUpBoard() {
+            testerBoardId = createAndSaveBoard(title = "테스터 게시판").id!!
+            jdbcTemplate.update("UPDATE board SET visibility = 'TESTER_ONLY' WHERE id = ?", testerBoardId)
+        }
+
+        @Test
+        @DisplayName("테스터가 테스터만 게시판에 공개 콘테스트 태그로 쓰면 참여 행과 CONTEST_PARTICIPATE가 없고, 테스터만 콘테스트에는 참여한다")
+        fun `테스터만 게시판 글은 공개 콘테스트에 참여하지 않는다`() {
+            val public = saveContest(PUBLIC, listOf(PUBLIC_TAG))
+            val testerOnly = saveContest(TESTER_ONLY, listOf(HIDDEN_TAG))
+            val published = mutableListOf<ActivityType>()
+
+            val response = capturing(published) { postFeed(tester, listOf(PUBLIC_TAG, HIDDEN_TAG), testerBoardId) }
+
+            assertThat(response.statusCode).`as`(response.asString()).isEqualTo(200)
+            assertThat(participations(public)).isZero()
+            assertThat(participations(testerOnly)).isEqualTo(1)
+            assertThat(published).containsExactly(ActivityType.FEED_UPLOAD, ActivityType.CONTEST_PARTICIPATE)
+        }
+
+        @Test
+        @DisplayName("테스터만 게시판을 공개로 바꿔도 그 게시판에 쓴 글은 공개 콘테스트에 소급 참여하지 않는다")
+        fun `게시판을 공개로 바꿔도 소급하지 않는다`() {
+            val public = saveContest(PUBLIC, listOf(PUBLIC_TAG))
+            postFeed(tester, listOf(PUBLIC_TAG), testerBoardId)
+
+            jdbcTemplate.update("UPDATE board SET visibility = 'PUBLIC' WHERE id = ?", testerBoardId)
+
+            assertThat(participations(public)).isZero()
+        }
+
+        @Test
+        @DisplayName("공개 게시판 글은 지금처럼 테스터의 공개·테스터만 콘테스트 모두에 참여한다")
+        fun `공개 게시판 글은 지금처럼`() {
+            val public = saveContest(PUBLIC, listOf(PUBLIC_TAG))
+            val testerOnly = saveContest(TESTER_ONLY, listOf(HIDDEN_TAG))
+
+            postFeed(tester, listOf(PUBLIC_TAG, HIDDEN_TAG), boardId)
+
+            assertThat(participations(public)).isEqualTo(1)
+            assertThat(participations(testerOnly)).isEqualTo(1)
+        }
+    }
+
     private fun feedBodies(member: MemberJpaEntity, feedId: Long): List<String> = listOf(
         body(get(member, "/api/v1/boards/$boardId/feeds")),
         body(get(member, "/api/v1/feeds/$feedId"))
@@ -168,8 +219,8 @@ class FeedContestVisibilityControllerTest : BaseControllerTest() {
         return response.jsonPath().getLong("data.id")
     }
 
-    private fun postFeed(member: MemberJpaEntity, tags: List<String>): Response {
-        val request = CreateFeedRequestDto(title = "새 피드", content = "본문", boardId = boardId, tags = tags)
+    private fun postFeed(member: MemberJpaEntity, tags: List<String>, targetBoardId: Long = boardId): Response {
+        val request = CreateFeedRequestDto(title = "새 피드", content = "본문", boardId = targetBoardId, tags = tags)
         val part = MultiPartSpecBuilder(Jackson2Mappers.PLAIN.writeValueAsString(request)).controlName("request")
             .mimeType("application/json").charset(Charsets.UTF_8).build()
         return RestAssured.given().headers(createAuthHeaders(member.id)).contentType(ContentType.MULTIPART)

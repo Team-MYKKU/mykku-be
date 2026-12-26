@@ -3,6 +3,7 @@ package com.example.mykku.feed.application.usecase
 import com.example.mykku.board.application.port.output.BoardRepository
 import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.domain.vo.BoardId
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.feed.application.dto.BoardMatchSummary
 import com.example.mykku.feed.application.dto.BoardSearchGroupResult
 import com.example.mykku.feed.application.dto.FeedSearchCondition
@@ -24,19 +25,22 @@ class SearchFeedsUseCaseImpl(
 ) : SearchFeedsUseCase {
 
     override fun execute(query: SearchFeedsQuery): FeedSearchResult {
+        val scope = query.scope.requireViewer()
         val condition = FeedSearchCondition(SearchKeyword.of(query.keyword), query.memberPk)
         val summaries = feedSearchRepository.summarizeByBoard(condition)
         if (summaries.isEmpty()) return FeedSearchResult(emptyList())
 
-        val boards = loadBoards(summaries)
+        val boards = loadVisibleBoards(summaries, scope)
         val ordered = summaries.filter { it.boardId in boards }.sortedWith(GROUP_ORDER)
         val previews = feedSearchRepository.findTopPerBoard(condition, ordered.map { it.boardId }, PREVIEW_SIZE)
         val itemsByBoard = feedSearchItemAssembler.assemble(previews, boards).groupBy { it.boardId }
         return FeedSearchResult(ordered.map { toGroup(it, boards.getValue(it.boardId), itemsByBoard) })
     }
 
-    private fun loadBoards(summaries: List<BoardMatchSummary>): Map<Long, Board> =
-        boardRepository.findByIds(summaries.map { BoardId(it.boardId) }).associateBy { it.id.value }
+    private fun loadVisibleBoards(summaries: List<BoardMatchSummary>, scope: ViewerScope): Map<Long, Board> =
+        boardRepository.findByIds(summaries.map { BoardId(it.boardId) })
+            .filter { it.isVisibleTo(scope) }
+            .associateBy { it.id.value }
 
     private fun toGroup(
         summary: BoardMatchSummary,

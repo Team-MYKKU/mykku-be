@@ -85,6 +85,13 @@ $.data object non-null
 $.data.boardId integer non-null
 $.data.feedId integer non-null
 
+## PATCH /admin/api/v1/boards/{boardId}/visibility
+$ object non-null
+$.message string non-null
+$.data object non-null
+$.data.id integer non-null
+$.data.visibility string non-null enum=[PRIVATE,TESTER_ONLY,PUBLIC]
+
 ## POST /admin/api/v1/contests consumes=multipart/form-data
 $ object non-null
 $.message string non-null
@@ -169,6 +176,13 @@ $.data null nullable
 $ object non-null
 $.message string non-null
 $.data null nullable
+
+## PATCH /admin/api/v1/dailymessages/{id}/visibility
+$ object non-null
+$.message string non-null
+$.data object non-null
+$.data.id integer non-null
+$.data.visibility string non-null enum=[PRIVATE,TESTER_ONLY,PUBLIC]
 
 ## POST /admin/api/v1/events consumes=multipart/form-data
 $ object non-null
@@ -268,6 +282,13 @@ $.data null nullable
 $ object non-null
 $.message string non-null
 $.data null nullable
+
+## PATCH /admin/api/v1/fannotes/{id}/visibility
+$ object non-null
+$.message string non-null
+$.data object non-null
+$.data.id integer non-null
+$.data.visibility string non-null enum=[PRIVATE,TESTER_ONLY,PUBLIC]
 
 ## DELETE /admin/api/v1/feed-comments/{commentId}
 $ object non-null

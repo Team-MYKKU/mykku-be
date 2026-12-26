@@ -3,6 +3,9 @@ package com.example.mykku.fannote.application.usecase
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
+import com.example.mykku.common.domain.vo.ContentVisibility
+import com.example.mykku.common.domain.vo.ViewerScope
+import com.example.mykku.fannote.application.dto.GetFanNoteDetailQuery
 import com.example.mykku.fannote.application.port.output.FanNotePageRepository
 import com.example.mykku.fannote.application.port.output.FanNoteRepository
 import com.example.mykku.fannote.domain.entity.FanNote
@@ -46,7 +49,7 @@ class GetFanNoteDetailActivityPublishTest {
         whenever(fanNoteRepository.findById(FanNoteId.of(7L))).thenReturn(stubFanNote())
         whenever(fanNotePageRepository.findByFanNoteIdOrderByPageNumber(FanNoteId.of(7L))).thenReturn(emptyList())
 
-        useCase.execute(7L, 1L)
+        useCase.execute(GetFanNoteDetailQuery(7L, 1L, ViewerScope.GENERAL))
 
         verify(activityEventPublisher).publish(ActivityEvent(1L, ActivityType.FANNOTE_VIEW))
     }
@@ -57,7 +60,7 @@ class GetFanNoteDetailActivityPublishTest {
         whenever(fanNoteRepository.findById(FanNoteId.of(7L))).thenReturn(stubFanNote())
         whenever(fanNotePageRepository.findByFanNoteIdOrderByPageNumber(FanNoteId.of(7L))).thenReturn(emptyList())
 
-        useCase.execute(7L, null)
+        useCase.execute(GetFanNoteDetailQuery(7L, null, ViewerScope.GENERAL))
 
         verify(activityEventPublisher, never()).publish(any())
     }
@@ -67,7 +70,9 @@ class GetFanNoteDetailActivityPublishTest {
     fun doesNotPublishWhenFanNoteIsMissing() {
         whenever(fanNoteRepository.findById(FanNoteId.of(7L))).thenReturn(null)
 
-        val exception = assertThrows<FanNoteException> { useCase.execute(7L, 1L) }
+        val exception = assertThrows<FanNoteException> {
+            useCase.execute(GetFanNoteDetailQuery(7L, 1L, ViewerScope.GENERAL))
+        }
 
         assertThat(exception.errorCode).isEqualTo(FanNoteErrorCode.FAN_NOTE_NOT_FOUND)
         verify(activityEventPublisher, never()).publish(any())
@@ -80,6 +85,7 @@ class GetFanNoteDetailActivityPublishTest {
             subtitle = null,
             content = null,
             productionDate = LocalDate.now(),
-            coverImageUrl = null
+            coverImageUrl = null,
+            visibility = ContentVisibility.PUBLIC
         )
 }

@@ -8,6 +8,7 @@ import com.example.mykku.board.domain.vo.BoardFeedAction
 import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.board.exception.BoardErrorCode
 import com.example.mykku.board.exception.BoardException
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.image.ImageCleanupPort
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DisplayName
@@ -127,7 +128,7 @@ class DeleteBoardUseCaseImplTest {
     }
 
     private fun board(id: Long): Board =
-        Board.reconstitute(BoardId.of(id), "게시판", LOGO, STAMP, STAMP)
+        Board.reconstitute(BoardId.of(id), "게시판", LOGO, STAMP, STAMP, visibility = ContentVisibility.PUBLIC)
 
     private companion object {
         const val BOARD_ID = 1L

@@ -1,5 +1,6 @@
 package com.example.mykku.fannote.application.dto
 
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.fannote.domain.entity.FanNote
 import com.example.mykku.fannote.domain.entity.FanNotePage
 import java.time.LocalDate
@@ -10,7 +11,8 @@ data class FanNoteListResult(
     val subtitle: String?,
     val content: String?,
     val productionDate: LocalDate,
-    val coverImageUrl: String?
+    val coverImageUrl: String?,
+    val visibility: ContentVisibility
 ) {
     companion object {
         fun from(fanNote: FanNote): FanNoteListResult {
@@ -20,7 +22,8 @@ data class FanNoteListResult(
                 subtitle = fanNote.subtitle,
                 content = fanNote.content,
                 productionDate = fanNote.productionDate,
-                coverImageUrl = fanNote.coverImageUrl
+                coverImageUrl = fanNote.coverImageUrl,
+                visibility = fanNote.visibility
             )
         }
     }
@@ -33,7 +36,8 @@ data class FanNoteDetailResult(
     val content: String?,
     val productionDate: LocalDate,
     val coverImageUrl: String?,
-    val pages: List<FanNotePageResult>
+    val pages: List<FanNotePageResult>,
+    val visibility: ContentVisibility
 ) {
     companion object {
         fun from(fanNote: FanNote, pages: List<FanNotePage>): FanNoteDetailResult {
@@ -46,7 +50,8 @@ data class FanNoteDetailResult(
                 coverImageUrl = fanNote.coverImageUrl,
                 pages = pages
                     .sortedBy { it.pageNumber }
-                    .map { FanNotePageResult.from(it) }
+                    .map { FanNotePageResult.from(it) },
+                visibility = fanNote.visibility
             )
         }
     }
@@ -65,3 +70,8 @@ data class FanNotePageResult(
         }
     }
 }
+
+data class FanNoteVisibilityResult(
+    val id: Long,
+    val visibility: ContentVisibility
+)

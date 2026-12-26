@@ -1,6 +1,7 @@
 package com.example.mykku.search.adapter.input.web
 
 import com.example.mykku.auth.config.CurrentMember
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.dto.ApiResponse
 import com.example.mykku.common.util.PageableValidator
 import com.example.mykku.feed.adapter.input.web.FeedSearchResponse
@@ -29,7 +30,7 @@ class SearchFeedController(
         @RequestParam keyword: String,
         @CurrentMember(required = false) member: Member?
     ): ResponseEntity<ApiResponse<FeedSearchResponse>> {
-        val query = SearchFeedsQuery(keyword = keyword, memberPk = member?.id?.value)
+        val query = SearchFeedsQuery(keyword = keyword, memberPk = member?.id?.value, scope = scopeOf(member))
         val result = searchFeedsUseCase.execute(query)
         return ResponseEntity.ok(
             ApiResponse(
@@ -52,7 +53,8 @@ class SearchFeedController(
             keyword = keyword,
             boardId = boardId,
             memberPk = member?.id?.value,
-            pageable = pageable
+            pageable = pageable,
+            scope = scopeOf(member)
         )
         val result = searchBoardFeedsUseCase.execute(query)
         return ResponseEntity.ok(
@@ -62,4 +64,6 @@ class SearchFeedController(
             )
         )
     }
+
+    private fun scopeOf(member: Member?): ViewerScope = member?.viewerScope() ?: ViewerScope.GENERAL
 }

@@ -1,6 +1,8 @@
 package com.example.mykku.admin.controller
 
+import com.example.mykku.admin.dto.dailymessage.AdminDailyMessageResponse
 import com.example.mykku.admin.service.AdminDailyMessageService
+import com.example.mykku.common.domain.vo.ContentVisibility
 import com.example.mykku.common.exception.CommonException
 import com.example.mykku.common.util.KstTime
 import org.springframework.data.domain.PageRequest
@@ -27,10 +29,11 @@ class AdminDailyMessageViewController(
         @RequestParam(defaultValue = "20") size: Int,
         model: Model
     ): String {
-        val messages = adminDailyMessageService.findAll(pageRequest(page, size))
+        val results = adminDailyMessageService.findAll(pageRequest(page, size))
 
         model.addAttribute("title", "데일리 메시지 관리")
-        model.addAttribute("messages", messages)
+        model.addAttribute("messages", results.map(AdminDailyMessageResponse::from))
+        model.addAttribute("visibilityById", results.content.associate { it.id to it.visibility })
         return "admin/dailymessage/list"
     }
 
@@ -38,13 +41,16 @@ class AdminDailyMessageViewController(
     fun createPage(model: Model): String {
         model.addAttribute("title", "데일리 메시지 생성")
         model.addAttribute("defaultDate", KstTime.now(clock).toLocalDate())
+        model.addAttribute("visibilityOptions", ContentVisibility.entries)
         return "admin/dailymessage/create"
     }
 
     @GetMapping("/{id}/edit")
     fun editPage(@PathVariable id: Long, model: Model): String {
+        val message = adminDailyMessageService.findById(id)
         model.addAttribute("title", "데일리 메시지 수정")
-        model.addAttribute("message", adminDailyMessageService.findById(id))
+        model.addAttribute("message", message)
+        model.addAttribute("dailyMessageVisibility", message.visibility)
         return "admin/dailymessage/edit"
     }
 

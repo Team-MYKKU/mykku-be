@@ -1,7 +1,6 @@
 package com.example.mykku.feed.application.usecase
 
-import com.example.mykku.board.application.port.output.BoardRepository
-import com.example.mykku.board.domain.vo.BoardId
+import com.example.mykku.board.domain.entity.Board
 import com.example.mykku.board.exception.BoardException
 import com.example.mykku.feed.application.dto.AuthorResult
 import com.example.mykku.feed.application.dto.FeedDetailResult
@@ -21,7 +20,6 @@ import org.springframework.stereotype.Component
 
 @Component
 class FeedDetailAssembler(
-    private val boardRepository: BoardRepository,
     private val representativeRoleReader: RepresentativeRoleReader,
     private val feedContestTagPort: FeedContestTagPort,
     private val likeFeedRepository: LikeFeedRepository,
@@ -31,24 +29,28 @@ class FeedDetailAssembler(
 
     fun assemble(
         feed: Feed,
+        board: Board?,
         images: List<FeedImage>,
         tags: List<FeedTag>,
         viewerPk: Long?,
         authorOf: () -> Member?
-    ): FeedDetailResult = toResult(feed, images, tags, lookUp(feed, tags, viewerPk, authorOf))
+    ): FeedDetailResult = toResult(feed, images, tags, lookUp(feed, board, tags, viewerPk, authorOf))
 
-    private fun lookUp(feed: Feed, tags: List<FeedTag>, viewerPk: Long?, authorOf: () -> Member?): Lookups {
+    private fun lookUp(
+        feed: Feed,
+        board: Board?,
+        tags: List<FeedTag>,
+        viewerPk: Long?,
+        authorOf: () -> Member?
+    ): Lookups {
         val feedId = feed.requireId()
-        val boardTitle = findBoardTitle(feed.boardId)
+        val boardTitle = (board ?: throw BoardException.boardNotFound()).title
         val author = authorOf()?.let(::toAuthorResult)
         val contestTagTitles = feedContestTagPort.findContestTagTitles(tags.map { it.title })
         val isLiked = viewerPk?.let { likeFeedRepository.existsByMemberIdAndFeedId(it, feedId.value) } ?: false
         val likeCount = likeFeedRepository.countByFeedId(feedId.value)
         return Lookups(boardTitle, author, contestTagTitles, isLiked, likeCount, countVisibleComments(feedId, viewerPk))
     }
-
-    private fun findBoardTitle(boardId: Long): String =
-        (boardRepository.findById(BoardId(boardId)) ?: throw BoardException.boardNotFound()).title
 
     private fun toAuthorResult(member: Member): AuthorResult = AuthorResult(
         memberId = member.memberId,

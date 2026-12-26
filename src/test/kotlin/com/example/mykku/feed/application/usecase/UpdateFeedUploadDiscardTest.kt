@@ -1,5 +1,6 @@
 package com.example.mykku.feed.application.usecase
 
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.common.web.toUploadFile
 import com.example.mykku.feed.application.dto.UpdateFeedCommand
 import com.example.mykku.image.ImageCleanupPort
@@ -39,7 +40,7 @@ class UpdateFeedUploadDiscardTest {
 
     private val image = MockMultipartFile("images", "new.png", "image/png", "img".toByteArray()).toUploadFile()
 
-    private val command = UpdateFeedCommand(FEED_ID, null, null, null, emptyList(), listOf(image))
+    private val command = UpdateFeedCommand(FEED_ID, null, null, null, emptyList(), listOf(image), ViewerScope.GENERAL)
 
     private val member = mock<Member>()
 

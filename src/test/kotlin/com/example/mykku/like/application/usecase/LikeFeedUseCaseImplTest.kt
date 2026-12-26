@@ -1,6 +1,8 @@
 package com.example.mykku.like.application.usecase
 
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
+import com.example.mykku.board.application.port.output.BoardRepository
+import com.example.mykku.common.domain.vo.ViewerScope
 import com.example.mykku.feed.application.port.output.FeedRepository
 import com.example.mykku.feed.domain.vo.FeedId
 import com.example.mykku.feed.exception.FeedErrorCode
@@ -20,6 +22,7 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
+import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
@@ -42,6 +45,9 @@ class LikeFeedUseCaseImplTest {
     private lateinit var feedRepository: FeedRepository
 
     @Mock
+    private lateinit var boardRepository: BoardRepository
+
+    @Mock
     private lateinit var activityEventPublisher: ActivityEventPublisher
 
     @Mock
@@ -57,9 +63,7 @@ class LikeFeedUseCaseImplTest {
         whenever(feedRepository.findById(FeedId.of(FEED_ID))).thenReturn(mock())
         whenever(likeFeedRepository.save(any())).thenReturn(savedLike())
 
-        val result = likeFeedService.likeFeed(
-            LikeFeedCommand(memberPk = MEMBER_ID, feedId = FEED_ID, likerNickname = NICKNAME)
-        )
+        val result = likeFeedService.likeFeed(likeCommand())
 
         val saved = argumentCaptor<LikeFeedEntity>().apply { verify(likeFeedRepository).save(capture()) }.firstValue
         assertThat(saved.memberPk to saved.feedId).isEqualTo(MEMBER_ID to FEED_ID)
@@ -72,7 +76,7 @@ class LikeFeedUseCaseImplTest {
         whenever(likeFeedRepository.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(true)
 
         val exception = assertThrows<LikeException> {
-            likeFeedService.likeFeed(LikeFeedCommand(memberPk = MEMBER_ID, feedId = FEED_ID, likerNickname = NICKNAME))
+            likeFeedService.likeFeed(likeCommand())
         }
 
         assertThat(exception.errorCode).isEqualTo(LikeErrorCode.LIKE_FEED_ALREADY_LIKED)
@@ -87,7 +91,7 @@ class LikeFeedUseCaseImplTest {
         whenever(likeFeedRepository.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(false)
 
         val exception = assertThrows<FeedException> {
-            likeFeedService.likeFeed(LikeFeedCommand(memberPk = MEMBER_ID, feedId = FEED_ID, likerNickname = NICKNAME))
+            likeFeedService.likeFeed(likeCommand())
         }
 
         assertThat(exception.errorCode).isEqualTo(FeedErrorCode.FEED_NOT_FOUND)
@@ -120,6 +124,20 @@ class LikeFeedUseCaseImplTest {
         verifyNoMoreInteractions(likeFeedRepository)
         verifyNoInteractions(feedRepository)
     }
+
+    @Test
+    @DisplayName("피드 좋아요 - ADMIN 범위는 저장소를 읽기 전에 거부한다(이미 좋아요한 피드여도 LK102가 아니다)")
+    fun `likeFeed - ADMIN 범위는 데이터와 관계없이 먼저 거부한다`() {
+        lenient().whenever(likeFeedRepository.existsByMemberIdAndFeedId(MEMBER_ID, FEED_ID)).thenReturn(true)
+
+        assertThrows<IllegalStateException> { likeFeedService.likeFeed(likeCommand().copy(scope = ViewerScope.ADMIN)) }
+
+        verifyNoInteractions(likeFeedRepository, feedRepository, boardRepository)
+        verifyNoInteractions(activityEventPublisher, notificationEventPublisher)
+    }
+
+    private fun likeCommand() =
+        LikeFeedCommand(memberPk = MEMBER_ID, feedId = FEED_ID, likerNickname = NICKNAME, scope = ViewerScope.GENERAL)
 
     private fun savedLike(): LikeFeedEntity =
         LikeFeedEntity.reconstitute(

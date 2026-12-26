@@ -81,7 +81,9 @@ class SnippetGolden(
         private val TOOL_FILES = setOf("curl-request.adoc", "httpie-request.adoc")
         private val KEY_ORDER_NORMALIZED: Map<String, JsonRules> = listOf(
             "daily-message/list/200",
+            "daily-message/list/tester",
             "fan-note/list/200",
+            "fan-note/list/tester",
             "like/board-list/200",
             "notification/list/200",
             "notification/unread-list/200"

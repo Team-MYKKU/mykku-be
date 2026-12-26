@@ -4,6 +4,7 @@ import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.achievement.domain.vo.ActivityType
 import com.example.mykku.dailymessage.application.dto.DailyMessageResult
+import com.example.mykku.dailymessage.application.dto.GetDailyMessageQuery
 import com.example.mykku.dailymessage.application.port.input.GetDailyMessageUseCase
 import com.example.mykku.dailymessage.application.port.output.DailyMessageRepository
 import com.example.mykku.dailymessage.domain.vo.DailyMessageId
@@ -18,11 +19,12 @@ class GetDailyMessageUseCaseImpl(
     private val activityEventPublisher: ActivityEventPublisher
 ) : GetDailyMessageUseCase {
 
-    override fun execute(id: Long, memberPk: Long?): DailyMessageResult {
-        val dailyMessage = dailyMessageRepository.findById(DailyMessageId.of(id))
+    override fun execute(query: GetDailyMessageQuery): DailyMessageResult {
+        val dailyMessage = dailyMessageRepository.findById(DailyMessageId.of(query.id))
             ?: throw DailyMessageException.dailyMessageNotFound()
+        dailyMessage.requireVisibleTo(query.scope)
 
-        memberPk?.let { activityEventPublisher.publish(ActivityEvent(it, ActivityType.DAILYMESSAGE_VIEW)) }
+        query.memberPk?.let { activityEventPublisher.publish(ActivityEvent(it, ActivityType.DAILYMESSAGE_VIEW)) }
 
         return DailyMessageResult.from(dailyMessage)
     }

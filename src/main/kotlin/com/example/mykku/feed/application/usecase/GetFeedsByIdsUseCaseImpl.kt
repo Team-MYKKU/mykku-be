@@ -1,5 +1,7 @@
 package com.example.mykku.feed.application.usecase
 
+import com.example.mykku.board.application.port.output.BoardRepository
+import com.example.mykku.board.domain.vo.BoardId
 import com.example.mykku.feed.application.dto.GetFeedsByIdsQuery
 import com.example.mykku.feed.application.dto.PagedFeedsResult
 import com.example.mykku.feed.application.port.input.GetFeedsByIdsUseCase
@@ -12,12 +14,13 @@ import org.springframework.transaction.annotation.Transactional
 @Service
 class GetFeedsByIdsUseCaseImpl(
     private val feedRepository: FeedRepository,
+    private val boardRepository: BoardRepository,
     private val feedResultAssembler: FeedResultAssembler
 ) : GetFeedsByIdsUseCase {
 
     @Transactional(readOnly = true)
     override fun execute(query: GetFeedsByIdsQuery): PagedFeedsResult {
-        val sortedFeeds = feedRepository.findAllByIds(query.feedIds).sortedByDescending { it.createdAt }
+        val sortedFeeds = visibleFeeds(query).sortedByDescending { it.createdAt }
         val pageable = query.pageable
 
         return PagedFeedsResult(
@@ -29,6 +32,13 @@ class GetFeedsByIdsUseCaseImpl(
             hasNext = endIndexOf(sortedFeeds.size, pageable) < sortedFeeds.size,
             hasPrevious = pageable.pageNumber > 0
         )
+    }
+
+    private fun visibleFeeds(query: GetFeedsByIdsQuery): List<Feed> {
+        val scope = query.scope.requireViewer()
+        val feeds = feedRepository.findAllByIds(query.feedIds)
+        val hiddenBoardIds = boardRepository.findIdsHiddenFrom(scope.visibilities)
+        return feeds.filterNot { BoardId(it.boardId) in hiddenBoardIds }
     }
 
     private fun pageOf(feeds: List<Feed>, pageable: Pageable): List<Feed> {
