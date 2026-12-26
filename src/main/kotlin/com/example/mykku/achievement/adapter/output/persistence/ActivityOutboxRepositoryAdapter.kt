@@ -10,13 +10,8 @@ import org.springframework.dao.DataAccessException
 import org.springframework.dao.PessimisticLockingFailureException
 import org.springframework.data.domain.PageRequest
 import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.jdbc.support.GeneratedKeyHolder
-import org.springframework.jdbc.support.KeyHolder
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.support.TransactionSynchronizationManager
-import java.sql.Connection
-import java.sql.PreparedStatement
-import java.sql.Statement
 import java.time.Clock
 import java.time.LocalDateTime
 
@@ -31,9 +26,8 @@ class ActivityOutboxRepositoryAdapter(
 
     override fun appendInCurrentTransaction(event: ActivityEvent): Long? {
         if (!inWritableTransaction()) return null
-        val keyHolder = GeneratedKeyHolder()
-        if (!inserted(event, keyHolder)) return null
-        return checkNotNull(keyHolder.key) { KEY_MISSING }.toLong()
+        if (!inserted(event)) return null
+        return insertedId()
     }
 
     override fun deleteRetryable(id: Long, maxAttempts: Int): Boolean =
@@ -56,8 +50,8 @@ class ActivityOutboxRepositoryAdapter(
         TransactionSynchronizationManager.isActualTransactionActive() &&
             !TransactionSynchronizationManager.isCurrentTransactionReadOnly()
 
-    private fun inserted(event: ActivityEvent, keyHolder: KeyHolder): Boolean = try {
-        jdbcTemplate.update({ connection -> insertStatement(connection, event) }, keyHolder)
+    private fun inserted(event: ActivityEvent): Boolean = try {
+        jdbcTemplate.update(INSERT, event.memberPk, event.activityType.name, LocalDateTime.now(clock))
         true
     } catch (failure: DataAccessException) {
         if (failure is PessimisticLockingFailureException) throw failure
@@ -65,15 +59,15 @@ class ActivityOutboxRepositoryAdapter(
         false
     }
 
-    private fun insertStatement(connection: Connection, event: ActivityEvent): PreparedStatement =
-        connection.prepareStatement(INSERT, Statement.RETURN_GENERATED_KEYS).apply {
-            setLong(1, event.memberPk)
-            setString(2, event.activityType.name)
-            setObject(3, LocalDateTime.now(clock))
-        }
+    private fun insertedId(): Long {
+        val id = jdbcTemplate.queryForObject(LAST_INSERT_ID, Long::class.java)
+        check(id != null && id > 0) { KEY_MISSING }
+        return id
+    }
 
     private companion object {
         const val INSERT = "INSERT INTO activity_outbox (member_id, activity_type, created_at) VALUES (?, ?, ?)"
+        const val LAST_INSERT_ID = "SELECT LAST_INSERT_ID()"
         const val KEY_MISSING = "activity_outbox INSERT가 성공했는데 생성된 id가 없습니다"
         const val APPEND_FAILED = "칭호 활동 아웃박스 기록에 실패해 커밋 뒤 메모리 작업으로만 처리합니다: " +
             "memberId={}, activityType={}"

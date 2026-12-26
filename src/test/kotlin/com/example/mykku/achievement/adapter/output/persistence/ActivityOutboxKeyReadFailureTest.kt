@@ -13,8 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.dao.DataAccessResourceFailureException
 import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.jdbc.core.PreparedStatementCreator
-import org.springframework.jdbc.support.KeyHolder
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
 import java.time.LocalDateTime
@@ -68,13 +66,14 @@ class ActivityOutboxKeyReadFailureTest : TitleAwardRecoveryTestSupport() {
 
     private class KeyReadFailingJdbcTemplate(dataSource: DataSource) : JdbcTemplate(dataSource) {
 
-        override fun update(psc: PreparedStatementCreator, generatedKeyHolder: KeyHolder): Int {
-            super.update(psc)
-            throw DataAccessResourceFailureException(KEY_READ_FAILED)
+        override fun <T : Any> queryForObject(sql: String, requiredType: Class<T>): T? {
+            if (sql == LAST_INSERT_ID) throw DataAccessResourceFailureException(KEY_READ_FAILED)
+            return super.queryForObject(sql, requiredType)
         }
     }
 
     private companion object {
+        const val LAST_INSERT_ID = "SELECT LAST_INSERT_ID()"
         const val KEY_READ_FAILED = "INSERT는 실행됐지만 생성 키를 읽다가 연결이 끊겼습니다"
     }
 }
