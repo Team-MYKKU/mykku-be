@@ -327,11 +327,11 @@ class ActivityEventListenerTest {
 
     private class NoPendingOutbox : ActivityOutboxRepository {
         override fun appendInCurrentTransaction(event: ActivityEvent): Long? = null
-        override fun deleteById(id: Long): Boolean = true
+        override fun deleteRetryable(id: Long, maxAttempts: Int): Boolean = true
         override fun findPendingBefore(activity: RecordedActivity, maxAttempts: Int) = emptyList<RecordedActivity>()
         override fun findRetryable(createdBefore: LocalDateTime, maxAttempts: Int, limit: Int) =
             emptyList<RecordedActivity>()
-        override fun increaseAttempts(id: Long): Int? = 1
+        override fun increaseAttempts(id: Long, maxAttempts: Int): Int? = 1
     }
 
     private class NoOpTransactionManager : PlatformTransactionManager {

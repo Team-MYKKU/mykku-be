@@ -102,8 +102,19 @@ class ActivityOutboxRepositoryAdapterTest : BaseControllerTest() {
     fun `PK 단건 삭제는 처음 한 번만 true이고 같은 행을 다시 지우면 false다`() {
         val id = transactionTemplate.execute { append(FEED) }
 
-        assertThat(transactionTemplate.execute { activityOutboxRepository.deleteById(id) }).isTrue()
-        assertThat(transactionTemplate.execute { activityOutboxRepository.deleteById(id) }).isFalse()
+        assertThat(List(2) { deleteRetryable(id) }).containsExactly(true, false)
+    }
+
+    @Test
+    fun `재시도 상한에 닿은 행은 PK 삭제가 false이고 행이 그대로 남는다 (교차 리뷰 #3)`() {
+        val ids = appendEach(FEED, COMMENT)
+        jdbcTemplate.update("UPDATE activity_outbox SET attempts = ? WHERE id = ?", MAX_ATTEMPTS, ids[0])
+        jdbcTemplate.update("UPDATE activity_outbox SET attempts = ? WHERE id = ?", MAX_ATTEMPTS - 1, ids[1])
+
+        val deleted = ids.map { deleteRetryable(it) }
+
+        assertThat(deleted).containsExactly(false, true)
+        assertThat(rows()).containsExactly(listOf(ids[0], MEMBER_PK, "FEED_UPLOAD", MAX_ATTEMPTS))
     }
 
     @Test
@@ -136,13 +147,21 @@ class ActivityOutboxRepositoryAdapterTest : BaseControllerTest() {
     }
 
     @Test
-    fun `재시도 횟수는 1씩 늘린 값을 돌려주고 없는 행은 null이다`() {
+    fun `재시도 횟수는 상한까지만 1씩 늘린 값을 돌려주고 상한에 닿은 행과 없는 행은 그대로 두고 null이다`() {
         val id = transactionTemplate.execute { append(FEED) }
 
-        assertThat(transactionTemplate.execute { activityOutboxRepository.increaseAttempts(id) }).isEqualTo(1)
-        assertThat(transactionTemplate.execute { activityOutboxRepository.increaseAttempts(id) }).isEqualTo(2)
-        assertThat(transactionTemplate.execute { activityOutboxRepository.increaseAttempts(id + 1000) }).isNull()
+        val increased = List(MAX_ATTEMPTS + 1) { increaseAttempts(id) }
+
+        assertThat(increased).containsExactly(1, 2, MAX_ATTEMPTS, null)
+        assertThat(rows().single()[3]).isEqualTo(MAX_ATTEMPTS)
+        assertThat(increaseAttempts(id + 1000)).isNull()
     }
+
+    private fun deleteRetryable(id: Long): Boolean? =
+        transactionTemplate.execute { activityOutboxRepository.deleteRetryable(id, MAX_ATTEMPTS) }
+
+    private fun increaseAttempts(id: Long): Int? =
+        transactionTemplate.execute { activityOutboxRepository.increaseAttempts(id, MAX_ATTEMPTS) }
 
     private fun append(event: ActivityEvent): Long =
         checkNotNull(activityOutboxRepository.appendInCurrentTransaction(event))

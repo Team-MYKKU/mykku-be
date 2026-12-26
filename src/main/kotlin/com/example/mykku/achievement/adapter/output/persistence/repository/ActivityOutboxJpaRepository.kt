@@ -13,8 +13,11 @@ import java.time.LocalDateTime
 interface ActivityOutboxJpaRepository : JpaRepository<ActivityOutboxJpaEntity, Long> {
 
     @Modifying
-    @Query(value = "DELETE FROM activity_outbox WHERE id = :id", nativeQuery = true)
-    fun deleteRecordedById(@Param("id") id: Long): Int
+    @Query(
+        value = "DELETE FROM activity_outbox WHERE id = :id AND attempts < :maxAttempts",
+        nativeQuery = true
+    )
+    fun deleteRetryableById(@Param("id") id: Long, @Param("maxAttempts") maxAttempts: Int): Int
 
     @Query(
         "SELECT o FROM ActivityOutboxJpaEntity o " +
@@ -37,8 +40,11 @@ interface ActivityOutboxJpaRepository : JpaRepository<ActivityOutboxJpaEntity, L
     ): List<ActivityOutboxJpaEntity>
 
     @Modifying
-    @Query(value = "UPDATE activity_outbox SET attempts = attempts + 1 WHERE id = :id", nativeQuery = true)
-    fun increaseAttempts(@Param("id") id: Long): Int
+    @Query(
+        value = "UPDATE activity_outbox SET attempts = attempts + 1 WHERE id = :id AND attempts < :maxAttempts",
+        nativeQuery = true
+    )
+    fun increaseAttempts(@Param("id") id: Long, @Param("maxAttempts") maxAttempts: Int): Int
 
     @Query("SELECT o.attempts FROM ActivityOutboxJpaEntity o WHERE o.id = :id")
     fun findAttemptsById(@Param("id") id: Long): Int?

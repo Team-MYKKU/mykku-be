@@ -73,15 +73,18 @@ class RecordedActivityProcessor(
         readCommitted.execute { memberRepository.findById(MemberPk.of(activity.memberPk)) } == null
 
     private fun discardOfGoneMember(activity: RecordedActivity): Boolean {
-        readCommitted.executeWithoutResult { activityOutboxRepository.deleteById(activity.id) }
+        readCommitted.executeWithoutResult {
+            activityOutboxRepository.deleteRetryable(activity.id, properties.effectiveMaxAttempts())
+        }
         log.info(DISCARDED_GONE_MEMBER, activity.memberPk, activity.activityType, activity.id)
         return true
     }
 
     private fun recordRetryFailure(activity: RecordedActivity, failure: Exception) {
-        val attempts = readCommitted.execute { activityOutboxRepository.increaseAttempts(activity.id) }
+        val maxAttempts = properties.effectiveMaxAttempts()
+        val attempts = readCommitted.execute { activityOutboxRepository.increaseAttempts(activity.id, maxAttempts) }
         log.error(RETRY_FAILED, activity.memberPk, activity.activityType, activity.id, attempts, failure)
-        if (attempts != null && attempts >= properties.effectiveMaxAttempts()) {
+        if (attempts != null && attempts >= maxAttempts) {
             log.error(GAVE_UP, activity.memberPk, activity.activityType, activity.id, attempts)
         }
     }

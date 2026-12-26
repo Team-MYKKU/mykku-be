@@ -4,6 +4,7 @@ import com.example.mykku.achievement.application.dto.RecordedActivity
 import com.example.mykku.achievement.application.port.input.AwardTitlesUseCase
 import com.example.mykku.achievement.application.port.output.ActivityOutboxRepository
 import com.example.mykku.achievement.application.port.output.MemberActivityCountRepository
+import com.example.mykku.achievement.config.ActivityOutboxProperties
 import com.example.mykku.achievement.domain.TitleThreshold
 import com.example.mykku.achievement.domain.vo.ActivityType
 import com.example.mykku.member.application.port.output.MemberRepository
@@ -24,7 +25,8 @@ class AwardTitlesUseCaseImpl(
     private val memberRoleRepository: MemberRoleRepository,
     private val roleRepository: RoleRepository,
     private val memberRepository: MemberRepository,
-    private val activityOutboxRepository: ActivityOutboxRepository
+    private val activityOutboxRepository: ActivityOutboxRepository,
+    private val activityOutboxProperties: ActivityOutboxProperties
 ) : AwardTitlesUseCase {
 
     private val log = LoggerFactory.getLogger(javaClass)
@@ -36,7 +38,8 @@ class AwardTitlesUseCaseImpl(
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, isolation = Isolation.READ_COMMITTED)
     override fun handleRecordedActivity(activity: RecordedActivity): Boolean {
-        if (!activityOutboxRepository.deleteById(activity.id)) return false
+        val maxAttempts = activityOutboxProperties.effectiveMaxAttempts()
+        if (!activityOutboxRepository.deleteRetryable(activity.id, maxAttempts)) return false
         award(activity.memberPk, activity.activityType)
         return true
     }
