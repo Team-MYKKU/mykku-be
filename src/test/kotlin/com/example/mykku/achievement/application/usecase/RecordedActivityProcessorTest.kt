@@ -179,6 +179,43 @@ class RecordedActivityProcessorTest : TitleAwardRecoveryTestSupport() {
         assertThat(outboxIds()).isEmpty()
     }
 
+    @Test
+    fun `같은 행이 두 번 큐에 들어가 첫 재처리로 상한에 닿으면 두 번째는 그 행을 지우지도 세지도 않는다 (교차 리뷰 #3)`() {
+        val member = createAndSaveMember(memberId = "capped", socialId = "capped-1")
+        val row = record(member.id, ActivityType.FEED_UPLOAD).single()
+        jdbcTemplate.update("UPDATE activity_outbox SET attempts = ? WHERE id = ?", MAX_ATTEMPTS - 1, row.id)
+
+        withFailingActivityCountWrites(FEED_ONLY) { recordedActivityProcessor.processInOrder(listOf(row)) }
+        recordedActivityProcessor.processInOrder(listOf(row))
+
+        assertThat(attemptsById()).containsExactly(row.id to MAX_ATTEMPTS)
+        assertThat(activityCount(member.id, ActivityType.FEED_UPLOAD)).isNull()
+    }
+
+    @Test
+    fun `PK 삭제부터 실패하는 행이 두 번 큐에 들어가도 재시도 횟수는 상한을 넘지 않는다 (교차 리뷰 #3)`() {
+        val member = createAndSaveMember(memberId = "deletefail", socialId = "deletefail-1")
+        val row = record(member.id, ActivityType.FEED_UPLOAD).single()
+        jdbcTemplate.update("UPDATE activity_outbox SET attempts = ? WHERE id = ?", MAX_ATTEMPTS - 1, row.id)
+
+        withFailingOutboxDeletes { repeat(2) { recordedActivityProcessor.processInOrder(listOf(row)) } }
+
+        assertThat(attemptsById()).containsExactly(row.id to MAX_ATTEMPTS)
+        assertThat(activityCount(member.id, ActivityType.FEED_UPLOAD)).isNull()
+    }
+
+    private fun <T> withFailingOutboxDeletes(action: () -> T): T {
+        jdbcTemplate.execute(
+            "CREATE TRIGGER $DELETE_FAILURE_TRIGGER BEFORE DELETE ON activity_outbox FOR EACH ROW " +
+                "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'injected outbox delete failure'"
+        )
+        try {
+            return action()
+        } finally {
+            jdbcTemplate.execute("DROP TRIGGER IF EXISTS $DELETE_FAILURE_TRIGGER")
+        }
+    }
+
     private fun consumeConcurrently(row: RecordedActivity): List<Boolean> {
         val threads = Executors.newFixedThreadPool(PARTIES)
         val barrier = CyclicBarrier(PARTIES)
@@ -275,6 +312,7 @@ class RecordedActivityProcessorTest : TitleAwardRecoveryTestSupport() {
         const val TIMEOUT_SECONDS = 20L
         const val MAX_ATTEMPTS = 10
         const val FEED_ONLY = "NEW.activity_type = 'FEED_UPLOAD'"
+        const val DELETE_FAILURE_TRIGGER = "test_fail_activity_outbox_delete"
         val CHAIN = listOf(ActivityType.FEED_UPLOAD, ActivityType.COMMENT_CREATE, ActivityType.LIKE_PRESS)
         val CHAIN_TITLES = listOf(TitleThreshold.FEED_FIRST, TitleThreshold.COMMENT_FIRST, TitleThreshold.LIKE_FIRST)
     }
