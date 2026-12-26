@@ -14,6 +14,7 @@ import com.example.mykku.role.adapter.output.persistence.repository.RoleJpaRepos
 import com.example.mykku.role.domain.entity.MemberRole
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.transaction.support.TransactionTemplate
+import java.util.concurrent.atomic.AtomicLong
 
 abstract class BaseFixtureTest {
 
@@ -49,7 +50,7 @@ abstract class BaseFixtureTest {
         memberId: String? = "testmember",
         nickname: String = "테스트유저",
         email: String = "test@example.com",
-        socialId: String = "12345",
+        socialId: String = nextFixtureSocialId(),
         provider: SocialProvider = SocialProvider.GOOGLE,
         role: RoleJpaEntity? = null,
         profileImage: String = ""
@@ -86,6 +87,8 @@ abstract class BaseFixtureTest {
         return memberJpaRepository.save(member)
     }
 
+    private fun nextFixtureSocialId(): String = FIXTURE_SOCIAL_IDS.getAndIncrement().toString()
+
     protected fun createAndSaveBoard(
         title: String = "테스트 게시판",
         logo: String = "test_logo.png"
@@ -95,5 +98,9 @@ abstract class BaseFixtureTest {
             logo = logo
         )
         return boardJpaRepository.save(board)
+    }
+
+    private companion object {
+        val FIXTURE_SOCIAL_IDS = AtomicLong(12345)
     }
 }
