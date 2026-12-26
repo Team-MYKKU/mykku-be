@@ -2,7 +2,6 @@ package com.example.mykku.auth.application.usecase
 
 import com.example.mykku.achievement.application.port.output.ActivityEventPublisher
 import com.example.mykku.auth.adapter.output.member.MemberAuthAdapter
-import com.example.mykku.auth.application.dto.FindOrCreateResult
 import com.example.mykku.auth.application.dto.LoginResult
 import com.example.mykku.auth.application.dto.MemberInfoResult
 import com.example.mykku.auth.application.dto.OAuthMemberInfo
@@ -22,11 +21,13 @@ import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.dao.CannotAcquireLockException
 import org.springframework.dao.DataAccessResourceFailureException
 import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.dao.DuplicateKeyException
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.TransactionDefinition
 import org.springframework.transaction.TransactionStatus
@@ -64,63 +65,62 @@ class SocialMemberLoginServiceTest {
     }
 
     @Test
-    fun `기존 회원은 저장된 이메일이 아니라 이번 제공자 이메일과 isExistingUser true로 조립한다`() {
+    fun `기존 회원은 저장된 이메일이 아니라 이번 제공자 이메일과 isExistingUser true로 조립하고 가입을 시도하지 않는다`() {
         val stored = member(email = "stored@example.com")
-        val found = FindOrCreateResult(stored, isExistingUser = true)
-        whenever(memberAuthPort.findOrCreate(MEMBER_INFO)).thenReturn(found)
+        whenever(memberAuthPort.findBySocialAccount(MEMBER_INFO)).thenReturn(stored)
         whenever(tokenProvider.createLoginResult(stored, PROVIDER_EMAIL, true)).thenReturn(LOGIN_RESULT)
 
         val result = service.loginOrSignUp(MEMBER_INFO)
 
         assertThat(result).isSameAs(LOGIN_RESULT)
+        verify(memberAuthPort, never()).signUp(any())
     }
 
     @Test
     fun `신규 회원은 제공자 이메일과 isExistingUser false로 조립한다`() {
         val created = member(email = PROVIDER_EMAIL)
-        val found = FindOrCreateResult(created, isExistingUser = false)
-        whenever(memberAuthPort.findOrCreate(MEMBER_INFO)).thenReturn(found)
+        whenever(memberAuthPort.findBySocialAccount(MEMBER_INFO)).thenReturn(null)
+        whenever(memberAuthPort.signUp(MEMBER_INFO)).thenReturn(created)
         whenever(tokenProvider.createLoginResult(created, PROVIDER_EMAIL, false)).thenReturn(LOGIN_RESULT)
 
         assertThat(service.loginOrSignUp(MEMBER_INFO)).isSameAs(LOGIN_RESULT)
     }
 
     @Test
-    fun `회원 조회·생성이 실패하면 토큰을 조립하지 않고 예외를 그대로 전달한다`() {
+    fun `회원 조회가 실패하면 가입·토큰 조립 없이 예외를 그대로 전달한다`() {
         val failure = IllegalStateException("duplicate rows")
-        whenever(memberAuthPort.findOrCreate(MEMBER_INFO)).thenThrow(failure)
+        whenever(memberAuthPort.findBySocialAccount(MEMBER_INFO)).thenThrow(failure)
 
         val thrown = assertThrows<IllegalStateException> { service.loginOrSignUp(MEMBER_INFO) }
 
         assertThat(thrown).isSameAs(failure)
         verify(tokenProvider, never()).createLoginResult(any(), any(), any())
-        verify(memberAuthPort, never()).findBySocialAccount(any())
+        verify(memberAuthPort, never()).signUp(any())
     }
 
     @Test
     fun `가입이 UNIQUE 위반이면 그 트랜잭션을 무르고 새(REQUIRES_NEW) 트랜잭션에서 다시 읽은 회원으로 isExistingUser false를 조립한다`() {
         val winner = member(email = PROVIDER_EMAIL)
-        whenever(memberAuthPort.findOrCreate(MEMBER_INFO)).thenAnswer {
-            transactionManager.events.add("findOrCreate")
-            throw DataIntegrityViolationException("duplicate")
-        }
         whenever(memberAuthPort.findBySocialAccount(MEMBER_INFO))
-            .thenAnswer { winner.also { transactionManager.events.add("findBySocialAccount") } }
+            .thenAnswer { recorded("findBySocialAccount", null) }
+            .thenAnswer { recorded("findBySocialAccount", winner) }
+        whenever(memberAuthPort.signUp(MEMBER_INFO)).thenAnswer { recorded("signUp", DUPLICATE) }
         whenever(tokenProvider.createLoginResult(winner, PROVIDER_EMAIL, false)).thenReturn(LOGIN_RESULT)
 
         assertThat(service.loginOrSignUp(MEMBER_INFO)).isSameAs(LOGIN_RESULT)
 
         verify(sessionObservationPort).sessionStarted(winner.id.value, LOGIN_RESULT.accessToken, "r")
-        assertThat(transactionManager.events)
-            .containsExactly("begin", "findOrCreate", "rollback", "begin", "findBySocialAccount", "commit")
+        assertThat(transactionManager.events).containsExactly(
+            "begin", "findBySocialAccount", "signUp", "rollback", "begin", "findBySocialAccount", "commit"
+        )
         assertThat(transactionManager.propagations).containsOnly(TransactionDefinition.PROPAGATION_REQUIRES_NEW)
     }
 
     @Test
     fun `가입이 교착으로 실패해도 다시 읽은 회원이 있으면 그 회원으로 isExistingUser false를 조립한다 (BUG-01)`() {
         val winner = member(email = PROVIDER_EMAIL)
-        whenever(memberAuthPort.findOrCreate(MEMBER_INFO)).thenThrow(CannotAcquireLockException("deadlock"))
-        whenever(memberAuthPort.findBySocialAccount(MEMBER_INFO)).thenReturn(winner)
+        whenever(memberAuthPort.findBySocialAccount(MEMBER_INFO)).thenReturn(null, winner)
+        whenever(memberAuthPort.signUp(MEMBER_INFO)).thenThrow(CannotAcquireLockException("deadlock"))
         whenever(tokenProvider.createLoginResult(winner, PROVIDER_EMAIL, false)).thenReturn(LOGIN_RESULT)
 
         assertThat(service.loginOrSignUp(MEMBER_INFO)).isSameAs(LOGIN_RESULT)
@@ -129,12 +129,13 @@ class SocialMemberLoginServiceTest {
     @Test
     fun `UNIQUE 위반 뒤 다시 읽어도 회원이 없으면 토큰을 조립하지 않고 원래 예외를 그대로 전달한다 (BUG-01)`() {
         val failure = DataIntegrityViolationException("data too long")
-        whenever(memberAuthPort.findOrCreate(MEMBER_INFO)).thenThrow(failure)
+        whenever(memberAuthPort.findBySocialAccount(MEMBER_INFO)).thenReturn(null)
+        whenever(memberAuthPort.signUp(MEMBER_INFO)).thenThrow(failure)
 
         val thrown = assertThrows<DataIntegrityViolationException> { service.loginOrSignUp(MEMBER_INFO) }
 
         assertThat(thrown).isSameAs(failure)
-        verify(memberAuthPort).findBySocialAccount(MEMBER_INFO)
+        verify(memberAuthPort, times(2)).findBySocialAccount(MEMBER_INFO)
         verify(tokenProvider, never()).createLoginResult(any(), any(), any())
         verify(sessionObservationPort, never()).sessionStarted(any(), any(), any())
     }
@@ -142,13 +143,27 @@ class SocialMemberLoginServiceTest {
     @Test
     fun `경합이 아닌 DB 실패는 다시 읽지 않고 그대로 전달한다 (BUG-01)`() {
         val failure = DataAccessResourceFailureException("connection lost")
-        whenever(memberAuthPort.findOrCreate(MEMBER_INFO)).thenThrow(failure)
+        whenever(memberAuthPort.findBySocialAccount(MEMBER_INFO)).thenReturn(null)
+        whenever(memberAuthPort.signUp(MEMBER_INFO)).thenThrow(failure)
 
         val thrown = assertThrows<DataAccessResourceFailureException> { service.loginOrSignUp(MEMBER_INFO) }
 
         assertThat(thrown).isSameAs(failure)
-        verify(memberAuthPort, never()).findBySocialAccount(any())
+        verify(memberAuthPort).findBySocialAccount(MEMBER_INFO)
         assertThat(transactionManager.events).containsExactly("begin", "rollback")
+    }
+
+    @Test
+    fun `실제 어댑터에서 회원 INSERT가 UNIQUE 위반이면 FIRST_LOGIN 없이 다시 읽은 회원으로 isExistingUser false다 (교차 리뷰 #9)`() {
+        val winner = member(email = PROVIDER_EMAIL)
+        whenever(memberRepository.findByProviderAndSocialId(SocialProvider.GOOGLE, SOCIAL_ID)).thenReturn(null, winner)
+        whenever(memberRepository.save(any())).thenThrow(DuplicateKeyException("Duplicate entry"))
+        whenever(tokenProvider.createLoginResult(winner, PROVIDER_EMAIL, false)).thenReturn(LOGIN_RESULT)
+
+        assertThat(serviceOverAdapter.loginOrSignUp(MEMBER_INFO)).isSameAs(LOGIN_RESULT)
+
+        verify(activityEventPublisher, never()).publish(any())
+        assertThat(transactionManager.events).containsExactly("begin", "rollback", "begin", "commit")
     }
 
     @Test
@@ -177,6 +192,12 @@ class SocialMemberLoginServiceTest {
 
         verify(memberRepository).findByProviderAndSocialId(SocialProvider.GOOGLE, SOCIAL_ID)
         assertThat(transactionManager.events).containsExactly("begin", "rollback")
+    }
+
+    private fun recorded(event: String, result: Any?): Any? {
+        transactionManager.events.add(event)
+        if (result is Throwable) throw result
+        return result
     }
 
     private fun member(email: String): Member = Member.reconstitute(
@@ -216,6 +237,7 @@ class SocialMemberLoginServiceTest {
     private companion object {
         const val PROVIDER_EMAIL = "fresh@gmail.com"
         const val SOCIAL_ID = "google-42"
+        val DUPLICATE = DataIntegrityViolationException("duplicate")
         val MEMBER_INFO = OAuthMemberInfo("", SocialProvider.GOOGLE, SOCIAL_ID, PROVIDER_EMAIL)
         val LOGIN_RESULT = LoginResult(
             accessToken = "a",
