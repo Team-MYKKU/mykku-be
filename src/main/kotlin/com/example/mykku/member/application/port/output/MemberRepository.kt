@@ -22,7 +22,7 @@ interface MemberRepository {
     fun existsByNickname(nickname: String): Boolean
     fun existsByEmail(email: String): Boolean
     fun existsByRoleId(roleId: Long): Boolean
-    fun findByEmail(email: String): Member?
+    fun findAllByEmailOrderByIdAsc(email: String): List<Member>
     fun existsByMemberId(memberId: String): Boolean
     fun existsByMemberIdExcludingId(memberId: String, id: MemberPk): Boolean
     fun findByMemberId(memberId: String): Member?

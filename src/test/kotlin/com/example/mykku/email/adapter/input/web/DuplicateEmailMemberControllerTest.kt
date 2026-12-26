@@ -81,6 +81,21 @@ class DuplicateEmailMemberControllerTest : BaseControllerTest() {
     }
 
     @Test
+    fun `GOOGLE 회원의 id가 더 작아도 EMAIL 회원이 먼저라 로그인·재설정·임시 비밀번호는 EMAIL 회원 기준이다`() {
+        val google = saveSocialMember(SocialProvider.GOOGLE, GOOGLE_ID, email, "dupgoogle")
+        storePassword(google, PASSWORD)
+        val emailMember = createAndSaveEmailMember(email, passwordEncoder.encode(PASSWORD)!!, memberId = "dupemail")
+
+        assertLoginOf(emailMember, email, PASSWORD)
+        assertBody(resetPassword(email, issuedResetCode(email), NEW_PASSWORD), 200, RESET_BODY)
+        assertLoginOf(emailMember, email, NEW_PASSWORD)
+        assertBody(sendTemporaryPassword(email), 200, TEMPORARY_BODY)
+
+        assertLoginOf(emailMember, email, recordingEmailSender.sentTemporaryPasswords.single().temporaryPassword)
+        assertLoginOf(google, email, PASSWORD)
+    }
+
+    @Test
     fun `EMAIL 행이 없으면 비밀번호가 맞는 행 중 가장 작은 id 회원으로 로그인한다`() {
         val google = saveSocialMember(SocialProvider.GOOGLE, "google-dup-31", email, "dupgoogle")
         val kakao = saveSocialMember(SocialProvider.KAKAO, "kakao-dup-31", email, "dupkakao")
@@ -93,7 +108,7 @@ class DuplicateEmailMemberControllerTest : BaseControllerTest() {
     }
 
     @Test
-    fun `대체 주소 행은 id가 더 작고 비밀번호가 맞아도 로그인·재설정 대상이 아니고 같은 주소의 다른 회원이 대상이다`() {
+    fun `대체 주소 행은 id가 더 작고 비밀번호가 맞아도 로그인·재설정·임시 비밀번호 대상이 아니고 같은 주소의 다른 회원이 대상이다`() {
         val placeholderEmail = "kakao_$KAKAO_ID@kakao.com"
         val placeholder = saveSocialMember(SocialProvider.KAKAO, KAKAO_ID, placeholderEmail, "dupplaceholder")
         val google = saveSocialMember(SocialProvider.GOOGLE, "google-dup-41", placeholderEmail, "dupgoogle")
@@ -104,6 +119,8 @@ class DuplicateEmailMemberControllerTest : BaseControllerTest() {
 
         assertBody(resetPassword(placeholderEmail, issuedResetCode(placeholderEmail), NEW_PASSWORD), 200, RESET_BODY)
         assertLoginOf(google, placeholderEmail, NEW_PASSWORD)
+        assertBody(sendTemporaryPassword(placeholderEmail), 200, TEMPORARY_BODY)
+        assertLoginOf(google, placeholderEmail, recordingEmailSender.sentTemporaryPasswords.single().temporaryPassword)
         assertThat(passwordOf(placeholder)).isEqualTo(placeholderPassword)
     }
 

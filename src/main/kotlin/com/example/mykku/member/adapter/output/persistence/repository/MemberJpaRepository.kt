@@ -55,6 +55,7 @@ interface MemberJpaRepository : JpaRepository<MemberJpaEntity, Long> {
     fun existsByNickname(nickname: String): Boolean
     fun existsByEmail(email: String): Boolean
     fun findByEmail(email: String): MemberJpaEntity?
+    fun findAllByEmailOrderByIdAsc(email: String): List<MemberJpaEntity>
     fun existsByRoleId(roleId: Long): Boolean
     fun existsByMemberId(memberId: String): Boolean
     fun existsByMemberIdAndIdNot(memberId: String, id: Long): Boolean

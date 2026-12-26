@@ -281,27 +281,27 @@ class MemberRepositoryAdapterTest : BaseRepositoryTest() {
     }
 
     @Nested
-    @DisplayName("findByEmail 메서드는")
-    inner class FindByEmailMethod {
+    @DisplayName("findAllByEmailOrderByIdAsc 메서드는")
+    inner class FindAllByEmailOrderByIdAscMethod {
 
         @Test
-        @DisplayName("존재하는 이메일로 조회하면 회원을 반환한다")
-        fun findExistingMemberByEmail() {
-            createAndSaveMember(email = "search@example.com", nickname = "testNick")
+        @DisplayName("같은 이메일(영문 대소문자만 다른 이메일 포함) 회원을 가입 방식과 관계없이 id 오름차순으로 모두 반환한다")
+        fun findAllMembersWithSameEmailInIdOrder() {
+            val first = createAndSaveMember(memberId = "first", email = "same@example.com", nickname = "첫째")
+            createAndSaveMember(memberId = "other", email = "other@example.com")
+            val second = createAndSaveEmailMember(email = "SAME@example.com", password = "encoded")
 
-            val foundMember = memberRepository.findByEmail("search@example.com")
+            val found = memberRepository.findAllByEmailOrderByIdAsc("same@example.com")
 
-            assertThat(foundMember).isNotNull
-            assertThat(foundMember!!.email).isEqualTo("search@example.com")
-            assertThat(foundMember.nickname).isEqualTo("testNick")
+            assertThat(found.map { it.id.value }).containsExactly(first.id, second.id)
+            assertThat(found.map { it.provider }).containsExactly(SocialProvider.GOOGLE, SocialProvider.EMAIL)
+            assertThat(found.first().nickname).isEqualTo("첫째")
         }
 
         @Test
-        @DisplayName("존재하지 않는 이메일로 조회하면 null을 반환한다")
-        fun findNonExistingMemberByEmail() {
-            val foundMember = memberRepository.findByEmail("notfound@example.com")
-
-            assertThat(foundMember).isNull()
+        @DisplayName("같은 이메일 회원이 없으면 빈 목록을 반환한다")
+        fun findNoMemberByEmail() {
+            assertThat(memberRepository.findAllByEmailOrderByIdAsc("notfound@example.com")).isEmpty()
         }
     }
 
