@@ -2,6 +2,7 @@ package com.example.mykku.achievement.application.usecase
 
 import ch.qos.logback.classic.Level
 import com.example.mykku.achievement.application.dto.RecordedActivity
+import com.example.mykku.achievement.application.dto.RetryRecordedActivitiesCommand
 import com.example.mykku.achievement.application.event.ActivityEvent
 import com.example.mykku.achievement.application.port.input.AwardTitlesUseCase
 import com.example.mykku.achievement.application.port.output.ActivityOutboxRepository
@@ -23,8 +24,11 @@ import org.springframework.test.util.AopTestUtils
 import org.springframework.test.util.ReflectionTestUtils
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
+import java.time.Clock
+import java.time.LocalDateTime
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -51,6 +55,9 @@ class RecordedActivityProcessorTest : TitleAwardRecoveryTestSupport() {
 
     @Autowired
     private lateinit var transactionManager: PlatformTransactionManager
+
+    @Autowired
+    private lateinit var clock: Clock
 
     @Test
     fun `머리 행을 처리하기 전에 같은 회원의 더 오래된 미처리 행을 id 순으로 먼저 처리하고 다른 회원 행은 두며 칭호 순서가 기록 순서와 같다`() {
@@ -240,6 +247,38 @@ class RecordedActivityProcessorTest : TitleAwardRecoveryTestSupport() {
         assertThat(outbox.pendingReads).containsExactly(1, 1, 0)
         assertThat(awardedTitleIdsInIdOrder(member.id)).containsExactlyElementsOf(titles.map { it.id })
         assertThat(outboxIds()).isEmpty()
+    }
+
+    @Test
+    fun `재처리 첫 쪽이 한 회원의 행으로 차 있고 맨 앞 행이 실패해도 같은 주기 안에서 다른 회원 행을 처리한다 (교차 리뷰 #7)`() {
+        val blocked = createAndSaveMember(memberId = "fullpage", socialId = "fullpage-1")
+        val other = createAndSaveMember(memberId = "nextpage", socialId = "fullpage-2")
+        val blockedRows = record(blocked.id, *CHAIN.toTypedArray())
+        record(other.id, ActivityType.COMMENT_CREATE)
+
+        withFailingActivityCountWrites(FEED_ONLY) { retryTick(batchSize = 3) }
+
+        assertThat(activityCount(other.id, ActivityType.COMMENT_CREATE)).isEqualTo(1L)
+        assertThat(attemptsById()).containsExactlyElementsOf(blockedRows.map { it.id }.zip(listOf(1, 0, 0)))
+    }
+
+    @Test
+    fun `한 주기에 처리하는 행은 retry-batch-size까지이고 막힌 회원의 건너뛴 행은 그 수에 들지 않는다 (교차 리뷰 #7)`() {
+        val blocked = createAndSaveMember(memberId = "budgetblocked", socialId = "budget-1")
+        val other = createAndSaveMember(memberId = "budgetother", socialId = "budget-2")
+        val blockedRows = record(blocked.id, *CHAIN.toTypedArray())
+        val otherRows = record(other.id, *Array(3) { ActivityType.COMMENT_CREATE })
+
+        withFailingActivityCountWrites(FEED_ONLY) { retryTick(batchSize = 3) }
+
+        assertThat(activityCount(other.id, ActivityType.COMMENT_CREATE)).isEqualTo(2L)
+        assertThat(outboxIds()).containsExactlyElementsOf(blockedRows.map { it.id } + otherRows.last().id)
+        assertThat(attemptsById().first()).isEqualTo(blockedRows.first().id to 1)
+    }
+
+    private fun retryTick(batchSize: Int) {
+        val useCase = RetryRecordedActivitiesUseCaseImpl(processorWithPageSize(batchSize), Executor { it.run() })
+        useCase.execute(RetryRecordedActivitiesCommand(LocalDateTime.now(clock).plusMinutes(1)))
     }
 
     private fun processorWithPageSize(
