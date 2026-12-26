@@ -164,7 +164,7 @@ class ActivityOutboxRepositoryAdapterTest : BaseControllerTest() {
         jdbcTemplate.update("UPDATE activity_outbox SET created_at = ?", OLD)
 
         val afterFirst = retryableIds(afterId = ids[0], excluded = setOf(MEMBER_PK), limit = 10)
-        val withoutTwo = retryableIds(afterId = ids[0], excluded = setOf(MEMBER_PK, 8L), limit = 10)
+        val withoutTwo = retryableIds(afterId = ids[0], excluded = setOf(MEMBER_PK, OTHER_MEMBER.memberPk), limit = 10)
 
         assertThat(afterFirst).containsExactly(ids[2], ids[4], ids[5])
         assertThat(withoutTwo).containsExactly(ids[5])

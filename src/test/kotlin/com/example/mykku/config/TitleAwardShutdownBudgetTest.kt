@@ -29,6 +29,7 @@ class TitleAwardShutdownBudgetTest {
 
         assertThat(listOf(phase, composeGrace, scriptStop))
             .containsExactly(Duration.ofSeconds(30), Duration.ofSeconds(45), Duration.ofSeconds(45))
+        assertThat(drainWaits).isEqualTo(1)
         assertThat(ActivityOutboxProperties.DEFAULT_DRAIN_TIMEOUT).isEqualTo(Duration.ofSeconds(10))
         assertThat(Files.readString(DEV_YML, UTF_8)).doesNotContain(DRAIN_TIMEOUT_KEY)
         val drain = ActivityOutboxProperties.DEFAULT_DRAIN_TIMEOUT.multipliedBy(drainWaits.toLong())
@@ -39,15 +40,16 @@ class TitleAwardShutdownBudgetTest {
         val started = CountDownLatch(1)
         val release = CountDownLatch(1)
         val production = ProductionTitleAwardExecutor.open(SHORT_DRAIN)
-        production.executor.execute(ignoringInterrupts(started, release))
-        check(started.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)) { "칭호 실행기 스레드가 시작하지 않았습니다" }
         try {
+            production.executor.execute(ignoringInterrupts(started, release))
+            check(started.await(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)) { "칭호 실행기 스레드가 시작하지 않았습니다" }
             return LogCapture(TitleAwardAsyncConfig::class.java).use { logs ->
                 production.close()
                 logs.messages(Level.WARN).count { it == SPRING_AWAIT_TIMED_OUT }
             }
         } finally {
             release.countDown()
+            production.close()
         }
     }
 

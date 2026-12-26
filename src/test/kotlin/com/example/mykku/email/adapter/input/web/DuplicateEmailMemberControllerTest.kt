@@ -259,8 +259,7 @@ class DuplicateEmailMemberControllerTest : BaseControllerTest() {
     @Test
     fun `후보가 여럿인데 요청 메일함의 회원이 없으면 지금 다건처럼 500 C402이고 재설정 코드는 폐기된다 (BUG-02)`() {
         val ascii = uniqueEmail("cafe")
-        val accentedMember = saveEmailMember(ascii.replaceFirst("cafe", "café"), PASSWORD, "accented")
-        val grave = saveSocialMember(SocialProvider.GOOGLE, GOOGLE_ID, ascii.replaceFirst("cafe", "cafè"), "grave")
+        saveCandidatesOutsideMailbox(ascii)
         val rows = memberRows()
         val code = issuedResetCode(ascii)
 
@@ -269,8 +268,21 @@ class DuplicateEmailMemberControllerTest : BaseControllerTest() {
         resetPassword(ascii, code, NEW_PASSWORD).assertError(CommonErrorCode.INTERNAL_SERVER_ERROR)
 
         resetPassword(ascii, code, NEW_PASSWORD).assertError(VERIFICATION_CODE_EXPIRED)
+        assertThat(recordingEmailSender.sentTemporaryPasswords).isEmpty()
         assertThat(memberRows()).isEqualTo(rows)
-        assertThat(listOf(accentedMember, grave).map { passwordOf(it) }).containsExactly(accentedMember.password, null)
+    }
+
+    @Test
+    fun `요청 메일함의 회원이 없는 다건이면 73자 새 비밀번호 재설정도 500 C402이고 코드는 폐기된다 (BUG-02)`() {
+        val ascii = uniqueEmail("cafe")
+        saveCandidatesOutsideMailbox(ascii)
+        val rows = memberRows()
+        val code = issuedResetCode(ascii)
+
+        resetPassword(ascii, code, PASSWORD_73).assertError(CommonErrorCode.INTERNAL_SERVER_ERROR)
+
+        resetPassword(ascii, code, NEW_PASSWORD).assertError(VERIFICATION_CODE_EXPIRED)
+        assertThat(memberRows()).isEqualTo(rows)
     }
 
     @Test
@@ -279,6 +291,13 @@ class DuplicateEmailMemberControllerTest : BaseControllerTest() {
         val accentedMember = saveEmailMember(ascii.replaceFirst("cafe", "café"), PASSWORD, "accented")
 
         assertLoginOf(accentedMember, ascii, PASSWORD)
+    }
+
+    private fun saveCandidatesOutsideMailbox(ascii: String) {
+        val accented = ascii.replaceFirst("cafe", "café")
+        saveEmailMember(accented, PASSWORD, "accented")
+        saveSocialMember(SocialProvider.GOOGLE, GOOGLE_ID, ascii.replaceFirst("cafe", "cafè"), "grave")
+        assertCollationEqualButDistinct(ascii, accented)
     }
 
     private fun saveEmailMember(email: String, password: String, memberId: String): MemberJpaEntity =
@@ -347,6 +366,7 @@ class DuplicateEmailMemberControllerTest : BaseControllerTest() {
         private const val PASSWORD = "password123!"
         private const val NEW_PASSWORD = "newPassword123!"
         private const val SOCIAL_PASSWORD = "socialPassword123!"
+        private val PASSWORD_73 = "Aa1!" + "a".repeat(69)
         private const val KAKAO_ID = "kakao-dup-41"
         private const val GOOGLE_ID = "google-duplicate-email-91"
         private const val RESET_BODY = """{"message":"비밀번호가 재설정되었습니다","data":{}}"""

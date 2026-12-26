@@ -8,6 +8,7 @@ import com.example.mykku.achievement.application.port.input.AwardTitlesUseCase
 import com.example.mykku.achievement.application.port.output.ActivityOutboxRepository
 import com.example.mykku.achievement.application.port.output.MemberActivityCountRepository
 import com.example.mykku.achievement.config.ActivityOutboxProperties
+import com.example.mykku.achievement.config.ActivityOutboxProperties.Companion.DEFAULT_RETRY_BATCH_SIZE
 import com.example.mykku.achievement.domain.TitleThreshold
 import com.example.mykku.achievement.domain.vo.ActivityType
 import com.example.mykku.achievement.support.TitleAwardRecoveryTestSupport
@@ -269,17 +270,69 @@ class RecordedActivityProcessorTest : TitleAwardRecoveryTestSupport() {
         val blockedRows = record(blocked.id, *CHAIN.toTypedArray())
         val otherRows = record(other.id, *Array(3) { ActivityType.COMMENT_CREATE })
 
-        withFailingActivityCountWrites(FEED_ONLY) { retryTick(batchSize = 3) }
+        val stopped = withFailingActivityCountWrites(FEED_ONLY) { retryStoppedErrors { retryTick(batchSize = 3) } }
 
+        assertThat(stopped).isEmpty()
         assertThat(activityCount(other.id, ActivityType.COMMENT_CREATE)).isEqualTo(2L)
         assertThat(outboxIds()).containsExactlyElementsOf(blockedRows.map { it.id } + otherRows.last().id)
         assertThat(attemptsById().first()).isEqualTo(blockedRows.first().id to 1)
     }
 
-    private fun retryTick(batchSize: Int) {
-        val useCase = RetryRecordedActivitiesUseCaseImpl(processorWithPageSize(batchSize), Executor { it.run() })
+    @Test
+    fun `막힌 회원의 뒤 행은 다음 쪽 질의에서 빼서 읽어 그 회원의 적체가 길어도 한 주기의 읽기가 늘지 않는다 (교차 리뷰 #7)`() {
+        val blocked = createAndSaveMember(memberId = "longbacklog", socialId = "longbacklog-1")
+        val other = createAndSaveMember(memberId = "afterbacklog", socialId = "longbacklog-2")
+        record(blocked.id, ActivityType.FEED_UPLOAD, *Array(4) { ActivityType.COMMENT_CREATE })
+        record(other.id, ActivityType.COMMENT_CREATE)
+        val outbox = RetryReadRecordingOutbox(activityOutboxRepository)
+
+        withFailingActivityCountWrites(FEED_ONLY) { retryTick(batchSize = 3, outbox) }
+
+        assertThat(outbox.retryReads).containsExactly(RetryRead(emptySet(), 3, 3), RetryRead(setOf(blocked.id), 2, 1))
+        assertThat(activityCount(other.id, ActivityType.COMMENT_CREATE)).isEqualTo(1L)
+    }
+
+    @Test
+    fun `실패 기록 직전에 다른 벌이 상한까지 올렸어도 attempts는 상한을 넘지 않고 상한 도달 ERROR를 다시 남기지 않는다 (교차 리뷰 #3)`() {
+        val member = createAndSaveMember(memberId = "racecap", socialId = "racecap-1")
+        val row = record(member.id, ActivityType.FEED_UPLOAD).single()
+        val outbox = CapReachedBeforeIncrease(activityOutboxRepository, jdbcTemplate)
+
+        val errors = withFailingActivityCountWrites(FEED_ONLY) {
+            LogCapture(RecordedActivityProcessor::class.java).use { logs ->
+                processorWithPageSize(DEFAULT_RETRY_BATCH_SIZE, outbox).processInOrder(listOf(row), afterAllRows())
+                logs.messages(Level.ERROR)
+            }
+        }
+
+        assertThat(attemptsById()).containsExactly(row.id to MAX_ATTEMPTS)
+        assertThat(errors).hasSize(1).noneMatch { it.startsWith(GAVE_UP_PREFIX) }
+    }
+
+    @Test
+    fun `앞 행 쪽이 덜 차면 다음 쪽을 더 읽지 않는다 (교차 리뷰 #6)`() {
+        val member = createAndSaveMember(memberId = "pagedtail", socialId = "pagedtail-1")
+        record(member.id, *Array(3) { ActivityType.COMMENT_CREATE })
+        val head = record(member.id, ActivityType.LIKE_PRESS).single()
+        val outbox = PendingReadRecordingOutbox(activityOutboxRepository)
+
+        assertThat(processorWithPageSize(2, outbox).process(head)).isTrue()
+
+        assertThat(outbox.pendingReads).containsExactly(2, 1)
+        assertThat(outboxIds()).isEmpty()
+    }
+
+    private fun retryTick(batchSize: Int, outbox: ActivityOutboxRepository = activityOutboxRepository) {
+        val processor = processorWithPageSize(batchSize, outbox)
+        val useCase = RetryRecordedActivitiesUseCaseImpl(processor, Executor { it.run() })
         useCase.execute(RetryRecordedActivitiesCommand(afterAllRows()))
     }
+
+    private fun retryStoppedErrors(action: () -> Unit): List<String> =
+        LogCapture(RetryRecordedActivitiesUseCaseImpl::class.java).use { logs ->
+            action()
+            logs.messages(Level.ERROR)
+        }
 
     private fun retryInOrder(activities: List<RecordedActivity>) {
         recordedActivityProcessor.processInOrder(activities, afterAllRows())
@@ -402,6 +455,36 @@ class RecordedActivityProcessorTest : TitleAwardRecoveryTestSupport() {
             delegate.findPendingBefore(activity, afterId, maxAttempts, limit).also { pendingReads.add(it.size) }
     }
 
+    private data class RetryRead(val excludedMemberPks: Set<Long>, val limit: Int, val rows: Int)
+
+    private class RetryReadRecordingOutbox(
+        private val delegate: ActivityOutboxRepository
+    ) : ActivityOutboxRepository by delegate {
+
+        val retryReads = mutableListOf<RetryRead>()
+
+        override fun findRetryable(
+            createdBefore: LocalDateTime,
+            maxAttempts: Int,
+            afterId: Long,
+            excludedMemberPks: Set<Long>,
+            limit: Int
+        ): List<RecordedActivity> =
+            delegate.findRetryable(createdBefore, maxAttempts, afterId, excludedMemberPks, limit)
+                .also { retryReads.add(RetryRead(excludedMemberPks, limit, it.size)) }
+    }
+
+    private class CapReachedBeforeIncrease(
+        private val delegate: ActivityOutboxRepository,
+        private val jdbcTemplate: JdbcTemplate
+    ) : ActivityOutboxRepository by delegate {
+
+        override fun increaseAttempts(id: Long, maxAttempts: Int): Int? {
+            jdbcTemplate.update("UPDATE activity_outbox SET attempts = ? WHERE id = ?", maxAttempts, id)
+            return delegate.increaseAttempts(id, maxAttempts)
+        }
+    }
+
     private class IsolationRecordingCounts(
         private val delegate: MemberActivityCountRepository,
         private val jdbcTemplate: JdbcTemplate
@@ -422,6 +505,7 @@ class RecordedActivityProcessorTest : TitleAwardRecoveryTestSupport() {
         const val MAX_ATTEMPTS = 10
         const val FEED_ONLY = "NEW.activity_type = 'FEED_UPLOAD'"
         const val DELETE_FAILURE_TRIGGER = "test_fail_activity_outbox_delete"
+        const val GAVE_UP_PREFIX = "칭호 부여 재시도 상한에 도달해"
         val CHAIN = listOf(ActivityType.FEED_UPLOAD, ActivityType.COMMENT_CREATE, ActivityType.LIKE_PRESS)
         val CHAIN_TITLES = listOf(TitleThreshold.FEED_FIRST, TitleThreshold.COMMENT_FIRST, TitleThreshold.LIKE_FIRST)
     }
